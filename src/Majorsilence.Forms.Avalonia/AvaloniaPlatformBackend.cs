@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
@@ -11,7 +12,7 @@ namespace Majorsilence.Forms.Backends
     /// The default <see cref="IPlatformBackend"/>: hosts Majorsilence.Forms on Avalonia 12. Application
     /// bootstrap and the message loop are delegated to Avalonia's <see cref="Dispatcher"/>.
     /// </summary>
-    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IModalLoopSupport
+    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IModalLoopSupport, IImageClipboardBackend
 #if BROWSER
         , IAsyncPlatformBackend
 #endif
@@ -545,8 +546,117 @@ namespace Majorsilence.Forms.Backends
 
         // ── Clipboard ──
         // Avalonia exposes the clipboard per-TopLevel; use the first open window's clipboard.
+        // Android, iOS and the browser have no window host: their clipboard belongs to the single view's TopLevel.
+        // Only looking for a window left those platforms with no clipboard at all, text included.
         private static IClipboard? Clipboard
+#if SINGLEVIEW
+            => MajorsilenceFormsSingleViewHost.MainHost is { } view ? Avalonia.Controls.TopLevel.GetTopLevel (view)?.Clipboard : null;
+#else
             => (Application.OpenForms.FirstOrDefault ()?.Backend as MajorsilenceFormsWindowHost)?.Clipboard;
+#endif
+
+        // Waits for a clipboard operation from synchronous code. False when it cannot be waited for: a single-view
+        // platform cannot run a nested dispatcher frame, so only an already finished task counts there.
+        private static bool Wait (Task task)
+        {
+#if !SINGLEVIEW
+            if (!task.IsCompleted) {
+                var frame = new DispatcherFrame ();
+                task.ContinueWith (_ => frame.Continue = false, TaskScheduler.Default);
+                var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds (2) };
+                timeout.Tick += (_, _) => { frame.Continue = false; timeout.Stop (); };
+                timeout.Start ();
+                Dispatcher.UIThread.PushFrame (frame);
+                timeout.Stop ();
+            }
+#endif
+            return task.Status == TaskStatus.RanToCompletion;
+        }
+
+        /// <inheritdoc/>
+        public bool TrySetImage (SkiaSharp.SKBitmap image)
+        {
+            try {
+                if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
+                    return false;
+
+                using var data = image.Encode (SkiaSharp.SKEncodedImageFormat.Png, 100);
+                using var stream = new System.IO.MemoryStream (data.ToArray ());
+
+                // Not disposed: the clipboard may ask for the pixels later, when another application pastes.
+                var task = clipboard.SetBitmapAsync (new Avalonia.Media.Imaging.Bitmap (stream));
+
+                // A single-view platform finishes this in its own time; it has been handed over.
+                return Wait (task) || !task.IsFaulted;
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool TryContainsImage (out bool contains)
+        {
+            contains = false;
+
+            try {
+                if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
+                    return false;
+
+                var task = clipboard.GetDataFormatsAsync ();
+
+                if (!Wait (task))
+                    return false;
+
+                contains = task.Result.Contains (Avalonia.Input.DataFormat.Bitmap);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetImage (out SkiaSharp.SKBitmap? image)
+        {
+            image = null;
+
+            try {
+                if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
+                    return false;
+
+                var task = clipboard.TryGetBitmapAsync ();
+
+                if (!Wait (task))
+                    return false;
+
+                image = ToSkBitmap (task.Result);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task<(bool Read, SkiaSharp.SKBitmap? Image)> GetImageAsync ()
+        {
+            try {
+                if (Clipboard is not { } clipboard)
+                    return (false, null);
+
+                return (true, ToSkBitmap (await clipboard.TryGetBitmapAsync ()));
+            } catch {
+                return (false, null);
+            }
+        }
+
+        private static SkiaSharp.SKBitmap? ToSkBitmap (Avalonia.Media.Imaging.Bitmap? bitmap)
+        {
+            if (bitmap is null)
+                return null;
+
+            using var stream = new System.IO.MemoryStream ();
+            bitmap.Save (stream, new Avalonia.Media.Imaging.PngBitmapEncoderOptions ());
+            return SkiaSharp.SKBitmap.Decode (stream.ToArray ());
+        }
 
         // Clipboard access must happen on the UI thread. These are called synchronously (WinForms'
         // Clipboard API is synchronous), so the CALLER is frequently already on the UI thread --
