@@ -1,322 +1,234 @@
+using System;
 using System.Drawing;
+using System.Globalization;
+using System.IO;
 using Majorsilence.Forms.Printing;
 
 namespace Majorsilence.Forms
 {
     /// <summary>
-    /// Represents a dialog for configuring print settings.
-    /// Simplified implementation — shows no UI, returns OK immediately.
+    /// A dialog for choosing the printer, the number of copies and the pages to print.
     /// </summary>
+    /// <remarks>
+    /// A <see cref="Form"/> standing in for the Win32 <c>PrintDlg</c> dialog upstream wraps
+    /// (<c>Printing/PrintDialog.cs</c>). OK writes the choices into <see cref="PrinterSettings"/>; nothing is
+    /// printed until the caller prints. The page range is information for the <c>PrintPage</c> handler, as in
+    /// WinForms: the document is not filtered for it.
+    /// </remarks>
     public partial class PrintDialog : Form
     {
-        /// <summary>Gets or sets the PrintDocument to configure.</summary>
-        public PrintDocument? Document { get; set; }
+        private const string SystemDefault = "System default printer";
 
-        /// <summary>Gets or sets the printer settings.</summary>
-        public PrinterSettings PrinterSettings {
-            get => Document?.PrinterSettings ?? new PrinterSettings ();
+        private PrintDocument? document;
+        private PrinterSettings? assigned_settings;
+        private PrinterSettings? own_settings;
+
+        internal readonly ComboBox PrinterBox;
+        internal readonly NumericUpDown CopiesBox;
+        internal readonly CheckBox CollateBox;
+        internal readonly RadioButton AllPagesButton;
+        internal readonly RadioButton SomePagesButton;
+        internal readonly RadioButton SelectionButton;
+        internal readonly RadioButton CurrentPageButton;
+        internal readonly NumericUpDown FromBox;
+        internal readonly NumericUpDown ToBox;
+        internal readonly CheckBox PrintToFileBox;
+        internal readonly TextBox FileNameBox;
+        internal readonly Label ErrorLabel;
+        internal readonly Button PrintButton;
+
+        /// <summary>Initializes a new instance.</summary>
+        public PrintDialog ()
+        {
+            Text = "Print";
+            AllowMaximize = false;
+            AllowMinimize = false;
+            Size = new Size (420, 400);
+            StartPosition = FormStartPosition.CenterParent;
+
+            Controls.Add (new Label { Text = "Printer:", Left = 14, Top = 16, Width = 70 });
+            PrinterBox = Controls.Add (new ComboBox { Left = 90, Top = 14, Width = 300, DropDownStyle = ComboBoxStyle.DropDownList });
+
+            Controls.Add (new Label { Text = "Copies:", Left = 14, Top = 52, Width = 70 });
+            CopiesBox = Controls.Add (new NumericUpDown { Left = 90, Top = 50, Width = 80, Minimum = 1, Maximum = 9999, Value = 1 });
+            CollateBox = Controls.Add (new CheckBox { Text = "Collate", Left = 190, Top = 52, Width = 100 });
+
+            // In a panel of their own so the four make one radio group.
+            var range = Controls.Add (new Panel { Left = 14, Top = 86, Width = 380, Height = 136 });
+            AllPagesButton = range.Controls.Add (new RadioButton { Text = "All pages", Left = 0, Top = 4, Width = 140 });
+            SomePagesButton = range.Controls.Add (new RadioButton { Text = "Pages from", Left = 0, Top = 36, Width = 110 });
+            FromBox = range.Controls.Add (new NumericUpDown { Left = 114, Top = 34, Width = 80, Minimum = 0, Maximum = int.MaxValue });
+            range.Controls.Add (new Label { Text = "to", Left = 202, Top = 36, Width = 24 });
+            ToBox = range.Controls.Add (new NumericUpDown { Left = 230, Top = 34, Width = 80, Minimum = 0, Maximum = int.MaxValue });
+            SelectionButton = range.Controls.Add (new RadioButton { Text = "Selection", Left = 0, Top = 68, Width = 140 });
+            CurrentPageButton = range.Controls.Add (new RadioButton { Text = "Current page", Left = 0, Top = 100, Width = 140 });
+
+            PrintToFileBox = Controls.Add (new CheckBox { Text = "Print to file (PDF)", Left = 14, Top = 232, Width = 200 });
+            FileNameBox = Controls.Add (new TextBox { Left = 14, Top = 260, Width = 376 });
+            PrintToFileBox.CheckedChanged += (_, _) => FileNameBox.Enabled = PrintToFileBox.Checked;
+
+            ErrorLabel = Controls.Add (new Label { Left = 14, Top = 292, Width = 376, Visible = false, ForeColor = Color.Firebrick });
+
+            PrintButton = Controls.Add (new Button { Text = "Print", Width = 80, Left = 222, Top = 320 });
+            PrintButton.Click += (_, _) => {
+                if (Commit ())
+                    DialogResult = DialogResult.OK;
+            };
+
+            var cancel = Controls.Add (new Button { Text = "Cancel", Width = 80, Left = 310, Top = 320 });
+            cancel.Click += (_, _) => DialogResult = DialogResult.Cancel;
+
+            AcceptButton = PrintButton;
+            CancelButton = cancel;
+        }
+
+        /// <summary>Gets or sets the document whose <see cref="PrintDocument.PrinterSettings"/> are edited.</summary>
+        public PrintDocument? Document {
+            get => document;
             set {
-                if (Document != null)
-                    Document.PrinterSettings = value;
+                document = value;
+                assigned_settings = null;
+            }
+        }
+
+        /// <summary>Gets or sets the settings the dialog edits. Setting them clears <see cref="Document"/>, as upstream.</summary>
+        public PrinterSettings PrinterSettings {
+            get => assigned_settings ?? document?.PrinterSettings ?? (own_settings ??= new PrinterSettings ());
+            set {
+                if (ReferenceEquals (value, PrinterSettings))
+                    return;
+
+                assigned_settings = value;
+                document = null;
             }
         }
 
         /// <summary>Gets or sets whether the print-to-file option is shown.</summary>
         public bool AllowPrintToFile { get; set; } = true;
 
-        /// <summary>Gets or sets whether the page-range controls are enabled.</summary>
+        /// <summary>Gets or sets whether the page-range choice is enabled.</summary>
         public bool AllowSomePages { get; set; }
 
-        /// <summary>Gets or sets whether the "Selection" print-range option is enabled. Stub in Majorsilence.Forms (this whole dialog shows no real UI).</summary>
+        /// <summary>Gets or sets whether the "Selection" choice is enabled.</summary>
         public bool AllowSelection { get; set; }
 
-        /// <summary>Shows the print dialog and returns OK (stub — no UI is displayed).</summary>
-        public new DialogResult ShowDialog () => DialogResult.OK;
-
-        /// <summary>The awaitable form of <see cref="ShowDialog()"/>: completes at once with OK, as that
-        /// returns it (stub -- no UI is displayed).</summary>
-        /// <remarks>Declared here, hiding the inherited <see cref="Form.ShowDialogAsync()"/> family, so an
-        /// awaited call means the same as the blocking one instead of showing this stub as an empty form.</remarks>
-        public new Task<DialogResult> ShowDialogAsync () => Task.FromResult (ShowDialog ());
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (IWin32Window owner) => ShowDialogAsync ();
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (Form? parent) => ShowDialogAsync ();
-    }
-
-    /// <summary>
-    /// Represents a dialog for previewing documents before printing.
-    /// Stub implementation — opens the generated PDF file externally.
-    /// </summary>
-    public partial class PrintPreviewDialog : Form
-    {
-        /// <summary>Gets or sets the document previewed.</summary>
-        public PrintDocument? Document {
-            get => PrintPreviewControl.Document;
-            set => PrintPreviewControl.Document = value;
-        }
-
-        /// <summary>Gets or sets whether the previewed pages are scaled smoothly.</summary>
-        /// <remarks>Forwarded to the hosted control as of W6 mechanisms; it used to be stored here and
-        /// read nowhere, because the dialog had no preview to apply it to.</remarks>
-        public bool UseAntiAlias {
-            get => PrintPreviewControl.UseAntiAlias;
-            set => PrintPreviewControl.UseAntiAlias = value;
-        }
-
-        /// <summary>Shows the preview dialog.</summary>
-        /// <remarks>
-        /// Real as of W6 mechanisms: the document's pages are captured and shown in the dialog's own
-        /// <see cref="PrintPreviewControl"/>. It used to print the document to a PDF and hand that file
-        /// to the operating system's handler, which is not a preview at all -- it left a file behind
-        /// and returned OK without ever showing anything of this application's. <c>UseWaitCursor</c> is
-        /// honoured for the page walk, which is the slow part.
-        /// </remarks>
-        public new DialogResult ShowDialog ()
-        {
-            // Before the page walk, which is the slow part: on a backend that cannot block there is no
-            // point capturing pages for a dialog that will not be shown (issue #406).
-            BlockingModal.ThrowIfUnsupported ("PrintPreviewDialog.ShowDialog", "PrintPreviewDialog.ShowDialogAsync");
-
-            PreparePreview ();
-
-            return base.ShowDialog ();
-        }
-
-        /// <summary>Shows the preview dialog without blocking the caller.</summary>
-        /// <remarks>The pages are captured as for <see cref="ShowDialog()"/>, then the dialog is shown with
-        /// <see cref="Form.ShowDialogAsync()"/>. Declared here because the inherited one would skip the
-        /// capture and show an empty dialog.</remarks>
-        public new Task<DialogResult> ShowDialogAsync ()
-        {
-            PreparePreview ();
-
-            return base.ShowDialogAsync ();
-        }
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (IWin32Window owner)
-        {
-            PreparePreview ();
-
-            return base.ShowDialogAsync (owner);
-        }
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (Form? parent)
-        {
-            PreparePreview ();
-
-            return base.ShowDialogAsync (parent);
-        }
-
-        private void PreparePreview ()
-        {
-            HostPreview ();
-
-            var previous = Cursor;
-
-            if (UseWaitCursor)
-                Cursor = Cursors.Wait;
-
-            try {
-                PrintPreviewControl.InvalidatePreview ();
-            } finally {
-                if (UseWaitCursor)
-                    Cursor = previous;
-            }
-        }
-
-        // The hosted control fills the dialog. Done on show rather than in the constructor because the
-        // control is created lazily, and a caller may never ask for a preview at all.
-        private void HostPreview ()
-        {
-            if (ReferenceEquals (PrintPreviewControl.Parent, this))
-                return;
-
-            if (string.IsNullOrEmpty (Text))
-                Text = "Print preview";
-
-            if (Width < 200 || Height < 200) {
-                Width = 720;
-                Height = 560;
-            }
-
-            PrintPreviewControl.Dock = DockStyle.Fill;
-            Controls.Add (PrintPreviewControl);
-        }
-    }
-
-    /// <summary>Represents a dialog that configures a document's page settings.</summary>
-    public partial class PageSetupDialog : Form
-    {
-        /// <summary>Gets or sets the PrintDocument whose page settings are configured.</summary>
-        public PrintDocument? Document { get; set; }
-
-        /// <summary>Gets or sets the page settings.</summary>
-        public PageSettings PageSettings {
-            get => Document?.DefaultPageSettings ?? new PageSettings ();
-            set {
-                if (Document != null)
-                    Document.DefaultPageSettings = value;
-            }
-        }
-
-        /// <summary>Gets or sets the printer settings.</summary>
-        public PrinterSettings PrinterSettings {
-            get => Document?.PrinterSettings ?? new PrinterSettings ();
-            set {
-                if (Document != null)
-                    Document.PrinterSettings = value;
-            }
-        }
-
-        /// <summary>Gets or sets whether the margins tab is shown.</summary>
-        public bool AllowMargins { get; set; } = true;
-
-        /// <summary>Gets or sets whether the orientation tab is shown.</summary>
-        public bool AllowOrientation { get; set; } = true;
-
-        /// <summary>Gets or sets whether the paper tab is shown.</summary>
-        public bool AllowPaper { get; set; } = true;
-
-        /// <summary>Gets or sets whether the printer button is shown.</summary>
-        public bool AllowPrinter { get; set; } = true;
-
-        /// <summary>Shows the page setup dialog and returns OK (stub — no UI is displayed).</summary>
-        public new DialogResult ShowDialog () => DialogResult.OK;
-
-        /// <summary>The awaitable form of <see cref="ShowDialog()"/>: completes at once with OK, as that
-        /// returns it (stub -- no UI is displayed).</summary>
-        /// <remarks>Declared here, hiding the inherited <see cref="Form.ShowDialogAsync()"/> family, so an
-        /// awaited call means the same as the blocking one instead of showing this stub as an empty form.</remarks>
-        public new Task<DialogResult> ShowDialogAsync () => Task.FromResult (ShowDialog ());
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (IWin32Window owner) => ShowDialogAsync ();
-
-        /// <inheritdoc cref="ShowDialogAsync()"/>
-        public new Task<DialogResult> ShowDialogAsync (Form? parent) => ShowDialogAsync ();
-    }
-
-    /// <summary>
-    /// Represents a control that renders a print-preview of a document.
-    /// </summary>
-    public partial class PrintPreviewControl : Control
-    {
-        private PrintDocument? document;
-        private PreviewPageInfo[] captured = [];
-
-        /// <summary>Gets or sets the document previewed.</summary>
-        /// <remarks>Real as of W6 mechanisms: assigning one runs it through a
-        /// <see cref="PreviewPrintController"/> and the captured pages are what this control paints.</remarks>
-        public PrintDocument? Document {
-            get => document;
-            set {
-                if (ReferenceEquals (document, value))
-                    return;
-
-                document = value;
-                RefreshPages ();
-            }
-        }
-
-        /// <summary>The pages captured from <see cref="Document"/>, in order.</summary>
-        internal IReadOnlyList<PreviewPageInfo> Pages => captured;
-
-        /// <summary>
-        /// Re-runs the document through a preview controller. <see cref="InvalidatePreview"/> is the
-        /// public way to ask for this, as upstream.
-        /// </summary>
-        private void RefreshPages ()
-        {
-            captured = [];
-
-            if (document is null)
-                return;
-
-            var previous = document.PrintController;
-            var preview = new PreviewPrintController { UseAntiAlias = UseAntiAlias };
-
-            try {
-                document.PrintController = preview;
-                document.RunThroughController (PrintAction.PrintToPreview);
-                captured = preview.GetPreviewPageInfo ();
-            } catch {
-                // A preview must never take down the application: a document whose PrintPage handler
-                // throws simply previews nothing.
-                captured = [];
-            } finally {
-                document.PrintController = previous;
-            }
-
-            Invalidate ();
-        }
-
-        /// <summary>The device rectangle page <paramref name="index"/> of the visible grid occupies.</summary>
-        /// <remarks>Empty when that cell holds no page. The grid is <see cref="Rows"/> by
-        /// <see cref="Columns"/> starting at <see cref="StartPage"/>, each cell holding one page
-        /// scaled by <see cref="Zoom"/> -- or fitted to the cell when <see cref="AutoZoom"/> is on
-        /// (W6 mechanisms).</remarks>
-        internal Rectangle PageBoundsAt (int index)
-        {
-            var page = StartPage + index;
-
-            if (index < 0 || page >= captured.Length || Rows < 1 || Columns < 1 || index >= Rows * Columns)
-                return Rectangle.Empty;
-
-            var gap = LogicalToDeviceUnits (8);
-            var client = DeviceClientRectangle;
-            var cell_width = Math.Max (1, (client.Width - (gap * (Columns + 1))) / Columns);
-            var cell_height = Math.Max (1, (client.Height - (gap * (Rows + 1))) / Rows);
-
-            var size = captured[page].PhysicalSize;
-            var scale = AutoZoom
-                ? Math.Min ((double) cell_width / Math.Max (1, size.Width), (double) cell_height / Math.Max (1, size.Height))
-                : Zoom * ScaleFactor.Width;
-
-            var width = Math.Max (1, (int) Math.Round (size.Width * scale));
-            var height = Math.Max (1, (int) Math.Round (size.Height * scale));
-            var column = index % Columns;
-            var row = index / Columns;
-
-            // Centred in its cell, as upstream's preview centres a page that does not fill it.
-            return new Rectangle (
-                client.Left + gap + (column * (cell_width + gap)) + Math.Max (0, (cell_width - width) / 2),
-                client.Top + gap + (row * (cell_height + gap)) + Math.Max (0, (cell_height - height) / 2),
-                width, height);
-        }
-
         /// <inheritdoc/>
-        protected override void OnPaint (PaintEventArgs e)
+        protected override void OnVisibleChanged (EventArgs e)
         {
-            base.OnPaint (e);
-            Renderers.RenderManager.Render (this, e);
+            // Read on every show: a dialog kept in a field is shown again with different settings.
+            if (Visible)
+                ReadSettings ();
+
+            base.OnVisibleChanged (e);
         }
 
-        /// <summary>Gets or sets the zoom level (1.0 = 100%), used when <see cref="AutoZoom"/> is off.</summary>
-        /// <remarks>Read as of W6 mechanisms.</remarks>
-        public double Zoom {
-            get => zoom;
-            set {
-                if (zoom == value)
-                    return;
+        private void ReadSettings ()
+        {
+            var settings = PrinterSettings;
 
-                zoom = value;
-                Invalidate ();
+            PrinterBox.Items.Clear ();
+
+            foreach (string? name in PrinterSettings.InstalledPrinters)
+                PrinterBox.Items.Add (name!);
+
+            var current = settings.PrinterName;
+
+            if (current.Length == 0) {
+                PrinterBox.Items.Insert (0, SystemDefault);
+                current = SystemDefault;
+            } else if (!PrinterBox.Items.Contains (current)) {
+                PrinterBox.Items.Add (current);
             }
+
+            PrinterBox.SelectedIndex = PrinterBox.Items.IndexOf (current);
+
+            CopiesBox.Maximum = Math.Max (1, settings.MaximumCopies);
+            CopiesBox.Value = Math.Min (CopiesBox.Maximum, Math.Max (1, (int) settings.Copies));
+            CollateBox.Checked = settings.Collate;
+
+            SomePagesButton.Enabled = AllowSomePages;
+            SelectionButton.Enabled = AllowSelection;
+            CurrentPageButton.Visible = AllowCurrentPage;
+            FromBox.Enabled = ToBox.Enabled = AllowSomePages;
+            FromBox.Value = Math.Max (0, settings.FromPage);
+            ToBox.Value = Math.Max (0, settings.ToPage);
+
+            var selected = settings.PrintRange switch {
+                PrintRange.SomePages when AllowSomePages => SomePagesButton,
+                PrintRange.Selection when AllowSelection => SelectionButton,
+                PrintRange.CurrentPage when AllowCurrentPage => CurrentPageButton,
+                _ => AllPagesButton,
+            };
+            selected.Checked = true;
+
+            PrintToFileBox.Visible = FileNameBox.Visible = AllowPrintToFile;
+            PrintToFileBox.Checked = PrintToFile || settings.PrintToFile;
+            FileNameBox.Enabled = PrintToFileBox.Checked;
+            FileNameBox.Text = settings.PrintFileName.Length > 0 ? settings.PrintFileName : DefaultFileName ();
+
+            ErrorLabel.Visible = false;
         }
 
-        private double zoom = 0.3;
+        private string DefaultFileName ()
+            => Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.MyDocuments),
+                PrintDocument.MakeSafeFileName (document?.DocumentName ?? "document") + ".pdf");
 
-        /// <summary>Gets the default style for all print previews: the surround the pages sit on.</summary>
-        /// <remarks>Its own as of #100, so a <c>PrintPreviewControl { ... }</c> theme rule has something to
-        /// set; the pages themselves are paper and stay white.</remarks>
-        public new static ControlStyle DefaultStyle = new ControlStyle (Control.DefaultStyle);
+        // Takes the choices into PrinterSettings. A range or file name that cannot be printed keeps the dialog
+        // open with the reason shown, where PrintDlg shows a message box.
+        private bool Commit ()
+        {
+            var settings = PrinterSettings;
+            var range = SomePagesButton.Checked ? PrintRange.SomePages
+                : SelectionButton.Checked ? PrintRange.Selection
+                : CurrentPageButton.Checked ? PrintRange.CurrentPage
+                : PrintRange.AllPages;
 
-        /// <inheritdoc/>
-        public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);
+            var from = (int) FromBox.Value;
+            var to = (int) ToBox.Value;
+
+            if (range == PrintRange.SomePages) {
+                // A MaximumPage of 0 is one nobody set.
+                var maximum = settings.MaximumPage > 0 ? settings.MaximumPage : int.MaxValue;
+
+                if (from > to || from < settings.MinimumPage || to > maximum)
+                    return Refuse (maximum == int.MaxValue
+                        ? "The last page must not come before the first."
+                        : string.Format (CultureInfo.CurrentCulture, "Enter pages between {0} and {1}.", settings.MinimumPage, maximum));
+            }
+
+            var to_file = AllowPrintToFile && PrintToFileBox.Checked;
+
+            if (to_file && string.IsNullOrWhiteSpace (FileNameBox.Text))
+                return Refuse ("Enter the name of the file to print to.");
+
+            var printer = PrinterBox.SelectedItem?.ToString () ?? SystemDefault;
+
+            // Left alone unless changed, so an untouched default stays "the default".
+            if (printer != SystemDefault && printer != settings.PrinterName)
+                settings.PrinterName = printer;
+
+            settings.Copies = (short) Math.Min (short.MaxValue, CopiesBox.Value);
+            settings.Collate = CollateBox.Checked;
+            settings.PrintRange = range;
+            settings.FromPage = from;
+            settings.ToPage = to;
+
+            if (AllowPrintToFile) {
+                PrintToFile = to_file;
+                settings.PrintToFile = to_file;
+
+                if (to_file)
+                    settings.PrintFileName = FileNameBox.Text.Trim ();
+            }
+
+            return true;
+        }
+
+        private bool Refuse (string reason)
+        {
+            ErrorLabel.Text = reason;
+            ErrorLabel.Visible = true;
+            return false;
+        }
     }
 }

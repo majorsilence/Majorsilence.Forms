@@ -173,9 +173,9 @@ namespace Majorsilence.Forms.Analyzers
 
             switch (method.Name) {
             case "ShowDialog":
-                // UI-less stubs: their ShowDialog answers OK at once and never blocks.
+                // A UI-less stub: its ShowDialog answers OK at once and never blocks.
                 for (var t = type; t is not null; t = t.BaseType)
-                    if (t.Name is "PrintDialog" or "PageSetupDialog" or "SchedulerPrintSettingsDialog" && InFormsNamespace (t))
+                    if (t.Name is "SchedulerPrintSettingsDialog" && InFormsNamespace (t))
                         return null;
                 return "ShowDialogAsync";
             case "ShowDialogSync":

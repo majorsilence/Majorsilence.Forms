@@ -9,6 +9,12 @@ internal static class NoRealPrinting
 {
 #pragma warning disable CA2255 // a module initializer is exactly the tool for an assembly-wide test default
     [ModuleInitializer]
-    internal static void Install () => Majorsilence.Forms.Printing.NativePrinting.DefaultLauncher = _ => true;
+    internal static void Install ()
+    {
+        Majorsilence.Forms.Printing.NativePrinting.DefaultLauncher = _ => true;
+        // Nor may a test depend on what the machine running it has installed.
+        Majorsilence.Forms.Printing.NativePrinting.DefaultPrinterQuery
+            = () => new Majorsilence.Forms.Printing.NativePrinting.PrinterList (System.Array.Empty<string> (), string.Empty);
+    }
 #pragma warning restore CA2255
 }

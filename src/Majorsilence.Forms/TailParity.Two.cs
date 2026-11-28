@@ -359,14 +359,36 @@ namespace Majorsilence.Forms
 
     public partial class PrintPreviewControl
     {
+        private bool auto_zoom = true;
+        private int columns = 1;
+        private int rows = 1;
+
         /// <summary>Gets or sets whether the preview scales to fit the control.</summary>
-        public bool AutoZoom { get; set; } = true;
+        public bool AutoZoom {
+            get => auto_zoom;
+            set {
+                auto_zoom = value;
+                Invalidate ();
+            }
+        }
 
         /// <summary>Gets or sets how many pages are shown across.</summary>
-        public int Columns { get; set; } = 1;
+        public int Columns {
+            get => columns;
+            set {
+                columns = value;
+                Invalidate ();
+            }
+        }
 
         /// <summary>Gets or sets how many pages are shown down.</summary>
-        public int Rows { get; set; } = 1;
+        public int Rows {
+            get => rows;
+            set {
+                rows = value;
+                Invalidate ();
+            }
+        }
 
         /// <summary>Gets or sets whether the preview is drawn with anti-aliasing.</summary>
         public bool UseAntiAlias { get; set; }
@@ -380,9 +402,11 @@ namespace Majorsilence.Forms
                 if (start_page == clamped)
                     return;
 
+                // Only the view moves: the pages are already captured, so the document is not run again.
                 start_page = clamped;
+                scroll = Point.Empty;
                 StartPageChanged?.Invoke (this, EventArgs.Empty);
-                InvalidatePreview ();
+                Invalidate ();
             }
         }
 
@@ -410,8 +434,8 @@ namespace Majorsilence.Forms
         public bool PrintToFile { get; set; }
 
         /// <summary>Gets or sets whether the help button is shown.</summary>
-        /// <remarks>Stored: these four select between pages and buttons of the Win32 common print
-        /// dialog, and the backends show their own printer chooser instead.</remarks>
+        /// <remarks>Stored: these three select buttons and a variant of the Win32 common print dialog,
+        /// which this dialog does not have.</remarks>
         public bool ShowHelp { get; set; }
 
         /// <inheritdoc cref="ShowHelp"/>
