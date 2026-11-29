@@ -412,10 +412,16 @@ namespace Majorsilence.Forms.Headless
         /// <inheritdoc/>
         public bool TrySetImage (SkiaSharp.SKBitmap image)
         {
+            if (DropsClipboardImages)
+                return true;
+
             ClearClipboard ();
             _clipboard_image = image.Copy ();
             return true;
         }
+
+        /// <summary>Test seam: accept a picture and then not have it, as Avalonia's Android clipboard does.</summary>
+        internal bool DropsClipboardImages { get; set; }
 
         /// <inheritdoc/>
         public bool TryContainsImage (out bool contains)

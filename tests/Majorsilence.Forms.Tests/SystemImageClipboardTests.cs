@@ -96,6 +96,31 @@ namespace Majorsilence.Forms.Tests
             Assert.Same (image, Clipboard.GetImage ());
         }
 
+        // Seen on Android: setting a bitmap raises nothing, and the clipboard then reports no picture. Believing
+        // it greyed out Paste straight after Copy, which had worked while pictures stayed in the application.
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void APictureTheClipboardDidNotKeep_CanStillBePasted (bool olderPictureThere)
+        {
+            var backend = (HeadlessPlatformBackend)Platform.Backend;
+
+            if (olderPictureThere)
+                System.TrySetImage (Picture (SKColors.Blue));
+
+            backend.DropsClipboardImages = true;
+
+            try {
+                var image = new Bitmap (Picture (SKColors.Red));
+                Clipboard.SetImage (image);
+
+                Assert.True (Clipboard.ContainsImage ());
+                Assert.Same (image, Clipboard.GetImage ());
+            } finally {
+                backend.DropsClipboardImages = false;
+            }
+        }
+
         [Fact]
         public async global::System.Threading.Tasks.Task GetImageAsync_ReadsTheSystemClipboard ()
         {

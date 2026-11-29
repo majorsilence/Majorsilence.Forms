@@ -88,8 +88,8 @@ namespace Majorsilence.Forms
         // a paste of the application's own copy hands back the object it put there.
         private static Majorsilence.Forms.Drawing.Image? clipboard_image;
 
-        // Whether the system clipboard took clipboard_image. Only then does its having no picture mean
-        // that something else has been copied since.
+        // Whether the system clipboard was seen to hold clipboard_image after being given it. Only then is it
+        // asked: otherwise our copy is the latest one, whatever the system has or lacks.
         private static bool image_on_system;
 
         private static IImageClipboardBackend? SystemImages => Platform.Backend as IImageClipboardBackend;
@@ -98,11 +98,14 @@ namespace Majorsilence.Forms
         /// <remarks>See <see cref="SetImage"/>.</remarks>
         public static bool ContainsImage ()
         {
-            if (SystemImages is { } system && system.TryContainsImage (out var contains))
-                return contains || (clipboard_image is not null && !image_on_system);
+            if (!HasUnsharedImage && SystemImages is { } system && system.TryContainsImage (out var contains))
+                return contains;
 
             return clipboard_image is not null;
         }
+
+        // A picture of ours that the system clipboard does not have.
+        private static bool HasUnsharedImage => clipboard_image is not null && !image_on_system;
 
         /// <summary>Gets the image on the clipboard, or null.</summary>
         /// <remarks>See <see cref="SetImage"/>. In a browser the system clipboard cannot be read
@@ -110,7 +113,7 @@ namespace Majorsilence.Forms
         /// <see cref="GetImageAsync"/> there.</remarks>
         public static Majorsilence.Forms.Drawing.Image? GetImage ()
         {
-            if (SystemImages is { } system && system.TryGetImage (out var bitmap))
+            if (!HasUnsharedImage && SystemImages is { } system && system.TryGetImage (out var bitmap))
                 return FromSystem (bitmap);
 
             return clipboard_image;
@@ -121,7 +124,7 @@ namespace Majorsilence.Forms
         /// when running in a browser.</remarks>
         public static async Task<Majorsilence.Forms.Drawing.Image?> GetImageAsync ()
         {
-            if (SystemImages is { } system) {
+            if (!HasUnsharedImage && SystemImages is { } system) {
                 var (read, bitmap) = await system.GetImageAsync ();
 
                 if (read)
@@ -134,14 +137,25 @@ namespace Majorsilence.Forms
         private static Majorsilence.Forms.Drawing.Image? FromSystem (SkiaSharp.SKBitmap? bitmap)
         {
             if (bitmap is null)
-                return image_on_system ? null : clipboard_image;
+                return null;
 
-            if (clipboard_image is { } own && image_on_system && SamePixels (own, bitmap)) {
+            if (clipboard_image is { } own && SamePixels (own, bitmap)) {
                 bitmap.Dispose ();
                 return own;
             }
 
             return bitmap;
+        }
+
+        // Read back, because a clipboard can accept a picture and not keep it (Avalonia's on Android), and
+        // may then still hold an older one.
+        private static bool SystemHolds (IImageClipboardBackend system, Majorsilence.Forms.Drawing.Image image)
+        {
+            if (!system.TryGetImage (out var kept) || kept is null)
+                return false;
+
+            using (kept)
+                return SamePixels (image, kept);
         }
 
         private static bool SamePixels (Majorsilence.Forms.Drawing.Image image, SkiaSharp.SKBitmap other)
@@ -163,7 +177,8 @@ namespace Majorsilence.Forms
         /// <remarks>
         /// With a backend that implements <see cref="IImageClipboardBackend"/> (the Avalonia and headless
         /// backends) the picture goes to the system clipboard, where other applications can paste it. With
-        /// any other it is kept within this process. <see cref="Clear"/> takes it away again.
+        /// any other, or if the system clipboard does not keep it, it is kept within this process.
+        /// <see cref="Clear"/> takes it away again.
         /// </remarks>
         public static void SetImage (Majorsilence.Forms.Drawing.Image image)
         {
@@ -172,7 +187,7 @@ namespace Majorsilence.Forms
 
             if (SystemImages is { } system && image?.ToSKBitmap () is { } bitmap) {
                 using (bitmap)
-                    image_on_system = system.TrySetImage (bitmap);
+                    image_on_system = system.TrySetImage (bitmap) && SystemHolds (system, image);
             }
         }
 
