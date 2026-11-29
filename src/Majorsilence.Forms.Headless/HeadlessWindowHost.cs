@@ -11,7 +11,7 @@ namespace Majorsilence.Forms.Headless
     /// offscreen SkiaSharp surface. Geometry/appearance are plain in-memory state; input and
     /// chrome operations are no-ops. Mirrors the structure a real (Uno/Avalonia) window host follows.
     /// </summary>
-    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend
+    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend, IOverlayWindowBackend
     {
         private readonly WindowBase _owner;
         private Size _size = new (800, 600);
@@ -116,6 +116,11 @@ namespace Majorsilence.Forms.Headless
 
         /// <summary>Whether this window reports itself as a single-view (touch) host, so a test can exercise the phone-shaped paths.</summary>
         public bool IsSingleView { get; set; }
+
+        /// <summary>Test seam: with <see cref="IsSingleView"/>, whether this window is an overlay rather than the root view.</summary>
+        internal bool IsOverlay { get; set; }
+
+        bool IOverlayWindowBackend.IsOverlay => IsOverlay;
 
         // Records the framework's most recent on-screen-keyboard request. Headless has no keyboard to
         // show; this exists so a test can assert SoftKeyboardObserver drove the seam correctly.

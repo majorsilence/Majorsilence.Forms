@@ -54,7 +54,7 @@ namespace Majorsilence.Forms
     /// window activation) -- only losing focus to something outside the app entirely is unhandled.
     /// </summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage ("Design", "CA1001", Justification = "_scene SKPictures are disposed in IWindowBackend.Close/DetachedFromVisualTree; there is no owning Window to dispose through here.")]
-    internal sealed class MajorsilenceFormsSingleViewHost : Canvas, IWindowBackend, Backends.IPickedFileBackend, Backends.ISavedFileBackend, INativeControlHostBackend, IAnimationFrameSource
+    internal sealed class MajorsilenceFormsSingleViewHost : Canvas, IWindowBackend, Backends.IPickedFileBackend, Backends.ISavedFileBackend, INativeControlHostBackend, IAnimationFrameSource, Backends.IOverlayWindowBackend
     {
         internal static MajorsilenceFormsSingleViewHost? MainHost { get; private set; }
 
@@ -1055,6 +1055,8 @@ namespace Majorsilence.Forms
         double IWindowBackend.Scaling => Scale <= 0 ? 1 : Scale;
 
         bool IWindowBackend.IsSingleView => true;
+
+        bool Backends.IOverlayWindowBackend.IsOverlay => !_isRoot;
 
         void IWindowBackend.Show ()
         {

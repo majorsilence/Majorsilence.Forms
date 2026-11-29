@@ -370,7 +370,15 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public IWindowBackend CreateWindow (WindowBase owner, bool isPopup) => new HeadlessWindowHost (owner);
+        public IWindowBackend CreateWindow (WindowBase owner, bool isPopup)
+        {
+            var host = new HeadlessWindowHost (owner);
+            ConfigureWindow?.Invoke (host);
+            return host;
+        }
+
+        /// <summary>Test seam: sets up a window host before the form's constructor reads it.</summary>
+        internal Action<HeadlessWindowHost>? ConfigureWindow { get; set; }
 
         /// <inheritdoc/>
         public IPlatformTimer CreateTimer () => new HeadlessTimer (this);
