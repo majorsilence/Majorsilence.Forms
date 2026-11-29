@@ -1340,7 +1340,10 @@ namespace Majorsilence.Forms
             var result = await top.StorageProvider.SaveFilePickerAsync (new Avalonia.Platform.Storage.FilePickerSaveOptions {
                 DefaultExtension = request.DefaultExtension,
                 SuggestedStartLocation = await ResolveStartFolder (request.InitialDirectory),
-                SuggestedFileName = request.SuggestedFileName,
+                // Android's picker adds DefaultExtension to the name even when the name already ends with it.
+                SuggestedFileName = OperatingSystem.IsAndroid ()
+                    ? SavePickerName.WithoutAppendedExtension (request.SuggestedFileName, request.DefaultExtension)
+                    : request.SuggestedFileName,
                 Title = request.Title,
                 FileTypeChoices = types,
                 // The filter FilterIndex names is the one the picker opens on (SVC-24).
