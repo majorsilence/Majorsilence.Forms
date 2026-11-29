@@ -46,6 +46,11 @@ namespace Majorsilence.Forms.Uno
                 | ManipulationModes.TranslateInertia | ManipulationModes.RotateInertia | ManipulationModes.ScaleInertia;
             host.IsHoldingEnabled = true;
 
+            // Whether the contact began on a control that keeps its drag (Control.CapturesTouchDrag).
+            var captured = false;
+            host.ManipulationStarted += (_, e) =>
+                captured = owner.CapturesTouchDragAt ((int)(e.Position.X * scale ()), (int)(e.Position.Y * scale ()));
+
             host.ManipulationDelta += (_, e) => {
                 if (e.PointerDeviceType == PointerDeviceType.Mouse)
                     return;
@@ -58,12 +63,12 @@ namespace Majorsilence.Forms.Uno
                 // contacts always show while being dragged across the screen.
                 if (GestureHeuristics.IsPinchFrame (e.Delta.Scale, e.Delta.Rotation))
                     owner.HandlePinch (x, y, e.Cumulative.Scale, e.Cumulative.Rotation, e.Delta.Rotation);
-                else
+                else if (!captured)
                     owner.HandleScrollGesture (x, y, (int)(e.Delta.Translation.X * scale ()), (int)(e.Delta.Translation.Y * scale ()));
             };
 
             host.ManipulationCompleted += (_, e) => {
-                if (e.PointerDeviceType == PointerDeviceType.Mouse)
+                if (e.PointerDeviceType == PointerDeviceType.Mouse || captured)
                     return;
 
                 // DIP per millisecond from WinUI, pixels per second for the neutral event.

@@ -163,7 +163,8 @@ namespace Majorsilence.Forms.Backends
         /// <summary>
         /// True when this backend hosts the whole application in a single embedded view with no OS
         /// window manager -- Avalonia's browser / Android / iOS single-view host. A <see cref="Form"/>
-        /// drops its own title bar in that case (there is no window to caption, move or close) and
+        /// drops its own title bar in that case (there is no window to caption, move or close; a dialog drawn
+        /// over the view keeps one) and
         /// fills the safe area instead. False for every real-window backend.
         /// </summary>
 #if NETSTANDARD2_0

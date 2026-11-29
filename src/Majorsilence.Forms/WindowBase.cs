@@ -1124,14 +1124,14 @@ namespace Majorsilence.Forms
         /// True when the point (device pixels, window space) lies over a scroll bar. The single-view host
         /// uses it to let a finger drag the thumb instead of treating the drag as a swipe of the content.
         /// </summary>
-        internal bool IsScrollBarAt (int xDevice, int yDevice)
+        internal bool CapturesTouchDragAt (int xDevice, int yDevice)
         {
             Control control = adapter;
             var local = new System.Drawing.Point (DeviceToLogical (xDevice), DeviceToLogical (yDevice));
             while (control.Controls.FindVisibleChildAt (local) is { } child) {
                 local = new System.Drawing.Point (local.X - child.Left, local.Y - child.Top);
                 control = child;
-                if (control is ScrollBar)
+                if (control is ScrollBar || control.CapturesTouchDrag)
                     return true;
             }
             return false;

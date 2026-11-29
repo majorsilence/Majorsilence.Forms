@@ -14,8 +14,9 @@ namespace Majorsilence.Forms.Renderers
             // The buttons are painted inside the frame, as upstream's are: the hit-test areas run the
             // control's full height, and filled as they were they covered the border beside them, so the
             // frame seemed to stop where the buttons began.
-            var inc_area = Rectangle.Intersect (control.GetIncrementArea (), client);
-            var dec_area = Rectangle.Intersect (control.GetDecrementArea (), client);
+            // The areas are logical (they are what the mouse is tested against); painting is in device pixels.
+            var inc_area = Rectangle.Intersect (ToDevice (control, control.GetIncrementArea ()), client);
+            var dec_area = Rectangle.Intersect (ToDevice (control, control.GetDecrementArea ()), client);
 
             // SMP-33: the control's OWN font, size and colour -- these were Theme.UIFont,
             // Theme.FontSize and Theme.ForegroundColor, so setting Font on a NumericUpDown had no
@@ -64,6 +65,11 @@ namespace Majorsilence.Forms.Renderers
             // Divider between up/down
             e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColor);
         }
+
+        private static Rectangle ToDevice (NumericUpDown control, Rectangle logical)
+            => Rectangle.FromLTRB (
+                control.LogicalToDeviceUnits (logical.Left), control.LogicalToDeviceUnits (logical.Top),
+                control.LogicalToDeviceUnits (logical.Right), control.LogicalToDeviceUnits (logical.Bottom));
 
         // A one-pixel caret at the typing position, so a control the user can now type into shows where
         // the next character will land. Only while focused and only while there is typed text -- an

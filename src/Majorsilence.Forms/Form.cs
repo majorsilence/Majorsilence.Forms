@@ -73,8 +73,11 @@ namespace Majorsilence.Forms
             // Single-view host (browser / Android / iOS): there is no OS window to caption, move or
             // close, so the form fills the whole view. The client area still insets itself by the
             // device safe area (Form.SafeArea), so content stays clear of the status bar / notch.
-            if (Backend.IsSingleView)
+            // A dialog drawn over that view is different: it keeps a caption, with only the close button.
+            if (HasNoCaptionHost)
                 TitleBar.Visible = false;
+            else if (Backend.IsSingleView)
+                TitleBar.AllowMinimize = TitleBar.AllowMaximize = false;
 
             // The native-close (Closing) hook is delivered via WindowBase.OnBackendClosing → OnClosing.
 
@@ -88,6 +91,7 @@ namespace Majorsilence.Forms
             // fails in CI. This has cost two round trips already. Same shape as the backend's
             // MF_HEADLESS_SCALE, and inert unless the variable is set.
             if (OperatingSystemCompat.IsMacOS ()
+                && !Backend.IsSingleView   // no window system there to decorate anything
                 && !DeterministicRendering.ForceCustomChrome
                 && Environment.GetEnvironmentVariable ("MF_FORCE_CUSTOM_CHROME") != "1")
                 UseSystemDecorations = true;
@@ -1856,6 +1860,9 @@ namespace Majorsilence.Forms
             }
         }
 
+        // The single view itself: nothing to caption, move or close.
+        private bool HasNoCaptionHost => Backend.IsSingleView && Backend is not Backends.IOverlayWindowBackend { IsOverlay: true };
+
         // Reconciles the title bar's visibility/overlay mode and the backend's title-bar extension with
         // the current UseSystemDecorations + ExtendsContentIntoTitleBar combination.
         private void UpdateTitleBarChrome ()
@@ -1863,9 +1870,10 @@ namespace Majorsilence.Forms
             var extend = use_system_decorations && extends_content_into_title_bar && !IsBorderless;
 
             // The custom title bar is shown for fully-custom chrome, or when merged into a native bar --
-            // but never on a borderless form (asked for no caption from anyone) and never on a
+            // but never on a borderless form (asked for no caption from anyone) and never on the root of a
             // single-view host (no window to caption; the form fills the view -- see the constructor).
-            TitleBar.Visible = !IsBorderless && !Backend.IsSingleView && (!use_system_decorations || extend);
+            // A single-view host has no system chrome to defer to, whatever UseSystemDecorations says.
+            TitleBar.Visible = !IsBorderless && !HasNoCaptionHost && (!use_system_decorations || extend || Backend.IsSingleView);
             // In the merged case the OS draws the caption buttons, so the title bar runs in overlay mode.
             TitleBar.NativeOverlay = extend;
 
@@ -2857,8 +2865,9 @@ namespace Majorsilence.Forms
             var any_box = minimize_box || maximize_box;
 
             TitleBar.AllowClose = control_box;
-            TitleBar.AllowMinimize = control_box && any_box;
-            TitleBar.AllowMaximize = control_box && any_box;
+            // An overlay on a single-view host has nowhere to minimize to or maximize over.
+            TitleBar.AllowMinimize = control_box && any_box && !Backend.IsSingleView;
+            TitleBar.AllowMaximize = control_box && any_box && !Backend.IsSingleView;
             TitleBar.SetCaptionButtonsEnabled (minimize_box, maximize_box);
             TitleBar.AllowHelp = control_box && help_button && !any_box;
         }

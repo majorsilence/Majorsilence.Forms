@@ -41,7 +41,12 @@ namespace Majorsilence.Forms
             // over. Track the live pointer position ourselves rather than touching this class's own
             // OnPointerMoved/OnPointerPressed overrides.
             var lastPosition = default (Avalonia.Point);
-            host.PointerPressed += (_, e) => lastPosition = e.GetPosition (host);
+            var drag = new TouchDragGate ();
+            host.PointerPressed += (_, e) => {
+                lastPosition = e.GetPosition (host);
+                drag.Pressed (e.Pointer.IsPrimary, e.Pointer.Type != PointerType.Mouse
+                    && owner.CapturesTouchDragAt ((int)(lastPosition.X * scale ()), (int)(lastPosition.Y * scale ())));
+            };
             host.PointerMoved += (_, e) => lastPosition = e.GetPosition (host);
 
             host.GestureRecognizers.Add (new PinchGestureRecognizer ());
@@ -61,6 +66,9 @@ namespace Majorsilence.Forms
 
             // Avalonia's inertia is the scroll delta's velocity, so the finger moves the other way: negate it for a direction of travel.
             host.ScrollGestureInertiaStarting += (_, e) => {
+                if (!drag.AllowsDragGestures)
+                    return;
+
                 var vx = -e.Inertia.X * scale ();
                 var vy = -e.Inertia.Y * scale ();
                 if (GestureHeuristics.TryClassifySwipe (vx, vy, out var direction))
@@ -68,6 +76,9 @@ namespace Majorsilence.Forms
             };
 
             host.ScrollGesture += (_, e) => {
+                if (!drag.AllowsDragGestures)
+                    return;
+
                 onRecognizerScroll?.Invoke ();
                 var (dx, dy) = FingerDelta (e.Delta.X, e.Delta.Y, scale ());
                 owner.HandleScrollGesture ((int)(lastPosition.X * scale ()), (int)(lastPosition.Y * scale ()), dx, dy);

@@ -52,6 +52,7 @@ namespace Majorsilence.Forms
         private static void ClearInProcess ()
         {
             clipboard_image = null;
+            image_on_system = false;
             clipboard_data.Clear ();
         }
 
@@ -82,30 +83,113 @@ namespace Majorsilence.Forms
         private static bool IsPlainText (TextDataFormat format)
             => format is TextDataFormat.Text or TextDataFormat.UnicodeText;
 
-        // The image clipboard is IN-PROCESS (W6 mechanisms). The platform backends expose text only,
-        // so a system-wide image clipboard would be a new backend capability across all five of them.
-        // This is the same shape the in-process drag session took: copy and paste of an image works
-        // within one application, which is the common case, and the deviation is recorded rather than
-        // the three members staying no-ops that silently drop what they are given.
+        // Pictures go to the system clipboard where the backend can (IImageClipboardBackend), and are kept
+        // here as well: for backends that cannot, for reads that cannot be done synchronously, and so that
+        // a paste of the application's own copy hands back the object it put there.
         private static Majorsilence.Forms.Drawing.Image? clipboard_image;
 
+        // Whether the system clipboard was seen to hold clipboard_image after being given it. Only then is it
+        // asked: otherwise our copy is the latest one, whatever the system has or lacks.
+        private static bool image_on_system;
+
+        private static IImageClipboardBackend? SystemImages => Platform.Backend as IImageClipboardBackend;
+
         /// <summary>Gets whether the clipboard holds an image.</summary>
-        /// <remarks>See <see cref="SetImage"/>: the image clipboard is in-process.</remarks>
-        public static bool ContainsImage () => clipboard_image is not null;
+        /// <remarks>See <see cref="SetImage"/>.</remarks>
+        public static bool ContainsImage ()
+        {
+            if (!HasUnsharedImage && SystemImages is { } system && system.TryContainsImage (out var contains))
+                return contains;
+
+            return clipboard_image is not null;
+        }
+
+        // A picture of ours that the system clipboard does not have.
+        private static bool HasUnsharedImage => clipboard_image is not null && !image_on_system;
 
         /// <summary>Gets the image on the clipboard, or null.</summary>
-        /// <remarks>See <see cref="SetImage"/>: the image clipboard is in-process.</remarks>
-        public static Majorsilence.Forms.Drawing.Image? GetImage () => clipboard_image;
+        /// <remarks>See <see cref="SetImage"/>. In a browser the system clipboard cannot be read
+        /// synchronously, so this answers only with the application's own copy; use
+        /// <see cref="GetImageAsync"/> there.</remarks>
+        public static Majorsilence.Forms.Drawing.Image? GetImage ()
+        {
+            if (!HasUnsharedImage && SystemImages is { } system && system.TryGetImage (out var bitmap))
+                return FromSystem (bitmap);
+
+            return clipboard_image;
+        }
+
+        /// <summary>Gets the image on the clipboard without blocking, or null.</summary>
+        /// <remarks>Not in System.Windows.Forms. The way to read a picture copied in another application
+        /// when running in a browser.</remarks>
+        public static async Task<Majorsilence.Forms.Drawing.Image?> GetImageAsync ()
+        {
+            if (!HasUnsharedImage && SystemImages is { } system) {
+                var (read, bitmap) = await system.GetImageAsync ();
+
+                if (read)
+                    return FromSystem (bitmap);
+            }
+
+            return clipboard_image;
+        }
+
+        private static Majorsilence.Forms.Drawing.Image? FromSystem (SkiaSharp.SKBitmap? bitmap)
+        {
+            if (bitmap is null)
+                return null;
+
+            if (clipboard_image is { } own && SamePixels (own, bitmap)) {
+                bitmap.Dispose ();
+                return own;
+            }
+
+            return bitmap;
+        }
+
+        // Read back, because a clipboard can accept a picture and not keep it (Avalonia's on Android), and
+        // may then still hold an older one.
+        private static bool SystemHolds (IImageClipboardBackend system, Majorsilence.Forms.Drawing.Image image)
+        {
+            if (!system.TryGetImage (out var kept) || kept is null)
+                return false;
+
+            using (kept)
+                return SamePixels (image, kept);
+        }
+
+        private static bool SamePixels (Majorsilence.Forms.Drawing.Image image, SkiaSharp.SKBitmap other)
+        {
+            using var own = image.ToSKBitmap ();
+
+            if (own is null || own.Width != other.Width || own.Height != other.Height)
+                return false;
+
+            for (var y = 0; y < own.Height; y++)
+                for (var x = 0; x < own.Width; x++)
+                    if (own.GetPixel (x, y) != other.GetPixel (x, y))
+                        return false;
+
+            return true;
+        }
 
         /// <summary>Puts an image on the clipboard.</summary>
         /// <remarks>
-        /// Real as of W6 mechanisms, within this process: it used to accept the image and drop it, so
-        /// a copy followed by a paste in the same application found nothing. Deviation from upstream,
-        /// whose clipboard is system-wide — the platform backends here carry text only, and an
-        /// image-capable clipboard is a backend capability rather than a gap in this layer.
+        /// With a backend that implements <see cref="IImageClipboardBackend"/> (the Avalonia and headless
+        /// backends) the picture goes to the system clipboard, where other applications can paste it. With
+        /// any other, or if the system clipboard does not keep it, it is kept within this process.
         /// <see cref="Clear"/> takes it away again.
         /// </remarks>
-        public static void SetImage (Majorsilence.Forms.Drawing.Image image) => clipboard_image = image;
+        public static void SetImage (Majorsilence.Forms.Drawing.Image image)
+        {
+            clipboard_image = image;
+            image_on_system = false;
+
+            if (SystemImages is { } system && image?.ToSKBitmap () is { } bitmap) {
+                using (bitmap)
+                    image_on_system = system.TrySetImage (bitmap) && SystemHolds (system, image);
+            }
+        }
 
         /// <summary>Gets the text on the clipboard for the specified format, or an empty string when there is none in it.</summary>
         /// <remarks>See <see cref="ContainsText(TextDataFormat)"/>: <c>GetText (TextDataFormat.Rtf)</c> used
@@ -174,7 +258,7 @@ namespace Majorsilence.Forms
             if (ContainsText ())
                 snapshot.SetData (DataFormats.Text.Name, GetText ());
 
-            if (clipboard_image is { } image)
+            if (GetImage () is { } image)
                 snapshot.SetData (DataFormats.Bitmap.Name, image);
 
             foreach (var entry in clipboard_data)
@@ -196,21 +280,30 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Puts data on the clipboard under a named format.</summary>
-        /// <remarks>Text formats reach the platform clipboard; an image and any other format are
-        /// in-process, as <see cref="SetImage"/> describes (W6 mechanisms).</remarks>
+        /// <remarks>Text formats reach the platform clipboard, an image goes as <see cref="SetImage"/>
+        /// describes, and any other format is in-process (W6 mechanisms).</remarks>
         public static void SetData (string format, object? data)
         {
             Guard.ThrowIfNull (format);
 
             // Straight to the backend, not through SetText: SetDataObject adds an object's formats one
             // at a time through here, and SetText's clear would drop the ones already added.
+            // A system clipboard holds one thing as far as these backends write it, so when an object has
+            // both text and a picture, the text goes to the system and the picture stays here.
             if (IsTextFormat (format) && data is string text) {
+                image_on_system = false;
                 Platform.Backend.SetClipboardText (text);
                 return;
             }
 
             if (IsImageFormat (format) && data is Majorsilence.Forms.Drawing.Image image) {
-                SetImage (image);
+                if (ContainsText ()) {
+                    clipboard_image = image;
+                    image_on_system = false;
+                } else {
+                    SetImage (image);
+                }
+
                 return;
             }
 
@@ -224,7 +317,7 @@ namespace Majorsilence.Forms
                 return ContainsText () ? GetText () : null;
 
             if (IsImageFormat (format))
-                return clipboard_image;
+                return GetImage ();
 
             return clipboard_data.TryGetValue (format, out var data) ? data : null;
         }
