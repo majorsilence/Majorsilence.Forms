@@ -587,7 +587,7 @@ namespace Majorsilence.Forms
             _textInputActiveAtPress = _textInputActive;
             // Set before the press is forwarded: that is what focuses a text box, and focus asks for the keyboard.
             _touchContact = isTouch;
-            _touchOnScrollBar = isTouch && _owner.IsScrollBarAt ((int)(pos.X * Scale), (int)(pos.Y * Scale));
+            _touchOnScrollBar = isTouch && _owner.CapturesTouchDragAt ((int)(pos.X * Scale), (int)(pos.Y * Scale));
 
             var props = e.GetCurrentPoint (this).Properties;
             _owner.HandlePointerPressed (
