@@ -679,20 +679,11 @@ namespace Majorsilence.Forms.Backends
                     // On X11 the clipboard read is a real round-trip with the owning application,
                     // driven by SelectionNotify events on the platform message loop -- NOT the
                     // dispatcher job queue, so RunJobs (DispatcherPriority.Input) spins 100 times
-                    // without ever completing it and Ctrl+V pasted nothing. Pump a real nested
+                    // without ever completing it and Ctrl+V pasted nothing. Wait pumps a real nested
                     // dispatcher frame (same mechanism as the modal loop) so platform input is
                     // processed, bounded by a timeout so a clipboard that never answers cannot hang.
-                    if (!task.IsCompleted) {
-                        var frame = new DispatcherFrame ();
-                        task.ContinueWith (_ => frame.Continue = false, TaskScheduler.Default);
-                        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds (2) };
-                        timeout.Tick += (_, _) => { frame.Continue = false; timeout.Stop (); };
-                        timeout.Start ();
-                        Dispatcher.UIThread.PushFrame (frame);
-                        timeout.Stop ();
-                    }
-
-                    return task.Status == TaskStatus.RanToCompletion ? (task.Result ?? string.Empty) : string.Empty;
+                    // A single-view platform cannot run that frame, and answers with nothing.
+                    return Wait (task) ? (task.Result ?? string.Empty) : string.Empty;
                 }
 
                 return Dispatcher.UIThread.InvokeAsync (async () => {
