@@ -91,6 +91,7 @@ namespace Majorsilence.Forms
             // fails in CI. This has cost two round trips already. Same shape as the backend's
             // MF_HEADLESS_SCALE, and inert unless the variable is set.
             if (OperatingSystemCompat.IsMacOS ()
+                && !Backend.IsSingleView   // no window system there to decorate anything
                 && !DeterministicRendering.ForceCustomChrome
                 && Environment.GetEnvironmentVariable ("MF_FORCE_CUSTOM_CHROME") != "1")
                 UseSystemDecorations = true;
@@ -1871,7 +1872,8 @@ namespace Majorsilence.Forms
             // The custom title bar is shown for fully-custom chrome, or when merged into a native bar --
             // but never on a borderless form (asked for no caption from anyone) and never on the root of a
             // single-view host (no window to caption; the form fills the view -- see the constructor).
-            TitleBar.Visible = !IsBorderless && !HasNoCaptionHost && (!use_system_decorations || extend);
+            // A single-view host has no system chrome to defer to, whatever UseSystemDecorations says.
+            TitleBar.Visible = !IsBorderless && !HasNoCaptionHost && (!use_system_decorations || extend || Backend.IsSingleView);
             // In the merged case the OS draws the caption buttons, so the title bar runs in overlay mode.
             TitleBar.NativeOverlay = extend;
 

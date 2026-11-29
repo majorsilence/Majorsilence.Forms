@@ -66,6 +66,17 @@ namespace Majorsilence.Forms.Tests
             form.Close ();
         }
 
+        // macOS asks for the system's decorations on every form, and an overlay has no system to draw them. Only
+        // a macOS run takes that path in the constructor, so set it here for the others.
+        [Fact]
+        public void AskingForSystemDecorations_DoesNotTakeTheCaptionFromADialog ()
+        {
+            using var form = SingleView (overlay: true);
+            form.UseSystemDecorations = true;
+
+            Assert.True (form.TitleBar.Visible);
+        }
+
         [Fact]
         public void ABorderlessDialog_StillHasNone ()
         {
