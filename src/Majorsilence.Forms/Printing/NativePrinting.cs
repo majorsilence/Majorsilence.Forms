@@ -8,7 +8,7 @@ namespace Majorsilence.Forms.Printing
     /// shell's <c>print</c> / <c>printto</c> verb on Windows (SVC-29). <see cref="PrintDocument.Print"/> used
     /// to write the PDF to the temp folder and stop there, so a migrated Print button did nothing at all.
     /// </summary>
-    internal static class NativePrinting
+    internal static partial class NativePrinting
     {
         // Test seams: a launcher that sees the command instead of running it, returning whether the launch
         // succeeded. LauncherOverride is scoped to the calling flow (one test), DefaultLauncher applies
@@ -23,7 +23,7 @@ namespace Majorsilence.Forms.Printing
         }
 
         // lp takes the job's options; the Windows shell verb takes only a printer, so Submit repeats it per copy.
-        internal static ProcessStartInfo Command (string pdf, PrinterSettings settings, string? title)
+        internal static ProcessStartInfo Command (string pdf, PrinterSettings settings, string? title, PageSettings? page = null)
         {
             var printer = settings.ExplicitPrinterName;
 
@@ -47,17 +47,10 @@ namespace Majorsilence.Forms.Printing
             if (settings.Copies > 1) {
                 AddArgument (lp, "-n");
                 AddArgument (lp, settings.Copies.ToString (System.Globalization.CultureInfo.InvariantCulture));
-
-                if (settings.Collate)
-                    AddOption (lp, "collate=true");
             }
 
-            // Simplex and Default are left to the queue: saying one-sided would override a printer set up
-            // to print both sides by every caller that never touched Duplex.
-            if (settings.Duplex == Duplex.Vertical)
-                AddOption (lp, "sides=two-sided-long-edge");
-            else if (settings.Duplex == Duplex.Horizontal)
-                AddOption (lp, "sides=two-sided-short-edge");
+            foreach (var option in JobOptions (settings, page ?? settings.DefaultPageSettings))
+                AddOption (lp, option.Key + "=" + option.Value);
 
             if (!string.IsNullOrWhiteSpace (title)) {
                 AddArgument (lp, "-t");
@@ -66,6 +59,30 @@ namespace Majorsilence.Forms.Printing
 
             AddArgument (lp, pdf);
             return lp;
+        }
+
+        // The job's options as CUPS names them, the same whether lp carries them or the library does.
+        internal static List<KeyValuePair<string, string>> JobOptions (PrinterSettings settings, PageSettings page)
+        {
+            var options = new List<KeyValuePair<string, string>> ();
+
+            if (settings.Copies > 1 && settings.Collate)
+                options.Add (new ("collate", "true"));
+
+            // Simplex and Default are left to the queue: saying one-sided would override a printer set up
+            // to print both sides by every caller that never touched Duplex.
+            if (settings.Duplex == Duplex.Vertical)
+                options.Add (new ("sides", "two-sided-long-edge"));
+            else if (settings.Duplex == Duplex.Horizontal)
+                options.Add (new ("sides", "two-sided-short-edge"));
+
+            // The PDF's page size alone leaves the queue on its default paper, which scales or crops an A4
+            // page onto Letter. Named only when the printer lists that paper: a size it does not have is
+            // refused, where the queue's own choice still prints.
+            if (MediaFor (settings, page) is { } media)
+                options.Add (new ("media", media));
+
+            return options;
         }
 
         private static void AddOption (ProcessStartInfo info, string option)
@@ -122,8 +139,14 @@ namespace Majorsilence.Forms.Printing
             if (!OperatingSystemCompat.IsLinux () && !OperatingSystemCompat.IsMacOS ())
                 return new PrinterList (Array.Empty<string> (), string.Empty);
 
-            var names = ParsePrinterNames (RunLpstat ("-e"));
-            return new PrinterList (names, ParseDefaultPrinter (RunLpstat ("-d")));
+#if !NETSTANDARD2_0
+            if (LibCups.Printers () is { } printers)
+                return printers;
+#endif
+
+            // Without the library: the tools written on it, and their text.
+            var names = ParsePrinterNames (RunCupsTool ("lpstat", "-e"));
+            return new PrinterList (names, ParseDefaultPrinter (RunCupsTool ("lpstat", "-d")));
         }
 
         internal static IReadOnlyList<string> ParsePrinterNames (string output)
@@ -136,16 +159,17 @@ namespace Majorsilence.Forms.Printing
             return colon < 0 ? string.Empty : output.Substring (colon + 1).Trim ();
         }
 
-        private static string RunLpstat (string argument)
+        private static string RunCupsTool (string tool, params string[] arguments)
         {
             try {
-                var info = new ProcessStartInfo ("lpstat") {
+                var info = new ProcessStartInfo (tool) {
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
-                AddArgument (info, argument);
+                foreach (var argument in arguments)
+                    AddArgument (info, argument);
 
                 // The default-destination line is translated; ask for the untranslated one.
                 info.Environment["LC_ALL"] = "C";
@@ -171,27 +195,99 @@ namespace Majorsilence.Forms.Printing
 
         /// <exception cref="InvalidPrinterException">The job could not be submitted -- no print system, or
         /// no such printer -- as upstream throws when it has no printer to print to.</exception>
-        internal static void Submit (string pdf, PrinterSettings settings, string? title)
+        internal static void Submit (string pdf, PrinterSettings settings, string? title, PageSettings? page = null)
         {
-            var command = Command (pdf, settings, title);
+#if !NETSTANDARD2_0
+            // A test's launcher stands in for the whole submission, so it is asked first.
+            if (LauncherOverride is null && SubmitToCups (pdf, settings, title, page))
+                return;
+#endif
+
+            var command = Command (pdf, settings, title, page);
             var jobs = OperatingSystemCompat.IsWindows () ? Math.Max (1, (int) settings.Copies) : 1;
             var started = true;
+            var refusal = string.Empty;
 
             try {
                 for (var job = 0; job < jobs && started; job++) {
                     if (LauncherOverride is { } launcher) {
                         started = launcher (command);
                     } else {
-                        using var process = Process.Start (command);
-                        started = process is not null;
+                        started = Run (command, out refusal);
                     }
                 }
             } catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) {
                 throw new InvalidPrinterException ($"The document could not be sent to the printer: {ex.Message}", ex);
             }
 
+            if (!started && refusal.Length > 0)
+                throw new InvalidPrinterException ($"The document could not be sent to the printer: {refusal}");
+
             if (!started)
                 throw new InvalidPrinterException (settings);
+        }
+
+#if !NETSTANDARD2_0
+        // False when CUPS' library is not there to take the job, and lp is to be tried.
+        private static bool SubmitToCups (string pdf, PrinterSettings settings, string? title, PageSettings? page)
+        {
+            if (!LibCups.Available)
+                return false;
+
+            // The library prints to a named queue; "the default" is ours to resolve.
+            var printer = settings.PrinterName;
+
+            if (string.IsNullOrEmpty (printer))
+                throw new InvalidPrinterException (settings);
+
+            var options = JobOptions (settings, page ?? settings.DefaultPageSettings);
+
+            if (settings.Copies > 1)
+                options.Add (new ("copies", settings.Copies.ToString (System.Globalization.CultureInfo.InvariantCulture)));
+
+            if (LibCups.Print (pdf, printer, title, options) is not { } result)
+                return false;
+
+            if (result.Job == 0 && result.Refusal.Length == 0)
+                throw new InvalidPrinterException (settings);
+
+            if (result.Job == 0)
+                throw new InvalidPrinterException ($"The document could not be sent to the printer: {result.Refusal}");
+
+            return true;
+        }
+#endif
+
+        // lp starts happily and then refuses the job -- no such destination, a queue that rejects jobs, no
+        // scheduler -- by exiting non-zero with the reason on stderr. Taking "it started" as "it printed"
+        // made every one of those a silent success.
+        internal static bool Run (ProcessStartInfo command, out string refusal)
+        {
+            refusal = string.Empty;
+
+            // The Windows shell verb hands the file to another application; there is no exit code to read.
+            var waits = !command.UseShellExecute;
+
+            if (waits)
+                command.RedirectStandardError = true;
+
+            using var process = Process.Start (command);
+
+            if (process is null)
+                return false;
+
+            if (!waits)
+                return true;
+
+            var errors = process.StandardError.ReadToEndAsync ();
+
+            // lp returns once the scheduler has the job, not once it is on paper. One still running after
+            // this long is waiting on a slow scheduler, and is left to finish rather than reported failed.
+            if (!process.WaitForExit (10000) || process.ExitCode == 0)
+                return true;
+
+            refusal = errors.GetAwaiter ().GetResult ().Trim ();
+            return false;
         }
     }
 }

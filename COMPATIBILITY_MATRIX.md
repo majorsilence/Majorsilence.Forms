@@ -405,11 +405,24 @@ and `SVC-33`):
   however it is shown. A zoomed `PrintPreviewControl` scrolls with the wheel; the wheel and Page Up/Down
   turn pages. `Zoom` 1.0 is life size.
 - `QueryPageSettings` hands out a copy per page, so turning one page landscape affects only that page.
-- `InstalledPrinters` and the default `PrinterName` come from CUPS on macOS and Linux. `Copies`, `Collate`,
-  `Duplex` and the document name are passed to `lp`; on Windows the shell verb is repeated per copy and
+- On macOS and Linux printing goes through CUPS' own library (`libcups`), not its command-line tools:
+  `InstalledPrinters` is the queues set up on the machine (printers merely seen on the network are not
+  listed), the default `PrinterName` is the user's default, and a job is submitted with `Copies`,
+  `Collate`, `Duplex`, the document name and the page's paper (when the printer lists it).
+- `PrinterSettings.PaperSizes` (with real dimensions), `PaperSources`, `PrinterResolutions`, `CanDuplex`
+  and `SupportsColor` are what the printer reports, and follow `PrinterName`. A printer that reports
+  nothing keeps the fixed list of common sizes.
+- A job the print system refuses throws `InvalidPrinterException` -- "not valid" for an unknown printer,
+  the scheduler's reason otherwise; it used to pass as printed.
+- Where the library cannot be loaded, and on `netstandard2.0`, the `lp`/`lpstat`/`lpoptions` tools are
+  used instead; there `InstalledPrinters` includes network-discovered printers and a paper whose size
+  the driver's keyword does not tell is left out. On Windows the shell verb is repeated per copy and
   `Duplex` and `Collate` are not applied.
 
-Still open: on Windows `InstalledPrinters` is empty and `PrinterName` is `""` until set.
+Still open: on Windows `InstalledPrinters` is empty, `PrinterName` is `""` until set, and the capability
+members above are fixed values. `DefaultPageSettings` starts as Letter whatever the printer's default
+paper is. Verified by hand against one printer on macOS (a Brother laser); Linux is unverified, and no
+automated test sends a job to a printer.
 
 **`PrintPage` coordinates are hundredths of an inch, as of 2026-10-01** (`SVC-28`), the unit upstream's
 printer `Graphics` uses and every migrated handler is written in. `PageBounds` for Letter is 850 x 1100,

@@ -97,7 +97,7 @@ namespace Majorsilence.Forms.Printing
             // A job BeginPrint cancelled never reaches the printer, as upstream's PrintController.Print
             // returns before the first page (SVC-32).
             if (PrintToPdf (path, ActionFor (PrintAction.PrintToPrinter)))
-                NativePrinting.Submit (path, settings, DocumentName);
+                NativePrinting.Submit (path, settings, DocumentName, DefaultPageSettings);
 
             return path;
         }

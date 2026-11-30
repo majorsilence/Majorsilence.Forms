@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Majorsilence.Forms.Printing
 {
     /// <summary>
@@ -76,29 +78,58 @@ namespace Majorsilence.Forms.Printing
             => ExplicitPrinterName.Length == 0 || ExplicitPrinterName == NativePrinting.Printers.Default;
 
         /// <summary>
-        /// Gets the paper sources (trays) supported by the printer. Stub: a single automatic-feed
-        /// source (Majorsilence.Forms has no OS print-spooler integration).
+        /// Gets the paper sources (trays) of the printer, as its CUPS driver lists them on macOS and Linux.
+        /// A single automatic-feed source where the system cannot say.
         /// </summary>
-        public List<PaperSource> PaperSources { get; } = new () { new PaperSource () };
+        public List<PaperSource> PaperSources => Capabilities ().Sources;
 
         /// <summary>
-        /// Gets the paper sizes supported by the printer. Majorsilence.Forms has no real OS
-        /// print-spooler integration (see MIGRATION-NOTES.md in the Majorsilence Reporting repo),
-        /// so this can't reflect an actual printer driver's capabilities the way
-        /// System.Drawing.Printing.PrinterSettings.PaperSizes does -- instead it returns a fixed
-        /// list of common ISO/ANSI paper sizes, useful for populating a page-size picker even
-        /// without a real printer behind it.
+        /// Gets the paper sizes supported by the printer, as its CUPS driver lists them on macOS and Linux;
+        /// each <see cref="PaperSize.PaperName"/> is then the driver's own keyword for the paper. Where the
+        /// system cannot say -- Windows, no printer, a driver naming only papers of unknown size -- this is
+        /// a fixed list of common ISO/ANSI sizes, enough to fill a page-size picker.
         /// </summary>
-        public System.Collections.Generic.List<PaperSize> PaperSizes { get; } = new()
+        public System.Collections.Generic.List<PaperSize> PaperSizes => Capabilities ().Sizes;
+
+        // One set of lists per printer, so the list a caller was handed (and may have added a custom size
+        // to) stays the one the next read returns until PrinterName changes -- as it was when these were
+        // fixed lists built with the instance.
+        private (string Printer, List<PaperSize> Sizes, List<PaperSource> Sources, PrinterResolutionCollection Resolutions)? capabilities;
+
+        private (string Printer, List<PaperSize> Sizes, List<PaperSource> Sources, PrinterResolutionCollection Resolutions) Capabilities ()
         {
-            new PaperSize ("Letter", 850, 1100) { Kind = PaperKind.Letter },
-            new PaperSize ("Legal", 850, 1400) { Kind = PaperKind.Legal },
-            new PaperSize ("A3", 1169, 1654) { Kind = PaperKind.A3 },
-            new PaperSize ("A4", 827, 1169) { Kind = PaperKind.A4 },
-            new PaperSize ("A5", 583, 827) { Kind = PaperKind.Custom },
-            new PaperSize ("Tabloid", 1100, 1700) { Kind = PaperKind.Custom },
-            new PaperSize ("Executive", 725, 1050) { Kind = PaperKind.Custom },
-        };
+            var printer = PrinterName;
+
+            if (capabilities is { } current && current.Printer == printer)
+                return current;
+
+            var reported = NativePrinting.CapabilitiesOf (printer);
+
+            // Copies: the parsed capabilities are shared by every PrinterSettings naming this printer.
+            var sizes = reported.PaperSizes.Count > 0
+                ? reported.PaperSizes.Select (size => new PaperSize (size.PaperName, size.Width, size.Height) { Kind = size.Kind }).ToList ()
+                : new List<PaperSize> {
+                    new PaperSize ("Letter", 850, 1100) { Kind = PaperKind.Letter },
+                    new PaperSize ("Legal", 850, 1400) { Kind = PaperKind.Legal },
+                    new PaperSize ("A3", 1169, 1654) { Kind = PaperKind.A3 },
+                    new PaperSize ("A4", 827, 1169) { Kind = PaperKind.A4 },
+                    new PaperSize ("A5", 583, 827) { Kind = PaperKind.Custom },
+                    new PaperSize ("Tabloid", 1100, 1700) { Kind = PaperKind.Custom },
+                    new PaperSize ("Executive", 725, 1050) { Kind = PaperKind.Custom },
+                };
+
+            var sources = reported.PaperSources.Count > 0
+                ? reported.PaperSources.Select (source => new PaperSource { SourceName = source.SourceName, Kind = source.Kind }).ToList ()
+                : new List<PaperSource> { new PaperSource () };
+
+            var resolutions = reported.Resolutions.Count > 0
+                ? reported.Resolutions.Select (resolution => new PrinterResolution { X = resolution.X, Y = resolution.Y, Kind = resolution.Kind }).ToList ()
+                : new List<PrinterResolution> { new PrinterResolution () };
+
+            var built = (printer, sizes, sources, new PrinterResolutionCollection (resolutions));
+            capabilities = built;
+            return built;
+        }
 
         /// <summary>
         /// Gets whether <see cref="PrinterName"/> names an installed printer. True when the system cannot
@@ -114,10 +145,13 @@ namespace Majorsilence.Forms.Printing
         /// <summary>Gets the default page settings for the printer.</summary>
         public PageSettings DefaultPageSettings { get; }
 
-        /// <summary>Gets or sets whether the printer supports duplex printing. Stub in Majorsilence.Forms.</summary>
-        public bool CanDuplex => false;
+        /// <summary>
+        /// Gets whether the printer can print on both sides, as its CUPS driver says on macOS and Linux.
+        /// False where the system cannot say.
+        /// </summary>
+        public bool CanDuplex => NativePrinting.CapabilitiesOf (PrinterName).CanDuplex;
 
-        /// <summary>Gets or sets the duplex setting. Stub in Majorsilence.Forms.</summary>
+        /// <summary>Gets or sets the duplex setting, passed to the print job on macOS and Linux.</summary>
         public Duplex Duplex { get; set; } = Duplex.Simplex;
 
         /// <summary>Gets or sets the file name when printing to a file. Stub in Majorsilence.Forms.</summary>
@@ -141,8 +175,11 @@ namespace Majorsilence.Forms.Printing
         /// <summary>Gets or sets whether the printed output is collated.</summary>
         public bool Collate { get; set; }
 
-        /// <summary>Gets whether this printer supports color. Always true: output is a PDF.</summary>
-        public bool SupportsColor => true;
+        /// <summary>
+        /// Gets whether this printer supports color: false for one whose CUPS driver offers only gray or
+        /// black modes, true otherwise -- the output is a PDF, which any other queue takes in colour.
+        /// </summary>
+        public bool SupportsColor => NativePrinting.CapabilitiesOf (PrinterName).SupportsColor ?? true;
 
         /// <summary>Gets whether this printer is a plotter. Always false for the PDF pipeline.</summary>
         public bool IsPlotter => false;
@@ -163,8 +200,11 @@ namespace Majorsilence.Forms.Printing
         /// <inheritdoc cref="IsDirectPrintingSupported(Majorsilence.Forms.Drawing.Imaging.ImageFormat)"/>
         public bool IsDirectPrintingSupported (Majorsilence.Forms.Drawing.Image image) => false;
 
-        /// <summary>Gets the printer resolutions this printer supports.</summary>
-        public PrinterResolutionCollection PrinterResolutions { get; } = new ([new PrinterResolution ()]);
+        /// <summary>
+        /// Gets the printer resolutions this printer supports, as its CUPS driver lists them on macOS and
+        /// Linux. A single default resolution where the system cannot say.
+        /// </summary>
+        public PrinterResolutionCollection PrinterResolutions => Capabilities ().Resolutions;
 
         /// <summary>
         /// Creates a <see cref="Majorsilence.Forms.Drawing.Graphics"/> for measuring against this printer's
