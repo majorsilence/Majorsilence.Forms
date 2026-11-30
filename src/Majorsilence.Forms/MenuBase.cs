@@ -228,6 +228,16 @@ namespace Majorsilence.Forms
             var split = clicked_item as ToolStripSplitButton;
             var button_half = split is not null && !split.DropDownButtonBounds.Contains (e.X - split.Bounds.X, e.Y - split.Bounds.Y);
 
+            // The click that releases an open drop-down can find the menu already closed: the press on the
+            // strip took activation from the drop-down's popup, whose focus-change close ran before the
+            // release got here. Re-opening it then "blinked" the drop-down instead of closing it (#737);
+            // upstream's second click on the open item closes it (ToolStripDropDownItem.OnMouseDown).
+            var releases = closing_press_item;
+            closing_press_item = null;
+
+            if (!IsActivated && clicked_item is not null && ReferenceEquals (clicked_item, releases) && !button_half)
+                return;
+
             // Clicking the currently dropped down item releases the menu. Only an item WITH a drop-down:
             // a leaf button that happens to be the selected item is being clicked again, not released --
             // the second click on the same toolbar button used to be swallowed here (W6 mechanisms).
@@ -423,6 +433,18 @@ namespace Majorsilence.Forms
 
             var hit = GetItemAtLocation (e.Location) as ToolStripItem;
 
+            // A press on the item whose drop-down is open -- or was open until this press's own focus change
+            // closed it a moment ago -- is the press that releases it (see ClickItemAt).
+            var dismissed = focus_dismissed_item;
+            focus_dismissed_item = null;
+
+            closing_press_item = hit switch {
+                { HasItems: true, IsDropDownOpened: true } when IsActivated && IsReleaseOnClick && hit == SelectedItem => hit,
+                { HasItems: true } when !IsActivated && IsReleaseOnClick && ReferenceEquals (hit, dismissed)
+                    && DateTime.UtcNow.Ticks - focus_dismissed_ticks < FocusDismissalWindow.Ticks => hit,
+                _ => null,
+            };
+
             // The pressed item (W6 mechanisms): held until the release, whichever item that lands on.
             if (e.Button == MouseButtons.Left) {
                 pressed_item = hit;
@@ -450,6 +472,10 @@ namespace Majorsilence.Forms
         {
             base.OnMouseUp (e);
             reorder_candidate = null;
+
+            // A focus-change close that ran between the press and this release belongs to this click, which
+            // closing_press_item already covers; left behind it would swallow the next click's opening press.
+            focus_dismissed_item = null;
             ReleasePressedItem ();
 
             // The item-level MouseUp goes to the item under the pointer -- on a strip only when the
@@ -465,6 +491,27 @@ namespace Majorsilence.Forms
         }
 
         private ToolStripItem? pressed_item;
+
+        // The item a press found open (or just closed by its focus change), whose click must close it, not re-open it.
+        private MenuItem? closing_press_item;
+
+        // The item whose drop-down the application's focus change last closed, and when (#737). Clicking back on the
+        // menu bar activates its window, so the drop-down's popup deactivates and its posted close
+        // (Application.ScheduleClosePopupsOnDeactivate) can run before the press reaches the strip. The window keeps
+        // that close from being read as "this press" once the moment has passed: alt-tabbing away and back, then
+        // clicking the item, opens it.
+        private MenuItem? focus_dismissed_item;
+        private long focus_dismissed_ticks;
+        private static readonly TimeSpan FocusDismissalWindow = TimeSpan.FromMilliseconds (500);
+
+        // Called as focus leaving the menu closes it: remembers the item whose drop-down was open.
+        internal void NoteFocusDismissal ()
+        {
+            if (IsActivated && SelectedItem is { HasItems: true, IsDropDownOpened: true } item) {
+                focus_dismissed_item = item;
+                focus_dismissed_ticks = DateTime.UtcNow.Ticks;
+            }
+        }
 
         // The item the last mouse-down landed on, whatever the button (upstream's LastMouseDownedItem).
         private ToolStripItem? mouse_down_item;
