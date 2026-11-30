@@ -582,7 +582,24 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Gets or sets whether check boxes appear next to tree items.</summary>
-        public bool CheckBoxes { get; set; }
+        /// <remarks>Takes effect at once on a tree already shown, as upstream's does: its setter
+        /// re-creates the handle with the new <c>TVS_CHECKBOXES</c> style (dotnet/winforms TreeView.cs).
+        /// This was a plain auto-property, so a painted tree kept its old look -- boxes stayed hidden
+        /// after turning it on, or stale after turning it off -- until something else repainted it (#741).</remarks>
+        public bool CheckBoxes {
+            get => check_boxes;
+            set {
+                if (check_boxes == value)
+                    return;
+
+                check_boxes = value;
+
+                // The check column shifts every node's image and label, so the whole tree repaints.
+                Invalidate ();
+            }
+        }
+
+        private bool check_boxes;
 
         /// <summary>Gets or sets whether clicking a tree node selects the full row. Stub in Majorsilence.Forms.</summary>
         public bool FullRowSelect { get; set; }
