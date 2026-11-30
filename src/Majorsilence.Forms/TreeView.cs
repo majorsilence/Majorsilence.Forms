@@ -46,6 +46,8 @@ namespace Majorsilence.Forms
             });
 
             vscrollbar.ValueChanged += VerticalScrollBar_ValueChanged;
+
+            hscrollbar = CreateHorizontalScrollBar ();
         }
 
         /// <summary>
@@ -257,6 +259,11 @@ namespace Majorsilence.Forms
 
             // Use the already-laid-out list from the most recent LayoutItems() call instead of
             // re-traversing the whole visible tree.
+            // A row partly under the horizontal bar is not under the pointer there: the bar is upstream's
+            // non-client area, which a client point never reaches.
+            if (IsUnderHorizontalScrollBar (device))
+                return null;
+
             for (var i = 0; i < _layoutItems.Count; i++)
                 if (_layoutItems[i].DeviceBounds.Contains (device)) return _layoutItems[i];
 
@@ -582,7 +589,24 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Gets or sets whether check boxes appear next to tree items.</summary>
-        public bool CheckBoxes { get; set; }
+        /// <remarks>Takes effect at once on a tree already shown, as upstream's does: its setter
+        /// re-creates the handle with the new <c>TVS_CHECKBOXES</c> style (dotnet/winforms TreeView.cs).
+        /// This was a plain auto-property, so a painted tree kept its old look -- boxes stayed hidden
+        /// after turning it on, or stale after turning it off -- until something else repainted it (#741).</remarks>
+        public bool CheckBoxes {
+            get => check_boxes;
+            set {
+                if (check_boxes == value)
+                    return;
+
+                check_boxes = value;
+
+                // The check column shifts every node's image and label, so the whole tree repaints.
+                Invalidate ();
+            }
+        }
+
+        private bool check_boxes;
 
         /// <summary>Gets or sets whether clicking a tree node selects the full row. Stub in Majorsilence.Forms.</summary>
         public bool FullRowSelect { get; set; }
@@ -989,6 +1013,9 @@ namespace Majorsilence.Forms
             _layoutItems.Clear ();
 
             int totalVisible = 0;    // all visible nodes excluding root
+            var extent = 0;          // the widest visible node, for the horizontal scrollbar
+            var measure = ContentExtentMeasure ();
+
             foreach (var item in root_item.GetVisibleItems ()) {
                 if (totalVisible == 0) { totalVisible++; continue; }  // skip the synthetic root
 
@@ -996,15 +1023,18 @@ namespace Majorsilence.Forms
                 if (totalVisible > top_index)
                     _layoutItems.Add (item);
 
+                extent = System.Math.Max (extent, measure (item));
                 totalVisible++;
             }
 
-            UpdateVerticalScrollBar (totalVisible - 1);  // -1 to exclude root
+            UpdateScrollBars (totalVisible - 1, extent);  // -1 to exclude root
 
             var client_rect = DeviceClientRectangle;
 
             if (vscrollbar.Visible)
                 client_rect.Width -= (client_rect.Width - vscrollbar.ScaledLeft + 1);
+
+            ApplyHorizontalScroll (ref client_rect, extent);
 
             // Push the whole stack up by the sub-row scroll offset; item[top_index] is then partly
             // clipped at the top and one extra row peeks in at the bottom (drawn by TreeViewRenderer).
@@ -1522,7 +1552,10 @@ namespace Majorsilence.Forms
 
             var client = DeviceClientRectangle;
             var contentWidth = client.Width - (vscrollbar.Visible ? vscrollbar.ScaledWidth : 0);
-            if (contentWidth <= 0 || System.Math.Abs (shiftPx) >= client.Height)
+            // The horizontal bar is a child painted into the same buffer: shifting it with the rows
+            // would smear it, so the shifted band stops above it.
+            var contentHeight = client.Height - ScaledHorizontalScrollBarHeight;
+            if (contentWidth <= 0 || contentHeight <= 0 || System.Math.Abs (shiftPx) >= contentHeight)
                 return false;
 
             // Node rectangles must reflect the new scroll position before we render the exposed strip
@@ -1531,7 +1564,7 @@ namespace Majorsilence.Forms
             // unlike ListBox where item rectangles are computed on the fly from top_index/_scrollOffsetPx.
             LayoutItems ();
 
-            var contentRect = new Rectangle (client.Left, client.Top, contentWidth, client.Height);
+            var contentRect = new Rectangle (client.Left, client.Top, contentWidth, contentHeight);
             using var snapshot = Majorsilence.Forms.Drawing.BitmapCopy.Of (buffer)!;
             if (snapshot is null)
                 return false;
@@ -1711,7 +1744,7 @@ namespace Majorsilence.Forms
         {
             // Scrollable says whether the tree is ALLOWED a bar; the item count says whether it NEEDS
             // one. See the property's remarks -- it is the fifth of this family found dead.
-            if (!Scrollable || Items.Count == 0 || ScaledItemHeight * childCount <= ScaledHeight) {
+            if (!NeedsVerticalScrollBar (childCount, ScaledHorizontalScrollBarHeight)) {
                 vscrollbar.Visible = false;
                 top_index = 0;
                 _scrollOffsetPx = 0;
@@ -1734,8 +1767,9 @@ namespace Majorsilence.Forms
 
         // Determines scrollbar visibility and scrollbar values.
         // Used by SetBoundsCore (resize) — traverses the tree to get the count.
+        // The horizontal bar is decided alongside, since each bar narrows the room the other measures.
         private void UpdateVerticalScrollBar ()
-            => UpdateVerticalScrollBar (root_item.GetVisibleChildrenCount ());
+            => UpdateScrollBars (root_item.GetVisibleChildrenCount (), ScaledContentExtent ());
 
         // Handles scrollbar scrolling.
         private void VerticalScrollBar_ValueChanged (object? sender, EventArgs e)
@@ -1767,7 +1801,8 @@ namespace Majorsilence.Forms
         // (border excluded), not ScaledHeight (the full control including its border) -- ListBox uses
         // the equivalent ClientRectangle.Height for the same reason: overcounting here understates
         // vscrollbar.Maximum/LargeChange, shrinking the usable scroll range and the thumb's travel.
-        private int VisibleItemCount => DeviceClientRectangle.Height / System.Math.Max (1, ScaledItemHeight);
+        // The horizontal bar, when shown, takes its height off the bottom of that area.
+        private int VisibleItemCount => (DeviceClientRectangle.Height - ScaledHorizontalScrollBarHeight) / System.Math.Max (1, ScaledItemHeight);
 
         /// <inheritdoc/>
         public class TreeViewControlStyle : ControlStyle

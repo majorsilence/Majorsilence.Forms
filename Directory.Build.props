@@ -73,6 +73,9 @@
     with EnableAndroidTarget=true), and asking for a row whose workload is missing should fail loudly
     rather than quietly build a stub.
 
+    A user-local workload install (`dotnet workload install` without admin rights against a system SDK,
+    as on Linux with the distribution's package) puts its packs in ~/.dotnet instead, so that is probed too.
+
     $(NetCoreRoot) is not populated this early in evaluation, but $(MSBuildToolsPath)
     (the dotnet/sdk/<version> folder) is; its grandparent is the dotnet root that holds packs/.
   -->
@@ -81,7 +84,9 @@
     <_AndroidWorkloadInstalled Condition="
         Exists('$(_DotNetRoot)/packs/Microsoft.Android.Sdk.Windows') or
         Exists('$(_DotNetRoot)/packs/Microsoft.Android.Sdk.Darwin') or
-        Exists('$(_DotNetRoot)/packs/Microsoft.Android.Sdk.Linux')">true</_AndroidWorkloadInstalled>
+        Exists('$(_DotNetRoot)/packs/Microsoft.Android.Sdk.Linux') or
+        Exists('$(HOME)/.dotnet/packs/Microsoft.Android.Sdk.Darwin') or
+        Exists('$(HOME)/.dotnet/packs/Microsoft.Android.Sdk.Linux')">true</_AndroidWorkloadInstalled>
 
     <EnableMobileHeads Condition="'$(EnableMobileHeads)' == '' and '$(_AndroidWorkloadInstalled)' == 'true'">true</EnableMobileHeads>
     <EnableMobileHeads Condition="'$(EnableMobileHeads)' == ''">false</EnableMobileHeads>

@@ -313,8 +313,19 @@ namespace Majorsilence.Forms.Renderers
             var text_width = (int)Math.Round (text_size.Width, 0, MidpointRounding.AwayFromZero);
             var text_height = (int)Math.Round (text_size.Height, 0, MidpointRounding.AwayFromZero);
 
-            if (!UpstreamMetrics)
-                return new Size (text_width + padding.Horizontal + control.LogicalToDeviceUnits (70), text_height + control.LogicalToDeviceUnits (8));
+            if (!UpstreamMetrics) {
+                // The fixed 70 covers the image gutter and a short shortcut. A long one needs its own room, or it
+                // is drawn over the caption: where the caption starts, the caption, a gap, the shortcut, and the
+                // margin it is right-aligned inside.
+                var width = text_width + control.LogicalToDeviceUnits (70);
+
+                if (item is ToolStripMenuItem { ShowShortcutKeys: true, HasItems: false } entry && entry.ShortcutDisplayText is { Length: > 0 } keys) {
+                    var keys_width = (int)Math.Ceiling (TextMeasurer.MeasureText (keys, item_typeface, font_size).Width);
+                    width = Math.Max (width, control.LogicalToDeviceUnits (TextInset (control, item) + 16 + 12) + text_width + keys_width);
+                }
+
+                return new Size (width + padding.Horizontal, text_height + control.LogicalToDeviceUnits (8));
+            }
 
             // Upstream measures with TextRenderer: GDI's line height, which is not the outline's (Microsoft Sans
             // Serif 12pt is 20px where Skia's is 18), and GDI's padding either side of the text.

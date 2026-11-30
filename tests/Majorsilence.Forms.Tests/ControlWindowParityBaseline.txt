@@ -22,6 +22,8 @@
 
 # N/A -- position inside a parent. A top-level window has no parent to dock, anchor or order against.
 AutoScrollOffset
+# N/A -- set on the control that draws; a window has no drag of its own to keep from scrolling.
+CapturesTouchDrag
 Bottom
 DockChanged
 DpiChangedAfterParent

@@ -261,6 +261,43 @@ namespace Majorsilence.Forms.Tests
             form.Close ();
         }
 
+        [Fact]
+        public void Toggling_CheckBoxes_on_a_populated_shown_tree_shows_and_hides_the_boxes ()
+        {
+            // #741: a tree already populated and painted kept its old look when CheckBoxes flipped,
+            // where upstream's setter re-creates the handle so the change shows at once. The second
+            // node is the one sampled: the focused tree selects the first, and that row's highlight
+            // covers the box's rectangle once the boxes are off.
+            using var form = new Form { Size = new Size (320, 240) };
+            form.UseSystemDecorations = false;
+
+            var tree = Tree ("", "");
+            tree.Left = 0;
+            tree.Top = 0;
+            tree.Nodes[1].Checked = true;
+
+            form.Controls.Add (tree);
+            form.Show ();
+            HeadlessRenderer.CapturePng (form);
+            HeadlessRenderer.CapturePng (form);
+
+            tree.CheckBoxes = true;
+            HeadlessRenderer.CapturePng (form);
+
+            tree.LayoutItems ();
+            var box = tree.CheckBounds (tree.Nodes[1]);
+
+            Assert.False (box.IsEmpty);
+            Assert.True (InkIn (tree, box) > 0, "turning CheckBoxes on should draw the box at once");
+
+            tree.CheckBoxes = false;
+            HeadlessRenderer.CapturePng (form);
+
+            Assert.Equal (0, InkIn (tree, box));
+
+            form.Close ();
+        }
+
         // ── LST-25: ImageList images ────────────────────────────────────────────────────────────
 
         [Fact]

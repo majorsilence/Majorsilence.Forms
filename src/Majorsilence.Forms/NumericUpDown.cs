@@ -274,7 +274,9 @@ namespace Majorsilence.Forms
 
         internal Rectangle GetIncrementArea () => new Rectangle (ButtonStripLeft, 0, ButtonWidth, Height / 2);
         internal Rectangle GetDecrementArea () => new Rectangle (ButtonStripLeft, Height / 2, ButtonWidth, Height - Height / 2);
-        internal int ButtonWidth => LogicalToDeviceUnits (18);
+        // Logical, like Width, Height and MouseEventArgs, which layout and hit testing compare it with. It was
+        // LogicalToDeviceUnits (18), so on a scaled display the strip grew and moved in over the number.
+        internal int ButtonWidth => 18;
 
         /// <inheritdoc/>
         protected override Padding DefaultPadding => new Padding (3, 0, 0, 0);

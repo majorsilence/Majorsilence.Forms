@@ -92,6 +92,12 @@ namespace Majorsilence.Forms
         {
             if (closeMenus) {
                 (ActiveMenu as ContextMenu)?.SetCloseReason (reason);
+
+                // A press back on the open item's strip is what moved focus here; its click must close the
+                // drop-down rather than open it again (#737).
+                if (reason == ToolStripDropDownCloseReason.AppFocusChange)
+                    ActiveMenu?.NoteFocusDismissal ();
+
                 ActiveMenu?.Deactivate ();
             }
 

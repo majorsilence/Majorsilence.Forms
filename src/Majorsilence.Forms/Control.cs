@@ -1969,6 +1969,19 @@ namespace Majorsilence.Forms
         internal virtual Point ChildPaintOffset => Point.Empty;
 
         /// <summary>
+        /// Gets or sets whether a touch or pen drag that starts on this control stays with it, as mouse input,
+        /// instead of scrolling. False by default.
+        /// </summary>
+        /// <remarks>
+        /// Not in System.Windows.Forms. On Android, iOS and in the browser a finger drag is otherwise turned into a
+        /// scroll gesture and the press is released, which leaves a drawing surface, signature pad or map with a
+        /// press and nothing more. Set it on such a control; its children are covered too. No
+        /// <see cref="ScrollGesture"/> or <see cref="Swipe"/> is raised for the drag; <see cref="Pinch"/> still is.
+        /// Scroll bars keep their drag without it.
+        /// </remarks>
+        public bool CapturesTouchDrag { get; set; }
+
+        /// <summary>
         /// Paints the control's background.
         /// </summary>
         protected virtual void OnPaintBackground (PaintEventArgs e)

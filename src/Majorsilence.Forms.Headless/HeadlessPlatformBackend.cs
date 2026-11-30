@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Headless
     /// (2) a reference second backend proving the <see cref="IPlatformBackend"/>/<see cref="IWindowBackend"/>
     /// seam is genuinely toolkit-agnostic — the same shape a real Uno backend follows.
     /// </summary>
-    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IDisposable
+    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IImageClipboardBackend, IDisposable
     {
         /// <summary>Gets the animation frames, which run only when stepped by hand.</summary>
         public HeadlessAnimationClock AnimationClock { get; } = new ();
@@ -370,7 +370,15 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public IWindowBackend CreateWindow (WindowBase owner, bool isPopup) => new HeadlessWindowHost (owner);
+        public IWindowBackend CreateWindow (WindowBase owner, bool isPopup)
+        {
+            var host = new HeadlessWindowHost (owner);
+            ConfigureWindow?.Invoke (host);
+            return host;
+        }
+
+        /// <summary>Test seam: sets up a window host before the form's constructor reads it.</summary>
+        internal Action<HeadlessWindowHost>? ConfigureWindow { get; set; }
 
         /// <inheritdoc/>
         public IPlatformTimer CreateTimer () => new HeadlessTimer (this);
@@ -379,10 +387,59 @@ namespace Majorsilence.Forms.Headless
         public string GetClipboardText () => _clipboard;
 
         /// <inheritdoc/>
-        public void SetClipboardText (string text) => _clipboard = text ?? string.Empty;
+        public void SetClipboardText (string text)
+        {
+            DropClipboardImage ();
+            _clipboard = text ?? string.Empty;
+        }
 
         /// <inheritdoc/>
-        public void ClearClipboard () => _clipboard = string.Empty;
+        public void ClearClipboard ()
+        {
+            DropClipboardImage ();
+            _clipboard = string.Empty;
+        }
+
+        // As a system clipboard does, this one holds either text or a picture: setting one drops the other.
+        private SkiaSharp.SKBitmap? _clipboard_image;
+
+        private void DropClipboardImage ()
+        {
+            _clipboard_image?.Dispose ();
+            _clipboard_image = null;
+        }
+
+        /// <inheritdoc/>
+        public bool TrySetImage (SkiaSharp.SKBitmap image)
+        {
+            if (DropsClipboardImages)
+                return true;
+
+            ClearClipboard ();
+            _clipboard_image = image.Copy ();
+            return true;
+        }
+
+        /// <summary>Test seam: accept a picture and then not have it, as Avalonia's Android clipboard does.</summary>
+        internal bool DropsClipboardImages { get; set; }
+
+        /// <inheritdoc/>
+        public bool TryContainsImage (out bool contains)
+        {
+            contains = _clipboard_image is not null;
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetImage (out SkiaSharp.SKBitmap? image)
+        {
+            image = _clipboard_image?.Copy ();
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public System.Threading.Tasks.Task<(bool Read, SkiaSharp.SKBitmap? Image)> GetImageAsync ()
+            => System.Threading.Tasks.Task.FromResult<(bool, SkiaSharp.SKBitmap?)> ((true, _clipboard_image?.Copy ()));
 
         /// <summary>
         /// Test seam: the displays <see cref="GetScreens"/> reports instead of the single fixed one, so a
