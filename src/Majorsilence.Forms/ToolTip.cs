@@ -18,6 +18,7 @@ namespace Majorsilence.Forms
         private IWin32Window? associated_window;
 
         internal Size? PopupSize => popup?.Size;
+        internal System.Drawing.Point? PopupLocation => popup?.Location;
         internal string? PopupText => popup_label?.Text;
         internal Label? PopupLabel => popup_label;
 
@@ -306,12 +307,66 @@ namespace Majorsilence.Forms
                 return;
             }
 
+            // No point, and the cursor is over the control: upstream records the cursor as the tip's
+            // position and hands the tip to the native control like a hover tip, so it pops after
+            // AutoPopDelay (or the duration, which replaces it for this show) and when the pointer
+            // leaves the control (ToolTip.cs, ShowTooltip's else branch, WmWindowPosChanging, WmPop).
+            // Before #736 every such tip sat in the middle of the control, never timed out and outlived
+            // the pointer -- the NodeMouseHover idiom left one stale tip over the whole tree.
+            if (at is null && control.IsPointerWithin) {
+                ShowPopup (control, text, BelowCursor (control.LastMousePosition), beside_cursor: false,
+                    hide_after: duration > 0 ? duration : AutoPopDelay);
+
+                if (IsTipShown)
+                    WatchPointer (control);
+
+                return;
+            }
+
             // No point: the middle of the control, which is where upstream puts a tip whose control the
             // cursor is not over (ShowTooltip).
             var location = at ?? new System.Drawing.Point (control.Width / 2, control.Height / 2);
 
             ShowPopup (control, text, location, beside_cursor: false, hide_after: duration);
         }
+
+        // Upstream puts the tip's corner exactly on the cursor: a native tip is transparent to the
+        // mouse. This tip is a window of its own, so under the pointer it would take the pointer from
+        // the control -- which then sees MouseLeave and hides it. It goes at the cursor's x, just below
+        // the cursor image, which is where upstream places a semi-absolute tip with no recorded position
+        // (ToolTip.cs, WmWindowPosChanging: cursorPos.Y + Cursor.Size.Height - Cursor.HotSpot.Y).
+        internal static System.Drawing.Point BelowCursor (System.Drawing.Point cursor)
+        {
+            var image = Cursor.Current ?? Cursors.Default;
+
+            return new System.Drawing.Point (cursor.X, cursor.Y + image.Size.Height - image.HotSpot.Y);
+        }
+
+        // The control an explicit Show at the cursor is tied to: leaving it, or pressing on it, pops the
+        // tip, as the native tool's relayed mouse messages do.
+        private Control? watched_control;
+
+        private void WatchPointer (Control control)
+        {
+            UnwatchPointer ();
+            watched_control = control;
+            control.MouseLeave += WatchedControl_MouseLeave;
+            control.MouseDown += WatchedControl_MouseDown;
+        }
+
+        private void UnwatchPointer ()
+        {
+            if (watched_control is { } control) {
+                control.MouseLeave -= WatchedControl_MouseLeave;
+                control.MouseDown -= WatchedControl_MouseDown;
+            }
+
+            watched_control = null;
+        }
+
+        private void WatchedControl_MouseLeave (object? sender, EventArgs e) => HidePopup ();
+
+        private void WatchedControl_MouseDown (object? sender, MouseEventArgs e) => HidePopup ();
 
         /// <summary>Gets or sets whether the ToolTip appears as a balloon. Stub in Majorsilence.Forms.</summary>
         public bool IsBalloon { get; set; }
@@ -335,8 +390,10 @@ namespace Majorsilence.Forms
         /// leading edge, with the text shifted past it.</remarks>
         public ToolTipIcon ToolTipIcon { get; set; } = ToolTipIcon.None;
 
-        /// <summary>Shows a ToolTip with the given text over the control, at once, until it is hidden.</summary>
-        /// <remarks>The tip sits in the middle of the control. It does not replace the control's own
+        /// <summary>Shows a ToolTip with the given text for the control, at once.</summary>
+        /// <remarks>With the pointer over the control the tip appears at the cursor and pops after
+        /// <see cref="AutoPopDelay"/>, when the pointer leaves the control, or on a press; otherwise it
+        /// sits in the middle of the control until it is hidden. It does not replace the control's own
         /// hover tip (<see cref="SetToolTip(Control, string)"/>), as upstream's does not.</remarks>
         public void Show (string text, Control control) => ShowFor (text, control, null, 0);
 
@@ -468,6 +525,9 @@ namespace Majorsilence.Forms
         // tip's corner at the point it was given. hide_after: milliseconds until it hides, 0 for never.
         private void ShowPopup (Control control, string text, System.Drawing.Point at, bool beside_cursor, int hide_after)
         {
+            // A tip shown for something else is not tied to the last explicit Show's control.
+            UnwatchPointer ();
+
             try {
                 var window = control.FindWindow ();
 
@@ -535,6 +595,8 @@ namespace Majorsilence.Forms
 
         private void HidePopup ()
         {
+            UnwatchPointer ();
+
             try {
                 fade_timer?.Stop ();
                 hide_timer?.Stop ();

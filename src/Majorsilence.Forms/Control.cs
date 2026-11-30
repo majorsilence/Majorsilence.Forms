@@ -2752,6 +2752,13 @@ namespace Majorsilence.Forms
         internal System.Drawing.Point LastMousePosition { get; private set; }
 
         /// <summary>
+        /// Whether the pointer is inside this control -- over its own area or over one of its children --
+        /// which is the "cursor within the window rectangle" test upstream's ToolTip makes. When true,
+        /// <see cref="LastMousePosition"/> is where it is.
+        /// </summary>
+        internal bool IsPointerWithin => mouse_in_own_area || current_mouse_in != null;
+
+        /// <summary>
         /// Finds the correct control and calls its OnMouseLeave method.
         /// </summary>
         internal void RaiseMouseLeave (EventArgs e)

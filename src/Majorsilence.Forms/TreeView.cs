@@ -503,15 +503,30 @@ namespace Majorsilence.Forms
         public event EventHandler<TreeNodeMouseHoverEventArgs>? NodeMouseHover;
 
         /// <inheritdoc/>
-        /// <remarks>The rested pointer names a node: NodeMouseHover, as upstream raises it. Until W6 the
-        /// event discarded its handlers.</remarks>
+        /// <remarks>The rested pointer names a node: NodeMouseHover, once for each node the pointer
+        /// rests on, while MouseHover itself is raised once per visit -- as upstream does (TreeView.cs,
+        /// OnMouseHover: _prevHoveredNode, _hoveredAlready, ResetMouseEventArgs). Hover used to be armed
+        /// once per visit, so moving on to another node raised nothing (#736).</remarks>
         protected override void OnMouseHover (EventArgs e)
         {
-            base.OnMouseHover (e);
-
-            if (GetNodeAt (LastMousePosition) is { } node)
+            if (GetNodeAt (LastMousePosition) is { } node && !ReferenceEquals (node, prev_hovered_node)) {
+                prev_hovered_node = node;
                 NodeMouseHover?.Invoke (this, new TreeNodeMouseHoverEventArgs (node));
+            }
+
+            if (!hovered_already) {
+                base.OnMouseHover (e);
+                hovered_already = true;
+            }
+
+            // Keep tracking: the next rest after a move asks again which node is under the pointer.
+            ResetMouseEventArgs ();
         }
+
+        // The node NodeMouseHover last named, and whether MouseHover has been raised, this visit.
+        // Both reset when the pointer leaves (upstream: WM_MOUSELEAVE / OnMouseLeave).
+        private TreeNode? prev_hovered_node;
+        private bool hovered_already;
 
         /// <summary>Raised when the user begins dragging a node.</summary>
         /// <remarks>Real as of W6 mechanisms: raised once per press when the pointer moves past
@@ -1055,6 +1070,8 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnMouseLeave (EventArgs e)
         {
+            prev_hovered_node = null;
+            hovered_already = false;
             base.OnMouseLeave (e);
             SetHotNode (null);
         }
