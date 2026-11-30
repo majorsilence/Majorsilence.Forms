@@ -34,24 +34,5 @@ namespace Majorsilence.Forms
 
         /// <summary>Whether this scroll bar is drawn as upstream's Windows 11 one.</summary>
         internal bool PaintsUpstreamLook => ControlPaint.UsesUpstreamGlyphs && !TouchStyle;
-
-        /// <inheritdoc/>
-        protected override void OnMouseEnter (System.EventArgs e)
-        {
-            base.OnMouseEnter (e);
-
-            // The thumb widens and the arrows appear under the pointer.
-            if (PaintsUpstreamLook)
-                Invalidate ();
-        }
-
-        /// <inheritdoc/>
-        protected override void OnMouseLeave (System.EventArgs e)
-        {
-            base.OnMouseLeave (e);
-
-            if (PaintsUpstreamLook)
-                Invalidate ();
-        }
     }
 }

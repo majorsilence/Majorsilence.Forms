@@ -27,6 +27,11 @@ namespace Majorsilence.Forms
         {
             this.vertical = vertical;
             TabStop = false;
+
+            // Tracks IsHovering (and repaints on enter and leave), which the upstream look widens its thumb
+            // and shows its arrows on. Without it IsHovering never became true, so a ported app's bar stayed
+            // a 2px line with no arrows under the pointer too (#740).
+            SetControlBehavior (ControlBehaviors.Hoverable);
         }
 
         /// <inheritdoc/>
