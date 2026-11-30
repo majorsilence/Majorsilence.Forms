@@ -255,4 +255,47 @@ public class PrintDialogAndPreviewTests
 
         Assert.Equal (1, preview.StartPage);
     }
+
+    [Fact]
+    public void A_thin_line_survives_the_preview_s_scaling_on_every_side ()
+    {
+        HeadlessRenderer.Use ();
+        using var document = new PrintDocument ();
+        document.PrintPage += (_, e) => e.Graphics!.DrawRectangle (Majorsilence.Forms.Drawing.Pens.Black, e.MarginBounds);
+
+        // Small enough that the page is shown at well under half size, where picking the nearest pixel
+        // keeps a one-pixel line or loses it by where the line happens to fall.
+        var preview = new PrintPreviewControl { Width = 400, Height = 500, Document = document };
+        using var bitmap = PaintSurface.RenderOnForm (preview, 1f);
+
+        var page = preview.PageBoundsAt (0);
+        var scale = page.Width / 850f;
+
+        // The margin box: an inch in from each edge of a Letter page.
+        var left = page.Left + (100 * scale);
+        var top = page.Top + (100 * scale);
+        var right = page.Left + (750 * scale);
+        var bottom = page.Top + (1000 * scale);
+        var centre_x = (left + right) / 2;
+        var centre_y = (top + bottom) / 2;
+
+        int Darkest (float x, float y, bool across_x)
+        {
+            var darkest = 255;
+
+            for (var d = -3; d <= 3; d++) {
+                var pixel = bitmap.GetPixel ((int) (across_x ? x + d : x), (int) (across_x ? y : y + d));
+                darkest = Math.Min (darkest, (pixel.Red + pixel.Green + pixel.Blue) / 3);
+            }
+
+            return darkest;
+        }
+
+        var paper = Darkest (centre_x, centre_y, true);
+
+        Assert.True (paper - Darkest (left, centre_y, true) > 40, "the left edge is missing");
+        Assert.True (paper - Darkest (right, centre_y, true) > 40, "the right edge is missing");
+        Assert.True (paper - Darkest (centre_x, top, false) > 40, "the top edge is missing");
+        Assert.True (paper - Darkest (centre_x, bottom, false) > 40, "the bottom edge is missing");
+    }
 }
