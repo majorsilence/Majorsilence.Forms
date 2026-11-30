@@ -56,9 +56,10 @@ public class ToolTipShowAtCursorTests
             var middle_on_screen = tree.PointToScreen (new Point (tree.Width / 2, tree.Height / 2));
 
             // The tip's left edge is the cursor's; its top is just below the cursor image -- never the
-            // middle of the control, which is far from this cursor near the tree's top-left.
+            // middle of the control, which is far from this cursor near the tree's top-left. Screen points
+            // are device pixels, so the cursor image's (logical) height is scaled to compare with them.
             Assert.Equal (cursor_on_screen.X, location.X);
-            Assert.InRange (location.Y - cursor_on_screen.Y, 1, SystemInformation.CursorSize.Height);
+            Assert.InRange (location.Y - cursor_on_screen.Y, 1, tree.LogicalToDeviceUnits (SystemInformation.CursorSize.Height));
             Assert.NotEqual (middle_on_screen, location);
         } finally {
             form.Close ();
@@ -83,7 +84,10 @@ public class ToolTipShowAtCursorTests
 
             Assert.True (tip.IsTipShown);
             Assert.Equal ("two", tip.PopupText);
-            Assert.Equal (new Size (second.X - first.X, second.Y - first.Y),
+            // The tip moves on screen exactly as far as the cursor does (both in device pixels).
+            var first_on_screen = tree.PointToScreen (first);
+            var second_on_screen = tree.PointToScreen (second);
+            Assert.Equal (new Size (second_on_screen.X - first_on_screen.X, second_on_screen.Y - first_on_screen.Y),
                 new Size (tip.PopupLocation!.Value.X - first_location.X, tip.PopupLocation!.Value.Y - first_location.Y));
         } finally {
             form.Close ();
