@@ -70,6 +70,65 @@ namespace Majorsilence.Forms.Tests
             }
         }
 
+        // A scrolled TreeView's bar, rendered at rest, with the pointer over it, and after it has left: the
+        // columns holding the thumb's colour and the ink in the arrow area. Under the pointer upstream widens
+        // the thumb and shows the arrows; the bar never tracked the pointer, so it stayed a 2px line (#740).
+        private static (int Columns, int ArrowInk) TreeBar (bool hover, bool leave = false)
+        {
+            try {
+                Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Segoe UI", 9f));
+                HeadlessRenderer.Use ();
+                using var form = new Form { FormBorderStyle = FormBorderStyle.None, ClientSize = new Size (200, 150) };
+                var tree = new TreeView { Dock = DockStyle.Fill };
+                for (var i = 0; i < 40; i++)
+                    tree.Nodes.Add ("Node " + i);
+                form.Controls.Add (tree);
+                form.Show ();
+
+                var bar = tree.Controls.GetAllControls ().OfType<VerticalScrollBar> ().Single ();
+                Assert.True (bar.Visible);
+
+                if (hover)
+                    tree.RaiseMouseMove (new MouseEventArgs (MouseButtons.None, 0, bar.Left + bar.Width / 2, bar.Top + bar.Height / 2, 0));
+                if (leave)
+                    tree.RaiseMouseMove (new MouseEventArgs (MouseButtons.None, 0, 20, 20, 0));
+
+                using var bitmap = SKBitmap.Decode (HeadlessRenderer.CapturePng (form, 200, 150));
+                var scale = bitmap.Width / 200f;
+                var origin = form.PointToClient (bar.PointToScreen (Point.Empty));
+                var left = (int) (origin.X * scale);
+                var width = (int) (bar.Width * scale);
+
+                var columns = Enumerable.Range (left, width)
+                    .Count (x => Enumerable.Range ((int) (origin.Y * scale), (int) (bar.Height * scale)).Any (y => bitmap.GetPixel (x, y) == Thumb));
+
+                // The bottom arrow's area: no thumb reaches it with the list scrolled to the top.
+                var arrow_top = (int) ((origin.Y + bar.Height - 14) * scale);
+                var ink = Enumerable.Range (left, width)
+                    .Sum (x => Enumerable.Range (arrow_top, (int) (12 * scale)).Count (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack && c != SKColors.White));
+
+                return ((int) System.Math.Round (columns / scale), ink);
+            } finally {
+                Application.SetDefaultFont (null!);
+            }
+        }
+
+        [Fact]
+        public void A_tree_views_thumb_widens_and_its_arrows_show_under_the_pointer ()
+        {
+            var rest = TreeBar (hover: false);
+            var hovered = TreeBar (hover: true);
+            var left = TreeBar (hover: true, leave: true);
+
+            Assert.Equal (2, rest.Columns);
+            Assert.True (hovered.Columns > rest.Columns, $"hovered thumb {hovered.Columns}px, at rest {rest.Columns}px");
+            Assert.Equal (0, rest.ArrowInk);
+            Assert.True (hovered.ArrowInk > 0, "the arrow under the pointer");
+
+            // And back to the thin bar once the pointer leaves.
+            Assert.Equal (rest, left);
+        }
+
         [Fact]
         public void Without_a_chosen_font_the_theme_scroll_bar_is_kept ()
             => Assert.NotEqual (2, ThumbColumns (false));
