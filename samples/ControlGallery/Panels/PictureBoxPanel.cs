@@ -46,7 +46,11 @@ namespace ControlGallery.Panels
                 Width = 100,
                 SizeMode = mode,
                 Image = image,
-                Enabled = enabled
+                Enabled = enabled,
+
+                // Off the UI thread: the gallery builds this panel ahead of its first showing, and a
+                // download that cannot connect held the whole window for the client's 100 second timeout.
+                WaitOnLoad = false
             };
 
             if (!string.IsNullOrWhiteSpace (url))

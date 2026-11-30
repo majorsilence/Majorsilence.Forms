@@ -87,6 +87,10 @@ namespace ControlGallery
             Controls.Add (tree);
 
             Text = $"Control Gallery - {Majorsilence.Forms.Backends.Platform.Backend.Name}";
+
+            // A Form with no size is upstream's 300 x 300, which shows the navigation tree and nothing of
+            // the panel beside it. The size the headless render uses; a single-view host ignores it.
+            Size = new System.Drawing.Size (1100, 750);
             Image = ImageLoader.Get ("button.png");
         }
 
