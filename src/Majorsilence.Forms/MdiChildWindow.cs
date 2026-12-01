@@ -445,6 +445,35 @@ namespace Majorsilence.Forms
             }
 
             ForwardToChild (e, c => c.HandlePointerMoved (e.Button, InteriorX (e), InteriorY (e), e.Modifiers));
+            UpdateHoverCursor (e);
+        }
+
+        // The parent window shows this frame's cursor, so the frame takes on whatever belongs under the
+        // pointer: the resize arrows over an edge a press would drag, as upstream's MDI child frame shows
+        // them (WM_NCHITTEST HTLEFT/HTTOPRIGHT/...), and over the interior the hosted form's own cursor --
+        // a hosted form is not Resizeable, so its window never applies a hover cursor on a move itself, and
+        // a cursor its controls set was otherwise replaced by the parent's arrow on every move (#748).
+        private void UpdateHoverCursor (MouseEventArgs e)
+        {
+            var edge = WindowState == FormWindowState.Normal ? HitResizeEdge (e.X, e.Y) : Drag.None;
+
+            OverrideCursor = edge switch {
+                Drag.ResizeL or Drag.ResizeR => Cursors.SizeWE,
+                Drag.ResizeT or Drag.ResizeB => Cursors.SizeNS,
+                Drag.ResizeTL or Drag.ResizeBR => Cursors.SizeNWSE,
+                Drag.ResizeTR or Drag.ResizeBL => Cursors.SizeNESW,
+                _ when IsOverInterior (e) => ChildForm.ShownCursor,
+                _ => null,
+            };
+        }
+
+        protected override void OnMouseLeave (EventArgs e)
+        {
+            // Not while a resize drag holds the pointer: the edge cursor stays until the button comes up.
+            if (drag == Drag.None)
+                OverrideCursor = null;
+
+            base.OnMouseLeave (e);
         }
 
         protected override void OnMouseUp (MouseEventArgs e)
@@ -486,12 +515,16 @@ namespace Majorsilence.Forms
             if (WindowState == FormWindowState.Minimized)
                 return;
 
-            // Only the interior (below the caption, inside the border) maps to the child's client area.
-            if (e.X < Border || e.X >= Width - Border || e.Y < Border + Caption || e.Y >= Height - Border)
+            if (!IsOverInterior (e))
                 return;
 
             dispatch (ChildForm);
         }
+
+        // Only the interior (below the caption, inside the border) maps to the child's client area.
+        private bool IsOverInterior (MouseEventArgs e)
+            => WindowState != FormWindowState.Minimized
+            && e.X >= Border && e.X < Width - Border && e.Y >= Border + Caption && e.Y < Height - Border;
 
         private Drag HitResizeEdge (int lx, int ly)
         {

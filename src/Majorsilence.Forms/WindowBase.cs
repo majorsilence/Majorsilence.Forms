@@ -2704,6 +2704,10 @@ namespace Majorsilence.Forms
 
         internal void SetCursor (Cursor cursor) => current_cursor = cursor;
 
+        // The cursor this window shows over its content right now: an override, else the hovered
+        // control's, else its own. A host frame (MdiChildWindow) mirrors it onto the presenting window.
+        internal Cursor? ShownCursor => override_cursor ?? current_cursor ?? window_cursor;
+
         // The control the pointer last entered, so a change to its cursor while the pointer is over it
         // (UseWaitCursor, say) can be shown without waiting for a mouse move.
         internal Control? HoveredControl { get; set; }
@@ -2720,6 +2724,13 @@ namespace Majorsilence.Forms
         // the loading cursor is disposed the id resolves to nothing and the window shows the arrow.
         internal void ApplyBackendCursor (Backends.CursorType cursor)
         {
+            // A hosted form's own backend is never shown (see PresentationWindow), so a cursor set there
+            // went nowhere: an MDI child's Cursor read back Hand while the pointer stayed an arrow (#748).
+            if (PresentationWindow is var presenter && presenter != this) {
+                presenter.ApplyBackendCursor (cursor);
+                return;
+            }
+
             if (Backend is not { } backend)
                 return;
 
