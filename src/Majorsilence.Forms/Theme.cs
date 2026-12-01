@@ -449,6 +449,7 @@ namespace Majorsilence.Forms
 
         private static void InvokeThemeChanged ()
         {
+            InvalidateSelectorCascades ();
             TextMeasurer.ClearTextBlockCache ();
             // A scope inherits every token it does not set, so its controls' styles follow this change too.
             ThemeScope.RefreshAll ();

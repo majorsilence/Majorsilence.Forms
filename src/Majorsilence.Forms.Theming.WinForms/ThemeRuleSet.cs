@@ -106,6 +106,11 @@ namespace Majorsilence.Forms.Theming.WinForms
                     set.keyframes[keyframe.Name] = keyframe;
 
                 foreach (var rule in sheet.Rules) {
+                    // A class or id rule styles the controls that carry the class or the name, not the control type; keyed by
+                    // type it would restyle every control of the type (reported by WinFormsCssTheme's diagnostics).
+                    if (rule.HasClassOrId)
+                        continue;
+
                     // Each state keeps its own declarations, so an :active, :disabled, :focus or :focus-visible rule never
                     // merges into the at-rest key and overrides the base rule.
                     var key = (rule.Selector.Name, rule.Part?.Name, rule.State);

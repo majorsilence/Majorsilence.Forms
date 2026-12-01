@@ -201,6 +201,11 @@ namespace Majorsilence.Forms
     /// produces one rule per selector, sharing the declarations. At most one of <see cref="Hover"/>,
     /// <see cref="Active"/>, <see cref="Disabled"/> and <see cref="Focus"/> is ever true (#285): the
     /// grammar accepts one pseudo-class per selector, e.g. <c>Button:active</c>, never a combination.
+    /// <para>
+    /// A selector can also name classes and an id (<c>Button.primary</c>, <c>.danger</c>, <c>#saveButton</c>); see
+    /// <see cref="Classes"/>, <see cref="Id"/> and <see cref="Specificity"/>. Such a rule styles only the controls that carry them, not
+    /// the control type's default style, so a host that maps rules onto types must skip a rule whose <see cref="HasClassOrId"/> is set.
+    /// </para>
     /// </summary>
     public sealed partial class ThemeCssRule
     {
@@ -217,8 +222,33 @@ namespace Majorsilence.Forms
             Column = column;
         }
 
-        /// <summary>The control type targeted.</summary>
+        /// <summary>
+        /// The control type targeted. For a selector that names no type (<c>.primary</c>, <c>#saveButton</c>) this is
+        /// <see cref="ThemeCssReference.AnyControl"/> and <see cref="HasTypeSelector"/> is false.
+        /// </summary>
         public ThemeCssSelector Selector { get; }
+
+        /// <summary>Whether the selector names a control type (<c>Button.primary</c>), rather than only classes or an id (<c>.primary</c>).</summary>
+        public bool HasTypeSelector { get; internal set; } = true;
+
+        /// <summary>
+        /// The class names the selector requires, in source order (<c>.primary.large</c> is two); empty for a rule on a control type
+        /// alone. A control carries classes in <see cref="Control.StyleClasses"/>. Names are case-sensitive, as in CSS.
+        /// </summary>
+        public IReadOnlyList<string> Classes { get; internal set; } = Array.Empty<string> ();
+
+        /// <summary>The id the selector requires (<c>#saveButton</c>), matched against <see cref="Control.Name"/> case-sensitively, or null.</summary>
+        public string? Id { get; internal set; }
+
+        /// <summary>Whether the selector names a class or an id, so the rule styles the controls that carry them rather than a whole control type.</summary>
+        public bool HasClassOrId => Id is not null || Classes.Count > 0;
+
+        /// <summary>
+        /// The selector's CSS specificity. Among the rules that match a control, a more specific one wins whatever the order; equally
+        /// specific rules apply in source order, the later winning.
+        /// </summary>
+        public ThemeCssSpecificity Specificity
+            => new ThemeCssSpecificity (Id is null ? 0 : 1, Classes.Count + (State == ThemeCssState.Normal ? 0 : 1), HasTypeSelector ? 1 : 0);
 
         /// <summary>The part inside the control targeted (<c>Type::part</c>), or null for the control itself.</summary>
         public ThemeCssPart? Part { get; }
@@ -271,7 +301,12 @@ namespace Majorsilence.Forms
         public override string ToString ()
         {
             var sb = new StringBuilder ();
-            sb.Append (Selector.Name);
+            if (HasTypeSelector)
+                sb.Append (Selector.Name);
+            foreach (var name in Classes)
+                sb.Append ('.').Append (name);
+            if (Id is not null)
+                sb.Append ('#').Append (Id);
             if (Part is not null)
                 sb.Append ("::").Append (Part.Name);
             if (Hover)
@@ -290,6 +325,68 @@ namespace Majorsilence.Forms
             sb.Append ('}');
             return sb.ToString ();
         }
+    }
+
+    /// <summary>
+    /// The specificity of a control rule's selector, compared as CSS does: ids first, then classes and pseudo-classes, then type
+    /// names. <c>#save</c> (1,0,0) beats <c>Button.primary:hover</c> (0,2,1), which beats <c>.primary</c> (0,1,0), which beats
+    /// <c>Button</c> (0,0,1). A part (<c>::header</c>) names a different thing to style rather than a more specific control, so it
+    /// does not count.
+    /// </summary>
+    public readonly struct ThemeCssSpecificity : IComparable<ThemeCssSpecificity>, IEquatable<ThemeCssSpecificity>
+    {
+        /// <summary>Initializes a specificity from its three counts.</summary>
+        public ThemeCssSpecificity (int ids, int classes, int types)
+        {
+            Ids = ids;
+            Classes = classes;
+            Types = types;
+        }
+
+        /// <summary>How many ids the selector names (0 or 1).</summary>
+        public int Ids { get; }
+
+        /// <summary>How many classes and pseudo-classes the selector names.</summary>
+        public int Classes { get; }
+
+        /// <summary>How many control type names the selector names (0 or 1).</summary>
+        public int Types { get; }
+
+        /// <inheritdoc/>
+        public int CompareTo (ThemeCssSpecificity other)
+            => Ids != other.Ids ? Ids.CompareTo (other.Ids)
+                : Classes != other.Classes ? Classes.CompareTo (other.Classes)
+                : Types.CompareTo (other.Types);
+
+        /// <inheritdoc/>
+        public bool Equals (ThemeCssSpecificity other) => Ids == other.Ids && Classes == other.Classes && Types == other.Types;
+
+        /// <inheritdoc/>
+        public override bool Equals (object? obj) => obj is ThemeCssSpecificity other && Equals (other);
+
+        /// <inheritdoc/>
+        public override int GetHashCode () => (Ids * 397 + Classes) * 397 + Types;
+
+        /// <summary>Whether two specificities are the same.</summary>
+        public static bool operator == (ThemeCssSpecificity left, ThemeCssSpecificity right) => left.Equals (right);
+
+        /// <summary>Whether two specificities differ.</summary>
+        public static bool operator != (ThemeCssSpecificity left, ThemeCssSpecificity right) => !left.Equals (right);
+
+        /// <summary>Whether <paramref name="left"/> is less specific than <paramref name="right"/>.</summary>
+        public static bool operator < (ThemeCssSpecificity left, ThemeCssSpecificity right) => left.CompareTo (right) < 0;
+
+        /// <summary>Whether <paramref name="left"/> is more specific than <paramref name="right"/>.</summary>
+        public static bool operator > (ThemeCssSpecificity left, ThemeCssSpecificity right) => left.CompareTo (right) > 0;
+
+        /// <summary>Whether <paramref name="left"/> is at most as specific as <paramref name="right"/>.</summary>
+        public static bool operator <= (ThemeCssSpecificity left, ThemeCssSpecificity right) => left.CompareTo (right) <= 0;
+
+        /// <summary>Whether <paramref name="left"/> is at least as specific as <paramref name="right"/>.</summary>
+        public static bool operator >= (ThemeCssSpecificity left, ThemeCssSpecificity right) => left.CompareTo (right) >= 0;
+
+        /// <summary>The CSS notation, e.g. <c>(0,1,1)</c>.</summary>
+        public override string ToString () => $"({Ids},{Classes},{Types})";
     }
 
     /// <summary>

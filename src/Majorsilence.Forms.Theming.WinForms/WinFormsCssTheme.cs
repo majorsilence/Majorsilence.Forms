@@ -293,6 +293,14 @@ namespace Majorsilence.Forms.Theming.WinForms
 
             foreach (var sheet in chain)
                 foreach (var rule in sheet.Rules) {
+                    if (rule.HasClassOrId) {
+                        var selectorText = (rule.HasTypeSelector ? rule.Selector.Name : "") + string.Concat (rule.Classes.Select (c => "." + c)) + (rule.Id is null ? "" : "#" + rule.Id);
+                        if (seen.Add ("class-or-id:" + selectorText))
+                            found.Add (new ThemeCssDiagnostic (ThemeCssSeverity.Info, rule.Line, rule.Column,
+                                $"'{selectorText}': class and id selectors are not mapped onto System.Windows.Forms controls; the rule styles Majorsilence.Forms controls only."));
+                        continue;
+                    }
+
                     var mapping = WinFormsThemeSupport.FindMapping (rule.Selector.Name);
                     if (mapping is null)
                         continue;

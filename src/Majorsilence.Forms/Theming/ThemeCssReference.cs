@@ -331,6 +331,16 @@ namespace Majorsilence.Forms
                 "DataGridView column headers, MonthCalendar title, NavigationPane group headers. Telerik: RadGridView."),
         };
 
+        /// <summary>
+        /// What <see cref="ThemeCssRule.Selector"/> is for a rule whose selector names no control type (<c>.primary</c>,
+        /// <c>#saveButton</c>): any control, in any state. It is not one of <see cref="Selectors"/> and cannot be written in a
+        /// stylesheet; a class or id selector with no type simply leaves the type out.
+        /// </summary>
+        public static ThemeCssSelector AnyControl { get; } = new ThemeCssSelector ("Control",
+            "Any control: the type of a class or id selector that names none.",
+            () => Control.DefaultStyle, () => Control.DefaultStyleHover, () => Control.DefaultStyleActive, () => Control.DefaultStyleDisabled,
+            () => Control.DefaultStyleFocus, () => Control.DefaultStyleFocusVisible);
+
         /// <summary>The control type selectors a theme can target.</summary>
         public static IReadOnlyList<ThemeCssSelector> Selectors { get; } = new[] {
             new ThemeCssSelector ("Button", "Push buttons. Hovering applies the :hover rule on top of the normal one. Supports :active, :disabled, :focus and :focus-visible.",
@@ -651,6 +661,24 @@ namespace Majorsilence.Forms
             sb.AppendLine ("|---|---|---|---|---|---|---|---|");
             foreach (var selector in Selectors)
                 sb.AppendLine ($"| `{selector.Name}` | {(selector.SupportsHover ? "yes" : "no")} | {(selector.SupportsActive ? "yes" : "no")} | {(selector.SupportsDisabled ? "yes" : "no")} | {(selector.SupportsFocus ? "yes" : "no")} | {(selector.SupportsFocusVisible ? "yes" : "no")} | {(selector.AlsoAppliesTo.Count == 0 ? "" : string.Join (", ", selector.AlsoAppliesTo.Select (a => $"`{a}`")))} | {Escape (selector.Description)} |");
+
+            sb.AppendLine ();
+            sb.AppendLine ("### Selectors with classes and ids");
+            sb.AppendLine ();
+            sb.AppendLine ("A class or id selector styles the controls that carry the class (`Control.StyleClasses`, `Control.CssClass`) or the name (`Control.Name`), not a whole control type. Written with no spaces: an optional type, then classes and an id, then at most one pseudo-class. Class names and ids are case-sensitive.");
+            sb.AppendLine ();
+            sb.AppendLine ("| Selector | Matches | Specificity (ids, classes and pseudo-classes, types) |");
+            sb.AppendLine ("|---|---|---|");
+            sb.AppendLine ("| `Button` | every `Button` (the type rule, as above) | (0,0,1) |");
+            sb.AppendLine ("| `.primary` | any control whose classes include `primary` | (0,1,0) |");
+            sb.AppendLine ("| `Button:hover` | every hovered `Button` | (0,1,1) |");
+            sb.AppendLine ("| `Button.primary` | a control `Button` styles, with the class | (0,1,1) |");
+            sb.AppendLine ("| `.primary.large` | a control with both classes | (0,2,0) |");
+            sb.AppendLine ("| `.primary:hover` | a hovered control with the class | (0,2,0) |");
+            sb.AppendLine ("| `Button.primary:hover` | that variant of `Button`, hovered | (0,2,1) |");
+            sb.AppendLine ("| `#saveButton` | the control whose `Name` is `saveButton` | (1,0,0) |");
+            sb.AppendLine ();
+            sb.AppendLine ("Among the rules that match a control the most specific wins, whatever the order; equally specific rules go to the later one. A value set on the control itself outranks every rule. Not supported, each an error: a class or id on a part (`DataGridView.dense::header`), combinators (`Panel .primary`, `.toolbar > Button`), attribute selectors.");
 
             sb.AppendLine ();
             sb.AppendLine ("### Telerik controls (`Majorsilence.Forms.Telerik`)");

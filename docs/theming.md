@@ -139,7 +139,9 @@ TextBox, ComboBox { border: 1px solid #808080; }
 
 - A selector is a **control type name** from the table below, optionally one pseudo-class (`:hover`,
   `:active`, `:disabled`, `:focus` or `:focus-visible`), or a comma-separated list of those. Type names
-  are matched case-insensitively.
+  are matched case-insensitively. A selector can also name classes and an id (`Button.primary`,
+  `#saveButton`), which style single controls rather than the type -- see
+  [Classes and ids](#10-classes-and-ids).
 - A rule sets the type's static default style (`Button.DefaultStyle`). Every instance that has not set
   the same property in code (`button.Style.BackgroundColor = ...`, or WinForms `BackColor`) picks it
   up; explicit per-control values still win, as in WinForms.
@@ -154,8 +156,9 @@ TextBox, ComboBox { border: 1px solid #808080; }
   heuristic. It layers on `:focus`, so `Button:focus-visible { outline: ... }` adds a focus ring to the
   focus style only for keyboard users. A focused `TextBox` always counts, as a text field does in a
   browser.
-- Later declarations replace earlier ones, within a rule and across rules. There is no specificity,
-  no cascade, and no `!important`.
+- Later declarations replace earlier ones, within a rule and across rules. Rules on control types have
+  no specificity between them (a derived type's rule sits above its base type's); class and id rules
+  outrank them by CSS specificity ([Classes and ids](#10-classes-and-ids)). There is no `!important`.
 - Derived controls without their own default style follow their base type's rule (`Panel` also styles
   `FlowLayoutPanel`, `TableLayoutPanel`, `TabPage`; `TextBox` also styles `DateTimePicker`; `ListBox`
   also styles `CheckedListBox`).
@@ -452,6 +455,54 @@ Button:focus-visible {
 - Animations run on any control the parent composites -- not on windows, which do not animate their own
   style, and not on parts. In code, the same thing is `ControlStyle.Animation` (a `ControlAnimation`).
 
+### 10. Classes and ids
+
+A rule on a control type styles every control of the type. To style a **variant** -- the primary button,
+the destructive one, one particular grid -- give the control a class, or use its name:
+
+```css
+.danger            { color: #b00020; }               /* any control with the class */
+Button.primary     { background-color: #0a5cc2; color: white; }
+Button.primary:hover { background-color: #0d6fe8; }
+.primary.large     { font-size: 16px; }              /* both classes */
+#saveButton        { border-radius: 8px; }           /* the control whose Name is saveButton */
+```
+
+```csharp
+saveButton.StyleClasses.Add ("primary");     // Add, Remove, Contains, Toggle, Clear
+saveButton.CssClass = "primary large";       // the same set as one string, for a designer or property grid
+```
+
+- **Classes** are `Control.StyleClasses` (and `Control.CssClass`, the same set space-separated). **An id
+  is `Control.Name`**, which a WinForms designer already gives every control, so `#saveButton` needs no
+  code at all. Names are not required to be unique: a rule styles every control with the name. Class
+  names and ids are case-sensitive, as in CSS; type names stay case-insensitive.
+- A compound selector is written with no spaces: an optional type, then classes and an id, then at most
+  one pseudo-class. `Button.primary` matches the controls a `Button` rule styles (derived types
+  included) that carry the class; `.primary` matches a control of any type.
+- **Specificity is CSS's**: ids, then classes and pseudo-classes, then type names; equally specific
+  rules go to the later one. So `Button:hover` (0,1,1) beats `.primary` (0,1,0) while the button is
+  hovered, `.primary:hover` (0,2,0) beats both, and `#saveButton` (1,0,0) beats any number of classes --
+  whatever order they are written in. Every class or id rule outranks a rule on the type alone
+  (`Button`), and the look a control type has built in.
+- A value set on the control itself (`button.Style.BackgroundColor`, WinForms `BackColor`) still
+  outranks every rule.
+- Changing a control's classes or name restyles it; `transition` and `animation` work in class rules
+  and run when a class change moves a value, and rule variables are scoped to the whole selector
+  (`.primary { --bg: ... }` is visible to `.primary:hover`, not to `.danger`).
+- A pseudo-class on a selector with a type is checked as on the type (`TextBox.wide:hover` is an error,
+  because a `TextBox` has no hover look). On a selector with no type it is accepted, and applies to the
+  controls that enter that state.
+- A control that no class or id rule matches is styled exactly as before, and a stylesheet with no
+  class or id selectors costs nothing extra at run time.
+
+Not supported yet, each an error that says so: a class or id on a **part**
+(`DataGridView.dense::header`), a class or id on a **window** selector (`Form.dialog`; `Form`,
+`PopupWindow` and `HostedSurface` are not controls and carry neither), descendant and other
+**combinators** (`Panel .primary`, `.toolbar > Button`), attribute selectors, `:not()` and friends. The host appliers for real
+System.Windows.Forms and native Avalonia controls report class and id rules as information and leave
+them to Majorsilence.Forms controls.
+
 ### Values
 
 | Kind | Accepted forms | Notes |
@@ -472,7 +523,8 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | You write | Why not | Write instead |
 |---|---|---|
 | `* { color: red; }` | There is no single style every control inherits from. | `:root { --foreground-color: red; }` for the theme-wide default. |
-| `.primary { color: red; }` | Controls have no CSS classes or ids. | A type rule, and `button.Style.ForegroundColor` in code for one control. |
+| `Panel .primary { color: red; }` | A rule matches a control by its own type, classes and id, wherever it sits; combinators are not supported. | `.primary { color: red; }`, or `Button.primary { ... }` with no space. |
+| `DataGridView.dense::header { color: red; }` | A part is styled for the whole control type; it cannot be combined with a class or an id yet. | `DataGridView::header { color: red; }` |
 | `Panel Button { color: red; }` | A rule applies to every control of the type, wherever it sits. | `Button { color: red; }` |
 | `TextBox:disabled { color: gray; }` | `TextBox` does not change appearance for that state; only `Button`, `LinkLabel`, `TrackBar` take `:disabled`. | `:root { --foreground-disabled-color: gray; }`, which every disabled control's text already follows. |
 | `Button:oops { color: gray; }` | The pseudo-classes are `:hover`, `:active`, `:disabled` and `:focus`. | Pick one of those four. |
@@ -584,6 +636,23 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `RadSchedulerNavigator` | no | no | no | no | no |  | The Telerik scheduler's navigation bar. |
 | `RadStatusStrip` | no | no | no | no | no |  | Telerik status strips along the bottom of a form. |
 | `RichTextEditorRibbonBar` | no | no | no | no | no |  | The Telerik rich text editor's ribbon bar. |
+
+### Selectors with classes and ids
+
+A class or id selector styles the controls that carry the class (`Control.StyleClasses`, `Control.CssClass`) or the name (`Control.Name`), not a whole control type. Written with no spaces: an optional type, then classes and an id, then at most one pseudo-class. Class names and ids are case-sensitive.
+
+| Selector | Matches | Specificity (ids, classes and pseudo-classes, types) |
+|---|---|---|
+| `Button` | every `Button` (the type rule, as above) | (0,0,1) |
+| `.primary` | any control whose classes include `primary` | (0,1,0) |
+| `Button:hover` | every hovered `Button` | (0,1,1) |
+| `Button.primary` | a control `Button` styles, with the class | (0,1,1) |
+| `.primary.large` | a control with both classes | (0,2,0) |
+| `.primary:hover` | a hovered control with the class | (0,2,0) |
+| `Button.primary:hover` | that variant of `Button`, hovered | (0,2,1) |
+| `#saveButton` | the control whose `Name` is `saveButton` | (1,0,0) |
+
+Among the rules that match a control the most specific wins, whatever the order; equally specific rules go to the later one. A value set on the control itself outranks every rule. Not supported, each an error: a class or id on a part (`DataGridView.dense::header`), combinators (`Panel .primary`, `.toolbar > Button`), attribute selectors.
 
 ### Telerik controls (`Majorsilence.Forms.Telerik`)
 

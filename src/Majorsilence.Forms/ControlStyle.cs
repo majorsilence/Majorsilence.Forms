@@ -97,6 +97,49 @@ namespace Majorsilence.Forms
             rules?.Invoke (this);
         }
 
+        // --- class and id rules (Control.StyleCascade) ---------------------------------------------
+        //
+        // A control that class or id rules match reads its style through one more style, built from those rules and placed in front of
+        // the control's state style. Values the application set on the control's own styles must still win, so they are copied on top
+        // of the rules' -- and copied again when they change, which is what this counter is for. The plain setters count changes
+        // only: ButtonBase re-assigns its border on every read of CurrentStyle, and that must not look like an edit.
+        private int edit_version;
+
+        internal int EditVersion => edit_version + border.EditVersion;
+
+        // Copies every value set on this style itself (not inherited) onto `target`, leaving the rest of `target` alone.
+        internal void CopyOwnValuesTo (ControlStyle target)
+        {
+            if (background_color is not null)
+                target.background_color = background_color;
+            if (foreground_color is not null)
+                target.foreground_color = foreground_color;
+            if (font is not null)
+                target.font = font;
+            if (font_size is not null)
+                target.font_size = font_size;
+            if (box_shadows is not null)
+                target.box_shadows = box_shadows;
+            if (transition is not null)
+                target.transition = transition;
+            if (animation is not null)
+                target.animation = animation;
+            if (opacity is not null)
+                target.opacity = opacity;
+            if (background_gradients is not null)
+                target.background_gradients = background_gradients;
+            if (outline_width is not null)
+                target.outline_width = outline_width;
+            if (outline_style is not null)
+                target.outline_style = outline_style;
+            if (outline_color is not null)
+                target.outline_color = outline_color;
+            if (outline_offset is not null)
+                target.outline_offset = outline_offset;
+
+            border.CopyOwnValuesTo (target.border);
+        }
+
         /// <summary>
         /// The declarations a CSS theme (<see cref="ThemeStyleSheet"/>) assigned to this type-level
         /// style, or null when no stylesheet targets it. Re-run after the declared defaults on every
@@ -157,7 +200,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the background color.
         /// </summary>
-        public SKColor? BackgroundColor { get => (ScopedTwin ?? this).background_color; set => background_color = value; }
+        public SKColor? BackgroundColor { get => (ScopedTwin ?? this).background_color; set { if (background_color != value) { background_color = value; edit_version++; } } }
 
         private SKColor? background_color;
 
@@ -176,14 +219,14 @@ namespace Majorsilence.Forms
         /// </summary>
         public ControlBoxShadow? BoxShadow {
             get => BoxShadows is { Count: > 0 } shadows ? shadows[0] : null;
-            set => box_shadows = value is { } shadow ? new[] { shadow } : null;
+            set { box_shadows = value is { } shadow ? new[] { shadow } : null; edit_version++; }
         }
 
         /// <summary>
         /// Gets or sets the style's shadows, painted first on top as in CSS, or null to inherit; an empty list is CSS's
         /// <c>box-shadow: none</c>, which overrides an inherited shadow.
         /// </summary>
-        public IReadOnlyList<ControlBoxShadow>? BoxShadows { get => (ScopedTwin ?? this).box_shadows; set => box_shadows = value; }
+        public IReadOnlyList<ControlBoxShadow>? BoxShadows { get => (ScopedTwin ?? this).box_shadows; set { if (!ReferenceEquals (box_shadows, value)) { box_shadows = value; edit_version++; } } }
 
         private IReadOnlyList<ControlBoxShadow>? box_shadows;
 
@@ -202,22 +245,22 @@ namespace Majorsilence.Forms
         /// Gets or sets the outline's width in pixels, or null to inherit -- the CSS <c>outline-width</c>. An outline is a ring drawn
         /// around the control, outside it, by its parent; it takes no room and does not move anything (see <see cref="OutlineStyle"/>).
         /// </summary>
-        public int? OutlineWidth { get => (ScopedTwin ?? this).outline_width; set => outline_width = value; }
+        public int? OutlineWidth { get => (ScopedTwin ?? this).outline_width; set { if (outline_width != value) { outline_width = value; edit_version++; } } }
 
         private int? outline_width;
 
         /// <summary>Gets or sets whether and how the outline is drawn, or null to inherit -- the CSS <c>outline-style</c>. None by default.</summary>
-        public ControlOutlineStyle? OutlineStyle { get => (ScopedTwin ?? this).outline_style; set => outline_style = value; }
+        public ControlOutlineStyle? OutlineStyle { get => (ScopedTwin ?? this).outline_style; set { if (outline_style != value) { outline_style = value; edit_version++; } } }
 
         private ControlOutlineStyle? outline_style;
 
         /// <summary>Gets or sets the outline's colour, or null to inherit -- the CSS <c>outline-color</c>; the text colour when nothing sets it.</summary>
-        public SKColor? OutlineColor { get => (ScopedTwin ?? this).outline_color; set => outline_color = value; }
+        public SKColor? OutlineColor { get => (ScopedTwin ?? this).outline_color; set { if (outline_color != value) { outline_color = value; edit_version++; } } }
 
         private SKColor? outline_color;
 
         /// <summary>Gets or sets how far outside the control's edge the outline is drawn (negative draws it inside), or null to inherit -- the CSS <c>outline-offset</c>.</summary>
-        public int? OutlineOffset { get => (ScopedTwin ?? this).outline_offset; set => outline_offset = value; }
+        public int? OutlineOffset { get => (ScopedTwin ?? this).outline_offset; set { if (outline_offset != value) { outline_offset = value; edit_version++; } } }
 
         private int? outline_offset;
 
@@ -240,7 +283,7 @@ namespace Majorsilence.Forms
         /// <c>background-image</c> property's gradients, the first layer on top -- or null to inherit. An empty list is
         /// <c>background-image: none</c>, which overrides an inherited one.
         /// </summary>
-        public IReadOnlyList<ControlGradient>? BackgroundGradients { get => (ScopedTwin ?? this).background_gradients; set => background_gradients = value; }
+        public IReadOnlyList<ControlGradient>? BackgroundGradients { get => (ScopedTwin ?? this).background_gradients; set { if (!ReferenceEquals (background_gradients, value)) { background_gradients = value; edit_version++; } } }
 
         private IReadOnlyList<ControlGradient>? background_gradients;
 
@@ -251,7 +294,7 @@ namespace Majorsilence.Forms
         /// Gets or sets how opaque the control is, 0 (invisible) to 1, or null to inherit -- the CSS <c>opacity</c> property. It applies
         /// to the whole control, children included, when its parent composites it; it does not change hit-testing.
         /// </summary>
-        public float? Opacity { get => (ScopedTwin ?? this).opacity; set => opacity = value is { } v ? (float) MathCompat.Clamp (v, 0.0, 1.0) : null; }
+        public float? Opacity { get => (ScopedTwin ?? this).opacity; set { opacity = value is { } v ? (float) MathCompat.Clamp (v, 0.0, 1.0) : null; edit_version++; } }
 
         private float? opacity;
 
@@ -267,6 +310,7 @@ namespace Majorsilence.Forms
             get => (ScopedTwin ?? this).transition;
             set {
                 transition = value;
+                edit_version++;
                 if (value is not null)
                     TransitionsInUse = true;
             }
@@ -283,6 +327,7 @@ namespace Majorsilence.Forms
             get => (ScopedTwin ?? this).animation;
             set {
                 animation = value;
+                edit_version++;
                 Generation++;
                 if (value is not null)
                     TransitionsInUse = true;
@@ -317,21 +362,21 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the font.
         /// </summary>
-        public SKTypeface? Font { get => (ScopedTwin ?? this).font; set => font = value; }
+        public SKTypeface? Font { get => (ScopedTwin ?? this).font; set { if (!ReferenceEquals (font, value)) { font = value; edit_version++; } } }
 
         private SKTypeface? font;
 
         /// <summary>
         /// Gets or sets the font size.
         /// </summary>
-        public int? FontSize { get => (ScopedTwin ?? this).font_size; set => font_size = value; }
+        public int? FontSize { get => (ScopedTwin ?? this).font_size; set { if (font_size != value) { font_size = value; edit_version++; } } }
 
         private int? font_size;
 
         /// <summary>
         /// Gets or sets the foreground color.
         /// </summary>
-        public SKColor? ForegroundColor { get => (ScopedTwin ?? this).foreground_color; set => foreground_color = value; }
+        public SKColor? ForegroundColor { get => (ScopedTwin ?? this).foreground_color; set { if (foreground_color != value) { foreground_color = value; edit_version++; } } }
 
         private SKColor? foreground_color;
 

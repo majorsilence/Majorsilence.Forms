@@ -63,12 +63,44 @@ namespace Majorsilence.Forms
         public SKColor? Color {
             get => Active.color;
             set {
+                if (color != value)
+                    edit_version++;
                 color = value;
                 left.Color = value;
                 right.Color = value;
                 top.Color = value;
                 bottom.Color = value;
             }
+        }
+
+        // For ControlStyle.EditVersion: how many times a value was assigned on this border or one of its sides.
+        private int edit_version;
+
+        internal int EditVersion => edit_version;
+
+        internal void Edited () => edit_version++;
+
+        // For ControlStyle.CopyOwnValuesTo: every value set on this border itself goes onto `target`.
+        internal void CopyOwnValuesTo (ControlBorderStyle target)
+        {
+            if (color is not null)
+                target.color = color;
+            if (width is not null)
+                target.width = width;
+            if (radius is not null)
+                target.radius = radius;
+            if (top_left_radius is not null)
+                target.top_left_radius = top_left_radius;
+            if (top_right_radius is not null)
+                target.top_right_radius = top_right_radius;
+            if (bottom_right_radius is not null)
+                target.bottom_right_radius = bottom_right_radius;
+            if (bottom_left_radius is not null)
+                target.bottom_left_radius = bottom_left_radius;
+            if (line_style is not null)
+                target.line_style = line_style;
+            for (int i = 0; i < 4; i++)
+                SideAt (i).CopyOwnValuesTo (target.SideAt (i));
         }
 
         // Drops every value set on this border (all sides and the radius) so the owning style can be
@@ -131,22 +163,22 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the radius for all border corners.
         /// </summary>
-        public int? Radius { get => Active.radius; set => radius = value; }
+        public int? Radius { get => Active.radius; set { if (radius != value) { radius = value; edit_version++; } } }
 
         /// <summary>Gets or sets the radius of the top-left corner only; wins over <see cref="Radius"/> (#286).</summary>
-        public int? TopLeftRadius { get => Active.top_left_radius; set => top_left_radius = value; }
+        public int? TopLeftRadius { get => Active.top_left_radius; set { if (top_left_radius != value) { top_left_radius = value; edit_version++; } } }
 
         /// <summary>Gets or sets the radius of the top-right corner only; wins over <see cref="Radius"/> (#286).</summary>
-        public int? TopRightRadius { get => Active.top_right_radius; set => top_right_radius = value; }
+        public int? TopRightRadius { get => Active.top_right_radius; set { if (top_right_radius != value) { top_right_radius = value; edit_version++; } } }
 
         /// <summary>Gets or sets the radius of the bottom-right corner only; wins over <see cref="Radius"/> (#286).</summary>
-        public int? BottomRightRadius { get => Active.bottom_right_radius; set => bottom_right_radius = value; }
+        public int? BottomRightRadius { get => Active.bottom_right_radius; set { if (bottom_right_radius != value) { bottom_right_radius = value; edit_version++; } } }
 
         /// <summary>Gets or sets the radius of the bottom-left corner only; wins over <see cref="Radius"/> (#286).</summary>
-        public int? BottomLeftRadius { get => Active.bottom_left_radius; set => bottom_left_radius = value; }
+        public int? BottomLeftRadius { get => Active.bottom_left_radius; set { if (bottom_left_radius != value) { bottom_left_radius = value; edit_version++; } } }
 
         /// <summary>Gets or sets whether the border is drawn solid or dashed; null inherits (#286).</summary>
-        public ControlBorderLineStyle? LineStyle { get => Active.line_style; set => line_style = value; }
+        public ControlBorderLineStyle? LineStyle { get => Active.line_style; set { if (line_style != value) { line_style = value; edit_version++; } } }
 
         /// <summary>
         /// Gets the styles for the right border.
@@ -164,6 +196,8 @@ namespace Majorsilence.Forms
         public int? Width {
             get => Active.width;
             set {
+                if (width != value)
+                    edit_version++;
                 width = value;
                 left.Width = value;
                 right.Width = value;
@@ -227,7 +261,15 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the color of this side of the border.
         /// </summary>
-        public SKColor? Color { get => Active.color; set => color = value; }
+        public SKColor? Color { get => Active.color; set { if (color != value) { color = value; OwnerBorder?.Edited (); } } }
+
+        internal void CopyOwnValuesTo (BorderSideStyle target)
+        {
+            if (color is not null)
+                target.color = color;
+            if (width is not null)
+                target.width = width;
+        }
 
         /// <summary>
         /// Gets the computed color of this side of the border.
@@ -237,7 +279,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the width of this side of the border.
         /// </summary>
-        public int? Width { get => Active.width; set => width = value; }
+        public int? Width { get => Active.width; set { if (width != value) { width = value; OwnerBorder?.Edited (); } } }
 
         /// <summary>
         /// Gets the computed width of this side of the border.

@@ -174,6 +174,26 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
         });
 
         [Fact]
+        public Task ClassAndIdRules_AreReportedAsInfo_AndNeverApplyToTheWholeType () => Headless.Run (() => {
+            // A class rule styles one variant; mapped onto the type it would restyle every Button.
+            AvaloniaCssTheme.Apply ("Button { background-color: #010203; }");
+            var typeOnly = AvaloniaThemeApplier.Build (MF.Theme.CurrentStyleSheets);
+
+            AvaloniaCssTheme.Apply ("Button { background-color: #010203; } Button.primary { background-color: #ff0000; } Button.primary:hover { color: #00ff00; } #saveButton { color: #0000ff; }");
+            var withClasses = AvaloniaThemeApplier.Build (MF.Theme.CurrentStyleSheets);
+
+            Assert.Contains (AvaloniaCssTheme.Diagnostics, d => d.Severity == MF.ThemeCssSeverity.Info && d.Message.StartsWith ("'Button.primary': class and id selectors are not mapped", StringComparison.Ordinal));
+            Assert.Contains (AvaloniaCssTheme.Diagnostics, d => d.Severity == MF.ThemeCssSeverity.Info && d.Message.StartsWith ("'#saveButton': class and id selectors are not mapped", StringComparison.Ordinal));
+            Assert.Single (AvaloniaCssTheme.Diagnostics, d => d.Message.StartsWith ("'Button.primary':", StringComparison.Ordinal));
+
+            static string Describe (AvaloniaThemeBuild build)
+                => string.Join ("\n", build.Resources.OrderBy (r => r.Key.ToString (), StringComparer.Ordinal).Select (r => $"{r.Key}={(r.Value is ISolidColorBrush brush ? brush.Color.ToString () : r.Value?.ToString ())}"))
+                    + "\n" + build.Styles.Count;
+
+            Assert.Equal (Describe (typeOnly), Describe (withClasses));
+        });
+
+        [Fact]
         public Task ReApply_TakesBackWhatTheNewSheetNoLongerSays () => Headless.Run (() => {
             AvaloniaCssTheme.Apply (Sheet);
             AvaloniaCssTheme.Apply (":root { --accent-color: #112233; } Label { color: #010203; }");
