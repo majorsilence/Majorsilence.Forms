@@ -79,8 +79,9 @@ namespace Majorsilence.Forms.Printing
         /// </summary>
         /// <remarks>
         /// SVC-29: it wrote the PDF to the temp folder and nothing else, so nothing was ever printed. The
-        /// operating system's printing takes it from here: <c>lp</c> on macOS and Linux, the shell's print verb
-        /// on Windows.
+        /// operating system's printing takes it from here: CUPS on macOS and Linux, and on Windows the
+        /// spooler, each page drawn onto the printer's device context at its own resolution with the job's
+        /// copies, collation, duplex, paper and orientation. The PDF is still written there.
         /// </remarks>
         /// <exception cref="InvalidPrinterException">The job could not be handed to a printer.</exception>
         public string Print ()
@@ -93,10 +94,28 @@ namespace Majorsilence.Forms.Printing
             }
 
             var path = Path.Combine (Path.GetTempPath (), MakeSafeFileName (DocumentName) + ".pdf");
+            var action = ActionFor (PrintAction.PrintToPrinter);
+
+            // Windows: each page goes to the spooler as it is drawn, the PDF being written alongside from
+            // the same recording, so the document runs once. The job is opened first, so a missing
+            // printer throws before BeginPrint, and starts at the first page, so a cancelled job never
+            // reaches the spooler.
+            if (NativePrinting.SpoolsDirectly && action == PrintAction.PrintToPrinter) {
+                using var job = WinSpool.Job.Open (settings, DocumentName);
+                bool printed;
+
+                using (var stream = File.Create (path))
+                    printed = PrintToPdf (stream, action, job.Page);
+
+                if (printed)
+                    job.Finish ();
+
+                return path;
+            }
 
             // A job BeginPrint cancelled never reaches the printer, as upstream's PrintController.Print
             // returns before the first page (SVC-32).
-            if (PrintToPdf (path, ActionFor (PrintAction.PrintToPrinter)))
+            if (PrintToPdf (path, action))
                 NativePrinting.Submit (path, settings, DocumentName, DefaultPageSettings);
 
             return path;
@@ -123,8 +142,10 @@ namespace Majorsilence.Forms.Printing
         /// </summary>
         public void PrintToPdf (Stream stream) => PrintToPdf (stream, ActionFor (PrintAction.PrintToFile));
 
-        // Returns false when BeginPrint cancelled the job.
-        private bool PrintToPdf (Stream stream, PrintAction action)
+        // Returns false when BeginPrint cancelled the job. With `pageOut`, each page is recorded and the
+        // recording both drawn into the PDF and handed over (which then owns it), still in hundredths of
+        // an inch.
+        private bool PrintToPdf (Stream stream, PrintAction action, Action<SKPicture, PageSettings>? pageOut = null)
         {
             Guard.ThrowIfNull (stream);
 
@@ -135,11 +156,24 @@ namespace Majorsilence.Forms.Printing
 
             var printed = WalkPages (action, settings => {
                 // Page size in PDF points (1/72"), per page: QueryPageSettings may turn one landscape.
-                var page_canvas = document.BeginPage (
-                    settings.EffectiveWidthHundredths / 100f * 72f,
-                    settings.EffectiveHeightHundredths / 100f * 72f);
+                var width = settings.EffectiveWidthHundredths;
+                var height = settings.EffectiveHeightHundredths;
+                var page_canvas = document.BeginPage (width / 100f * 72f, height / 100f * 72f);
                 page_canvas.Scale (scale);
-                return (page_canvas, () => document.EndPage ());
+
+                if (pageOut is null)
+                    return (page_canvas, () => document.EndPage ());
+
+                var recorder = new SKPictureRecorder ();
+                var recording = recorder.BeginRecording (new SKRect (0, 0, width, height));
+
+                return (recording, () => {
+                    var picture = recorder.EndRecording ();
+                    recorder.Dispose ();
+                    page_canvas.DrawPicture (picture);
+                    document.EndPage ();
+                    pageOut (picture, settings);
+                });
             });
 
             document.Close ();

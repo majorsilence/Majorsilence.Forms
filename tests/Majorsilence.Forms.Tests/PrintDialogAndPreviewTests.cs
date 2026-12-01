@@ -266,7 +266,9 @@ public class PrintDialogAndPreviewTests
         // Small enough that the page is shown at well under half size, where picking the nearest pixel
         // keeps a one-pixel line or loses it by where the line happens to fall.
         var preview = new PrintPreviewControl { Width = 400, Height = 500, Document = document };
-        using var bitmap = PaintSurface.RenderOnForm (preview, 1f);
+        // At the scale the control really paints at (RenderOnForm's default), so the bitmap is in the same
+        // device pixels as PageBoundsAt: at an explicit 1f the probes fell outside it under MF_HEADLESS_SCALE=2.
+        using var bitmap = PaintSurface.RenderOnForm (preview);
 
         var page = preview.PageBoundsAt (0);
         var scale = page.Width / 850f;

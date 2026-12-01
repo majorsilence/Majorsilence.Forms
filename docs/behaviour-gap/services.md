@@ -277,7 +277,9 @@ behaviour (existing tests are set/get round-trips).
   the `print`/`printto` shell verb on Windows -- or, with `PrintToFile`, writes `PrintFileName`; a job that
   cannot be submitted throws `InvalidPrinterException`. `RadScheduler.Print (showDialog: true)` (and so
   `PrintPreview`) renders and opens the PDF without printing it. The test assembly installs a launcher
-  that never reaches a real printer.
+  that never reaches a real printer. As of 2026-11-30 Windows prints through the spooler instead of the
+  shell verb (`WinSpool`: printers and capabilities from `winspool`, pages drawn onto a GDI printer
+  device context with the job's settings in its DEVMODE).
 - **Ours:** `Print()` writes `%TEMP%/<DocumentName>.pdf` and returns the path (`src/Majorsilence.Forms/Printing/PrintDocument.cs:69-74`); nothing opens it or submits it to a printer. Only `PrintPreviewDialog.ShowDialog()` launches a viewer (`PrintDialog.cs:49-57`). `PrinterSettings.InstalledPrinters` is empty, `PrinterName` is `""`, `IsValid` is true (`PrinterSettings.cs:70-100`).
 - **Upstream:** `Print()` spools to `PrinterSettings.PrinterName` (default printer) via the print controller (`PrintDocument.cs:169`); `PrinterSettings.PrinterName` defaults to the OS default printer (`PrinterSettings.cs:303-311`).
 - **Impact:** The user clicks Print (usually after a `PrintDialog` that returned OK immediately, SVC-31) and nothing observable happens — no output, no error. Matrix line 324-327 calls the PDF pipeline the intended substitute, but it never surfaces the PDF from `Print()`.

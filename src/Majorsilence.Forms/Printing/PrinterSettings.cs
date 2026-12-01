@@ -58,7 +58,7 @@ namespace Majorsilence.Forms.Printing
 
         /// <summary>
         /// Gets or sets the name of the printer to use. Until one is set this is the system's default
-        /// printer, where the system can say (CUPS, on macOS and Linux), and empty otherwise.
+        /// printer, where the system can say (CUPS on macOS and Linux, the spooler on Windows), and empty otherwise.
         /// </summary>
         public string PrinterName {
             get => string.IsNullOrEmpty (printer_name) ? NativePrinting.Printers.Default : printer_name!;
@@ -78,15 +78,15 @@ namespace Majorsilence.Forms.Printing
             => ExplicitPrinterName.Length == 0 || ExplicitPrinterName == NativePrinting.Printers.Default;
 
         /// <summary>
-        /// Gets the paper sources (trays) of the printer, as its CUPS driver lists them on macOS and Linux.
+        /// Gets the paper sources (trays) of the printer, as its driver lists them (CUPS on macOS and Linux, the spooler on Windows).
         /// A single automatic-feed source where the system cannot say.
         /// </summary>
         public List<PaperSource> PaperSources => Capabilities ().Sources;
 
         /// <summary>
-        /// Gets the paper sizes supported by the printer, as its CUPS driver lists them on macOS and Linux;
+        /// Gets the paper sizes supported by the printer, as its driver lists them (CUPS on macOS and Linux, the spooler on Windows);
         /// each <see cref="PaperSize.PaperName"/> is then the driver's own keyword for the paper. Where the
-        /// system cannot say -- Windows, no printer, a driver naming only papers of unknown size -- this is
+        /// system cannot say -- no printer, a driver naming only papers of unknown size -- this is
         /// a fixed list of common ISO/ANSI sizes, enough to fill a page-size picker.
         /// </summary>
         public System.Collections.Generic.List<PaperSize> PaperSizes => Capabilities ().Sizes;
@@ -146,19 +146,19 @@ namespace Majorsilence.Forms.Printing
         public PageSettings DefaultPageSettings { get; }
 
         /// <summary>
-        /// Gets whether the printer can print on both sides, as its CUPS driver says on macOS and Linux.
+        /// Gets whether the printer can print on both sides, as its driver says (CUPS on macOS and Linux, the spooler on Windows).
         /// False where the system cannot say.
         /// </summary>
         public bool CanDuplex => NativePrinting.CapabilitiesOf (PrinterName).CanDuplex;
 
-        /// <summary>Gets or sets the duplex setting, passed to the print job on macOS and Linux.</summary>
+        /// <summary>Gets or sets the duplex setting, passed to the print job.</summary>
         public Duplex Duplex { get; set; } = Duplex.Simplex;
 
         /// <summary>Gets or sets the file name when printing to a file. Stub in Majorsilence.Forms.</summary>
         public string PrintFileName { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets the installed printers, as CUPS lists them on macOS and Linux. Empty on other systems,
+        /// Gets the installed printers, as CUPS lists them on macOS and Linux and the spooler on Windows. Empty on other systems,
         /// where this layer has no way to ask.
         /// </summary>
         public static System.Collections.Specialized.StringCollection InstalledPrinters {
@@ -176,7 +176,7 @@ namespace Majorsilence.Forms.Printing
         public bool Collate { get; set; }
 
         /// <summary>
-        /// Gets whether this printer supports color: false for one whose CUPS driver offers only gray or
+        /// Gets whether this printer supports color: false for one whose driver offers only gray or
         /// black modes, true otherwise -- the output is a PDF, which any other queue takes in colour.
         /// </summary>
         public bool SupportsColor => NativePrinting.CapabilitiesOf (PrinterName).SupportsColor ?? true;
@@ -201,7 +201,7 @@ namespace Majorsilence.Forms.Printing
         public bool IsDirectPrintingSupported (Majorsilence.Forms.Drawing.Image image) => false;
 
         /// <summary>
-        /// Gets the printer resolutions this printer supports, as its CUPS driver lists them on macOS and
+        /// Gets the printer resolutions this printer supports, as its driver lists them on Windows, macOS and
         /// Linux. A single default resolution where the system cannot say.
         /// </summary>
         public PrinterResolutionCollection PrinterResolutions => Capabilities ().Resolutions;

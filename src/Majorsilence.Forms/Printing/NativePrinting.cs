@@ -4,9 +4,11 @@ using System.Linq;
 namespace Majorsilence.Forms.Printing
 {
     /// <summary>
-    /// Hands a rendered PDF to the operating system's printing: CUPS' <c>lp</c> on macOS and Linux, and the
-    /// shell's <c>print</c> / <c>printto</c> verb on Windows (SVC-29). <see cref="PrintDocument.Print"/> used
-    /// to write the PDF to the temp folder and stop there, so a migrated Print button did nothing at all.
+    /// Hands a rendered PDF to the operating system's printing: CUPS (its library, else <c>lp</c>) on macOS
+    /// and Linux (SVC-29). <see cref="PrintDocument.Print"/> used to write the PDF to the temp folder and stop
+    /// there, so a migrated Print button did nothing at all. Windows prints through its spooler instead
+    /// (<see cref="WinSpool"/>); the shell's <c>print</c> / <c>printto</c> verb below is what a test's
+    /// launcher is shown there.
     /// </summary>
     internal static partial class NativePrinting
     {
@@ -114,7 +116,13 @@ namespace Majorsilence.Forms.Printing
             set => scoped_query.Value = value;
         }
 
-        private static readonly Lazy<PrinterList> system_printers = new (QueryCups);
+        private static readonly Lazy<PrinterList> system_printers = new (QuerySystem);
+
+        /// <summary>
+        /// Whether a job goes to the Windows spooler (<see cref="WinSpool.Job"/>) rather than through
+        /// <see cref="Submit"/>. Not while a test's launcher stands in for the submission.
+        /// </summary>
+        internal static bool SpoolsDirectly => LauncherOverride is null && OperatingSystemCompat.IsWindows ();
 
         /// <summary>The installed printers and the default one, asked once per process.</summary>
         internal static PrinterList Printers => PrinterQueryOverride?.Invoke () ?? system_printers.Value;
@@ -132,10 +140,13 @@ namespace Majorsilence.Forms.Printing
             internal string Default { get; }
         }
 
-        // Windows, the mobile hosts and the browser have no lpstat; they report nothing and print to
-        // whatever the system calls its default.
-        private static PrinterList QueryCups ()
+        // Windows asks its spooler. The mobile hosts and the browser have no lpstat; they report nothing and
+        // print to whatever the system calls its default.
+        private static PrinterList QuerySystem ()
         {
+            if (OperatingSystemCompat.IsWindows ())
+                return WinSpool.Printers ();
+
             if (!OperatingSystemCompat.IsLinux () && !OperatingSystemCompat.IsMacOS ())
                 return new PrinterList (Array.Empty<string> (), string.Empty);
 

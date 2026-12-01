@@ -385,7 +385,7 @@ of job, and `PrintDocument.OriginAtMargins` moves the page origin to the margin 
 **`PrintDocument.Print()` prints, as of 2026-10-01** (`SVC-29`; until then it wrote
 `%TEMP%/<DocumentName>.pdf` and surfaced it to nobody):
 - It renders to PDF and hands that to the operating system's printing: `lp [-d PrinterName]` on macOS and
-  Linux (CUPS), the shell's `print` / `printto` verb on Windows.
+  Linux (CUPS). On Windows it was the shell's `print` / `printto` verb until 2026-11-30; see below.
 - With `PrinterSettings.PrintToFile` and a `PrintFileName` it writes that file and prints nothing.
 - A job that cannot be submitted (no print system, no such printer) throws `InvalidPrinterException`, as
   upstream does with no printer to print to.
@@ -416,13 +416,22 @@ and `SVC-33`):
   the scheduler's reason otherwise; it used to pass as printed.
 - Where the library cannot be loaded, and on `netstandard2.0`, the `lp`/`lpstat`/`lpoptions` tools are
   used instead; there `InstalledPrinters` includes network-discovered printers and a paper whose size
-  the driver's keyword does not tell is left out. On Windows the shell verb is repeated per copy and
-  `Duplex` and `Collate` are not applied.
+  the driver's keyword does not tell is left out.
+- On Windows, as of 2026-11-30, printing goes through the spooler (`winspool` and a GDI printer device
+  context) on every target framework, not the shell's print verb, so it needs no PDF viewer and shows
+  none. `InstalledPrinters` is the local and connected printers, the default `PrinterName` is the
+  user's default printer, and the capability members are what the driver reports (`DeviceCapabilities`;
+  a paper's and a tray's `RawKind` is the driver's own id, as upstream's is). Each page is drawn at the
+  printer's resolution (300 DPI at most) as a raster, in bands, with `Copies`, `Collate`, `Duplex`, the document name, and
+  per page the orientation, the paper (when the printer lists it), `PaperSource` (when it names one of
+  the printer's trays) and monochrome for `Color = false`. Copies the driver cannot make or collate are
+  sent again within the same job. The PDF is still written to `%TEMP%` and its path returned.
 
-Still open: on Windows `InstalledPrinters` is empty, `PrinterName` is `""` until set, and the capability
-members above are fixed values. `DefaultPageSettings` starts as Letter whatever the printer's default
-paper is. Verified by hand against one printer on macOS (a Brother laser); Linux is unverified, and no
-automated test sends a job to a printer.
+Still open: `DefaultPageSettings` starts as Letter whatever the printer's default paper is, and
+`PageSettings.HardMarginX`/`Y` and `PrintableArea` do not report the printer's unprintable edge. On Windows
+text reaches the printer as pixels at up to 300 DPI, not as text, and `PrinterResolution` is not applied.
+Verified by hand against one printer on macOS (a Brother laser); Linux is unverified, and no automated
+test sends a job to a printer.
 
 **`PrintPage` coordinates are hundredths of an inch, as of 2026-10-01** (`SVC-28`), the unit upstream's
 printer `Graphics` uses and every migrated handler is written in. `PageBounds` for Letter is 850 x 1100,

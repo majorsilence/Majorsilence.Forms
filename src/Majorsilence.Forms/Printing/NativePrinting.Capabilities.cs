@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 namespace Majorsilence.Forms.Printing
 {
     // What a printer can do, as CUPS reports it on macOS and Linux: through its library (LibCups) where
-    // that loads, else from what `lpoptions -p NAME -l` prints.
+    // that loads, else from what `lpoptions -p NAME -l` prints. On Windows, as its driver reports it
+    // through DeviceCapabilities (WinSpool).
     // PrinterSettings answered these from fixed lists, so a page-setup dialog offered A3 to a label printer
     // and CanDuplex was false on every printer there is.
     internal static partial class NativePrinting
@@ -33,6 +34,9 @@ namespace Majorsilence.Forms.Printing
 
             if (CapabilityQueryOverride is { } query)
                 return ParseCapabilities (query (printer));
+
+            if (OperatingSystemCompat.IsWindows ())
+                return system_capabilities.GetOrAdd (printer, WinSpool.Capabilities);
 
             if (!OperatingSystemCompat.IsLinux () && !OperatingSystemCompat.IsMacOS ())
                 return PrinterCapabilities.Unknown;
@@ -68,6 +72,12 @@ namespace Majorsilence.Forms.Printing
 
             /// <summary>Null when the driver has no colour option, which says nothing either way.</summary>
             internal bool? SupportsColor { get; set; }
+
+            /// <summary>How many copies the driver makes of a job by itself (Windows); more are sent again.</summary>
+            internal int MaximumCopies { get; set; } = 1;
+
+            /// <summary>Whether the driver collates the copies it makes (Windows).</summary>
+            internal bool CanCollate { get; set; }
         }
 
         private static readonly char[] choice_separators = { ' ', '\t', '\r' };
@@ -248,10 +258,11 @@ namespace Majorsilence.Forms.Printing
 
         // The keyword of the printer's paper that is this page's sheet, null when it lists none such.
         private static string? MediaFor (PrinterSettings settings, PageSettings page)
+            => MediaFor (CapabilitiesOf (settings.PrinterName), page);
+
+        internal static string? MediaFor (PrinterCapabilities capabilities, PageSettings page)
         {
             // PaperWidth/PaperHeight describe the sheet; Landscape turns the drawing, not the paper.
-            var capabilities = CapabilitiesOf (settings.PrinterName);
-
             for (var index = 0; index < capabilities.PaperSizes.Count; index++) {
                 var paper = capabilities.PaperSizes[index];
 
