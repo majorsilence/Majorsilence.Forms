@@ -73,13 +73,15 @@ public class ToolStripStackedItemLayoutTests
             var bounds = button.DeviceBounds;
             var field_top = bounds.Top + 2;
             var field_height = bounds.Height - 4;
-            var pair_top = field_top + (field_height - 24 - caption) / 2;
+            // ImageScaling.None keeps the image's own 24px -- logical pixels, scaled like the strip (#735).
+            var image_height = strip.LogicalToDeviceUnits (24);
+            var pair_top = field_top + (field_height - image_height - caption) / 2;
             var expected = field_top + (pair_top - field_top) / 2;
 
             Assert.Equal (expected, top);
 
             // Centring image and caption as one block, as the strip used to, puts the image lower.
-            var centred = bounds.Top + (bounds.Height - (24 + strip.LogicalToDeviceUnits (4) + caption)) / 2;
+            var centred = bounds.Top + (bounds.Height - (image_height + strip.LogicalToDeviceUnits (4) + caption)) / 2;
             Assert.True (top < centred, $"image top {top} should be above the centred stack's {centred}");
         } finally {
             Application.SetDefaultFont (null!);

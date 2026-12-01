@@ -107,7 +107,7 @@ namespace Majorsilence.Forms.Renderers
 
             var text_width = string.IsNullOrEmpty (text) ? 0 : control.LogicalToDeviceUnits (TextRenderer.MeasureText (text, font).Width);
             var image_size = image is null ? Size.Empty
-                           : strip_item is { ImageScaling: ToolStripItemImageScaling.None } ? new Size (image.Width, image.Height)
+                           : strip_item is { ImageScaling: ToolStripItemImageScaling.None } ? control.LogicalToDeviceUnits (new Size (image.Width, image.Height))
                            : new Size (control.LogicalToDeviceUnits (control.ImageScalingSize.Width), control.LogicalToDeviceUnits (control.ImageScalingSize.Height));
 
             // The image and the text side by side, placed together by the alignment's column.

@@ -31,6 +31,9 @@ namespace Majorsilence.Forms.Tests
             return image!;
         }
 
+        // The image's size on the capture: its pixels are logical units, scaled like everything else (#735).
+        private static (int W, int H) Device (Form form) => (form.LogicalToDeviceUnits (ImageWidth), form.LogicalToDeviceUnits (ImageHeight));
+
         private static Form MdiForm ()
         {
             HeadlessRenderer.Use ();
@@ -66,12 +69,13 @@ namespace Majorsilence.Forms.Tests
                 Assert.Equal (ImageLayout.Center, client.BackgroundImageLayout);
 
                 using var bitmap = Capture (form);
-                // The image is drawn at its own pixel size, centred in the client.
-                var left = (bitmap.Width - ImageWidth) / 2;
-                var top = (bitmap.Height - ImageHeight) / 2;
+                var (w, h) = Device (form);
+                // The image is drawn at its own size, scaled like the client (#735), centred in the client.
+                var left = (bitmap.Width - w) / 2;
+                var top = (bitmap.Height - h) / 2;
 
                 Assert.Equal (SKColors.Blue, bitmap.GetPixel (left + 2, top + 2));
-                Assert.Equal (SKColors.Red, bitmap.GetPixel (left + ImageWidth - 3, top + ImageHeight - 3));
+                Assert.Equal (SKColors.Red, bitmap.GetPixel (left + w - 3, top + h - 3));
                 // Around it, the workspace colour -- not the form's BackColor.
                 Assert.Equal (Workspace, bitmap.GetPixel (left - 5, top - 5));
                 Assert.Equal (Workspace, bitmap.GetPixel (5, 5));
@@ -91,9 +95,10 @@ namespace Majorsilence.Forms.Tests
                 Assert.Equal (ImageLayout.None, client.BackgroundImageLayout);
 
                 using var bitmap = Capture (form);
+                var (w, h) = Device (form);
                 Assert.Equal (SKColors.Blue, bitmap.GetPixel (2, 2));
-                Assert.Equal (SKColors.Red, bitmap.GetPixel (ImageWidth - 3, ImageHeight - 3));
-                Assert.Equal (Workspace, bitmap.GetPixel (ImageWidth + 5, ImageHeight + 5));
+                Assert.Equal (SKColors.Red, bitmap.GetPixel (w - 3, h - 3));
+                Assert.Equal (Workspace, bitmap.GetPixel (w + 5, h + 5));
 
                 // Changing the form's layout repaints the client.
                 form.Show ();
@@ -103,7 +108,7 @@ namespace Majorsilence.Forms.Tests
                 Assert.True (invalidated);
                 Assert.Equal (ImageLayout.Tile, client.BackgroundImageLayout);
                 using var tiled = Capture (form);
-                Assert.Equal (SKColors.Blue, tiled.GetPixel (ImageWidth + 2, ImageHeight + 2));
+                Assert.Equal (SKColors.Blue, tiled.GetPixel (w + 2, h + 2));
             });
         }
 
@@ -116,9 +121,10 @@ namespace Majorsilence.Forms.Tests
                 form.BackgroundImageLayout = ImageLayout.Tile;
 
                 using var bitmap = Capture (form);
+                var (w, h) = Device (form);
                 Assert.Equal (SKColors.Blue, bitmap.GetPixel (2, 2));
-                Assert.Equal (SKColors.Blue, bitmap.GetPixel (ImageWidth + 2, ImageHeight + 2));
-                Assert.Equal (SKColors.Red, bitmap.GetPixel (2 * ImageWidth - 3, 2 * ImageHeight - 3));
+                Assert.Equal (SKColors.Blue, bitmap.GetPixel (w + 2, h + 2));
+                Assert.Equal (SKColors.Red, bitmap.GetPixel (2 * w - 3, 2 * h - 3));
             });
         }
 
@@ -157,9 +163,10 @@ namespace Majorsilence.Forms.Tests
                 };
 
                 using var bitmap = Capture (form);
+                var (w, h) = Device (form);
                 Assert.True (paints > 0);
                 Assert.Equal (SKColors.Lime, bitmap.GetPixel (1, 1));
-                Assert.Equal (SKColors.Red, bitmap.GetPixel (ImageWidth - 3, ImageHeight - 3));
+                Assert.Equal (SKColors.Red, bitmap.GetPixel (w - 3, h - 3));
             });
         }
 

@@ -219,15 +219,21 @@ namespace Majorsilence.Forms
             var width = ScaledBounds.Width;
             var height = ScaledBounds.Height;
 
+            // The image's pixels are logical units and the canvas is in device pixels, so the unstretched layouts
+            // draw it scaled like the control around it; at its raw size it was half as big on a Retina display (#735).
+            var natural = LogicalToDeviceUnits (new Size (skBmp.Width, skBmp.Height));
+            var image_w = Math.Max (1, natural.Width);
+            var image_h = Math.Max (1, natural.Height);
+
             switch (BackgroundImageLayout) {
                 case ImageLayout.None: {
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (0, 0, skBmp.Width, skBmp.Height));
+                        e.Canvas.DrawBitmap (skBmp, new SKRect (0, 0, image_w, image_h));
                         break;
                     }
                 case ImageLayout.Center: {
-                        var x = (width - skBmp.Width) / 2f;
-                        var y = (height - skBmp.Height) / 2f;
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + skBmp.Width, y + skBmp.Height));
+                        var x = (width - image_w) / 2f;
+                        var y = (height - image_h) / 2f;
+                        e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + image_w, y + image_h));
                         break;
                     }
                 case ImageLayout.Stretch: {
@@ -245,9 +251,9 @@ namespace Majorsilence.Forms
                     }
                 case ImageLayout.Tile:
                 default: {
-                        for (var y = 0; y < height; y += skBmp.Height)
-                            for (var x = 0; x < width; x += skBmp.Width)
-                                e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + skBmp.Width, y + skBmp.Height));
+                        for (var y = 0; y < height; y += image_h)
+                            for (var x = 0; x < width; x += image_w)
+                                e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + image_w, y + image_h));
                         break;
                     }
             }

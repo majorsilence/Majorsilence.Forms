@@ -1057,7 +1057,10 @@ namespace Majorsilence.Forms.Renderers
                 target = box;
             else {
                 var fit = Math.Min ((double)box.Width / bitmap.Width, (double)box.Height / bitmap.Height);
-                var scale = layout == DataGridViewImageCellLayout.Zoom ? fit : Math.Min (1.0, fit);
+
+                // "Never up" is never past the image's own size, which is in logical units: the cell is in device
+                // pixels, so on a Retina display a 24px icon may draw 48 device pixels, not 24 (#735).
+                var scale = layout == DataGridViewImageCellLayout.Zoom ? fit : Math.Min (e.Scaling, fit);
                 var w = (int)Math.Round (bitmap.Width * scale);
                 var h = (int)Math.Round (bitmap.Height * scale);
 
