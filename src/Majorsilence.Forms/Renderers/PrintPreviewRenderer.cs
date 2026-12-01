@@ -22,9 +22,13 @@ namespace Majorsilence.Forms.Renderers
             e.Canvas.Save ();
             e.Canvas.Clip (control.DeviceClientRectangle);
 
-            // UseAntiAlias picks the sampling the page bitmap is scaled with: smooth, or the nearest
-            // pixel, which is what a preview at a small zoom looks like without it.
             using var paint = new SKPaint { IsAntialias = control.UseAntiAlias };
+
+            // The page is a bitmap at life size, nearly always shown smaller. Taking the nearest pixel keeps
+            // a one-pixel rule or drops it by where it happens to fall -- a box drawn at the margins lost its
+            // top and left sides at "Auto" zoom. Averaging the pixels a shrunk one covers keeps every line,
+            // lighter, as upstream's preview does by replaying the page's drawing at the smaller size.
+            var sampling = new SKSamplingOptions (SKFilterMode.Linear, SKMipmapMode.Linear);
 
             for (var i = 0; i < control.Rows * control.Columns; i++) {
                 var bounds = control.PageBoundsAt (i);
@@ -34,8 +38,14 @@ namespace Majorsilence.Forms.Renderers
 
                 e.Canvas.FillRectangle (bounds, SKColors.White);
 
-                if (pages[control.StartPage + i].Image.GetSKBitmap () is { } bitmap)
-                    e.Canvas.DrawBitmap (bitmap, SKRect.Create (bounds.Left, bounds.Top, bounds.Width, bounds.Height), paint);
+                if (pages[control.StartPage + i].Image.GetSKBitmap () is { } bitmap) {
+                    // The captured page is finished, so the image can read its pixels rather than copy them.
+                    using var pixels = bitmap.PeekPixels ();
+                    using var image = pixels is null ? SKImage.FromBitmap (bitmap) : SKImage.FromPixels (pixels);
+
+                    e.Canvas.DrawImage (image, SKRect.Create (bitmap.Width, bitmap.Height),
+                        SKRect.Create (bounds.Left, bounds.Top, bounds.Width, bounds.Height), sampling, paint);
+                }
 
                 e.Canvas.DrawRectangle (bounds, Theme.BorderMidColor);
             }

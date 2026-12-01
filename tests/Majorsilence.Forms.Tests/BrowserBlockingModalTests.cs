@@ -353,18 +353,22 @@ public sealed class BrowserBlockingModalTests : IDisposable
     }
 
     [Fact]
-    public async Task Print_and_page_setup_stubs_answer_OK_when_awaited_without_showing_an_empty_form ()
+    public async Task Print_and_page_setup_dialogs_can_be_awaited ()
     {
         using var owner = new Form ();
         owner.Show ();
         using var print = new PrintDialog ();
         using var setup = new PageSetupDialog ();
 
-        // The inherited Form.ShowDialogAsync would have shown these UI-less stubs as blank windows and
-        // waited for someone to close them; the blocking ShowDialog answers OK without showing anything.
-        Assert.Equal (DialogResult.OK, await print.ShowDialogAsync ());
-        Assert.Equal (DialogResult.OK, await print.ShowDialogAsync (owner));
-        Assert.Equal (DialogResult.OK, await setup.ShowDialogAsync ((IWin32Window) owner));
+        var printing = print.ShowDialogAsync (owner);
+        Assert.Same (print, Application.ActiveModalForm);
+        print.DialogResult = DialogResult.OK;
+        Assert.Equal (DialogResult.OK, await printing.WaitAsync (Timeout, TestContext.Current.CancellationToken));
+
+        var setting = setup.ShowDialogAsync ((IWin32Window) owner);
+        Assert.Same (setup, Application.ActiveModalForm);
+        setup.DialogResult = DialogResult.Cancel;
+        Assert.Equal (DialogResult.Cancel, await setting.WaitAsync (Timeout, TestContext.Current.CancellationToken));
 
         AssertNothingLeftOpen (owner);
     }
@@ -398,7 +402,7 @@ public sealed class BrowserBlockingModalTests : IDisposable
         using var preview = new PrintPreviewDialog { Document = document };
         printed = 0;
 
-        AssertRefused (() => preview.ShowDialog (), "PrintPreviewDialog.ShowDialogAsync");
+        AssertRefused (() => preview.ShowDialog (), "Form.ShowDialogAsync");
 
         Assert.Equal (0, printed);
         AssertNothingLeftOpen (owner);

@@ -130,15 +130,30 @@ public class BrowserBlockingCallAnalyzerTests
     }
 
     [Fact]
-    public async Task UI_less_print_stubs_and_the_async_forms_are_not_flagged ()
+    public async Task Print_dialogs_block_like_any_form_and_are_flagged ()
     {
         var diagnostics = await AnalyzeAsync ("""
             class Editor : Form
             {
-                async Task Run (Form dialog, PrintDialog print, PageSetupDialog setup)
+                void Run (PrintDialog print, PageSetupDialog setup)
                 {
-                    print.ShowDialog ();     // answers OK at once; never blocks
-                    setup.ShowDialog ();
+                    print.ShowDialog ();
+                    setup.ShowDialog (this);
+                }
+            }
+            """);
+
+        Assert.Equal (2, diagnostics.Length);
+    }
+
+    [Fact]
+    public async Task The_async_forms_are_not_flagged ()
+    {
+        var diagnostics = await AnalyzeAsync ("""
+            class Editor : Form
+            {
+                async Task Run (Form dialog)
+                {
                     await dialog.ShowDialogAsync (this);
                     await MessageBox.ShowAsync ("Saved");
                     Show ();                 // modeless

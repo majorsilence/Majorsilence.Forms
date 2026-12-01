@@ -277,7 +277,9 @@ behaviour (existing tests are set/get round-trips).
   the `print`/`printto` shell verb on Windows -- or, with `PrintToFile`, writes `PrintFileName`; a job that
   cannot be submitted throws `InvalidPrinterException`. `RadScheduler.Print (showDialog: true)` (and so
   `PrintPreview`) renders and opens the PDF without printing it. The test assembly installs a launcher
-  that never reaches a real printer.
+  that never reaches a real printer. As of 2026-11-30 Windows prints through the spooler instead of the
+  shell verb (`WinSpool`: printers and capabilities from `winspool`, pages drawn onto a GDI printer
+  device context with the job's settings in its DEVMODE).
 - **Ours:** `Print()` writes `%TEMP%/<DocumentName>.pdf` and returns the path (`src/Majorsilence.Forms/Printing/PrintDocument.cs:69-74`); nothing opens it or submits it to a printer. Only `PrintPreviewDialog.ShowDialog()` launches a viewer (`PrintDialog.cs:49-57`). `PrinterSettings.InstalledPrinters` is empty, `PrinterName` is `""`, `IsValid` is true (`PrinterSettings.cs:70-100`).
 - **Upstream:** `Print()` spools to `PrinterSettings.PrinterName` (default printer) via the print controller (`PrintDocument.cs:169`); `PrinterSettings.PrinterName` defaults to the OS default printer (`PrinterSettings.cs:303-311`).
 - **Impact:** The user clicks Print (usually after a `PrintDialog` that returned OK immediately, SVC-31) and nothing observable happens — no output, no error. Matrix line 324-327 calls the PDF pipeline the intended substitute, but it never surfaces the PDF from `Print()`.
@@ -285,7 +287,8 @@ behaviour (existing tests are set/get round-trips).
 - **Test:** With a test seam like `NativeAudio.LauncherOverride`, assert `Print()` invokes `lp` with the produced path (and `-d` when `PrinterName` is set).
 - **Tests today:** PrintDocumentTests (PDF validity only).
 
-### SVC-30 — `PrintDocument.QueryPageSettings` never raised; `OriginAtMargins` stored-only — Cat D/C — P2 — High
+### SVC-30 — `PrintDocument.QueryPageSettings` never raised; `OriginAtMargins` stored-only — Cat D/C — P2 — High — **CLOSED (2026-11-28)**
+- **Fix (applied):** `QueryPageSettings` gets a clone of `DefaultPageSettings` per page, and that page's size, orientation and margins come from it (`OriginAtMargins` and the event itself were already live). `PrintDialogAndPreviewTests`.
 - **Ours:** Event under `#pragma warning disable CS0067` (`src/Majorsilence.Forms/Printing/PrintDocument.cs:39-42`); `OriginAtMargins` auto-property (`:45`); every page uses `DefaultPageSettings` (`:92`).
 - **Upstream:** Raised per page with a clone of `DefaultPageSettings`; handler changes (e.g. `e.PageSettings.Landscape = true` for one page) apply to that page (`PrintController.cs:101-111`); `OriginAtMargins` translates the Graphics origin to the margin corner (`DefaultPrintController.cs:91-102`).
 - **Impact:** Mixed-orientation reports print every page portrait; handlers written against margin-relative (0,0) draw at the paper corner.
@@ -293,7 +296,8 @@ behaviour (existing tests are set/get round-trips).
 - **Test:** Handler sets `Landscape = true` in `QueryPageSettings` for page 2 → page 2 `e.PageBounds.Width > Height`.
 - **Tests today:** none.
 
-### SVC-31 — `PrintDialog` / `PageSetupDialog` / `PrintPreviewDialog.ShowDialog(owner)` shows an empty `Form` — Cat A — P1 — High
+### SVC-31 — `PrintDialog` / `PageSetupDialog` / `PrintPreviewDialog.ShowDialog(owner)` shows an empty `Form` — Cat A — P1 — High — **CLOSED (2026-11-28)**
+- **Fix (applied):** `PrintDialog` and `PageSetupDialog` are real forms that inherit every `ShowDialog` overload; each holds its own settings object, aliased by `Document` as upstream. `PrintPreviewDialog` captures its pages when it becomes visible. They are no longer UI-less stubs to the browser analyzer. `PrintDialogAndPreviewTests`.
 - **Ours:** These are `Form` subclasses that hide only the parameterless overload with `new DialogResult ShowDialog() => DialogResult.OK` (`src/Majorsilence.Forms/PrintDialog.cs:34`, `:49-57`, `:101`). `Form.ShowDialog(Form)` / `ShowDialog(IWin32Window)` are inherited unchanged (`src/Majorsilence.Forms/Form.cs:744`, `:809`), so `printDialog.ShowDialog(this)` opens a blank modal window with no controls; the user must close it from the title bar and gets `Cancel`. `PrintDialog.PrinterSettings` with no `Document` returns a *new* `PrinterSettings` on every get and discards sets (`PrintDialog.cs:16-22`), so `pd.PrinterSettings.Copies = 2` is lost; `AllowSomePages`/`AllowSelection`/`PrintToFile` etc. are stored only.
 - **Upstream:** `PrintDialog.PrinterSettings` is an independent property that `Document`'s setter aliases (`Printing/PrintDialog.cs:73-110`); `ShowDialog(owner)` shows the real dialog and copies the user's choices into that object.
 - **Impact:** The overwhelmingly common `if (printDialog1.ShowDialog(this) == DialogResult.OK) printDocument1.Print();` shows a blank window and never prints; the owner-less form of the same code prints immediately with no choice of printer/pages/copies.
@@ -310,7 +314,8 @@ behaviour (existing tests are set/get round-trips).
 - **Test:** Subscribe a `PrintEventHandler` setting `e.Cancel = true` → `PrintPage` never raised.
 - **Tests today:** PrintDocumentTests (does not touch BeginPrint).
 
-### SVC-33 — `PrintPreviewControl` renders nothing; `PrintPreviewDialog` launches an external viewer — Cat B — P2 — High
+### SVC-33 — `PrintPreviewControl` renders nothing; `PrintPreviewDialog` launches an external viewer — Cat B — P2 — High — **CLOSED (2026-11-28)**
+- **Fix (applied):** the control already rendered; the dialog now has Print, zoom, layout, page and Close, turning a page no longer reruns the document, and a zoomed page scrolls. `PrintDialogAndPreviewTests`.
 - **Ours:** `PrintPreviewControl` has `Document`/`Zoom`/`Rows`/`Columns`/`StartPage` stored properties and no `OnPaint` (`src/Majorsilence.Forms/PrintDialog.cs:107-118`, `TailParity.Two.cs:307-343`); `PrintPreviewDialog.ShowDialog()` calls `Document.Print()` and `Process.Start` on the PDF (`PrintDialog.cs:49-57`) — `ShowDialog(owner)` shows an empty form (SVC-31).
 - **Upstream:** `PrintPreviewControl` runs the document through `PreviewPrintController` and paints the captured pages in a Rows x Columns grid with zoom (`Printing/PrintPreviewControl.cs:18-233`).
 - **Impact:** Apps embedding `PrintPreviewControl` in their own preview window (very common in reporting UIs) show a blank control; `PrintPreviewDialog.ShowDialog(this)` shows nothing useful.

@@ -638,6 +638,8 @@ namespace Majorsilence.Forms
         /// <summary>Initializes a new instance.</summary>
         public PrintPreviewDialog ()
         {
+            Size = new System.Drawing.Size (720, 560);
+            StartPosition = FormStartPosition.CenterParent;
             AccessibleRole = AccessibleRole.Client;
             ImeMode = ImeMode.Inherit;
         }

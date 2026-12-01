@@ -288,7 +288,7 @@ public sealed class CursorAndFileDialogTests : IDisposable
                 Assert.Equal (path, sent.FileName);
             } else {
                 Assert.Equal ("lp", sent!.FileName);
-                Assert.Equal (new[] { "-d", "Office Laser", path }, sent.ArgumentList);
+                Assert.Equal (new[] { "-d", "Office Laser", "-t", "Invoice", path }, sent.ArgumentList);
             }
         } finally {
             Majorsilence.Forms.Printing.NativePrinting.LauncherOverride = null;

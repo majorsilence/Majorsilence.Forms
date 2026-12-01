@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Majorsilence.Forms.Printing
 {
     /// <summary>
@@ -54,63 +56,130 @@ namespace Majorsilence.Forms.Printing
         /// <summary>Gets or sets which pages of the document to print.</summary>
         public PrintRange PrintRange { get; set; } = PrintRange.AllPages;
 
-        /// <summary>Gets or sets the name of the printer to use.</summary>
-        public string PrinterName { get; set; } = string.Empty;
+        /// <summary>
+        /// Gets or sets the name of the printer to use. Until one is set this is the system's default
+        /// printer, where the system can say (CUPS on macOS and Linux, the spooler on Windows), and empty otherwise.
+        /// </summary>
+        public string PrinterName {
+            get => string.IsNullOrEmpty (printer_name) ? NativePrinting.Printers.Default : printer_name!;
+            set => printer_name = value;
+        }
+
+        private string? printer_name;
+
+        // The name the caller chose, empty when the system's default is wanted: what the print command takes.
+        internal string ExplicitPrinterName => printer_name ?? string.Empty;
 
         /// <summary>Gets or sets whether to print to a file instead of a printer.</summary>
         public bool PrintToFile { get; set; }
 
-        /// <summary>Gets or sets whether this is the default printer. Stub in Majorsilence.Forms.</summary>
-        public bool IsDefaultPrinter => true;
+        /// <summary>Gets whether <see cref="PrinterName"/> is the system's default printer.</summary>
+        public bool IsDefaultPrinter
+            => ExplicitPrinterName.Length == 0 || ExplicitPrinterName == NativePrinting.Printers.Default;
 
         /// <summary>
-        /// Gets the paper sources (trays) supported by the printer. Stub: a single automatic-feed
-        /// source (Majorsilence.Forms has no OS print-spooler integration).
+        /// Gets the paper sources (trays) of the printer, as its driver lists them (CUPS on macOS and Linux, the spooler on Windows).
+        /// A single automatic-feed source where the system cannot say.
         /// </summary>
-        public List<PaperSource> PaperSources { get; } = new () { new PaperSource () };
+        public List<PaperSource> PaperSources => Capabilities ().Sources;
 
         /// <summary>
-        /// Gets the paper sizes supported by the printer. Majorsilence.Forms has no real OS
-        /// print-spooler integration (see MIGRATION-NOTES.md in the Majorsilence Reporting repo),
-        /// so this can't reflect an actual printer driver's capabilities the way
-        /// System.Drawing.Printing.PrinterSettings.PaperSizes does -- instead it returns a fixed
-        /// list of common ISO/ANSI paper sizes, useful for populating a page-size picker even
-        /// without a real printer behind it.
+        /// Gets the paper sizes supported by the printer, as its driver lists them (CUPS on macOS and Linux, the spooler on Windows);
+        /// each <see cref="PaperSize.PaperName"/> is then the driver's own keyword for the paper. Where the
+        /// system cannot say -- no printer, a driver naming only papers of unknown size -- this is
+        /// a fixed list of common ISO/ANSI sizes, enough to fill a page-size picker.
         /// </summary>
-        public System.Collections.Generic.List<PaperSize> PaperSizes { get; } = new()
+        public System.Collections.Generic.List<PaperSize> PaperSizes => Capabilities ().Sizes;
+
+        // One set of lists per printer, so the list a caller was handed (and may have added a custom size
+        // to) stays the one the next read returns until PrinterName changes -- as it was when these were
+        // fixed lists built with the instance.
+        private (string Printer, List<PaperSize> Sizes, List<PaperSource> Sources, PrinterResolutionCollection Resolutions)? capabilities;
+
+        private (string Printer, List<PaperSize> Sizes, List<PaperSource> Sources, PrinterResolutionCollection Resolutions) Capabilities ()
         {
-            new PaperSize ("Letter", 850, 1100) { Kind = PaperKind.Letter },
-            new PaperSize ("Legal", 850, 1400) { Kind = PaperKind.Legal },
-            new PaperSize ("A3", 1169, 1654) { Kind = PaperKind.A3 },
-            new PaperSize ("A4", 827, 1169) { Kind = PaperKind.A4 },
-            new PaperSize ("A5", 583, 827) { Kind = PaperKind.Custom },
-            new PaperSize ("Tabloid", 1100, 1700) { Kind = PaperKind.Custom },
-            new PaperSize ("Executive", 725, 1050) { Kind = PaperKind.Custom },
-        };
+            var printer = PrinterName;
 
-        /// <summary>Gets or sets whether the printer settings are valid. Stub in Majorsilence.Forms.</summary>
-        public bool IsValid => true;
+            if (capabilities is { } current && current.Printer == printer)
+                return current;
+
+            var reported = NativePrinting.CapabilitiesOf (printer);
+
+            // Copies: the parsed capabilities are shared by every PrinterSettings naming this printer.
+            var sizes = reported.PaperSizes.Count > 0
+                ? reported.PaperSizes.Select (size => new PaperSize (size.PaperName, size.Width, size.Height) { Kind = size.Kind }).ToList ()
+                : new List<PaperSize> {
+                    new PaperSize ("Letter", 850, 1100) { Kind = PaperKind.Letter },
+                    new PaperSize ("Legal", 850, 1400) { Kind = PaperKind.Legal },
+                    new PaperSize ("A3", 1169, 1654) { Kind = PaperKind.A3 },
+                    new PaperSize ("A4", 827, 1169) { Kind = PaperKind.A4 },
+                    new PaperSize ("A5", 583, 827) { Kind = PaperKind.Custom },
+                    new PaperSize ("Tabloid", 1100, 1700) { Kind = PaperKind.Custom },
+                    new PaperSize ("Executive", 725, 1050) { Kind = PaperKind.Custom },
+                };
+
+            var sources = reported.PaperSources.Count > 0
+                ? reported.PaperSources.Select (source => new PaperSource { SourceName = source.SourceName, Kind = source.Kind }).ToList ()
+                : new List<PaperSource> { new PaperSource () };
+
+            var resolutions = reported.Resolutions.Count > 0
+                ? reported.Resolutions.Select (resolution => new PrinterResolution { X = resolution.X, Y = resolution.Y, Kind = resolution.Kind }).ToList ()
+                : new List<PrinterResolution> { new PrinterResolution () };
+
+            var built = (printer, sizes, sources, new PrinterResolutionCollection (resolutions));
+            capabilities = built;
+            return built;
+        }
+
+        /// <summary>
+        /// Gets whether <see cref="PrinterName"/> names an installed printer. True when the system cannot
+        /// list its printers, since nothing can then be ruled out.
+        /// </summary>
+        public bool IsValid {
+            get {
+                var installed = NativePrinting.Printers.Names;
+                return ExplicitPrinterName.Length == 0 || installed.Count == 0 || installed.Contains (ExplicitPrinterName);
+            }
+        }
 
         /// <summary>Gets the default page settings for the printer.</summary>
         public PageSettings DefaultPageSettings { get; }
 
-        /// <summary>Gets or sets whether the printer supports duplex printing. Stub in Majorsilence.Forms.</summary>
-        public bool CanDuplex => false;
+        /// <summary>
+        /// Gets whether the printer can print on both sides, as its driver says (CUPS on macOS and Linux, the spooler on Windows).
+        /// False where the system cannot say.
+        /// </summary>
+        public bool CanDuplex => NativePrinting.CapabilitiesOf (PrinterName).CanDuplex;
 
-        /// <summary>Gets or sets the duplex setting. Stub in Majorsilence.Forms.</summary>
+        /// <summary>Gets or sets the duplex setting, passed to the print job.</summary>
         public Duplex Duplex { get; set; } = Duplex.Simplex;
 
         /// <summary>Gets or sets the file name when printing to a file. Stub in Majorsilence.Forms.</summary>
         public string PrintFileName { get; set; } = string.Empty;
 
-        /// <summary>Gets the list of installed printers. Stub in Majorsilence.Forms — returns empty collection.</summary>
-        public static System.Collections.Specialized.StringCollection InstalledPrinters { get; } = new System.Collections.Specialized.StringCollection ();
+        /// <summary>
+        /// Gets the installed printers, as CUPS lists them on macOS and Linux and the spooler on Windows. Empty on other systems,
+        /// where this layer has no way to ask.
+        /// </summary>
+        public static System.Collections.Specialized.StringCollection InstalledPrinters {
+            get {
+                var printers = new System.Collections.Specialized.StringCollection ();
+
+                foreach (var name in NativePrinting.Printers.Names)
+                    printers.Add (name);
+
+                return printers;
+            }
+        }
 
         /// <summary>Gets or sets whether the printed output is collated.</summary>
         public bool Collate { get; set; }
 
-        /// <summary>Gets whether this printer supports color. Always true: output is a PDF.</summary>
-        public bool SupportsColor => true;
+        /// <summary>
+        /// Gets whether this printer supports color: false for one whose driver offers only gray or
+        /// black modes, true otherwise -- the output is a PDF, which any other queue takes in colour.
+        /// </summary>
+        public bool SupportsColor => NativePrinting.CapabilitiesOf (PrinterName).SupportsColor ?? true;
 
         /// <summary>Gets whether this printer is a plotter. Always false for the PDF pipeline.</summary>
         public bool IsPlotter => false;
@@ -131,8 +200,11 @@ namespace Majorsilence.Forms.Printing
         /// <inheritdoc cref="IsDirectPrintingSupported(Majorsilence.Forms.Drawing.Imaging.ImageFormat)"/>
         public bool IsDirectPrintingSupported (Majorsilence.Forms.Drawing.Image image) => false;
 
-        /// <summary>Gets the printer resolutions this printer supports.</summary>
-        public PrinterResolutionCollection PrinterResolutions { get; } = new ([new PrinterResolution ()]);
+        /// <summary>
+        /// Gets the printer resolutions this printer supports, as its driver lists them on Windows, macOS and
+        /// Linux. A single default resolution where the system cannot say.
+        /// </summary>
+        public PrinterResolutionCollection PrinterResolutions => Capabilities ().Resolutions;
 
         /// <summary>
         /// Creates a <see cref="Majorsilence.Forms.Drawing.Graphics"/> for measuring against this printer's
@@ -201,7 +273,7 @@ namespace Majorsilence.Forms.Printing
             Copies = Copies,
             MaximumCopies = MaximumCopies,
             PrintRange = PrintRange,
-            PrinterName = PrinterName,
+            printer_name = printer_name,
             PrintToFile = PrintToFile,
             Duplex = Duplex,
             PrintFileName = PrintFileName,

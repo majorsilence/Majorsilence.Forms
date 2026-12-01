@@ -79,8 +79,9 @@ namespace Majorsilence.Forms.Printing
         /// </summary>
         /// <remarks>
         /// SVC-29: it wrote the PDF to the temp folder and nothing else, so nothing was ever printed. The
-        /// operating system's printing takes it from here: <c>lp</c> on macOS and Linux, the shell's print verb
-        /// on Windows.
+        /// operating system's printing takes it from here: CUPS on macOS and Linux, and on Windows the
+        /// spooler, each page drawn onto the printer's device context at its own resolution with the job's
+        /// copies, collation, duplex, paper and orientation. The PDF is still written there.
         /// </remarks>
         /// <exception cref="InvalidPrinterException">The job could not be handed to a printer.</exception>
         public string Print ()
@@ -93,11 +94,29 @@ namespace Majorsilence.Forms.Printing
             }
 
             var path = Path.Combine (Path.GetTempPath (), MakeSafeFileName (DocumentName) + ".pdf");
+            var action = ActionFor (PrintAction.PrintToPrinter);
+
+            // Windows: each page goes to the spooler as it is drawn, the PDF being written alongside from
+            // the same recording, so the document runs once. The job is opened first, so a missing
+            // printer throws before BeginPrint, and starts at the first page, so a cancelled job never
+            // reaches the spooler.
+            if (NativePrinting.SpoolsDirectly && action == PrintAction.PrintToPrinter) {
+                using var job = WinSpool.Job.Open (settings, DocumentName);
+                bool printed;
+
+                using (var stream = File.Create (path))
+                    printed = PrintToPdf (stream, action, job.Page);
+
+                if (printed)
+                    job.Finish ();
+
+                return path;
+            }
 
             // A job BeginPrint cancelled never reaches the printer, as upstream's PrintController.Print
             // returns before the first page (SVC-32).
-            if (PrintToPdf (path, ActionFor (PrintAction.PrintToPrinter)))
-                NativePrinting.Submit (path, settings);
+            if (PrintToPdf (path, action))
+                NativePrinting.Submit (path, settings, DocumentName, DefaultPageSettings);
 
             return path;
         }
@@ -123,28 +142,38 @@ namespace Majorsilence.Forms.Printing
         /// </summary>
         public void PrintToPdf (Stream stream) => PrintToPdf (stream, ActionFor (PrintAction.PrintToFile));
 
-        // Returns false when BeginPrint cancelled the job.
-        private bool PrintToPdf (Stream stream, PrintAction action)
+        // Returns false when BeginPrint cancelled the job. With `pageOut`, each page is recorded and the
+        // recording both drawn into the PDF and handed over (which then owns it), still in hundredths of
+        // an inch.
+        private bool PrintToPdf (Stream stream, PrintAction action, Action<SKPicture, PageSettings>? pageOut = null)
         {
             Guard.ThrowIfNull (stream);
-
-            var settings = DefaultPageSettings;
-
-            // Page size in PDF points (1/72").
-            var width_points = settings.EffectiveWidthHundredths / 100f * 72f;
-            var height_points = settings.EffectiveHeightHundredths / 100f * 72f;
-
-            var (page_bounds, margin_bounds) = PageGeometry (settings);
 
             // The handler draws in hundredths of an inch; the PDF is sized in points.
             var scale = 72f / UnitsPerInch;
 
             using var document = SKDocument.CreatePdf (stream);
 
-            var printed = WalkPages (action, settings, UnitsPerInch, page_bounds, margin_bounds, () => {
-                var page_canvas = document.BeginPage (width_points, height_points);
+            var printed = WalkPages (action, settings => {
+                // Page size in PDF points (1/72"), per page: QueryPageSettings may turn one landscape.
+                var width = settings.EffectiveWidthHundredths;
+                var height = settings.EffectiveHeightHundredths;
+                var page_canvas = document.BeginPage (width / 100f * 72f, height / 100f * 72f);
                 page_canvas.Scale (scale);
-                return (page_canvas, () => document.EndPage ());
+
+                if (pageOut is null)
+                    return (page_canvas, () => document.EndPage ());
+
+                var recorder = new SKPictureRecorder ();
+                var recording = recorder.BeginRecording (new SKRect (0, 0, width, height));
+
+                return (recording, () => {
+                    var picture = recorder.EndRecording ();
+                    recorder.Dispose ();
+                    page_canvas.DrawPicture (picture);
+                    document.EndPage ();
+                    pageOut (picture, settings);
+                });
             });
 
             document.Close ();
@@ -157,12 +186,7 @@ namespace Majorsilence.Forms.Printing
         /// <see cref="PreviewPrintController"/> captures them (W6 mechanisms).
         /// </summary>
         internal void RunThroughController (PrintAction action)
-        {
-            var settings = DefaultPageSettings;
-            var (page_bounds, margin_bounds) = PageGeometry (settings);
-
-            WalkPages (action, settings, UnitsPerInch, page_bounds, margin_bounds, beginPage: null);
-        }
+            => WalkPages (action, beginPage: null);
 
         // A PrintPage handler's unit is a hundredth of an inch, as upstream's printer Graphics is (PageUnit
         // Display), and PageBounds / MarginBounds are in it: Letter is 850 x 1100 with default margins at
@@ -191,9 +215,10 @@ namespace Majorsilence.Forms.Printing
         // Printing/PrintController.cs): one PrintEventArgs travels from BeginPrint to EndPrint; a
         // BeginPrint cancel raises only the document's EndPrint, the controller never having started;
         // an OnStartPrint cancel ends both. Returns false for a job cancelled before its first page.
-        private bool WalkPages (PrintAction action, PageSettings settings, float dpi,
-            RectangleF pageBounds, RectangleF marginBounds, Func<(SKCanvas Canvas, Action End)>? beginPage)
+        private bool WalkPages (PrintAction action, Func<PageSettings, (SKCanvas Canvas, Action End)>? beginPage)
         {
+            const float dpi = UnitsPerInch;
+
             var controller = PrintController;
             var job = new PrintEventArgs { PrintAction = action };
 
@@ -212,10 +237,6 @@ namespace Majorsilence.Forms.Printing
                 return false;
             }
 
-            var reported_margins = OriginAtMargins
-                ? new RectangleF (0, 0, marginBounds.Width, marginBounds.Height)
-                : marginBounds;
-
             // A throwaway surface for the args the controller is offered when there is no PDF page to
             // draw into: PreviewPrintController reads the page geometry from them and answers with a
             // surface of its own, which is then what the page is drawn on.
@@ -226,14 +247,22 @@ namespace Majorsilence.Forms.Printing
             bool has_more;
 
             do {
-                // Upstream asks before every page; a cancelled query ends the job (W6.1 sweep).
+                // Upstream asks before every page, handing out a copy of DefaultPageSettings: what the handler
+                // changes applies to that page only (PrintController.cs, PrintLoop; SVC-30). A cancelled query
+                // ends the job (W6.1 sweep).
+                var settings = DefaultPageSettings.Clone ();
                 var query = new QueryPageSettingsEventArgs (settings);
                 OnQueryPageSettings (query);
 
                 if (query.Cancel)
                     break;
 
-                var pdf_page = beginPage?.Invoke ();
+                var (pageBounds, marginBounds) = PageGeometry (settings);
+                var reported_margins = OriginAtMargins
+                    ? new RectangleF (0, 0, marginBounds.Width, marginBounds.Height)
+                    : marginBounds;
+
+                var pdf_page = beginPage?.Invoke (settings);
                 var pdf_canvas = pdf_page?.Canvas;
 
                 // The args are built first so the controller sees the page geometry, then rebuilt on
@@ -283,7 +312,7 @@ namespace Majorsilence.Forms.Printing
         /// <see cref="PreviewPrintController"/> captures pages for <see cref="PrintPreviewControl"/>.</remarks>
         public PrintController PrintController { get; set; } = new StandardPrintController ();
 
-        private static string MakeSafeFileName (string name)
+        internal static string MakeSafeFileName (string name)
         {
             if (string.IsNullOrWhiteSpace (name))
                 return "document";
