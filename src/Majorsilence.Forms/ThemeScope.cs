@@ -41,6 +41,11 @@ namespace Majorsilence.Forms
         private Dictionary<ControlStyle, Action<ControlStyle>>? own_rules;
         private IReadOnlyList<ThemeStyleSheet> stylesheets = Array.Empty<ThemeStyleSheet> ();
 
+        // The class and id rules of this scope's own stylesheet; they replace the application's with the rest of its rules.
+        private ThemeSelectorCascade? own_cascade;
+
+        internal ThemeSelectorCascade? SelectorCascade => own_rules is null ? Theme.SelectorCascade : own_cascade;
+
         // The controls and windows this scope is attached to, to re-theme them when it changes.
         private readonly List<WeakReference<object>> roots = new ();
 
@@ -146,6 +151,7 @@ namespace Majorsilence.Forms
         {
             values.Clear ();
             own_rules = null;
+            own_cascade = null;
             stylesheets = Array.Empty<ThemeStyleSheet> ();
             OnChanged ();
         }
@@ -159,6 +165,7 @@ namespace Majorsilence.Forms
             values.Clear ();
             Theme.FillBuiltInTheme (values, theme);
             own_rules = new Dictionary<ControlStyle, Action<ControlStyle>> ();
+            own_cascade = null;
             stylesheets = Array.Empty<ThemeStyleSheet> ();
             OnChanged ();
         }
@@ -223,6 +230,7 @@ namespace Majorsilence.Forms
 
                 own_rules = rules;
                 stylesheets = chain.ToArray ();
+                own_cascade = Theme.BuildSelectorCascade (stylesheets);
                 change_pending = true;
             } finally {
                 EndUpdate ();
@@ -310,6 +318,8 @@ namespace Majorsilence.Forms
 
         private void OnChanged ()
         {
+            Theme.InvalidateSelectorCascades ();
+
             if (suspend_count > 0) {
                 change_pending = true;
                 return;

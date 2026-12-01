@@ -1,6 +1,15 @@
 # Classes and ids in theme CSS — design
 
-Status: **accepted; implementation pending.** Nothing here is implemented yet. It is phase 5 of the plan to widen the
+Status: **accepted; the core is implemented** -- parsing, `ThemeCssRule.Classes` / `Id` / `Specificity`,
+`Control.StyleClasses` / `CssClass`, `#id` on `Control.Name`, and the per-control cascade (see
+[theming.md](theming.md#10-classes-and-ids)). **Still to do:** a class or id on a part
+(`DataGridView.dense::header` is an error for now, because parts are read per control type), the native host mappings
+of decision 2 (both appliers report class and id rules as info diagnostics today and apply none of them), the
+run-time warning for a typeless pseudo-class no matched control can honour, and the allocation gate for a classed
+control. One departure from "every rule that matches, type rules included": only the *state* rules on types
+(`Button:hover`) are re-run per control, since they are the only type rules that can outrank a class rule; a rule on
+the type alone stays on the type-level style underneath, so a classed control keeps its type's built-in state looks
+for whatever no class rule sets. It is phase 5 of the plan to widen the
 theme CSS toward what is common on the web (transitions, modern values, paint effects, `@media` and
 `@keyframes` are done; see [theming.md](theming.md)).
 

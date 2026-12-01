@@ -85,7 +85,8 @@ namespace Majorsilence.Forms.Theming.Avalonia
                     keyframes[frames.Name] = frames;
 
                 foreach (var rule in sheet.Rules) {
-                    if (rule.Part is not null)
+                    // Class and id rules style single controls, not the type (reported by the applier).
+                    if (rule.Part is not null || rule.HasClassOrId)
                         continue;
 
                     var key = (rule.Selector.Name, rule.State);

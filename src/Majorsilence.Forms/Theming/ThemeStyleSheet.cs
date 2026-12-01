@@ -56,6 +56,9 @@ namespace Majorsilence.Forms
             public Action<ControlStyle> Apply { get; }
             public ThemeCssRule Model { get; }
 
+            // A rule with classes or an id styles the controls that carry them (Control.StyleCascade), not a type-level style.
+            public bool HasClassOrId => Model.HasClassOrId;
+
             /// <summary>The type-level style this rule's declarations are installed on.</summary>
             public ControlStyle GetTargetStyle ()
             {
@@ -84,7 +87,8 @@ namespace Majorsilence.Forms
             public Variant (List<TokenDeclaration> tokens, List<ControlRule> rules, List<ThemeCssVariable> variables, List<ControlKeyframes> keyframes)
             {
                 TokenDeclarations = tokens;
-                ControlRules = rules;
+                AllControlRules = rules;
+                ControlRules = rules.Any (r => r.HasClassOrId) ? rules.Where (r => !r.HasClassOrId).ToList () : rules;
                 Variables = variables;
                 Keyframes = keyframes;
                 Tokens = tokens.Select (t => t.Model).ToList ();
@@ -92,6 +96,8 @@ namespace Majorsilence.Forms
             }
 
             public List<TokenDeclaration> TokenDeclarations { get; }
+            // Every control rule in source order, and the ones on a control type alone, which are installed on type-level styles.
+            public List<ControlRule> AllControlRules { get; }
             public List<ControlRule> ControlRules { get; }
             public List<ThemeCssVariable> Variables { get; }
             public List<ControlKeyframes> Keyframes { get; }
@@ -134,7 +140,7 @@ namespace Majorsilence.Forms
         public int TokenCount => TokenDeclarations.Count;
 
         /// <summary>How many control rules (one per selector in a comma list) parsed successfully.</summary>
-        public int RuleCount => ControlRules.Count;
+        public int RuleCount => AllControlRules.Count;
 
         /// <summary>
         /// The <c>:root</c> token declarations that parsed, in source order, with their resolved values.
@@ -167,6 +173,7 @@ namespace Majorsilence.Forms
 
         internal List<TokenDeclaration> TokenDeclarations => CurrentVariant.TokenDeclarations;
         internal List<ControlRule> ControlRules => CurrentVariant.ControlRules;
+        internal List<ControlRule> AllControlRules => CurrentVariant.AllControlRules;
 
         /// <summary>
         /// Parses a CSS theme. Never throws for bad input: problems are collected in
@@ -194,7 +201,9 @@ namespace Majorsilence.Forms
         private sealed class RawSelector
         {
             public bool IsRoot;
-            public string? TypeName;
+            public string? TypeName;  // null for a selector of classes or an id alone
+            public List<string> Classes = new ();
+            public string? Id;
             public string? Part;      // the name after '::', when present
             public string? Pseudo;
             public int Line;
@@ -732,7 +741,7 @@ namespace Majorsilence.Forms
                     Raw = string.Join ("", tokens.Select (t => t.Raw)),
                 };
 
-                const string Supported = "Supported selectors are ':root', a control type name such as 'Button', 'Button:hover', a part such as 'DataGridView::header' (optionally ':hover'), and comma-separated lists of those.";
+                const string Supported = "Supported selectors are ':root', a control type name such as 'Button', classes and an id such as 'Button.primary', '.danger' or '#saveButton', a pseudo-class such as 'Button:hover', a part such as 'DataGridView::header' (optionally ':hover'), and comma-separated lists of those.";
 
                 // :root
                 if (first.Is (CssTokenKind.Colon) && tokens.Count == 2 && tokens[1].IsIdent ("root")) {
@@ -745,68 +754,122 @@ namespace Majorsilence.Forms
                     return selector;
                 }
 
-                if (first.IsDelim ('.') || first.Is (CssTokenKind.Hash)) {
-                    selector.Error = $"'{selector.Raw}' looks like a class or id selector. Controls have no classes or ids; rules target control TYPES, e.g. 'Button {{ ... }}'. {Supported}";
-                    return selector;
-                }
+                // Whitespace is not a token, so 'Button .primary' (a descendant selector) and 'Button.primary' differ only in whether
+                // the pieces touch.
+                static bool Touching (CssToken before, CssToken after) => before.Line == after.Line && before.Column + before.Raw.Length == after.Column;
 
-                if (!first.Is (CssTokenKind.Ident)) {
+                var index = 0;
+
+                if (first.Is (CssTokenKind.Ident)) {
+                    selector.TypeName = first.Value;
+                    index = 1;
+                } else if (!first.IsDelim ('.') && !first.Is (CssTokenKind.Hash)) {
                     selector.Error = $"'{selector.Raw}' is not a valid selector. {Supported}";
                     return selector;
                 }
 
-                selector.TypeName = first.Value;
+                // .class and #id, in any order, directly after the type (or alone).
+                while (index < tokens.Count && (tokens[index].IsDelim ('.') || tokens[index].Is (CssTokenKind.Hash))) {
+                    var token = tokens[index];
 
-                if (tokens.Count == 1)
+                    if (index > 0 && !Touching (tokens[index - 1], token))
+                        break;   // a descendant selector; reported below
+
+                    if (token.Is (CssTokenKind.Hash)) {
+                        if (token.Value.Length == 0) {
+                            selector.Error = $"'{selector.Raw}': expected a control name after '#', e.g. '#saveButton' for the control whose Name is saveButton.";
+                            return selector;
+                        }
+
+                        if (selector.Id is not null) {
+                            selector.Error = $"'{selector.Raw}' names two ids; a control has one Name, so a selector can name one id.";
+                            return selector;
+                        }
+
+                        selector.Id = token.Value;
+                        index++;
+                        continue;
+                    }
+
+                    if (index + 1 >= tokens.Count || !tokens[index + 1].Is (CssTokenKind.Ident) || !Touching (token, tokens[index + 1])) {
+                        selector.Error = $"'{selector.Raw}': expected a class name after '.', e.g. 'Button.primary'.";
+                        return selector;
+                    }
+
+                    if (!selector.Classes.Contains (tokens[index + 1].Value, StringComparer.Ordinal))
+                        selector.Classes.Add (tokens[index + 1].Value);
+                    index += 2;
+                }
+
+                if (index == tokens.Count)
                     return selector;
 
-                if (tokens[1].Is (CssTokenKind.Colon)) {
+                // What the pseudo-class or part is written after: the type, with its classes and id.
+                var head = string.Join ("", tokens.Take (index).Select (t => t.Raw));
+                var rest = tokens.Skip (index).ToList ();
+
+                if (rest[0].Is (CssTokenKind.Colon)) {
                     // Type::part and Type::part:hover -- a styleable piece inside the control.
-                    if (tokens.Count >= 3 && tokens[2].Is (CssTokenKind.Colon)) {
-                        if (tokens.Count < 4 || !tokens[3].Is (CssTokenKind.Ident)) {
+                    if (rest.Count >= 2 && rest[1].Is (CssTokenKind.Colon)) {
+                        if (rest.Count < 3 || !rest[2].Is (CssTokenKind.Ident)) {
                             selector.Error = $"'{selector.Raw}': expected a part name after '::', e.g. 'DataGridView::header' or 'ScrollBar::thumb'.";
                             return selector;
                         }
 
-                        selector.Part = tokens[3].Value;
+                        selector.Part = rest[2].Value;
 
-                        if (tokens.Count == 4)
+                        if (rest.Count == 3)
                             return selector;
 
-                        if (tokens.Count == 6 && tokens[4].Is (CssTokenKind.Colon) && tokens[5].Is (CssTokenKind.Ident)) {
-                            selector.Pseudo = tokens[5].Value;
+                        if (rest.Count == 5 && rest[3].Is (CssTokenKind.Colon) && rest[4].Is (CssTokenKind.Ident)) {
+                            selector.Pseudo = rest[4].Value;
                             return selector;
                         }
 
-                        if (tokens.Count >= 6 && tokens[4].Is (CssTokenKind.Colon) && tokens[5].Is (CssTokenKind.Colon)) {
+                        if (rest.Count >= 5 && rest[3].Is (CssTokenKind.Colon) && rest[4].Is (CssTokenKind.Colon)) {
                             selector.Error = $"'{selector.Raw}': a selector names one part; parts do not nest.";
                             return selector;
                         }
 
-                        selector.Error = $"'{selector.Raw}' is not a valid selector; after a part only ':hover' may follow, e.g. '{first.Value}::{selector.Part}:hover'.";
+                        if (rest[3].IsDelim ('.') || rest[3].Is (CssTokenKind.Hash)) {
+                            selector.Error = $"'{selector.Raw}': put classes and ids before the part -- a class belongs to the control, not to a piece of it.";
+                            return selector;
+                        }
+
+                        selector.Error = $"'{selector.Raw}' is not a valid selector; after a part only ':hover' may follow, e.g. '{head}::{selector.Part}:hover'.";
                         return selector;
                     }
 
-                    if (tokens.Count == 3 && tokens[2].Is (CssTokenKind.Ident)) {
-                        selector.Pseudo = tokens[2].Value;
+                    if (rest.Count == 2 && rest[1].Is (CssTokenKind.Ident)) {
+                        selector.Pseudo = rest[1].Value;
                         return selector;
                     }
 
-                    if (tokens.Count >= 5 && tokens[2].Is (CssTokenKind.Ident) && tokens[3].Is (CssTokenKind.Colon) && tokens[4].Is (CssTokenKind.Colon)) {
-                        selector.Error = $"'{selector.Raw}': put the part before the pseudo-class -- '{first.Value}::{(tokens.Count > 5 ? tokens[5].Value : "part")}:{tokens[2].Value}'.";
+                    if (rest.Count >= 4 && rest[1].Is (CssTokenKind.Ident) && rest[2].Is (CssTokenKind.Colon) && rest[3].Is (CssTokenKind.Colon)) {
+                        selector.Error = $"'{selector.Raw}': put the part before the pseudo-class -- '{head}::{(rest.Count > 4 ? rest[4].Value : "part")}:{rest[1].Value}'.";
                         return selector;
                     }
 
-                    selector.Error = $"'{selector.Raw}' is not a valid selector; expected a pseudo-class name after ':' (only ':hover' is supported) or a part after '::'.";
+                    if (rest.Count >= 3 && rest[1].Is (CssTokenKind.Ident) && (rest[2].IsDelim ('.') || rest[2].Is (CssTokenKind.Hash)) && Touching (rest[1], rest[2])) {
+                        selector.Error = $"'{selector.Raw}': put classes and ids before the pseudo-class, e.g. 'Button.primary:hover'.";
+                        return selector;
+                    }
+
+                    if (rest.Count >= 4 && rest[1].Is (CssTokenKind.Ident) && rest[2].Is (CssTokenKind.Colon) && rest[3].Is (CssTokenKind.Ident)) {
+                        selector.Error = $"'{selector.Raw}': a selector names one pseudo-class; write a rule for each state.";
+                        return selector;
+                    }
+
+                    selector.Error = $"'{selector.Raw}' is not a valid selector; expected a pseudo-class name after ':' (':hover', ':active', ':disabled', ':focus' or ':focus-visible') or a part after '::'.";
                     return selector;
                 }
 
-                if (tokens[1].Is (CssTokenKind.Ident) || tokens[1].IsDelim ('>') || tokens[1].IsDelim ('+') || tokens[1].IsDelim ('~')) {
-                    selector.Error = $"'{selector.Raw}': descendant and combinator selectors are not supported -- a rule applies to every control of the type, wherever it sits. Use one type name per selector, e.g. '{first.Value} {{ ... }}'.";
+                if (rest[0].Is (CssTokenKind.Ident) || rest[0].IsDelim ('.') || rest[0].Is (CssTokenKind.Hash) || rest[0].IsDelim ('>') || rest[0].IsDelim ('+') || rest[0].IsDelim ('~')) {
+                    selector.Error = $"'{selector.Raw}': descendant and combinator selectors are not supported -- a rule matches a control by its own type, classes and id, wherever it sits. Write one compound selector with no spaces, e.g. '{head} {{ ... }}' or 'Button.primary {{ ... }}'.";
                     return selector;
                 }
 
-                if (tokens[1].IsDelim ('[')) {
+                if (rest[0].IsDelim ('[')) {
                     selector.Error = $"'{selector.Raw}': attribute selectors are not supported. {Supported}";
                     return selector;
                 }
@@ -1099,10 +1162,10 @@ namespace Majorsilence.Forms
             private static ThemeCssToken? TokenReferenceOf (List<CssComponent> value)
                 => value.Count == 1 && value[0] is CssTokenRef reference ? reference.Token : null;
 
-            // The key of the rules a custom property declared in a control rule is visible to: the same control type and part, in the
-            // same state. A base rule's variables are visible in its state rules too (see ScopeFor), as they cascade in CSS.
+            // The key of the rules a custom property declared in a control rule is visible to: the same control type, classes, id and
+            // part, in the same state. A base rule's variables are visible in its state rules too (see ScopeFor), as they cascade in CSS.
             private static string ScopeKey (RawSelector selector, bool withPseudo)
-                => $"{selector.TypeName?.ToLowerInvariant ()}::{selector.Part?.ToLowerInvariant ()}:{(withPseudo ? selector.Pseudo?.ToLowerInvariant () : null)}";
+                => $"{selector.TypeName?.ToLowerInvariant ()}.{string.Join (".", selector.Classes.OrderBy (c => c, StringComparer.Ordinal))}#{selector.Id}::{selector.Part?.ToLowerInvariant ()}:{(withPseudo ? selector.Pseudo?.ToLowerInvariant () : null)}";
 
             private static readonly Dictionary<string, RawDeclaration> no_rule_variables = new ();
             private readonly Dictionary<string, Dictionary<string, RawDeclaration>> _scopes = new (StringComparer.Ordinal);
@@ -1150,7 +1213,7 @@ namespace Majorsilence.Forms
                         }
 
                         foreach (var selector in rule.Selectors) {
-                            if (selector.Error is not null || selector.TypeName is null)
+                            if (selector.Error is not null)
                                 continue;
 
                             var key = ScopeKey (selector, true);
@@ -1231,7 +1294,8 @@ namespace Majorsilence.Forms
                             continue;
                         }
 
-                        var selector = ThemeCssReference.FindSelector (raw.TypeName!);
+                        var selector = raw.TypeName is null ? ThemeCssReference.AnyControl : ThemeCssReference.FindSelector (raw.TypeName);
+                        var variant = raw.Classes.Count > 0 || raw.Id is not null;
 
                         if (selector is null) {
                             Error (raw.Line, raw.Column,
@@ -1240,7 +1304,20 @@ namespace Majorsilence.Forms
                             continue;
                         }
 
+                        // Classes live on Control.StyleClasses and an id is Control.Name; a selector for something that is not a
+                        // Control (a window, a strip's drop-down) names nothing that could carry either.
+                        if (variant && raw.TypeName is not null && !selector.IsTelerik && (selector.ControlType is not { } carrier || !typeof (Control).IsAssignableFrom (carrier))) {
+                            Error (raw.Line, raw.Column, $"'{raw.Raw}': {selector.Name} is not a control, so it has no style classes and no Name for a class or id selector to match. Style it with '{selector.Name} {{ ... }}'.");
+                            continue;
+                        }
+
                         ThemeCssPart? part = null;
+
+                        // A part's style is read by the control type's renderer, one per type; nothing reads a part per control yet.
+                        if (raw.Part is not null && variant) {
+                            Error (raw.Line, raw.Column, $"'{raw.Raw}': a part cannot be combined with a class or an id yet -- a part is styled for the whole control type. Style it with '{raw.TypeName ?? "Type"}::{raw.Part} {{ ... }}'.");
+                            continue;
+                        }
 
                         if (raw.Part is not null) {
                             if (selector.Parts.Count == 0) {
@@ -1303,7 +1380,8 @@ namespace Majorsilence.Forms
                                     _ => s.SupportsFocus,
                                 };
 
-                                if (!Supports (selector)) {
+                                // A selector with no type reaches controls of any type; one that has no such state never enters it.
+                                if (raw.TypeName is not null && !Supports (selector)) {
                                     var withIt = string.Join (", ", ThemeCssReference.Selectors.Where (Supports).Select (s => s.Name));
                                     Error (raw.Line, raw.Column, $"'{selector.Name}:{pseudo}' is not supported: {selector.Name} does not change appearance for that state. ':{pseudo}' is available on: {withIt}.");
                                     continue;
@@ -1373,7 +1451,7 @@ namespace Majorsilence.Forms
                                     rules.Add (new ControlRule (selector, part, hover, active, disabled, focus, focusVisible, style => {
                                         foreach (var action in cascadeActions)
                                             action (style);
-                                    }, new ThemeCssRule (selector, part, hover, active, disabled, focus, cascadeModel, raw.Line, raw.Column) { FocusVisible = focusVisible, media_text = rule.MediaText }));
+                                    }, new ThemeCssRule (selector, part, hover, active, disabled, focus, cascadeModel, raw.Line, raw.Column) { FocusVisible = focusVisible, media_text = rule.MediaText, HasTypeSelector = raw.TypeName is not null, Classes = raw.Classes.ToArray (), Id = raw.Id }));
                             }
                         }
 
@@ -1386,7 +1464,7 @@ namespace Majorsilence.Forms
                         rules.Add (new ControlRule (selector, part, hover, active, disabled, focus, focusVisible, style => {
                             foreach (var action in captured)
                                 action (style);
-                        }, new ThemeCssRule (selector, part, hover, active, disabled, focus, model, raw.Line, raw.Column) { FocusVisible = focusVisible, media_text = rule.MediaText }));
+                        }, new ThemeCssRule (selector, part, hover, active, disabled, focus, model, raw.Line, raw.Column) { FocusVisible = focusVisible, media_text = rule.MediaText, HasTypeSelector = raw.TypeName is not null, Classes = raw.Classes.ToArray (), Id = raw.Id }));
                     }
                 }
             }

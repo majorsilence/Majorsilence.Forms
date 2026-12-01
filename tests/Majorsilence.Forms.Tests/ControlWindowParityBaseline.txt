@@ -68,6 +68,11 @@ StyleDisabled
 StyleFocus
 StyleFocusVisible
 
+# N/A for now -- theme CSS class selectors. Classes and ids are matched on controls; a window carries
+# neither yet, and a 'Form.x' selector is an error that says so.
+CssClass
+StyleClasses
+
 # N/A -- Majorsilence.Forms-internal plumbing, not WinForms surface.
 InvokeGotFocus/2
 InvokeLostFocus/2

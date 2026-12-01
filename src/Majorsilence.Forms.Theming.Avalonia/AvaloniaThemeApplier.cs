@@ -203,6 +203,16 @@ namespace Majorsilence.Forms.Theming.Avalonia
 
             foreach (var sheet in chain)
                 foreach (var rule in InStateOrder (sheet.Rules)) {
+                    // A class or id rule styles the controls that carry the class or the name, not the control type; mapping it
+                    // onto the type's Avalonia resources would restyle every control of the type.
+                    if (rule.HasClassOrId) {
+                        var selectorText = (rule.HasTypeSelector ? rule.Selector.Name : "") + string.Concat (rule.Classes.Select (c => "." + c)) + (rule.Id is null ? "" : "#" + rule.Id);
+                        if (seen.Add ("class-or-id:" + selectorText))
+                            build.Diagnostics.Add (new ThemeCssDiagnostic (ThemeCssSeverity.Info, rule.Line, rule.Column,
+                                $"'{selectorText}': class and id selectors are not mapped onto Avalonia controls; the rule styles Majorsilence.Forms controls only."));
+                        continue;
+                    }
+
                     var mapping = AvaloniaThemeSupport.FindMapping (rule.Selector.Name);
                     if (mapping is null)
                         continue;
