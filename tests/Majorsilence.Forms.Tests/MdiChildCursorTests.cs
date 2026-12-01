@@ -10,15 +10,28 @@ namespace Majorsilence.Forms.Tests
     // backend: its own is constructed but never shown. Neither the frame's resize edges nor a cursor the
     // child form or its controls set ever got there (#748).
     [Collection ("Headless")]
-    public class MdiChildCursorTests
+    public sealed class MdiChildCursorTests : System.IDisposable
     {
+        // Every form a test shows, closed afterwards: a shown form left in Application.OpenForms is picked
+        // as the modal owner by tests that run later (HostedFormTests asserts there is none).
+        private readonly System.Collections.Generic.List<Form> opened = new ();
+
         public MdiChildCursorTests () => HeadlessRenderer.Use ();
+
+        public void Dispose ()
+        {
+            for (var i = opened.Count - 1; i >= 0; i--)
+                opened[i].Dispose ();
+
+            System.GC.SuppressFinalize (this);
+        }
 
         private static HeadlessWindowHost Host (WindowBase window) => (HeadlessWindowHost) window.Backend;
 
-        private static (Form parent, Form child, MdiChildWindow frame) Open (Control? content = null)
+        private (Form parent, Form child, MdiChildWindow frame) Open (Control? content = null)
         {
             var parent = new Form { IsMdiContainer = true, Width = 900, Height = 700 };
+            opened.Add (parent);
             parent.Show ();
 
             // Centred: a child at the client's top-left corner has its left and top edges inside the
@@ -26,6 +39,7 @@ namespace Majorsilence.Forms.Tests
             var child = new Form { MdiParent = parent, ClientSize = new Size (300, 200), StartPosition = FormStartPosition.CenterParent };
             if (content is not null)
                 child.Controls.Add (content);
+            opened.Add (child);
             child.Show ();
 
             var frame = parent.MdiClientControl!.Controls.OfType<MdiChildWindow> ().Single ();
