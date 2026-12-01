@@ -203,7 +203,7 @@ namespace Majorsilence.Forms.Renderers
                 var box = (control as ToolStrip)?.ImageScalingSize ?? new Size (20, 20);
 
                 image_size = strip_item?.ImageScaling == ToolStripItemImageScaling.None
-                    ? new Size (image.Width, image.Height)
+                    ? e.LogicalToDeviceUnits (new Size (image.Width, image.Height))
                     : new Size (e.LogicalToDeviceUnits (box.Width), e.LogicalToDeviceUnits (box.Height));
 
                 // Never overflow the content box, however big the source bitmap is.
@@ -548,7 +548,7 @@ namespace Majorsilence.Forms.Renderers
                 var box = (control as ToolStrip)?.ImageScalingSize ?? new Size (20, 20);
 
                 image_size = strip_item?.ImageScaling == ToolStripItemImageScaling.None
-                    ? new Size (item.ImageSK.Width, item.ImageSK.Height)
+                    ? control.LogicalToDeviceUnits (new Size (item.ImageSK.Width, item.ImageSK.Height))
                     : new Size (control.LogicalToDeviceUnits (box.Width), control.LogicalToDeviceUnits (box.Height));
             }
 

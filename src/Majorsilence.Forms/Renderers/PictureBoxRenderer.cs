@@ -13,6 +13,11 @@ namespace Majorsilence.Forms.Renderers
             if (control.SKImage != null) {
                 var client = control.PaddedClientRectangle;
 
+                // The image's pixels are logical units, as AutoSize sizes the box from them; the client
+                // rectangle here is in device pixels. Drawn at its pixel size, an image filled half an
+                // AutoSize box on a Retina display (#735).
+                var natural = control.LogicalToDeviceUnits (new Size (control.SKImage.Width, control.SKImage.Height));
+
                 switch (control.SizeMode) {
                     // AutoSize draws the image at its natural size, exactly as Normal does -- the
                     // difference between them is that AutoSize also resizes the control to match (see
@@ -25,7 +30,7 @@ namespace Majorsilence.Forms.Renderers
                         // Anchored at the padded client origin, inside border and padding (upstream
                         // PictureBox.ImageRectangleFromSizeMode starts from the deflated client
                         // rectangle for every mode). Drawn at 0,0 the image overlapped both (SMP-25).
-                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X, client.Y, control.SKImage.Width, control.SKImage.Height), !control.Enabled);
+                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X, client.Y, natural.Width, natural.Height), !control.Enabled);
                         break;
                     case PictureBoxSizeMode.StretchImage:
                         e.Canvas.DrawBitmap (control.SKImage, client, !control.Enabled);
@@ -34,7 +39,7 @@ namespace Majorsilence.Forms.Renderers
                     // part of the position; measuring from 0 instead pushed a padded image up and to the
                     // left by the padding.
                     case PictureBoxSizeMode.CenterImage:
-                        e.Canvas.DrawBitmap (control.SKImage, client.X + (client.Width / 2) - (control.SKImage.Width / 2), client.Y + (client.Height / 2) - (control.SKImage.Height / 2), !control.Enabled);
+                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X + (client.Width / 2) - (natural.Width / 2), client.Y + (client.Height / 2) - (natural.Height / 2), natural.Width, natural.Height), !control.Enabled);
                         break;
                     case PictureBoxSizeMode.Zoom:
                         Size image_size;

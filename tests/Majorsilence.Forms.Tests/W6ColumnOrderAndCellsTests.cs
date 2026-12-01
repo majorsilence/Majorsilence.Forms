@@ -214,7 +214,9 @@ public class W6ColumnOrderAndCellsTests
         using var normal = PaintSurface.Render (grid);
         var box = grid.GetCellBounds (0, 1);
         var normal_pixels = RedPixels (normal, box);
-        Assert.InRange (normal_pixels, 60, 70);   // drawn at its own 8x8
+        // Drawn at its own 8x8 -- logical pixels, so scaled like the cell on a scaled display (#735).
+        var side = grid.LogicalToDeviceUnits (8);
+        Assert.InRange (normal_pixels, side * side - side, side * side + side);
 
         column.ImageLayout = DataGridViewImageCellLayout.Zoom;
         using var zoomed = PaintSurface.Render (grid);

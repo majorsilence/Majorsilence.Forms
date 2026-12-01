@@ -164,7 +164,12 @@ internal static class TextImageLayoutEngine
         var text_align = RtlTranslate (control, text_image_control.TextAlign);
         layout.TextAlign = text_align;
         var text_image_relation = text_image_control.TextImageRelation;
-        var image_size = text_image_control.GetImage ()?.GetSize () ?? Size.Empty;
+        // An image's pixels are logical units -- the preferred size counts them that way, as upstream
+        // does at 96 DPI -- while this layout is in device pixels. Taken as device pixels, a button's
+        // image drew at half its size on a Retina display while the button itself scaled (#735).
+        var image_size = text_image_control.GetImage ()?.GetSize () is { } pixels
+            ? control.LogicalToDeviceUnits (pixels)
+            : Size.Empty;
         var maxBounds = layout.Field;
         Rectangle? image_field = null;
 

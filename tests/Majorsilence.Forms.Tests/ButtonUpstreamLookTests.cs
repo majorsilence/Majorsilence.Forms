@@ -254,7 +254,7 @@ namespace Majorsilence.Forms.Tests
         [InlineData (23, 21, ContentAlignment.MiddleCenter, "", 25, 25, 4, 20, 4, 20)]
         [InlineData (10, 8, ContentAlignment.MiddleLeft, "", 25, 25, 4, 13, 8, 15)]
         [InlineData (10, 8, ContentAlignment.MiddleLeft, "Go", 75, 30, 4, 13, 11, 18)]
-        public void A_standard_button_draws_its_image_unscaled_and_clipped_to_its_field (
+        public void A_standard_button_draws_its_image_at_its_own_size_and_clipped_to_its_field (
             int imageWidth, int imageHeight, ContentAlignment align, string text, int width, int height,
             int left, int right, int top, int bottom)
         {
@@ -284,12 +284,14 @@ namespace Majorsilence.Forms.Tests
                         }
                     }
 
-                // In device pixels: the field scales, the image does not (upstream leaves a button's image at its own
-                // pixel size). At 100% that is exactly what WinForms drew.
+                // In device pixels: the field and the image both scale with the display. The image's pixels are
+                // logical units, as the button's are; a per-monitor-DPI WinForms app leaves the image at its pixel
+                // size, which on a Retina display drew it half size inside a full-size button (#735). At 100%
+                // that is exactly what WinForms drew.
                 var origin = button.LogicalToDeviceUnits (10);
                 var inset = button.LogicalToDeviceUnits (4);
                 var field = new Rectangle (inset, inset, button.ScaledWidth - 2 * inset, button.ScaledHeight - 2 * inset);
-                var visible = Rectangle.Intersect (Majorsilence.Forms.Layout.LayoutUtils.Align (new Size (imageWidth, imageHeight), field, align), field);
+                var visible = Rectangle.Intersect (Majorsilence.Forms.Layout.LayoutUtils.Align (button.LogicalToDeviceUnits (new Size (imageWidth, imageHeight)), field, align), field);
                 Assert.Equal ((visible.Left, visible.Right - 1, visible.Top, visible.Bottom - 1), (l - origin, r - origin, t - origin, b - origin));
 
                 if (scale == 1)
