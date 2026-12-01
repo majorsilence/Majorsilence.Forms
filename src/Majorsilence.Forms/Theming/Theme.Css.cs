@@ -34,6 +34,30 @@ namespace Majorsilence.Forms
         private static IReadOnlyList<ThemeStyleSheet> current_stylesheets = Array.Empty<ThemeStyleSheet> ();
         private static IReadOnlyList<ThemeStyleSheet>? pending_stylesheet_notification;
 
+        // The class and id rules of the installed chain (see ThemeSelectorCascade), or null when it has none. Unlike rules on a
+        // control type they are not installed on a type-level style: each control they match builds its own (Control.StyleCascade).
+        internal static ThemeSelectorCascade? SelectorCascade { get; private set; }
+
+        // Set once any stylesheet with a class or id rule has been applied, to the application or to a ThemeScope; until then
+        // Control.CurrentStyle does no matching at all.
+        internal static bool SelectorRulesInUse { get; private set; }
+
+        // Moves on whenever what a class or id rule resolves to may have changed -- a theme token, a scope -- so the styles
+        // controls built from those rules are built again when next read.
+        internal static int CascadeStamp { get; private set; }
+
+        internal static void InvalidateSelectorCascades () => CascadeStamp++;
+
+        internal static ThemeSelectorCascade? BuildSelectorCascade (IReadOnlyList<ThemeStyleSheet> chain)
+        {
+            var cascade = ThemeSelectorCascade.Build (chain);
+
+            if (cascade is not null)
+                SelectorRulesInUse = true;
+
+            return cascade;
+        }
+
         /// <summary>
         /// Raised, after <see cref="ThemeChanged"/>, whenever a CSS stylesheet (or a theme whose base
         /// chain contains one) has been applied. Host bridges -- code that mirrors the theme onto
@@ -301,6 +325,9 @@ namespace Majorsilence.Forms
 
             var applied = chain.ToArray ();
 
+            SelectorCascade = BuildSelectorCascade (applied);
+            CascadeStamp++;
+
             lock (_lock) {
                 current_stylesheets = applied;
                 pending_stylesheet_notification = applied;
@@ -370,6 +397,8 @@ namespace Majorsilence.Forms
                 style.ResetWithStyleSheetRules (null);
 
             stylesheet_styles.Clear ();
+            SelectorCascade = null;
+            CascadeStamp++;
 
             lock (_lock) {
                 current_stylesheets = Array.Empty<ThemeStyleSheet> ();

@@ -539,7 +539,7 @@ namespace Majorsilence.Forms
         /// next, this is a style in between the two, chained to the state's own style.
         /// </para>
         /// </remarks>
-        public virtual ControlStyle CurrentStyle => ApplyStyleTransition (ResolveStateStyle ());
+        public virtual ControlStyle CurrentStyle => ApplyStyleTransition (ApplyStyleCascade (ResolveStateStyle ()));
 
         // The state style CurrentStyle is for, before any transition blends it with the previous one.
         private ControlStyle ResolveStateStyle ()
@@ -583,7 +583,7 @@ namespace Majorsilence.Forms
             if (!UsesFocusStyle)
                 return false;
 
-            var target = TransitionTargetOf (style);
+            var target = StateStyleOf (style);
             return ReferenceEquals (target, StyleFocus) || ReferenceEquals (target, StyleFocusVisible);
         }
 
@@ -1398,6 +1398,10 @@ namespace Majorsilence.Forms
             set {
                 var s = string.IsNullOrEmpty (value) ? null : value;
                 Properties.SetObject (s_namePropertyProperty, s);
+
+                // A theme's '#id' rules match the name, so a rename can restyle the control.
+                if (Theme.SelectorRulesInUse && Created)
+                    Invalidate ();
             }
         }
 
@@ -2173,7 +2177,7 @@ namespace Majorsilence.Forms
         private ControlStyle? StateStyle {
             get {
                 var current = CurrentStyle;
-                return ReferenceEquals (TransitionTargetOf (current), Style) ? null : current;
+                return ReferenceEquals (StateStyleOf (current), Style) ? null : current;
             }
         }
 
