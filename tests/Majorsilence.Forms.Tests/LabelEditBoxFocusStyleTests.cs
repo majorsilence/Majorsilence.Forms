@@ -73,5 +73,63 @@ namespace Majorsilence.Forms.Tests
 
             Assert.Equal (Focus, border);
         }
+
+        // The reporter's case: a ported app (Application.SetDefaultFont) gets the upstream field look, whose focused box
+        // underlines itself in the accent -- drawn from Selected, not from a theme rule, so the :focus opt-out alone
+        // left the line on the label editor.
+        private static readonly SKColor UpstreamFocusBottom = new (0x00, 0x67, 0xC0);
+
+        // The colour one logical pixel above the editor's bottom edge, halfway along it, with the upstream look on.
+        private static SKColor UpstreamBottomEdge (Control host, Func<Control, TextBox> open)
+        {
+            try {
+                Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font (Control.DefaultFont.Name, 9f));
+                HeadlessRenderer.Use ();
+
+                using var form = new Form { ClientSize = new Size (300, 200), FormBorderStyle = FormBorderStyle.None };
+                host.Dock = DockStyle.Fill;
+                form.Controls.Add (host);
+                form.Show ();
+
+                var editor = open (host);
+                Assert.True (editor.Focused);
+
+                using var bitmap = SKBitmap.Decode (HeadlessRenderer.CapturePng (form, 300, 200));
+                var scale = bitmap.Width / 300f;
+                var x = editor.Left + editor.Width / 2;
+                var y = editor.Bottom - 1;
+                return bitmap.GetPixel ((int) (x * scale), (int) (y * scale));
+            } finally {
+                Application.SetDefaultFont (null!);
+            }
+        }
+
+        [Fact]
+        public void The_tree_label_editor_has_no_upstream_focus_underline ()
+        {
+            var edge = UpstreamBottomEdge (new TreeView { LabelEdit = true }, host => {
+                var tree = (TreeView) host;
+                var node = new TreeNode ();
+                tree.Nodes.Add (node);
+                tree.SelectedNode = node;
+                node.BeginEdit ();
+                return tree.LabelEditor!;
+            });
+
+            Assert.NotEqual (UpstreamFocusBottom, edge);
+        }
+
+        [Fact]
+        public void An_ordinary_focused_TextBox_keeps_the_upstream_focus_underline ()
+        {
+            var edge = UpstreamBottomEdge (new Panel (), host => {
+                var box = new TextBox { Location = new Point (20, 20), Width = 150 };
+                host.Controls.Add (box);
+                box.Focus ();
+                return box;
+            });
+
+            Assert.Equal (UpstreamFocusBottom, edge);
+        }
     }
 }
