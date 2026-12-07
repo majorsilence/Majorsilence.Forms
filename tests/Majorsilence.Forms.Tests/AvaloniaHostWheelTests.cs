@@ -10,6 +10,8 @@ namespace Majorsilence.Forms.Tests
         // Avalonia reports a wheel in lines, WinForms code expects multiples of 120. A host that casts the value
         // straight to an int delivers 1 or 2 per notch, which scrolls nothing. The single-view host is only
         // compiled for browser, Android and iOS, which this suite does not run, so the sources are what is checked.
+        // The window host and the presenter are also driven with real wheel input, and what reaches a control is
+        // checked, in Majorsilence.Forms.Theming.Avalonia.Tests/AvaloniaHostWheelTests.cs.
         [Fact]
         public void EveryHostThatTakesTheWheel_ConvertsItsDeltas ()
         {
