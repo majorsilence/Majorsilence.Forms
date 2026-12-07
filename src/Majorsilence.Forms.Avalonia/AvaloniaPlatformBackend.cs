@@ -78,6 +78,7 @@ namespace Majorsilence.Forms.Backends
             HookDispatcherExceptions ();
             HookApplicationLifecycle ();
             await BrowserAccessibility.StartAsync (hostElementId).ConfigureAwait (true);
+            await BrowserTextInput.StartAsync (hostElementId).ConfigureAwait (true);
         }
 
         /// <inheritdoc/>
