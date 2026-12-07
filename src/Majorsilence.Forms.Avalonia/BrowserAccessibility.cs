@@ -51,7 +51,7 @@ namespace Majorsilence.Forms
                 return;
 
             try {
-                await JSHost.ImportAsync (ModuleName, ModuleUrl ()).ConfigureAwait (true);
+                await JSHost.ImportAsync (ModuleName, ModuleUrl ("Majorsilence.Forms.BrowserAccessibility.js")).ConfigureAwait (true);
 
                 if (!Attach (hostElementId)) {
                     Console.Error.WriteLine ($"[Majorsilence.Forms] accessibility DOM not started: no element with id '{hostElementId}'.");
@@ -66,12 +66,12 @@ namespace Majorsilence.Forms
             }
         }
 
-        // The module is embedded rather than shipped as a static web asset, so a head project needs no
-        // extra file or <script> tag; a data: URL is the one thing JSHost.ImportAsync can load it from.
-        private static string ModuleUrl ()
+        // The browser modules are embedded rather than shipped as static web assets, so a head project needs
+        // no extra file or <script> tag; a data: URL is the one thing JSHost.ImportAsync can load them from.
+        internal static string ModuleUrl (string resourceName)
         {
-            using var stream = typeof (BrowserAccessibility).Assembly.GetManifestResourceStream ("Majorsilence.Forms.BrowserAccessibility.js")
-                ?? throw new InvalidOperationException ("BrowserAccessibility.js is not embedded.");
+            using var stream = typeof (BrowserAccessibility).Assembly.GetManifestResourceStream (resourceName)
+                ?? throw new InvalidOperationException ($"{resourceName} is not embedded.");
             using var memory = new MemoryStream ();
             stream.CopyTo (memory);
 

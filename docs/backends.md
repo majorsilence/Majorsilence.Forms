@@ -397,6 +397,13 @@ Activity's Looper, the OS run loop) drives the UI from then on, and `RunCore` mu
   `TextBoxBase.InputKind` (`Number`, `Email`, `Url`, `Phone`; read at focus, so set it first): a masked
   box that asks for `Number` or `Phone` gets the `Pin` keypad (numbers, no suggestions), any other masked
   box a password keyboard, and a multiline box always the multiline one. Desktop backends ignore it.
+  In the browser, Avalonia takes text from key presses and finished compositions only, so text inserted
+  any other way (an emoji picker, dictation, a keyboard that reports "Unidentified" for a digit or
+  punctuation key) is forwarded by `BrowserTextInput`, which raises `TextInput` for it. It forwards the
+  text at the `input` event, so a page that cancels the `beforeinput` to refuse an insertion refuses it
+  here too. Its script, like
+  the accessibility DOM's, is loaded from a `data:` URL: a Content-Security-Policy needs `data:` in
+  `script-src`, and without it the app still runs, without that text and without the mirror.
 - **Safe-area insets.** The host reads `TopLevel.InsetsManager.SafeAreaPadding` (and follows
   `SafeAreaChanged` on rotation / keyboard) and pushes it in via `WindowBase.HandleSafeAreaChanged`.
   `Form` deflates its client layout by it — `Form.SafeAreaPadding` — so every docked and anchored
