@@ -7,6 +7,8 @@ export function attach(hostId, keyDown, keyUp, beforeInput) {
 
     host.addEventListener("keydown", e => keyDown(e.key), true);
     host.addEventListener("keyup", () => keyUp(), true);
+    // A key held while focus leaves never sends its keyup here, and must not be remembered.
+    host.addEventListener("focusout", () => keyUp(), true);
     host.addEventListener("beforeinput", e => beforeInput(e.inputType, e.data, e.isComposing), true);
     return true;
 }

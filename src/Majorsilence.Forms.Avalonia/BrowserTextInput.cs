@@ -35,6 +35,10 @@ namespace Majorsilence.Forms
             try {
                 await JSHost.ImportAsync (ModuleName, BrowserAccessibility.ModuleUrl ("Majorsilence.Forms.BrowserTextInput.js")).ConfigureAwait (true);
 
+                // A second call that got here meanwhile must not attach again: each insertion would arrive twice.
+                if (started)
+                    return;
+
                 started = Attach (hostElementId, inserted.KeyDown, inserted.KeyUp, OnBeforeInput);
                 if (!started)
                     Console.Error.WriteLine ($"[Majorsilence.Forms] inserted text is not forwarded: no element with id '{hostElementId}'.");
