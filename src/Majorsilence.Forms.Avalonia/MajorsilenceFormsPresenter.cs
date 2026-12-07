@@ -267,16 +267,22 @@ namespace Majorsilence.Forms
             base.OnPointerMoved (e);
         }
 
+        // See WheelDeltaAccumulator: Avalonia's wheel deltas are in lines, WinForms' in multiples of 120.
+        private readonly Backends.WheelDeltaAccumulator _wheel = new ();
+
         /// <inheritdoc/>
         protected override void OnPointerWheelChanged (AvPointerWheelChangedEventArgs e)
         {
-            var pos = e.GetPosition (this);
-            var props = e.GetCurrentPoint (this).Properties;
-            _host.HandlePointerWheel (
-                AvaloniaKeyInterop.ToMouseButtons (props),
-                (int)(pos.X * Scale), (int)(pos.Y * Scale),
-                new System.Drawing.Point ((int)e.Delta.X, (int)e.Delta.Y),
-                AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
+            var delta = _wheel.Add (e.Delta.X, e.Delta.Y);
+            if (delta.X != 0 || delta.Y != 0) {
+                var pos = e.GetPosition (this);
+                var props = e.GetCurrentPoint (this).Properties;
+                _host.HandlePointerWheel (
+                    AvaloniaKeyInterop.ToMouseButtons (props),
+                    (int)(pos.X * Scale), (int)(pos.Y * Scale),
+                    delta,
+                    AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
+            }
             base.OnPointerWheelChanged (e);
         }
 

@@ -923,9 +923,19 @@ namespace Majorsilence.Forms
                 StopFling ();
         }
 
+        // See WheelDeltaAccumulator: Avalonia's wheel deltas are in lines, WinForms' in multiples of 120.
+        private readonly Backends.WheelDeltaAccumulator _wheel = new ();
+
         protected override void OnPointerWheelChanged (AvPointerWheelChangedEventArgs e)
         {
             if (!AcceptsInput (e)) {
+                base.OnPointerWheelChanged (e);
+                return;
+            }
+
+            // Nothing whole accumulated yet: a zero-delta wheel event would be noise, and WinForms raises none.
+            var delta = _wheel.Add (e.Delta.X, e.Delta.Y);
+            if (delta.X == 0 && delta.Y == 0) {
                 base.OnPointerWheelChanged (e);
                 return;
             }
@@ -935,7 +945,7 @@ namespace Majorsilence.Forms
             _owner.HandlePointerWheel (
                 AvaloniaKeyInterop.ToMouseButtons (props),
                 (int)(pos.X * Scale), (int)(pos.Y * Scale),
-                new System.Drawing.Point ((int)e.Delta.X, (int)e.Delta.Y),
+                delta,
                 AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
             base.OnPointerWheelChanged (e);
         }
