@@ -65,6 +65,64 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (".", text.BeforeInput ("insertText", ".", isComposing: false));
         }
 
+        [Fact]
+        public void HeldText_IsDeliveredOnceTheInsertionHappens ()
+        {
+            var text = new BrowserInsertedText ();
+
+            text.BeforeInput ("insertText", "\U0001F600", isComposing: false);
+
+            Assert.Equal ("\U0001F600", text.Input ());
+            Assert.Null (text.Input ());   // one insertion, one delivery
+        }
+
+        [Fact]
+        public void AnInputWithNothingHeld_DeliversNothing ()
+        {
+            var text = new BrowserInsertedText ();
+
+            text.KeyDown ("a");
+            text.BeforeInput ("insertText", "a", isComposing: false);   // Avalonia delivered it from the keydown
+
+            Assert.Null (text.Input ());
+        }
+
+        [Fact]
+        public void TextFromACancelledInsertion_IsNeverDelivered_AfterAKeyPress ()
+        {
+            // The page cancels the beforeinput, so no input follows it. The next insertion comes from a key press, which
+            // Avalonia delivers itself: its input must not carry the refused text.
+            var text = new BrowserInsertedText ();
+
+            text.BeforeInput ("insertText", "refused", isComposing: false);
+            text.KeyDown ("b");
+            text.BeforeInput ("insertText", "b", isComposing: false);
+
+            Assert.Null (text.Input ());
+        }
+
+        [Fact]
+        public void TextFromACancelledInsertion_IsNeverDelivered_AfterAnotherInsertion ()
+        {
+            var text = new BrowserInsertedText ();
+
+            text.BeforeInput ("insertText", "refused", isComposing: false);
+            text.BeforeInput ("insertText", "accepted", isComposing: false);
+
+            Assert.Equal ("accepted", text.Input ());
+        }
+
+        [Fact]
+        public void TextFromACancelledInsertion_IsNeverDelivered_AfterADeletion ()
+        {
+            var text = new BrowserInsertedText ();
+
+            text.BeforeInput ("insertText", "refused", isComposing: false);
+            text.BeforeInput ("deleteContentBackward", null, isComposing: false);
+
+            Assert.Null (text.Input ());
+        }
+
         [Theory]
         [InlineData ("insertCompositionText", "arc", true)]   // compositionend delivers it
         [InlineData ("insertText", "arch", true)]

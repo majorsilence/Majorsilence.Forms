@@ -23,7 +23,8 @@ namespace Majorsilence.Forms
             string hostId,
             [JSMarshalAs<JSType.Function<JSType.String>>] Action<string?> keyDown,
             [JSMarshalAs<JSType.Function>] Action keyUp,
-            [JSMarshalAs<JSType.Function<JSType.String, JSType.String, JSType.Boolean>>] Action<string?, string?, bool> beforeInput);
+            [JSMarshalAs<JSType.Function<JSType.String, JSType.String, JSType.Boolean>>] Action<string?, string?, bool> beforeInput,
+            [JSMarshalAs<JSType.Function>] Action input);
 
         /// <summary>Loads the script and starts listening. Never throws: an app whose page refuses the script (a
         /// Content-Security-Policy without <c>data:</c> in script-src) still runs, taking text from keys and compositions.</summary>
@@ -39,7 +40,7 @@ namespace Majorsilence.Forms
                 if (started)
                     return;
 
-                started = Attach (hostElementId, inserted.KeyDown, inserted.KeyUp, OnBeforeInput);
+                started = Attach (hostElementId, inserted.KeyDown, inserted.KeyUp, OnBeforeInput, OnInput);
                 if (!started)
                     Console.Error.WriteLine ($"[Majorsilence.Forms] inserted text is not forwarded: no element with id '{hostElementId}'.");
             } catch (Exception ex) {
@@ -48,8 +49,12 @@ namespace Majorsilence.Forms
         }
 
         private static void OnBeforeInput (string? inputType, string? data, bool isComposing)
+            => inserted.BeforeInput (inputType, data, isComposing);
+
+        // Only now: the page could still cancel the beforeinput after ours ran, and then no input follows.
+        private static void OnInput ()
         {
-            if (inserted.BeforeInput (inputType, data, isComposing) is not { } text)
+            if (inserted.Input () is not { } text)
                 return;
 
             // The same route a committed composition takes, so the host's own checks (a disabled owner behind a
