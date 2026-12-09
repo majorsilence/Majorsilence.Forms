@@ -276,7 +276,10 @@ namespace Majorsilence.Forms
             var (fx, fy, fw, fh) = shadows.Count > 0 ? ShadowFace (bounds.Width, bounds.Height, shadows) : (0, 0, bounds.Width, bounds.Height);
 
             if (radii.Any) {
-                DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColor (), radii, style.Border.GetWidth (), dashed);
+                // A stroke of width 0 is not "no stroke" to Skia but a hairline, so a rounded control with no
+                // border (a CSS `border-radius` without a `border`) was drawn with a one-pixel ring.
+                if (style.Border.GetWidth () > 0)
+                    DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColor (), radii, style.Border.GetWidth (), dashed);
                 return;
             }
 
