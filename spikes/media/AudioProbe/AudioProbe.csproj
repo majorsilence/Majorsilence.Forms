@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A spike, not a product: deliberately not in Majorsilence.Forms.slnx. Windows only. See ../README.md.
+       Build with -a x86 to load the 32-bit VLC installed under Program Files (x86). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- NAudio is only for this probe's loopback capture, so it is pinned here rather than in the central
+         Directory.Packages.props, which lists what the repository itself builds. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The Media Foundation engine from the other spike, compiled in rather than duplicated. -->
+    <Compile Include="..\MediaFoundation\Engine.cs" Link="MediaFoundation\Engine.cs" />
+    <Compile Include="..\MediaFoundation\Interop.cs" Link="MediaFoundation\Interop.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
+
+  <!-- -p:ProbeLibVlcPackage=true: the libvlc an application would ship (about 140 MB), instead of an installed VLC.
+       Run the probe with no libvlc folder argument then. -->
+  <ItemGroup Condition="'$(ProbeLibVlcPackage)' == 'true'">
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Media.LibVlc\Majorsilence.Forms.Media.LibVlc.csproj" />
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+  </ItemGroup>
+
+</Project>

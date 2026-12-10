@@ -10,7 +10,7 @@ Native engines are opt-in and an application chooses them. Nothing here changes 
 
 | Platform | What ran | What did not |
 |---|---|---|
-| Windows | A real `IMediaEngine` on Media Foundation, painting through `VideoView` on the headless backend. Windows 11 (build 26300), x64 | Anything audible: the machine had **no audio output device**. NativeAOT publish (no C++ linker). A visible window |
+| Windows | A real `IMediaEngine` on Media Foundation, painting through `VideoView` on the headless backend. Windows 11 (build 26300), x64. Later the same day, with speakers connected, **sound** through that engine and through `LibVlcEngine` (LibVLC 3.0.16 installed and 3.0.24 from NuGet), measured by loopback capture and heard by a person | NativeAOT publish (no C++ linker). A visible window. Lip sync |
 | Android | A `MediaPlayer` frame-readback probe on an emulator (API 36, x86_64) | A real device, audio, an engine behind the seam |
 | Browser | A frame-readback probe in plain JavaScript, desktop Chromium 156 | Anything from .NET or WebAssembly, Safari, Firefox, phones |
 | Linux | Reflection over the GirCore 0.8.1 bindings only | GStreamer itself (not installed here) |
@@ -18,8 +18,8 @@ Native engines are opt-in and an application chooses them. Nothing here changes 
 | iOS | Nothing. Only checked that `Microsoft.iOS` exposes the video-output types | Everything |
 
 The probes are in [`spikes/media/`](../spikes/media/README.md). They are not in the solution and nothing
-ships them. LibVLC was not run as part of this investigation, so **none of the thresholds below has been
-tried against it**.
+ships them. LibVLC was run only for the audio checks, so **none of the other thresholds below has been tried
+against it**.
 
 ## Summary
 
@@ -70,9 +70,9 @@ passes the trim/AOT analyzers.
   WebM, VP9 and AV1 had Store extensions installed here (Web Media, VP9, AV1), so do not promise them.
 - **Failed:** HEVC (`0xC00D5212`, no decoder without the HEVC extension). Ogg Theora, which opens, reports a
   duration and *then* errors.
-- **Unverified:** every audio-only file (MP3, AAC, WAV, FLAC, Vorbis, Opus) failed because there was no output
-  device to create a renderer for. Video files with an AAC track played, silently. A real machine has to
-  answer the audio questions.
+- **Audio-only files need an output device.** With none, every one (MP3, AAC, WAV, FLAC, Vorbis, Opus) ended
+  in `Error`, and video files with an AAC track played silently. With speakers, all of them play with sound,
+  in full; see [Audio on Windows](#audio-on-windows-both-engines).
 
 ### Open or surprising
 
@@ -82,12 +82,55 @@ passes the trim/AOT analyzers.
 - **Timestamps ignore the MP4 edit list.** A file with B-frames reads as shifted by two frames: `Position`
   after `Stop` is 0.067, and a seek to 2.03 s shows the frame from 1.97 s. The engine should report zero while
   stopped; seek tolerance in the contract has to allow for it.
-- Opening a file with an audio track took 2.2 s, without one 21 ms. Probably the missing audio device.
+- Opening a file with an audio track took 2.2 s with no audio device. With one, `Playing` came 100-420 ms after
+  `Play`, so the missing device was the cause.
 - COM wrappers must be created as unique instances and released at once. One lazily released WIC lock froze the
   picture while every call returned success, and a test with a static picture still passed.
 - One 900-cycle run stopped reporting after cycle 300 and never finished. It did not recur in the ten runs
   counted above (six with a watchdog). **Unexplained**, so the contract suite needs a hang watchdog.
 - Windows N lacks Media Foundation until the media feature pack is installed; `IsAvailable` must say so.
+
+## Audio on Windows, both engines
+
+Run with [`spikes/media/AudioProbe`](../spikes/media/AudioProbe/Program.cs) on the same Windows 11 machine,
+speakers connected. The probe plays 440 Hz tones and measures them in what Windows mixes for the output device
+(WASAPI loopback), at the tone's own frequency against a neighbouring one, so other sound on the machine does
+not count. A person in the room heard the tones too. `LibVlcEngine` is the committed engine, unchanged; Media
+Foundation is the spike's.
+
+| Check | LibVLC 3.0.24 (NuGet, x64 and x86) | LibVLC 3.0.16 (installed VLC, x86) | Media Foundation (spike, x64) |
+|---|---|---|---|
+| Sound from the tone files (WAV, MP3, AAC, FLAC, Vorbis, Opus) | All, in full | All, but see the next row | All, in full |
+| Last second of an audio-only file | Heard | **Lost** in MP3, AAC, FLAC, Vorbis and Opus: `Ended` about 1.9 s into a 3 s file. WAV is complete | Heard |
+| Duration reported for those files | Right (Opus 2.93 s) | Ogg 0.91 s, Opus 2.00 s for 3 s files | Right |
+| Sound from video files (AAC, Vorbis, Opus, MP3, WMA tracks) | All, including Theora and HEVC | All | All that open; Theora and HEVC end in `Error` |
+| Sound starts after `Play` | 0-210 ms; `Playing` reported at about 110 ms | Up to 400 ms after `Playing` | 0-220 ms |
+| Mute, volume 0, pause take effect | Within 100-200 ms | Within 300 ms (not timed finer) | Mute 300 ms; volume 0 and pause within 100 ms |
+| `Volume = 0.5` gives this much of the amplitude | 0.12-0.15 (a cubic curve) | 0.12 | 0.47 (linear) |
+| `Volume = 0.25` set before `Play` | Applied (0.018 of full, as cubic predicts) | Applied (0.021) | Unclear: 0.44 of full, read while other sound at 440 Hz was on the machine |
+
+What this means:
+
+- **The truncation is libvlc's, not the wrapper's.** A bare LibVLCSharp player in the same process, with no video
+  callbacks, lost the same second on 3.0.16; the 32-bit 3.0.24 from the NuGet package did not. An application
+  that points `LibVlcEngine` at an installed VLC inherits whatever version that is, so the engine or its README
+  should name a minimum version, and the contract suite should run on the version applications are told to ship.
+  Which release between 3.0.16 and 3.0.24 fixed it was not checked.
+- **`Volume` means different loudness per engine.** The seam says "0 to 1" but not on what scale. LibVLC's
+  percentage is cubic in amplitude; Media Foundation's is linear. An app that saves a volume and switches engines
+  changes loudness. The seam has to choose one (see the gap below).
+- **Possible sound after `Error` on Media Foundation.** The Theora file reported `Error` at about 100 ms, but the
+  loopback then held the tone, broken up, for about three seconds. Once, with other sound on the machine, so
+  unconfirmed. If real, a playback in `Error` is still playing its audio track and has to be torn down.
+- **Once, an MP3 stayed in `Opening` for 4.5 s** on Media Foundation, and opened normally in every other run.
+  Another reason for the open timeout. In one run the VP8 WebM's Vorbis sound also broke up for about a second.
+- **One LibVLC 3.0.24 run left a sixth of the level after `Muted = true`.** The timed runs that followed muted
+  within 200 ms, so it is probably the measuring window, but it was not reproduced either way.
+- The spike's `Stop` ends in `Paused`: the engine's own pause event arrives after the stop and overwrites the
+  state. That is a spike bug, of the late-event kind contract case L2 exists to catch.
+
+Not checked: lip sync, a device unplugged or changed mid-playback, Bluetooth output, and more than one playback
+at a time.
 
 ## Linux: GStreamer `playbin` + `appsink`
 
@@ -266,6 +309,7 @@ In the order they block work:
 | **Hosted view** | Browser at size, DRM, perhaps Android | An optional interface a playback implements, with a per-backend adapter, since engines do not know the backend |
 | **Threading words** | `IVideoSink` says "never from the UI thread"; WebAssembly has only that thread | Say "may be, where the platform has one thread" |
 | **Pixel format** | Browser `getImageData` gives RGBA, Android gives YUV | Keep BGRX and let engines convert; revisit only if the browser engine measures the swap as significant |
+| **Volume scale** | LibVLC's volume is cubic in amplitude, Media Foundation's linear: the same `Volume` is a different loudness | Say which scale `Volume` is (perceptual, like LibVLC and most players' sliders) and convert in the engines that differ |
 | **Loop** | Native on Media Foundation, restart elsewhere | `VideoView` can do it on `Ended`; add to the seam only if the gap is audible |
 
 Mobile also needs suspend and resume behaviour written down before either mobile engine ships.
@@ -316,16 +360,21 @@ why. The bar is what VLC does, not what this table guessed.
 | S1 | Paused seek to each coloured second | Right picture within 0.5 s, position within 0.1 s |
 | S2 | Playing seek | Lands within 0.25 s |
 | S3 | Position and rate | 1.0 s per second within 15 %; `Rate` 2 gives 2.0 |
-| A1 | Volume and mute | Clamped, round-trip, and still applied when set before `Play` |
-| A2 | Audio-only MP3, AAC, WAV | Plays to `Ended` (needs an output device or a null sink) |
+| A1 | Volume and mute | Clamped, round-trip, and still applied when set before `Play`; heard within 300 ms where a loopback can measure it |
+| A2 | Audio-only MP3, AAC, WAV | Plays to `Ended` (needs an output device or a null sink); duration within 0.1 s |
 | A3 | No output device | Video still plays |
+| A4 | A three-step tone (440, 550, 660 Hz, one second each) in every audio format | All three steps heard, `Ended` no earlier than 2.9 s. Needs a loopback, so a manual or lab-machine case. LibVLC 3.0.16 fails it |
+| A5 | `Volume` 0.5 | The amplitude the seam's chosen scale gives, within 20 % |
 | I1 | Path with spaces and non-ASCII; `file:` URI; ranged HTTP; `Stream` | All play |
 | F1 | Safe set: H.264 + AAC in MP4, MP3, AAC in M4A, WAV | Must play. Every other format is **recorded**, and must end in `Error` if it does not play |
 
 CI runners are a gap to plan for: Windows runners are likely to have no audio device (which, per the above,
 fails audio-only playback on Media Foundation), Linux needs a null sink, Android needs the suite run as an
 instrumented app, and macOS needs a test host whose main thread turns the run loop (above). An installed VLC can be 32-bit (it is on the machine used here), so run the LibVLC leg in a Release x86
-process too, where SkiaSharp 3.119 has a known stack problem in loops.
+process too, where SkiaSharp 3.119 has a known stack problem in loops. An installed VLC can also be old: the
+one here, 3.0.16, fails A4, so the LibVLC leg should use the version applications are told to ship. The
+existing `LibVlcPlaybackTests` pass `--aout=dummy`, which keeps them off the sound card but also means they
+cannot see this.
 
 ### Promoting an engine to default
 
@@ -342,8 +391,8 @@ On one platform at a time, all of:
 ## Recommended order
 
 1. **Seam changes and the contract suite, proved on LibVLC.** Everything after depends on it.
-2. **Windows.** Proven here; what remains is error mapping, timeouts, hardware decode and the suite on a machine
-   with a sound card.
+2. **Windows.** Proven here, sound included; what remains is error mapping, timeouts, hardware decode, the volume
+   scale, and the full suite.
 3. **iOS, then macOS.** One design. iOS gains the most (LGPL on iOS) and is the easier code. The macOS interop
    is no longer the unknown it was: the spike's engine runs, so the two could as well be done the other way
    round, with macOS as the one a developer can test at their desk.

@@ -52,6 +52,17 @@ done
 ff -f lavfi -i "sine=frequency=440:duration=3" "${vorbis[@]}" tone.ogg
 ff -f lavfi -i "sine=frequency=440:duration=3" -c:a alac tone_alac.m4a
 
+# For AudioProbe: a tone long enough to try mute, volume and pause on, and one second each of 440, 550 and
+# 660 Hz, so a lost start or end of the file shows as a missing step.
+ff -f lavfi -i "sine=frequency=440:duration=8" -c:a pcm_s16le tone8.wav
+ff -f lavfi -i "sine=frequency=440:duration=1" -f lavfi -i "sine=frequency=550:duration=1" -f lavfi -i "sine=frequency=660:duration=1" \
+    -filter_complex "[0][1][2]concat=n=3:v=0:a=1" -c:a pcm_s16le steps.wav
+for audio in "mp3 libmp3lame" "m4a aac" "flac flac" "opus libopus"; do
+    set -- $audio
+    ff -i steps.wav -c:a "$2" "steps.$1"
+done
+ff -i steps.wav "${vorbis[@]}" steps.ogg
+
 # One colour per second (red, lime, blue, white), so a picture says where in the file it came from. A single
 # keyframe makes an accurate seek decode forward; the second file has no B-frames, so no timestamp offset.
 seconds="$(colour red 320x240 1)[a];$(colour lime 320x240 1)[b];$(colour blue 320x240 1)[c];$(colour white 320x240 1)[d];[a][b][c][d]concat=n=4:v=1,format=yuv420p[v]"

@@ -10,6 +10,7 @@ project may reference them. Delete this folder once the engines they informed ex
 | `AVFoundation/` | Can `AVPlayerItemVideoOutput` feed `IVideoSink` from the plain `net10.0` row, through `objc_msgSend` alone? | macOS |
 | `Android/` | Can `MediaPlayer`'s frames be read back into CPU memory? | Android (API 29+) |
 | `browser/` | What does it cost to get a `<video>` frame into bytes? | any browser |
+| `AudioProbe/` | Does sound actually come out of `LibVlcEngine` and the Media Foundation engine, in full, and do mute, volume and pause act on it? | Windows, with an output device |
 
 ## Test clips
 
@@ -49,6 +50,23 @@ The Windows spike takes `SPIKE_ONLY=seek|accuracy|performance|churn|network` to 
 The macOS spike takes `SPIKE_ONLY=formats|behaviour|seek|accuracy|performance|churn|network`, and
 `SPIKE_RUNLOOP=ui|parked|pump|none` to choose who turns the main thread's run loop (`ui`, the default, and
 `parked` work; the other two show what happens without it). It plays muted.
+
+`AudioProbe` plays tones out loud and measures them with WASAPI loopback capture of the default output device:
+
+```bash
+# LibVLC from an installed VLC (a 32-bit one needs -a x86), or from the NuGet package
+dotnet build spikes/media/AudioProbe -a x86
+spikes/media/AudioProbe/bin/Debug/net10.0/win-x86/AudioProbe.exe /path/to/clips vlc "C:\Program Files (x86)\VideoLAN\VLC"
+dotnet build spikes/media/AudioProbe -a x64 -p:ProbeLibVlcPackage=true -o /path/to/probe
+/path/to/probe/AudioProbe.exe /path/to/clips vlc
+
+# The Media Foundation engine from MediaFoundation/
+/path/to/probe/AudioProbe.exe /path/to/clips mf
+```
+
+`PROBE_ONLY=formats|steps|latency|direct` runs one part (`direct` is a bare LibVLCSharp player, to tell a
+wrapper fault from a libvlc one), and `PROBE_PASSES=n` repeats the format pass. Other sound playing on the
+machine at 440-660 Hz disturbs the readings.
 
 The engines in `MediaFoundation/` and `AVFoundation/` are evidence, not a starting point to ship. The first
 ignores several error paths, polls on a fixed 4 ms thread and leaks the Direct3D device it creates. The second
