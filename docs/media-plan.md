@@ -4,6 +4,10 @@
 statements marked **(verify)** are from memory or indirect sources; prove each with a spike before
 depending on it.
 
+**Native engines were investigated on 2026-12-10:** [media-native-engines.md](media-native-engines.md) has the
+per-platform findings, what the seam still lacks, the test bar for replacing LibVLC and the recommended order.
+Where it disagrees with the engine table below, it is the newer of the two.
+
 ## Why
 
 Today the framework has desktop WAV cues (`SoundPlayer`, `Media/NativeAudio.cs`), mobile tracks with
@@ -27,13 +31,13 @@ lists "no media/video control ships" under Known gaps.
 
 | Platform | Engine | .NET access | Frames for Route B | Ships with the app |
 |---|---|---|---|---|
-| Windows | Media Foundation, `IMFMediaEngine` in frame-server mode | COM interop (`ComWrappers`) from the plain `net*` row, no `windows10` TFM | `OnVideoStreamTick`, then `TransferVideoFrame` into a WIC bitmap (CPU copy) **(verify)** | nothing |
+| Windows | Media Foundation, `IMFMediaEngine` in frame-server mode | COM interop (`ComWrappers`) from the plain `net*` row, no `windows10` TFM | `OnVideoStreamTick`, then `TransferVideoFrame` into a WIC bitmap (CPU copy); proven in software decode | nothing |
 | macOS | AVFoundation, `AVPlayer` | Objective-C runtime P/Invoke from the plain `net*` row (`Backends/DesktopReducedMotion.cs` already calls `objc_msgSend` directly) | `AVPlayerItemVideoOutput`, BGRA pixel buffers | nothing |
 | iOS | AVFoundation, `AVPlayer` | `net10.0-ios` bindings | same as macOS | nothing |
 | Linux | GStreamer, `playbin` + `appsink` | `GirCore.Gst-1.0`, `GirCore.GstApp-1.0` 0.8.1, the version the GTK 4 backend already uses | `appsink` with BGRA caps | nothing; the distro's GStreamer and plugins |
-| Android | `MediaPlayer` (built in), or AndroidX Media3 ExoPlayer for streaming | `net10.0-android` bindings | `ImageReader` (YUV, converted to BGRA) or `SurfaceTexture` readback **(verify**, the weakest row**)** | nothing (`MediaPlayer`) |
+| Android | `MediaPlayer` (built in), or AndroidX Media3 ExoPlayer for streaming | `net10.0-android` bindings | `ImageReader` (YUV only, converted to BGRA by us); works on an emulator, too slow there at 1080p | nothing (`MediaPlayer`) |
 | Headless | `FakeMediaEngine` | managed | generated frames | n/a |
-| Browser | out of scope | | an HTML `<video>` hosted natively (Route A) is a different design | |
+| Browser | HTML `<video>` | `[JSImport]` | readback for small video, a hosted element (Route A) for large; see the findings | nothing |
 
 Why this over one bundled engine: no native binaries to redistribute, no GPL plugin audit, codec patent
 licensing is the OS vendor's, and the package stays small. It also closes the `AudioPlayer` desktop gap

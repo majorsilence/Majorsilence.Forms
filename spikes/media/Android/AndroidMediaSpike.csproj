@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A spike, not a product: not in Majorsilence.Forms.slnx. Needs the android workload; see ../README.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion>
+    <ApplicationId>com.majorsilence.mediaspike</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- The clips are generated, never committed: -p:SpikeMedia=<folder made by ../make-test-media.sh> -->
+  <ItemGroup Condition="'$(SpikeMedia)' != ''">
+    <AndroidAsset Include="$(SpikeMedia)/quad.mp4" LogicalName="quad.mp4" Link="Assets/quad.mp4" />
+    <AndroidAsset Include="$(SpikeMedia)/big1080p60.mp4" LogicalName="big1080p60.mp4" Link="Assets/big1080p60.mp4" />
+    <AndroidAsset Include="$(SpikeMedia)/seek.mp4" LogicalName="seek.mp4" Link="Assets/seek.mp4" />
+  </ItemGroup>
+
+</Project>

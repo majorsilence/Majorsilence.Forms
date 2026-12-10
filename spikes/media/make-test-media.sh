@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Generates the clips the spikes play. Needs ffmpeg with libx264, libx265, libvpx, libaom, libtheora,
+# libvorbis, libopus and libmp3lame. Nothing generated here belongs in the repository.
+set -euo pipefail
+
+out="${1:?usage: make-test-media.sh <empty output folder>}"
+mkdir -p "$out"
+cd "$out"
+
+ff() { ffmpeg -hide_banner -loglevel error -y "$@"; }
+colour() { echo "color=$1:s=$2:r=30:d=$3"; }
+
+# Four quadrants: red, lime / blue, white. 4 s, 640x360, with a tone.
+quadrants="$(colour red 320x180 4)[a];$(colour lime 320x180 4)[b];$(colour blue 320x180 4)[c];$(colour white 320x180 4)[d];[a][b]hstack[t];[c][d]hstack[u];[t][u]vstack,format=yuv420p[v]"
+ff -filter_complex "$quadrants" -f lavfi -i "sine=frequency=440:duration=4" -map "[v]" -map 0:a -c:v libx264 -c:a aac -movflags +faststart quad.mp4
+
+ff -i quad.mp4 -c copy quad.mkv
+ff -i quad.mp4 -c copy quad.mov
+ff -i quad.mp4 -c:v libx265 -tag:v hvc1 -x265-params log-level=error -c:a copy quad_hevc.mp4
+ff -i quad.mp4 -c:v libvpx -c:a libvorbis quad_vp8.webm
+ff -i quad.mp4 -c:v libvpx-vp9 -c:a libopus quad_vp9.webm
+ff -i quad.mp4 -c:v libaom-av1 -cpu-used 8 -c:a copy quad_av1.mp4
+ff -i quad.mp4 -c:v libtheora -c:a libvorbis quad.ogv
+ff -i quad.mp4 -c:v mpeg4 -vtag XVID -c:a libmp3lame quad_mpeg4.avi
+ff -i quad.mp4 -c:v wmv2 -c:a wmav2 quad.wmv
+ff -display_rotation 90 -i quad.mp4 -c copy quad_rot90.mp4
+cp quad.mp4 "space dir é.mp4"
+
+for audio in "mp3 libmp3lame" "m4a aac" "wav pcm_s16le" "flac flac" "ogg libvorbis" "opus libopus"; do
+    set -- $audio
+    ff -f lavfi -i "sine=frequency=440:duration=3" -c:a "$2" "tone.$1"
+done
+
+# One colour per second (red, lime, blue, white), so a picture says where in the file it came from. A single
+# keyframe makes an accurate seek decode forward; the second file has no B-frames, so no timestamp offset.
+seconds="$(colour red 320x240 1)[a];$(colour lime 320x240 1)[b];$(colour blue 320x240 1)[c];$(colour white 320x240 1)[d];[a][b][c][d]concat=n=4:v=1,format=yuv420p[v]"
+ff -filter_complex "$seconds" -map "[v]" -c:v libx264 -g 600 -keyint_min 600 -sc_threshold 0 seek.mp4
+ff -filter_complex "$seconds" -map "[v]" -c:v libx264 -g 600 -keyint_min 600 -sc_threshold 0 -bf 0 seek_nob.mp4
+ff -filter_complex "$seconds" -map "[v]" -c:v libx264 -g 15 -keyint_min 15 -sc_threshold 0 seek_gop15.mp4
+
+ff -f lavfi -i "color=red:s=642x362:r=30:d=2" -pix_fmt yuv420p -c:v libx264 odd.mp4
+ff -f lavfi -i "testsrc2=s=1920x1080:r=60:d=10" -pix_fmt yuv420p -c:v libx264 -preset fast big1080p60.mp4
+head -c 4000 quad.mp4 > truncated.mp4
+echo "not a video" > garbage.mp4
+echo "clips written to $out"
