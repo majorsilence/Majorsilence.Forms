@@ -1,13 +1,32 @@
 #!/usr/bin/env bash
-# Generates the clips the spikes play. Needs ffmpeg with libx264, libx265, libvpx, libaom, libtheora,
-# libvorbis, libopus and libmp3lame. Nothing generated here belongs in the repository.
+# Generates the clips the spikes play. Wants ffmpeg with libx264, libx265, libvpx, libaom or libsvtav1,
+# libtheora, libvorbis, libopus and libmp3lame; a clip whose encoder is missing is skipped with a message
+# (Homebrew's ffmpeg has no libtheora, libaom or libvorbis). Nothing generated here belongs in the repository.
 set -euo pipefail
 
 out="${1:?usage: make-test-media.sh <empty output folder>}"
 mkdir -p "$out"
 cd "$out"
 
-ff() { ffmpeg -hide_banner -loglevel error -y "$@"; }
+encoders="$(ffmpeg -hide_banner -encoders 2>/dev/null)"
+has() { grep -q " $1 " <<<"$encoders"; }
+
+# Runs ffmpeg, unless one of the encoders it names is not in this build.
+ff() {
+    local previous="" argument
+    for argument in "$@"; do
+        if [[ "$previous" == -c:* ]] && [[ "$argument" != copy ]] && ! has "$argument"; then
+            echo "skipped ${!#}: this ffmpeg has no $argument encoder" >&2
+            return 0
+        fi
+        previous="$argument"
+    done
+    ffmpeg -hide_banner -loglevel error -y "$@"
+}
+
+# The built-in Vorbis encoder is experimental and stereo only, so it is the second choice.
+if has libvorbis; then vorbis=(-c:a libvorbis); else vorbis=(-c:a vorbis -ac 2 -strict -2); fi
+if has libaom-av1; then av1=(-c:v libaom-av1 -cpu-used 8); else av1=(-c:v libsvtav1 -preset 10 -svtav1-params log-level=0); fi
 colour() { echo "color=$1:s=$2:r=30:d=$3"; }
 
 # Four quadrants: red, lime / blue, white. 4 s, 640x360, with a tone.
@@ -17,19 +36,21 @@ ff -filter_complex "$quadrants" -f lavfi -i "sine=frequency=440:duration=4" -map
 ff -i quad.mp4 -c copy quad.mkv
 ff -i quad.mp4 -c copy quad.mov
 ff -i quad.mp4 -c:v libx265 -tag:v hvc1 -x265-params log-level=error -c:a copy quad_hevc.mp4
-ff -i quad.mp4 -c:v libvpx -c:a libvorbis quad_vp8.webm
+ff -i quad.mp4 -c:v libvpx "${vorbis[@]}" quad_vp8.webm
 ff -i quad.mp4 -c:v libvpx-vp9 -c:a libopus quad_vp9.webm
-ff -i quad.mp4 -c:v libaom-av1 -cpu-used 8 -c:a copy quad_av1.mp4
-ff -i quad.mp4 -c:v libtheora -c:a libvorbis quad.ogv
+ff -i quad.mp4 "${av1[@]}" -c:a copy quad_av1.mp4
+ff -i quad.mp4 -c:v libtheora "${vorbis[@]}" quad.ogv
 ff -i quad.mp4 -c:v mpeg4 -vtag XVID -c:a libmp3lame quad_mpeg4.avi
 ff -i quad.mp4 -c:v wmv2 -c:a wmav2 quad.wmv
 ff -display_rotation 90 -i quad.mp4 -c copy quad_rot90.mp4
 cp quad.mp4 "space dir é.mp4"
 
-for audio in "mp3 libmp3lame" "m4a aac" "wav pcm_s16le" "flac flac" "ogg libvorbis" "opus libopus"; do
+for audio in "mp3 libmp3lame" "m4a aac" "wav pcm_s16le" "flac flac" "opus libopus"; do
     set -- $audio
     ff -f lavfi -i "sine=frequency=440:duration=3" -c:a "$2" "tone.$1"
 done
+ff -f lavfi -i "sine=frequency=440:duration=3" "${vorbis[@]}" tone.ogg
+ff -f lavfi -i "sine=frequency=440:duration=3" -c:a alac tone_alac.m4a
 
 # One colour per second (red, lime, blue, white), so a picture says where in the file it came from. A single
 # keyframe makes an accurate seek decode forward; the second file has no B-frames, so no timestamp offset.
@@ -40,6 +61,8 @@ ff -filter_complex "$seconds" -map "[v]" -c:v libx264 -g 15 -keyint_min 15 -sc_t
 
 ff -f lavfi -i "color=red:s=642x362:r=30:d=2" -pix_fmt yuv420p -c:v libx264 odd.mp4
 ff -f lavfi -i "testsrc2=s=1920x1080:r=60:d=10" -pix_fmt yuv420p -c:v libx264 -preset fast big1080p60.mp4
+ff -f lavfi -i "testsrc2=s=1920x1080:r=60:d=10" -pix_fmt yuv420p -c:v libx265 -tag:v hvc1 -x265-params log-level=error -preset fast big1080p60_hevc.mp4
+ff -f lavfi -i "testsrc2=s=3840x2160:r=60:d=10" -pix_fmt yuv420p -c:v libx264 -preset ultrafast big2160p60.mp4
 head -c 4000 quad.mp4 > truncated.mp4
 echo "not a video" > garbage.mp4
 echo "clips written to $out"

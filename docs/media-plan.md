@@ -32,7 +32,7 @@ lists "no media/video control ships" under Known gaps.
 | Platform | Engine | .NET access | Frames for Route B | Ships with the app |
 |---|---|---|---|---|
 | Windows | Media Foundation, `IMFMediaEngine` in frame-server mode | COM interop (`ComWrappers`) from the plain `net*` row, no `windows10` TFM | `OnVideoStreamTick`, then `TransferVideoFrame` into a WIC bitmap (CPU copy); proven in software decode | nothing |
-| macOS | AVFoundation, `AVPlayer` | Objective-C runtime P/Invoke from the plain `net*` row (`Backends/DesktopReducedMotion.cs` already calls `objc_msgSend` directly) | `AVPlayerItemVideoOutput`, BGRA pixel buffers | nothing |
+| macOS | AVFoundation, `AVPlayer` | Objective-C runtime P/Invoke from the plain `net*` row (`Backends/DesktopReducedMotion.cs` already calls `objc_msgSend` directly) | `AVPlayerItemVideoOutput`, BGRA pixel buffers; proven, given a main thread that turns its run loop | nothing |
 | iOS | AVFoundation, `AVPlayer` | `net10.0-ios` bindings | same as macOS | nothing |
 | Linux | GStreamer, `playbin` + `appsink` | `GirCore.Gst-1.0`, `GirCore.GstApp-1.0` 0.8.1, the version the GTK 4 backend already uses | `appsink` with BGRA caps | nothing; the distro's GStreamer and plugins |
 | Android | `MediaPlayer` (built in), or AndroidX Media3 ExoPlayer for streaming | `net10.0-android` bindings | `ImageReader` (YUV only, converted to BGRA by us); works on an emulator, too slow there at 1080p | nothing (`MediaPlayer`) |

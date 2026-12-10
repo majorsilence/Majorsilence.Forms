@@ -14,7 +14,8 @@ Native engines are opt-in and an application chooses them. Nothing here changes 
 | Android | A `MediaPlayer` frame-readback probe on an emulator (API 36, x86_64) | A real device, audio, an engine behind the seam |
 | Browser | A frame-readback probe in plain JavaScript, desktop Chromium 156 | Anything from .NET or WebAssembly, Safari, Firefox, phones |
 | Linux | Reflection over the GirCore 0.8.1 bindings only | GStreamer itself (not installed here) |
-| macOS, iOS | Nothing. Only checked that `Microsoft.iOS` exposes the video-output types | Everything |
+| macOS | A real `IMediaEngine` on AVFoundation, painting through `VideoView` on the headless backend. macOS 27.2 on an Apple M1 Max: arm64, x64 under Rosetta 2, and an arm64 NativeAOT publish | Anything audible (it played muted; nobody listened). Intel hardware, an older macOS, a visible window, a signed or sandboxed app bundle, a `Stream` source |
+| iOS | Nothing. Only checked that `Microsoft.iOS` exposes the video-output types | Everything |
 
 The probes are in [`spikes/media/`](../spikes/media/README.md). They are not in the solution and nothing
 ships them. LibVLC was not run as part of this investigation, so **none of the thresholds below has been
@@ -26,7 +27,7 @@ tried against it**.
 |---|---|---|---|---|---|
 | Windows | **Yes, measured** | Source-generated COM, plain `net*` row | Nothing (138.5 MB) | Medium | Low to medium: hardware decode is open |
 | Linux | Expected yes | `GirCore.Gst-1.0` + `GstApp-1.0` 0.8.1, one hand P/Invoke | Nothing; distro GStreamer (distro VLC, also nothing) | Small to medium | Plugin availability |
-| macOS | Expected yes | Objective-C P/Invoke, plain `net*` row | Nothing (68 MB) | Medium | Interop mistakes crash the process |
+| macOS | **Yes, measured** | Objective-C P/Invoke, plain `net*` row | Nothing (68 MB) | Medium | Needs the main thread's run loop; rotation and undecodable video are the engine's job |
 | iOS | Expected yes | `net10.0-ios` bindings | Nothing (47 MB) | Small after macOS design | Low |
 | Android | **Yes, measured, but converted on the CPU** | `net10.0-android` bindings | Nothing (79 MB) | Medium to large | Frame cost above SD |
 | Browser | Yes for small video only; large video needs a hosted `<video>` | `[JSImport]`, a `net10.0-browser` row | Nothing (no LibVLC package) | Medium (readback), large (hosted) | UI-thread cost |
@@ -111,24 +112,78 @@ GStreamer takes those terms on. CI can test it on every pull request with the pl
 
 ## macOS: AVFoundation
 
-**Not run.** `AVPlayer` + `AVPlayerItemVideoOutput` with 32BGRA pixel buffers is the established way to get
-frames, so they should reach the sink: ask `hasNewPixelBufferForItemTime:`, copy, lock the base address, copy
-rows (padded) into the sink.
+**Verdict: it works from the plain `net*` row, by polling alone.** `AVPlayer` with an
+`AVPlayerItemVideoOutput` asked for 32BGRA, read from one thread of our own: no bindings, no observers, no
+blocks, no delegates. The arm64 build, the x64 build under Rosetta 2 and an arm64 NativeAOT publish gave the
+same results.
 
-From the plain `net*` row this is Objective-C runtime P/Invoke, the technique
-`Backends/DesktopReducedMotion.cs` uses, but far more of it. Points to design for:
+How it works: create the item and the player; when the item's `status` reads ready, add the output; every 4 ms
+ask `hasNewPixelBufferForItemTime:`, `copyPixelBufferForItemTime:itemTimeForDisplay:`, lock the base address,
+copy the rows into the sink's buffer, release. State comes from reading `status`, `timeControlStatus` and
+`currentTime` on that same thread, which is everything an observer would have been told.
 
-- **No blocks, no delegates.** Poll `status`, `rate` and `currentTime` from the frame thread rather than build
-  Objective-C blocks for observers and end-of-item notifications from C#.
-- `CMTime` is a 24-byte struct. On x64 returning it needs `objc_msgSend_stret`; on arm64 it must not use it.
-  Getting this wrong is a crash, and both architectures need a test leg.
-- Each thread calling Objective-C needs an autorelease pool.
-- A console or headless test host may have to run the main run loop before status changes arrive (verify
-  first, it decides how the contract tests are hosted).
+**It needs the main thread's run loop, and this decides how the tests are hosted.** While the main thread is
+not turning its `CFRunLoop`, an item never leaves `unknown`: no duration, no frame, not even the error for a
+missing file. Turning the frame thread's own run loop does not help. Two arrangements work: the UI thread is the
+main thread and turns the loop between its own work (what a desktop backend's event loop already does), or the
+main thread does nothing but turn the loop while the UI thread is another one. The headless backend does
+neither, and xunit runs tests on pool threads rather than the main one (known of xunit, not tried here), so the
+macOS leg of the contract suite needs a host whose main thread runs the loop. `IsAvailable` cannot detect this; an engine opened without it just stays in
+`Opening`, which is one more reason for an open timeout.
 
-Formats (unverified): H.264 and HEVC in MP4/MOV, MP3, AAC, ALAC, WAV, FLAC. No MKV or WebM according to
-Apple's forums and third-party tables, and presumably no Ogg. FairPlay-protected video yields no pixel buffers and would need a hosted
-`AVPlayerLayer`.
+### Measured
+
+| Behaviour | Result |
+|---|---|
+| Picture | Correct colours through `VideoView`; bytes are B,G,R,255 |
+| Metadata without `Play` | Duration and the first frame arrive on their own |
+| Pause, end, replay | Position holds and no frame arrives while paused. At the end the player pauses itself with position exactly the duration: `Ended` once, last frame kept. `Play` then has to seek to zero first |
+| Seek while paused | Exact with zero tolerances, one new frame in 3-25 ms, in a file with a single keyframe |
+| Seek while playing | The first frame delivered is the one asked for; none from before the seek was seen |
+| B-frames, edit list | No offset: position after `Stop` is 0.000, and seeks to 1.97 s and 2.03 s show the frames at 1.967 and 2.000 |
+| Rate 2.0, volume | Work natively. Looping does not (it is a second class, `AVPlayerLooper`), so restart on `Ended` |
+| Rotation metadata | **Not applied.** `presentationSize` says 360x640, the buffers arrive 640x360 and unrotated. The engine has to turn them by the track's `preferredTransform` |
+| Odd size (642x362), path with spaces and non-ASCII | Work |
+| `http://` | Works for `localhost` and `127.0.0.1`; two ranged GETs (`bytes=0-1`, then the whole file). App Transport Security did not refuse plain HTTP to a remote host either (tried once by hand, not in the spike; the server's 404 came back). That is this unbundled process; a bundled application was not tried |
+| Garbage or truncated file | `Error`, `AVFoundationErrorDomain -11829` ("may be damaged") |
+| Unsupported container | `Error`, `AVFoundationErrorDomain -11828` ("format is not supported") |
+| Missing file | `Error` at once, but as `-11800` "unknown error (-17913)": nothing says "not found", so the engine should look for the file itself |
+| Refused TCP connection, unknown host | `Error` within about 120 ms (`NSURLErrorDomain -1004`, `-1003`), against 32 s on Windows |
+| 1080p60 H.264 or HEVC | 59-60 fps delivered; `copyPixelBuffer` 0.15-0.4 ms and the row copy 1.0-2.3 ms per frame; **9-17 % of one core** in this process (nothing painted) |
+| 2160p60 H.264 | 59-60 fps; row copy 2.9-5.4 ms; 25-31 % of one core |
+| Frame cap | Free: with a width and height in its attributes the output scales for us. 1080p60 capped to 640x360 costs 0.1-0.3 ms a frame and 5-9 %. 2160p60 capped to 720p delivered 59 fps in three runs and 52 in a fourth |
+| Open, play, dispose | 900 cycles under a watchdog: no hang, working set flat at 123 MB, threads flat at 37-38 |
+
+The error times are "by the spike's next look", which is every 50 ms. The CPU
+figures count this process only; decoding is VideoToolbox's and partly outside it.
+
+### Formats (this machine, macOS 27.2)
+
+- **Played:** H.264 + AAC in MP4 and MOV; HEVC (`hvc1`) in MP4; MP3, AAC and ALAC in M4A, WAV, FLAC, and Vorbis
+  and Opus in Ogg. The Ogg pair was not expected and older releases may differ, so do not promise it.
+- **Ended in `Error`:** MKV, WebM (VP8 and VP9), MPEG-4 Part 2 in AVI, WMV.
+- **Played wrongly: AV1 in MP4.** This Mac has no AV1 decoder. The item still becomes ready, plays the audio,
+  reports a zero `presentationSize` and raises **no error**. The video track does answer `isPlayable` and
+  `isDecodable` with NO, so an engine has to ask each video track and fail, or say there is no picture.
+- **Not tried:** Ogg Theora (the ffmpeg here could not encode it), HLS, FairPlay (which yields no pixel buffers
+  and would need a hosted `AVPlayerLayer`).
+- **Unverified:** sound. The machine has an output device and audio-only files played to the end, but muted.
+
+### Interop notes
+
+- `CMTime` (24 bytes) and `CGAffineTransform` come back through `objc_msgSend_stret` on x64 and plain
+  `objc_msgSend` on arm64, where the other symbol does not exist. Both paths ran, the x64 one under Rosetta
+  rather than on Intel hardware.
+- Nothing links AVFoundation into a plain `net*` process: `NativeLibrary.Load` it before `objc_getClass`, or the
+  classes are not there. Exported constants (`kCVPixelBufferPixelFormatTypeKey`) are a `GetExport` and one
+  pointer read.
+- Every thread that calls Objective-C wraps its calls in an autorelease pool. The 900 cycles were flat with one
+  per call on the UI thread and one per tick on the frame thread.
+- All of it is `[LibraryImport]`, which passes the trim/AOT analyzers.
+- `tracksWithMediaType:`, used for `HasAudio` and the rotation, is deprecated since macOS 15 in favour of a
+  loader that takes a completion block. It still answers. If it goes, that is the first place a block is forced.
+- Apple documents `AVPlayer` for the main thread. The spike reads and sets it from the frame thread and the UI
+  thread without a failure in these runs, which is evidence, not a guarantee.
 
 ## iOS: AVFoundation through the bindings
 
@@ -205,7 +260,7 @@ In the order they block work:
 | Error **category** | A contract test cannot assert on `ErrorMessage`, and apps cannot tell "not found" from "unsupported" | `MediaError { NotFound, Unsupported, Network, Decode, Other }` beside the message |
 | Open **timeout** | 32 s for a refused connection, with no say for the app | A timeout on the engine, ending in `Network` |
 | **Natural video size** | Layout, `HasVideo`, the WMP shim | `Size? VideoSize` |
-| **Frame size cap** | Only `LibVlcEngine` has `MaximumFrameWidth/Height`; every engine needs it, and Android needs it most | Move it to `IMediaEngine` or to the sink |
+| **Frame size cap** | Only `LibVlcEngine` has `MaximumFrameWidth/Height`; every engine needs it, and Android needs it most. AVFoundation scales in its output for free; on Media Foundation the cap did not lower the cost | Move it to `IMediaEngine` or to the sink |
 | **`Open (Stream)`** | Planned, not in the seam | Proven for Media Foundation; awkward on Apple (a resource-loader delegate, or a temporary file) |
 | **`Rate`** | The WMP shim needs it | Add it; every platform has it |
 | **Hosted view** | Browser at size, DRM, perhaps Android | An optional interface a playback implements, with a per-backend adapter, since engines do not know the backend |
@@ -268,8 +323,8 @@ why. The bar is what VLC does, not what this table guessed.
 | F1 | Safe set: H.264 + AAC in MP4, MP3, AAC in M4A, WAV | Must play. Every other format is **recorded**, and must end in `Error` if it does not play |
 
 CI runners are a gap to plan for: Windows runners are likely to have no audio device (which, per the above,
-fails audio-only playback on Media Foundation), Linux needs a null sink, and Android needs the suite run as an
-instrumented app. An installed VLC can be 32-bit (it is on the machine used here), so run the LibVLC leg in a Release x86
+fails audio-only playback on Media Foundation), Linux needs a null sink, Android needs the suite run as an
+instrumented app, and macOS needs a test host whose main thread turns the run loop (above). An installed VLC can be 32-bit (it is on the machine used here), so run the LibVLC leg in a Release x86
 process too, where SkiaSharp 3.119 has a known stack problem in loops.
 
 ### Promoting an engine to default
@@ -289,7 +344,9 @@ On one platform at a time, all of:
 1. **Seam changes and the contract suite, proved on LibVLC.** Everything after depends on it.
 2. **Windows.** Proven here; what remains is error mapping, timeouts, hardware decode and the suite on a machine
    with a sound card.
-3. **iOS, then macOS.** One design. iOS gains the most (LGPL on iOS) and is the easier code.
+3. **iOS, then macOS.** One design. iOS gains the most (LGPL on iOS) and is the easier code. The macOS interop
+   is no longer the unknown it was: the spike's engine runs, so the two could as well be done the other way
+   round, with macOS as the one a developer can test at their desk.
 4. **Android.** Needs a real-device measurement before design.
 5. **Linux.** Cheap and CI-friendly, but gains least: a distro's VLC already costs the application nothing to
    ship. Move it up if requiring a VLC install is the complaint.

@@ -7,6 +7,7 @@ project may reference them. Delete this folder once the engines they informed ex
 | Folder | Question | Runs on |
 |---|---|---|
 | `MediaFoundation/` | Can `IMFMediaEngine` frame-server mode feed `IVideoSink` from the plain `net10.0` row, with no window? | Windows |
+| `AVFoundation/` | Can `AVPlayerItemVideoOutput` feed `IVideoSink` from the plain `net10.0` row, through `objc_msgSend` alone? | macOS |
 | `Android/` | Can `MediaPlayer`'s frames be read back into CPU memory? | Android (API 29+) |
 | `browser/` | What does it cost to get a `<video>` frame into bytes? | any browser |
 
@@ -18,11 +19,18 @@ Generated, never committed:
 spikes/media/make-test-media.sh /path/to/clips
 ```
 
+A clip whose encoder the local ffmpeg lacks is skipped with a message (Homebrew's ffmpeg has no Theora
+encoder, for one). The macOS spike then lists that clip as not generated; the Windows one would report it as a
+missing file.
+
 ## Running
 
 ```bash
 # Windows
 dotnet run --project spikes/media/MediaFoundation -- /path/to/clips
+
+# macOS (x64 under Rosetta: dotnet publish -r osx-x64 --self-contained, then run the executable)
+dotnet run -c Release --project spikes/media/AVFoundation -- /path/to/clips
 
 # Android (an emulator or device attached)
 dotnet build spikes/media/Android -c Release -p:SpikeMedia=/path/to/clips -p:EmbedAssembliesIntoApk=true
@@ -38,5 +46,11 @@ python -m http.server 8765 --bind 127.0.0.1 --directory /path/to/clips
 The Windows spike takes `SPIKE_ONLY=seek|accuracy|performance|churn|network` to run one part, and
 `SPIKE_D3D=1` to give the engine a Direct3D 11 device.
 
-The engine in `MediaFoundation/` is evidence, not a starting point to ship: it ignores several error paths,
-polls on a fixed 4 ms thread and leaks the Direct3D device it creates.
+The macOS spike takes `SPIKE_ONLY=formats|behaviour|seek|accuracy|performance|churn|network`, and
+`SPIKE_RUNLOOP=ui|parked|pump|none` to choose who turns the main thread's run loop (`ui`, the default, and
+`parked` work; the other two show what happens without it). It plays muted.
+
+The engines in `MediaFoundation/` and `AVFoundation/` are evidence, not a starting point to ship. The first
+ignores several error paths, polls on a fixed 4 ms thread and leaks the Direct3D device it creates. The second
+also polls every 4 ms, does not rotate frames, does not notice a video track it cannot decode, and reports a
+missing file as an unknown error.
