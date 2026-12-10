@@ -2,6 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>$(_TargetFramework)</TargetFramework>
+    <!-- xunit.v3 sets this too, but from package props, which restore does not read. Restore then fetches no
+         win-x86 apphost and the 32-bit run (Test32Bit in build/build.cs) fails with MSB3030 on a machine
+         whose SDK does not bundle one. -->
+    <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <!-- CA1304: these tests intentionally exercise the culture-agnostic GetObject/GetString(string)
          designer path (the compat manager reads binary resources the same way regardless of locale). -->

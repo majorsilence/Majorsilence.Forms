@@ -268,7 +268,7 @@ namespace Majorsilence.Forms
                 if (to < from)
                     (from, to) = (to, from);
 
-                region.AddRect (new SKRect (location.X + from, location.Y + line.YCoord, location.X + to, location.Y + line.YCoord + line.Height));
+                SkiaCalls.AddRect (region, new SKRect (location.X + from, location.Y + line.YCoord, location.X + to, location.Y + line.YCoord + line.Height));
             }
 
             if (region.IsEmpty)

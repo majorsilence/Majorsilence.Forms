@@ -142,7 +142,7 @@ namespace Majorsilence.Forms
             for (var y = 0; y < height; y++) {
                 var row = height - 1 - y;
                 for (var x = 0; x < width; x++) {
-                    var color = image.GetPixel (x, y);
+                    var color = SkiaCalls.GetPixel (image, x, y);
                     var p = pixels + (row * width + x) * 4;
                     bytes[p] = color.Blue;
                     bytes[p + 1] = color.Green;

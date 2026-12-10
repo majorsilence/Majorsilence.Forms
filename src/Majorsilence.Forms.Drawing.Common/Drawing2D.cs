@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing;
 using SkiaSharp;
 
@@ -47,12 +48,12 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 var kind = (PathPointType)(types[i] & (byte)PathPointType.PathTypeMask);
 
                 if (i == 0 || kind == PathPointType.Start)
-                    path.MoveTo (pts[i].X, pts[i].Y);
+                    SkiaCalls.MoveTo (path, pts[i].X, pts[i].Y);
                 else
-                    path.LineTo (pts[i].X, pts[i].Y);
+                    SkiaCalls.LineTo (path, pts[i].X, pts[i].Y);
 
                 if ((types[i] & (byte)PathPointType.CloseSubpath) != 0)
-                    path.Close ();
+                    SkiaCalls.Close (path);
             }
         }
 
@@ -97,7 +98,10 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Gets the number of points in this path.</summary>
-        public int PointCount => path.PointCount;
+        public int PointCount {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => path.PointCount;
+        }
 
         internal SKPath ToSKPath ()
         {
@@ -162,6 +166,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         public void ClearMarkers () => markers.Clear ();
 
         /// <summary>Appends a pie section (an arc closed back to the ellipse's center) to this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void AddPie (float x, float y, float width, float height, float startAngle, float sweepAngle)
         {
             var oval = new SKRect (x, y, x + width, y + height);
@@ -346,17 +351,17 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 var buffer = new SKPoint[4];
                 var current = new SKPoint ();
                 while (true) {
-                    var verb = iterator.Next (buffer);
+                    var verb = SkiaCalls.Next (iterator, buffer);
                     if (verb == SKPathVerb.Done)
                         break;
 
                     switch (verb) {
                         case SKPathVerb.Move:
-                            flattened.MoveTo (buffer[0]);
+                            SkiaCalls.MoveTo (flattened, buffer[0]);
                             current = buffer[0];
                             break;
                         case SKPathVerb.Line:
-                            flattened.LineTo (buffer[1]);
+                            SkiaCalls.LineTo (flattened, buffer[1]);
                             current = buffer[1];
                             break;
                         case SKPathVerb.Quad:
@@ -364,7 +369,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                             current = buffer[2];
                             break;
                         case SKPathVerb.Conic: {
-                            var quads = SKPath.ConvertConicToQuads (buffer[0], buffer[1], buffer[2], iterator.ConicWeight (), 2);
+                            var quads = SKPath.ConvertConicToQuads (buffer[0], buffer[1], buffer[2], SkiaCalls.ConicWeight (iterator), 2);
                             for (var i = 0; i + 2 < quads.Length; i += 2) {
                                 var (a, b, c) = (quads[i], quads[i + 1], quads[i + 2]);
                                 EmitCurve (p => Quad (a, b, c, p));
@@ -377,7 +382,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                             current = buffer[3];
                             break;
                         case SKPathVerb.Close:
-                            flattened.Close ();
+                            SkiaCalls.Close (flattened);
                             break;
                     }
                 }
@@ -388,7 +393,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 {
                     var steps = MathCompat.Clamp ((int)(1f / Math.Max (0.01f, flatness) * 8f), 4, 128);
                     for (var i = 1; i <= steps; i++)
-                        flattened.LineTo (evaluate (i / (float)steps));
+                        SkiaCalls.LineTo (flattened, evaluate (i / (float)steps));
                 }
             }
 
@@ -471,13 +476,13 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             using (var iterator = path.CreateRawIterator ()) {
                 var buffer = new SKPoint[4];
                 while (true) {
-                    var verb = iterator.Next (buffer);
+                    var verb = SkiaCalls.Next (iterator, buffer);
                     if (verb == SKPathVerb.Done)
                         break;
                     switch (verb) {
-                        case SKPathVerb.Move: warped.MoveTo (Map (buffer[0])); break;
-                        case SKPathVerb.Line: warped.LineTo (Map (buffer[1])); break;
-                        case SKPathVerb.Close: warped.Close (); break;
+                        case SKPathVerb.Move: SkiaCalls.MoveTo (warped, Map (buffer[0])); break;
+                        case SKPathVerb.Line: SkiaCalls.LineTo (warped, Map (buffer[1])); break;
+                        case SKPathVerb.Close: SkiaCalls.Close (warped); break;
                     }
                 }
             }
@@ -496,6 +501,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Appends a line segment to this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void AddLine (float x1, float y1, float x2, float y2)
         {
             EnsureStart (x1, y1);
@@ -515,7 +521,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 return;
             EnsureStart (points[0].X, points[0].Y);
             for (int i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
         }
 
         /// <summary>Appends a series of connected line segments (Point overload).</summary>
@@ -525,7 +531,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 return;
             EnsureStart (points[0].X, points[0].Y);
             for (int i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
         }
 
         // Integer overloads. These are not redundant sugar: designer-generated code emits integer
@@ -668,6 +674,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         /// difference is the difference between a rounded rectangle (four corner arcs, connected) and
         /// four floating quarter-circles that enclose nothing.
         /// </remarks>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void AddArc (float x, float y, float width, float height, float startAngle, float sweepAngle)
         {
             path.ArcTo (new SKRect (x, y, x + width, y + height), startAngle, sweepAngle,
@@ -684,6 +691,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             => AddArc (rect.Left, rect.Top, rect.Width, rect.Height, startAngle, sweepAngle);
 
         /// <summary>Appends a cubic Bézier curve to this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void AddBezier (PointF pt1, PointF pt2, PointF pt3, PointF pt4)
         {
             EnsureStart (pt1.X, pt1.Y);
@@ -691,6 +699,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Appends a cubic Bézier curve using float coordinates.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void AddBezier (float x1, float y1, float cx1, float cy1, float cx2, float cy2, float x2, float y2)
         {
             EnsureStart (x1, y1);
@@ -704,7 +713,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 return;
             EnsureStart (points[0].X, points[0].Y);
             for (int i = 1; i + 2 < points.Length; i += 3)
-                path.CubicTo (points[i].X, points[i].Y, points[i + 1].X, points[i + 1].Y, points[i + 2].X, points[i + 2].Y);
+                SkiaCalls.CubicTo (path, points[i].X, points[i].Y, points[i + 1].X, points[i + 1].Y, points[i + 2].X, points[i + 2].Y);
         }
 
         /// <summary>Appends a cardinal spline through the specified PointF array.</summary>
@@ -717,7 +726,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 return;
             EnsureStart (points[0].X, points[0].Y);
             for (int i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
         }
 
         /// <summary>Appends a cardinal spline through the specified Point array.</summary>
@@ -730,7 +739,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 return;
             EnsureStart (points[0].X, points[0].Y);
             for (int i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
         }
 
         /// <summary>Appends a closed polygon (PointF overload).</summary>
@@ -780,6 +789,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         public void StartFigure () => figureOpen = false;
 
         /// <summary>Closes the current figure.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void CloseFigure ()
         {
             path.Close ();
@@ -799,35 +809,35 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 var open = false;
                 SKPathVerb verb;
 
-                while ((verb = iterator.Next (points)) != SKPathVerb.Done) {
+                while ((verb = SkiaCalls.Next (iterator, points)) != SKPathVerb.Done) {
                     switch (verb) {
                     case SKPathVerb.Move:
                         if (open)
-                            closed.Close ();
-                        closed.MoveTo (points[0]);
+                            SkiaCalls.Close (closed);
+                        SkiaCalls.MoveTo (closed, points[0]);
                         open = true;
                         break;
                     case SKPathVerb.Line:
-                        closed.LineTo (points[1]);
+                        SkiaCalls.LineTo (closed, points[1]);
                         break;
                     case SKPathVerb.Quad:
-                        closed.QuadTo (points[1], points[2]);
+                        SkiaCalls.QuadTo (closed, points[1], points[2]);
                         break;
                     case SKPathVerb.Conic:
-                        closed.ConicTo (points[1], points[2], iterator.ConicWeight ());
+                        SkiaCalls.ConicTo (closed, points[1], points[2], SkiaCalls.ConicWeight (iterator));
                         break;
                     case SKPathVerb.Cubic:
-                        closed.CubicTo (points[1], points[2], points[3]);
+                        SkiaCalls.CubicTo (closed, points[1], points[2], points[3]);
                         break;
                     case SKPathVerb.Close:
-                        closed.Close ();
+                        SkiaCalls.Close (closed);
                         open = false;
                         break;
                     }
                 }
 
                 if (open)
-                    closed.Close ();
+                    SkiaCalls.Close (closed);
             }
 
             path.Dispose ();
@@ -843,6 +853,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Applies the specified matrix transformation to this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Transform (Matrix matrix)
         {
             if (matrix is not null)
@@ -872,15 +883,19 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Returns whether the specified point lies within this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (PointF point) => ToSKPath ().Contains (point.X, point.Y);
 
         /// <summary>Returns whether the specified point lies within this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (float x, float y) => ToSKPath ().Contains (x, y);
 
         /// <summary>Returns whether the specified point lies within this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (Point point) => ToSKPath ().Contains (point.X, point.Y);
 
         /// <summary>Returns whether the specified point lies within this path.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (int x, int y) => ToSKPath ().Contains (x, y);
 
         // The `object? graphics` overloads below exist because GDI+ takes a Graphics here to supply the
@@ -980,11 +995,11 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             // to it clipped to nothing: every themed control with rounded corners lost its clip, and
             // with it all of its content.
             if (!figureOpen || path.PointCount == 0) {
-                path.MoveTo (x, y);
+                SkiaCalls.MoveTo (path, x, y);
             } else {
                 var last = path.LastPoint;
                 if (Math.Abs (last.X - x) > 0.001f || Math.Abs (last.Y - y) > 0.001f)
-                    path.LineTo (x, y);
+                    SkiaCalls.LineTo (path, x, y);
             }
 
             figureOpen = true;
@@ -1005,21 +1020,21 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                 var type = (PathPointType)(pointTypes[i] & (byte)PathPointType.PathTypeMask);
                 switch (type) {
                     case PathPointType.Start:
-                        path.MoveTo (pts[i].X, pts[i].Y);
+                        SkiaCalls.MoveTo (path, pts[i].X, pts[i].Y);
                         break;
                     case PathPointType.Bezier when i + 2 <= endIndex:
                         EnsureStart (pts[i].X, pts[i].Y);
-                        path.CubicTo (pts[i].X, pts[i].Y, pts[i + 1].X, pts[i + 1].Y, pts[i + 2].X, pts[i + 2].Y);
+                        SkiaCalls.CubicTo (path, pts[i].X, pts[i].Y, pts[i + 1].X, pts[i + 1].Y, pts[i + 2].X, pts[i + 2].Y);
                         i += 2;
                         break;
                     default:
                         EnsureStart (pts[i].X, pts[i].Y);
-                        path.LineTo (pts[i].X, pts[i].Y);
+                        SkiaCalls.LineTo (path, pts[i].X, pts[i].Y);
                         break;
                 }
 
                 if ((pointTypes[i] & (byte)PathPointType.CloseSubpath) != 0)
-                    path.Close ();
+                    SkiaCalls.Close (path);
                 i++;
             }
         }
@@ -1106,30 +1121,37 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         public bool IsIdentity => matrix.IsIdentity;
 
         /// <summary>Gets whether this matrix is invertible.</summary>
-        public bool IsInvertible => matrix.TryInvert (out _);
+        public bool IsInvertible {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => matrix.TryInvert (out _);
+        }
 
         /// <summary>Resets this matrix to the identity matrix.</summary>
         public void Reset () => matrix = SKMatrix.Identity;
 
         /// <summary>Applies the specified translation.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Translate (float offsetX, float offsetY, MatrixOrder order = MatrixOrder.Prepend)
             => matrix = order == MatrixOrder.Append
                 ? matrix.PostConcat (SKMatrix.CreateTranslation (offsetX, offsetY))
                 : matrix.PreConcat (SKMatrix.CreateTranslation (offsetX, offsetY));
 
         /// <summary>Applies the specified scale.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Scale (float scaleX, float scaleY, MatrixOrder order = MatrixOrder.Prepend)
             => matrix = order == MatrixOrder.Append
                 ? matrix.PostConcat (SKMatrix.CreateScale (scaleX, scaleY))
                 : matrix.PreConcat (SKMatrix.CreateScale (scaleX, scaleY));
 
         /// <summary>Applies the specified rotation, in degrees.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Rotate (float angle, MatrixOrder order = MatrixOrder.Prepend)
             => matrix = order == MatrixOrder.Append
                 ? matrix.PostConcat (SKMatrix.CreateRotationDegrees (angle))
                 : matrix.PreConcat (SKMatrix.CreateRotationDegrees (angle));
 
         /// <summary>Applies a rotation about the specified point.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void RotateAt (float angle, PointF center, MatrixOrder order = MatrixOrder.Prepend)
         {
             var t1 = SKMatrix.CreateTranslation (-center.X, -center.Y);
@@ -1142,12 +1164,14 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
         }
 
         /// <summary>Multiplies this matrix by another.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Multiply (Matrix m, MatrixOrder order = MatrixOrder.Prepend)
             => matrix = order == MatrixOrder.Append
                 ? matrix.PostConcat (m.matrix)
                 : matrix.PreConcat (m.matrix);
 
         /// <summary>Inverts this matrix. Returns false if not invertible.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool Invert ()
         {
             if (!matrix.TryInvert (out var inv))
@@ -1162,7 +1186,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             if (points is null) return;
             for (int i = 0; i < points.Length; i++)
             {
-                var mapped = matrix.MapPoint (new SKPoint (points[i].X, points[i].Y));
+                var mapped = SkiaCalls.MapPoint (matrix, new SKPoint (points[i].X, points[i].Y));
                 points[i] = new PointF (mapped.X, mapped.Y);
             }
         }
@@ -1178,7 +1202,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             for (int i = 0; i < points.Length; i++)
             {
                 // MapVector is exactly this: the linear part without TransX/TransY.
-                var mapped = matrix.MapVector (points[i].X, points[i].Y);
+                var mapped = SkiaCalls.MapVector (matrix, points[i].X, points[i].Y);
                 points[i] = new PointF (mapped.X, mapped.Y);
             }
         }
@@ -1189,12 +1213,13 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             if (points is null) return;
             for (int i = 0; i < points.Length; i++)
             {
-                var mapped = matrix.MapVector (points[i].X, points[i].Y);
+                var mapped = SkiaCalls.MapVector (matrix, points[i].X, points[i].Y);
                 points[i] = new Point ((int)System.Math.Round (mapped.X), (int)System.Math.Round (mapped.Y));
             }
         }
 
         /// <summary>Applies a shear (skew) to this matrix.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Shear (float shearX, float shearY, MatrixOrder order = MatrixOrder.Prepend)
         {
             var skew = SKMatrix.CreateSkew (shearX, shearY);
@@ -1209,7 +1234,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             if (points is null) return;
             for (int i = 0; i < points.Length; i++)
             {
-                var mapped = matrix.MapPoint (new SKPoint (points[i].X, points[i].Y));
+                var mapped = SkiaCalls.MapPoint (matrix, new SKPoint (points[i].X, points[i].Y));
                 points[i] = new Point ((int)mapped.X, (int)mapped.Y);
             }
         }
@@ -1235,7 +1260,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             };
             for (int i = 0; i < points.Length; i++)
             {
-                var mapped = noTranslate.MapPoint (new SKPoint (points[i].X, points[i].Y));
+                var mapped = SkiaCalls.MapPoint (noTranslate, new SKPoint (points[i].X, points[i].Y));
                 points[i] = new PointF (mapped.X, mapped.Y);
             }
         }

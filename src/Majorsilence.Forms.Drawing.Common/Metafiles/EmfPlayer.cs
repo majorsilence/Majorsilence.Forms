@@ -347,18 +347,18 @@ namespace Majorsilence.Forms.Drawing.Imaging.Metafiles
             using var path = new SKPath ();
 
             if (continues) {
-                path.MoveTo (Dc.Current);
+                SkiaCalls.MoveTo (path, Dc.Current);
 
                 foreach (var point in points)
-                    path.LineTo (point);
+                    SkiaCalls.LineTo (path, point);
             } else {
-                path.MoveTo (points[0]);
+                SkiaCalls.MoveTo (path, points[0]);
 
                 for (var i = 1; i < points.Length; i++)
-                    path.LineTo (points[i]);
+                    SkiaCalls.LineTo (path, points[i]);
 
                 if (closed)
-                    path.Close ();
+                    SkiaCalls.Close (path);
             }
 
             Emit (path, closed);
@@ -387,13 +387,13 @@ namespace Majorsilence.Forms.Drawing.Imaging.Metafiles
                 if (count <= 0 || index + count > points.Length)
                     break;
 
-                path.MoveTo (points[index]);
+                SkiaCalls.MoveTo (path, points[index]);
 
                 for (var i = 1; i < count; i++)
-                    path.LineTo (points[index + i]);
+                    SkiaCalls.LineTo (path, points[index + i]);
 
                 if (closed)
-                    path.Close ();
+                    SkiaCalls.Close (path);
 
                 index += count;
             }

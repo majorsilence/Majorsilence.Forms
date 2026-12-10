@@ -4,6 +4,7 @@
 // Majorsilence.Forms.Drawing.Common depend on Majorsilence.Forms -- a circular project reference.
 using System;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using SkiaSharp;
 using ContentAlignment = Majorsilence.Forms.ContentAlignment;
 
@@ -49,9 +50,11 @@ namespace Majorsilence.Forms.Drawing
         // --- State / transforms ---
 
         /// <summary>Saves the current graphics state and returns a token to restore it.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public SkiaGraphicsState Save () => new SkiaGraphicsState (canvas.Save ());
 
         /// <summary>Restores the graphics state to the specified saved token.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Restore (SkiaGraphicsState state) => canvas.RestoreToCount (state.Count);
 
         /// <summary>Translates the coordinate system origin.</summary>
@@ -64,14 +67,17 @@ namespace Majorsilence.Forms.Drawing
         public void RotateTransform (float angleDegrees) => canvas.RotateDegrees (angleDegrees);
 
         /// <summary>Resets the transform to the identity matrix.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void ResetTransform () => canvas.SetMatrix (SKMatrix.Identity);
 
         // --- Clipping ---
 
         /// <summary>Intersects the clip region with the specified rectangle.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void SetClip (RectangleF rect) => canvas.ClipRect (rect.ToSKRect (), SKClipOperation.Intersect, true);
 
         /// <summary>Intersects the clip region with the specified rectangle.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void IntersectClip (RectangleF rect) => canvas.ClipRect (rect.ToSKRect (), SKClipOperation.Intersect, true);
 
         // --- Fills ---
@@ -301,18 +307,19 @@ namespace Majorsilence.Forms.Drawing
         }
 
         /// <summary>Clears the entire surface to the specified color.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Clear (Color color) => canvas.Clear (color.ToSKColor ());
 
         private static SKPath CreatePolygonPath (PointF[] points, bool close)
         {
             var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
 
             for (var i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
 
             if (close)
-                path.Close ();
+                SkiaCalls.Close (path);
 
             return path;
         }

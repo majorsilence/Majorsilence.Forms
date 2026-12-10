@@ -604,17 +604,18 @@ namespace Majorsilence.Forms.Drawing.Imaging
                 }
             }
 
-            for (var y = 0; y < result.Height; y++) {
-                for (var x = 0; x < result.Width; x++) {
-                    var pixel = result.GetPixel (x, y);
+            int width = result.Width, height = result.Height;   // once, not per pixel (see SkiaCalls)
+            for (var y = 0; y < height; y++) {
+                for (var x = 0; x < width; x++) {
+                    var pixel = SkiaCalls.GetPixel (result, x, y);
 
                     if (remap is not null && remap.TryGetValue (Key (pixel), out var replacement)) {
-                        result.SetPixel (x, y, replacement);
+                        SkiaCalls.SetPixel (result, x, y, replacement);
                         continue;
                     }
 
                     if (hasColorKey && InKeyRange (pixel))
-                        result.SetPixel (x, y, SKColors.Transparent);
+                        SkiaCalls.SetPixel (result, x, y, SKColors.Transparent);
                 }
             }
 

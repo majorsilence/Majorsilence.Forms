@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Drawing
@@ -107,10 +108,16 @@ namespace Majorsilence.Forms.Drawing
         internal Icon (SKBitmap? bitmap) => backing = bitmap;
 
         /// <summary>Gets the width of the icon.</summary>
-        public int Width => backing?.Width ?? 0;
+        public int Width {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => backing?.Width ?? 0;
+        }
 
         /// <summary>Gets the height of the icon.</summary>
-        public int Height => backing?.Height ?? 0;
+        public int Height {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => backing?.Height ?? 0;
+        }
 
         /// <summary>Gets the size of the icon.</summary>
         public System.Drawing.Size Size => new System.Drawing.Size (Width, Height);

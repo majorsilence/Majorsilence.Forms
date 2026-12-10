@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Imaging;
 using SkiaSharp;
 
@@ -29,10 +30,16 @@ namespace Majorsilence.Forms.Drawing
         public static implicit operator Image? (SKBitmap? bitmap) => bitmap is null ? null : new Bitmap (bitmap);
 
         /// <summary>Gets the width, in pixels, of this image.</summary>
-        public int Width => backing?.Width ?? 0;
+        public int Width {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => backing?.Width ?? 0;
+        }
 
         /// <summary>Gets the height, in pixels, of this image.</summary>
-        public int Height => backing?.Height ?? 0;
+        public int Height {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => backing?.Height ?? 0;
+        }
 
         /// <summary>Gets the size, in pixels, of this image.</summary>
         public System.Drawing.Size Size => new System.Drawing.Size (Width, Height);
@@ -597,6 +604,7 @@ namespace Majorsilence.Forms.Drawing
             => Clone (System.Drawing.Rectangle.Round (rect), format);
 
         /// <summary>Gets the color of the specified pixel.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public System.Drawing.Color GetPixel (int x, int y)
         {
             if (backing is null)
@@ -608,6 +616,7 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Sets the color of the specified pixel.</summary>
         /// <remarks>A format without alpha stores the colour opaque, as GDI+ does for 24bpp RGB.</remarks>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void SetPixel (int x, int y, System.Drawing.Color color)
             => backing?.SetPixel (x, y, SystemColorPalette.ToSKColor (color)
                 .WithAlpha (backing.AlphaType == SKAlphaType.Opaque ? (byte)255 : color.A));
