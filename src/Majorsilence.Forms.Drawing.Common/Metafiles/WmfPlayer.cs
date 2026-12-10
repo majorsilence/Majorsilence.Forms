@@ -167,12 +167,12 @@ namespace Majorsilence.Forms.Drawing.Imaging.Metafiles
                     if (points.Length == 0)
                         break;
 
-                    path.MoveTo (points[0]);
+                    SkiaCalls.MoveTo (path, points[0]);
 
                     for (var p = 1; p < points.Length; p++)
-                        path.LineTo (points[p]);
+                        SkiaCalls.LineTo (path, points[p]);
 
-                    path.Close ();
+                    SkiaCalls.Close (path);
                     offset += count * 4;
                 }
 

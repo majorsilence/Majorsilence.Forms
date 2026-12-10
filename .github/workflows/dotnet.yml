@@ -118,6 +118,12 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.trivial != 'true' && runner.os == 'Windows' }}
         run: dotnet build/build.cs -- --target=Test --shape=scale2
 
+      # SkiaSharp 3.x leaks stack on 32-bit Windows only; see the Test32Bit target. After the shapes above,
+      # which use the Build step's restore.
+      - name: Test (Windows, 32-bit stack use)
+        if: ${{ !cancelled() && needs.changes.outputs.trivial != 'true' && runner.os == 'Windows' }}
+        run: dotnet build/build.cs -- --target=Test32Bit
+
       # Linux draws the library's own chrome, like Windows, and had no test coverage at all before this --
       # the build step alone proved only that it compiles.
       - name: Test (Linux, custom chrome, scale 1)

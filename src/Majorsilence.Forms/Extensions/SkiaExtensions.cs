@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.Versioning;
+using System.Runtime.CompilerServices;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -27,6 +28,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Clips a canvas to the specified rectangle.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void Clip (this SKCanvas canvas, Rectangle rectangle) => canvas.ClipRect (rectangle.ToSKRect ());
 
         /// <summary>
@@ -392,6 +394,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws an unfilled circle.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void DrawCircle (this SKCanvas canvas, int x, int y, int radius, SKColor color, int strokeWidth = 1)
         {
             canvas.DrawCircle (x, y, radius, Paint (color, stroke: true, strokeWidth: strokeWidth, antialias: true));
@@ -421,6 +424,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a line.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void DrawLine (this SKCanvas canvas, float x1, float y1, float x2, float y2, SKColor color, int thickness = 1)
         {
             if (TryLineAsRect (canvas, x1, y1, x2, y2, thickness, out var rect)) {
@@ -464,6 +468,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a path.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void DrawPath (this SKCanvas canvas, SKPath path, SKColor color, int thickness = 1)
         {
             canvas.DrawPath (path, Paint (color, stroke: true, strokeWidth: thickness));
@@ -510,6 +515,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws an unfilled rectangle with rounded corners.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void DrawRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color, int rx = 3, int ry = 3, float strokeWidth = 1)
         {
             var paint = Paint (color, stroke: true, strokeWidth: strokeWidth, antialias: true);
@@ -527,6 +533,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a filled circle.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void FillCircle (this SKCanvas canvas, int x, int y, int radius, SKColor color)
         {
             canvas.DrawCircle (x, y, radius, Paint (color, antialias: true));
@@ -541,6 +548,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a filled rectangle.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void FillRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color)
         {
             canvas.DrawRect (x, y, width, height, Paint (color));
@@ -549,6 +557,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a filled rectangle with rounded corners.
         /// </summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public static void FillRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color, int rx = 3, int ry = 3, float strokeWidth = 1)
         {
             canvas.DrawRoundRect (x + .5f, y + .5f, width, height, rx, ry, Paint (color, strokeWidth: strokeWidth, antialias: true));

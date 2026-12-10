@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Drawing2D;
 using SkiaSharp;
 
@@ -251,10 +252,12 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Returns whether the specified point is contained in this region.</summary>
         /// <remarks>Tested against the pixel the point falls in (floored, so -0.5 is pixel -1).</remarks>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (float x, float y)
             => infinite || GetSKRegion ().Contains ((int)Math.Floor (x), (int)Math.Floor (y));
 
         /// <summary>Returns whether the specified point is contained in this region.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public bool IsVisible (int x, int y) => infinite || GetSKRegion ().Contains (x, y);
 
         /// <summary>Returns whether any part of the specified rectangle is contained in this region.</summary>
@@ -304,14 +307,14 @@ namespace Majorsilence.Forms.Drawing
         {
             var scans = new List<RectangleF> ();
             using (var iterator = GetSKRegion ().CreateRectIterator ()) {
-                while (iterator.Next (out var rect))
+                while (SkiaCalls.Next (iterator, out var rect))
                     scans.Add (new RectangleF (rect.Left, rect.Top, rect.Width, rect.Height));
             }
 
             if (matrix is not null) {
                 var sk = matrix.ToSKMatrix ();
                 for (var i = 0; i < scans.Count; i++) {
-                    var mapped = sk.MapRect (new SKRect (scans[i].Left, scans[i].Top, scans[i].Right, scans[i].Bottom));
+                    var mapped = SkiaCalls.MapRect (sk, new SKRect (scans[i].Left, scans[i].Top, scans[i].Right, scans[i].Bottom));
                     scans[i] = new RectangleF (mapped.Left, mapped.Top, mapped.Width, mapped.Height);
                 }
             }

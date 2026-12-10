@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Drawing2D;
 using Majorsilence.Forms.Drawing.Text;
 using SkiaSharp;
@@ -1165,6 +1166,7 @@ namespace Majorsilence.Forms.Drawing
         /// Restores the baseline rather than calling SKCanvas.ResetMatrix, which would reset to the
         /// identity of the whole surface and so discard the control's own origin.
         /// </remarks>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void ResetTransform () => _canvas?.SetMatrix (_baseline);
 
         // --- Clipping ---
@@ -1369,7 +1371,10 @@ namespace Majorsilence.Forms.Drawing
         }
 
         /// <summary>Gets whether the current clipping region is empty.</summary>
-        public bool IsClipEmpty => _canvas?.LocalClipBounds.IsEmpty ?? false;
+        public bool IsClipEmpty {
+            [MethodImpl (MethodImplOptions.NoInlining)]
+            get => _canvas?.LocalClipBounds.IsEmpty ?? false;
+        }
 
         /// <summary>Translates the clipping region by the specified amounts.</summary>
         /// <remarks>
@@ -1406,6 +1411,7 @@ namespace Majorsilence.Forms.Drawing
         /// <remarks>Real as of W6 mechanisms: it flushes the canvas, which is what a caller who reads
         /// the surface's pixels straight after drawing needs. It used to do nothing, so those pixels
         /// could still be empty.</remarks>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Flush () => _canvas?.Flush ();
 
         /// <inheritdoc cref="Flush()"/>
@@ -1441,7 +1447,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             for (var i = 0; i < pts.Length; i++) {
-                var mapped = matrix.MapPoint (new SKPoint (pts[i].X, pts[i].Y));
+                var mapped = SkiaCalls.MapPoint (matrix, new SKPoint (pts[i].X, pts[i].Y));
                 pts[i] = new PointF (mapped.X, mapped.Y);
             }
         }
@@ -2227,10 +2233,12 @@ namespace Majorsilence.Forms.Drawing
         public bool IsVisible (RectangleF rect) => ClipBounds.IntersectsWith (rect);
 
         /// <summary>Applies a matrix transform to the current world transform.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void MultiplyTransform (Majorsilence.Forms.Drawing.Drawing2D.Matrix matrix)
             => MultiplyTransform (matrix, Majorsilence.Forms.Drawing.Drawing2D.MatrixOrder.Prepend);
 
         /// <summary>Applies a matrix transform to the current world transform in the specified order.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void MultiplyTransform (Majorsilence.Forms.Drawing.Drawing2D.Matrix matrix,
             Majorsilence.Forms.Drawing.Drawing2D.MatrixOrder order)
         {
@@ -2434,6 +2442,7 @@ namespace Majorsilence.Forms.Drawing
         }
 
         /// <summary>Clears the canvas with the given color.</summary>
+        [MethodImpl (MethodImplOptions.NoInlining)]
         public void Clear (System.Drawing.Color color) => _canvas?.Clear (ToSKColor (color));
 
         /// <summary>Fills a rectangle using a Majorsilence.Forms.Drawing.Brush.</summary>
@@ -2702,9 +2711,9 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || points is null || points.Length < 4) return;
             using var paint = RentStrokePaint (pen);
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
             for (int i = 0; i + 3 < points.Length; i += 3)
-                path.CubicTo (points[i + 1].X, points[i + 1].Y, points[i + 2].X, points[i + 2].Y,
+                SkiaCalls.CubicTo (path, points[i + 1].X, points[i + 1].Y, points[i + 2].X, points[i + 2].Y,
                     points[i + 3].X, points[i + 3].Y);
             _canvas.DrawPath (path, paint);
         }
@@ -2719,8 +2728,8 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || points.Length < 2) return;
             using var paint = RentStrokePaint (pen);
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
             _canvas.DrawPath (path, paint);
         }
 
@@ -2730,8 +2739,8 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || points.Length < 2) return;
             using var paint = RentStrokePaint (pen);
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
             _canvas.DrawPath (path, paint);
         }
 
@@ -2753,7 +2762,7 @@ namespace Majorsilence.Forms.Drawing
 
             using var paint = RentStrokePaint (pen);
             using var path = new SKPath ();
-            path.MoveTo (points[offset].X, points[offset].Y);
+            SkiaCalls.MoveTo (path, points[offset].X, points[offset].Y);
 
             // Catmull-Rom, converted to tension-scaled tangents (matches GDI+'s interpretation
             // of the `tension` parameter): for each segment P1->P2, use the neighboring points
@@ -2786,7 +2795,7 @@ namespace Majorsilence.Forms.Drawing
                     float x = h00 * p1.X + h10 * m0x + h01 * p2.X + h11 * m1x;
                     float y = h00 * p1.Y + h10 * m0y + h01 * p2.Y + h11 * m1y;
 
-                    path.LineTo (x, y);
+                    SkiaCalls.LineTo (path, x, y);
                 }
             }
 
@@ -2830,9 +2839,9 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || points.Length < 2) return;
             var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
-            path.Close ();
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
+            SkiaCalls.Close (path);
             using var paint = RentFillPaint (brush);
             _canvas.DrawPath (path, paint);
         }
@@ -2842,9 +2851,9 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || points.Length < 2) return;
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
-            path.Close ();
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
+            SkiaCalls.Close (path);
             using var paint = RentStrokePaint (pen);
             _canvas.DrawPath (path, paint);
         }
@@ -2854,9 +2863,9 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || points.Length < 2) return;
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
-            path.Close ();
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
+            SkiaCalls.Close (path);
             using var paint = RentStrokePaint (pen);
             _canvas.DrawPath (path, paint);
         }
@@ -2866,9 +2875,9 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || points.Length < 2) return;
             var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) path.LineTo (points[i].X, points[i].Y);
-            path.Close ();
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
+            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
+            SkiaCalls.Close (path);
             using var paint = RentFillPaint (brush);
             _canvas.DrawPath (path, paint);
         }
@@ -2890,9 +2899,9 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || points is null || points.Length < 2) return;
             using var paint = RentStrokePaint (pen);
             using var path = new SKPath ();
-            path.MoveTo (points[0].X, points[0].Y);
+            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
             for (int i = 1; i < points.Length; i++)
-                path.LineTo (points[i].X, points[i].Y);
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
             _canvas.DrawPath (path, paint);
         }
 
@@ -3646,6 +3655,7 @@ namespace Majorsilence.Forms.Drawing
                 return new Majorsilence.Forms.Drawing.Drawing2D.Matrix (
                     inverse.PreConcat (_canvas.TotalMatrix));
             }
+            [MethodImpl (MethodImplOptions.NoInlining)]
             set {
                 if (_canvas is null) return;
 

@@ -318,13 +318,13 @@ namespace Majorsilence.Forms.Drawing.Imaging.Metafiles
             if (points.Length == 0)
                 return path;
 
-            path.MoveTo (points[0]);
+            SkiaCalls.MoveTo (path, points[0]);
 
             for (var i = 1; i < points.Length; i++)
-                path.LineTo (points[i]);
+                SkiaCalls.LineTo (path, points[i]);
 
             if (close)
-                path.Close ();
+                SkiaCalls.Close (path);
 
             return path;
         }
@@ -336,14 +336,14 @@ namespace Majorsilence.Forms.Drawing.Imaging.Metafiles
             var index = 0;
 
             if (start is { } from)
-                path.MoveTo (from);
+                SkiaCalls.MoveTo (path, from);
             else if (points.Length > 0)
-                path.MoveTo (points[index++]);
+                SkiaCalls.MoveTo (path, points[index++]);
 
             // Three points per curve after the start; a trailing partial group is a malformed record
             // and is left undrawn rather than guessed at.
             for (; index + 2 < points.Length; index += 3)
-                path.CubicTo (points[index], points[index + 1], points[index + 2]);
+                SkiaCalls.CubicTo (path, points[index], points[index + 1], points[index + 2]);
 
             return path;
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Majorsilence.Forms.Drawing;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -88,28 +89,30 @@ namespace Majorsilence.Forms
         // mask is set (white => transparent in comctl32), the frame pixel's alpha is cleared.
         private static List<SKBitmap> SplitFrames (SKBitmap color, SKBitmap? mask, int count, int cx, int cy)
         {
-            var columns = Math.Max (1, color.Width / cx);
+            int colorWidth = color.Width, colorHeight = color.Height;
+            var columns = Math.Max (1, colorWidth / cx);
             var frames = new List<SKBitmap> (count);
+            int maskWidth = mask?.Width ?? 0, maskHeight = mask?.Height ?? 0;   // once, not per pixel (see SkiaCalls)
 
             for (var index = 0; index < count; index++)
             {
                 var ox = (index % columns) * cx;
                 var oy = (index / columns) * cy;
-                if (ox + cx > color.Width || oy + cy > color.Height)
+                if (ox + cx > colorWidth || oy + cy > colorHeight)
                     break;
 
                 var frame = new SKBitmap (cx, cy, SKColorType.Bgra8888, SKAlphaType.Premul);
                 for (var y = 0; y < cy; y++)
                     for (var x = 0; x < cx; x++)
                     {
-                        var px = color.GetPixel (ox + x, oy + y);
-                        if (mask is not null && oy + y < mask.Height && ox + x < mask.Width)
+                        var px = SkiaCalls.GetPixel (color, ox + x, oy + y);
+                        if (mask is not null && oy + y < maskHeight && ox + x < maskWidth)
                         {
-                            var m = mask.GetPixel (ox + x, oy + y);
+                            var m = SkiaCalls.GetPixel (mask, ox + x, oy + y);
                             if (m.Red > 127)                       // white mask pixel => transparent
                                 px = SKColors.Transparent;
                         }
-                        frame.SetPixel (x, y, px);
+                        SkiaCalls.SetPixel (frame, x, y, px);
                     }
                 frames.Add (frame);
             }

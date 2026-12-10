@@ -464,7 +464,7 @@ namespace Majorsilence.Forms.Drawing.Imaging
                 for (int y = 0; y < height; y++)
                     for (int x = 0; x < width; x++)
                     {
-                        var px = bitmap.GetPixel (x, y);
+                        var px = SkiaCalls.GetPixel (bitmap, x, y);
                         imageData[idx++] = px.Red;
                         imageData[idx++] = px.Green;
                         imageData[idx++] = px.Blue;
@@ -480,7 +480,7 @@ namespace Majorsilence.Forms.Drawing.Imaging
                 for (int y = 0; y < height; y++)
                     for (int x = 0; x < width; x++)
                     {
-                        var px = bitmap.GetPixel (x, y);
+                        var px = SkiaCalls.GetPixel (bitmap, x, y);
                         float lum = px.Red * 0.299f + px.Green * 0.587f + px.Blue * 0.114f;
                         if (lum < 128f) // black → 1 in WhiteIsZero
                             imageData[y * rowBytes + x / 8] |= (byte)(0x80 >> (x % 8));

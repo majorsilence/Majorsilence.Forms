@@ -22,6 +22,7 @@
 //   Fonts                 CJK + colour-emoji faces on Linux (the text tests need a face to fall back TO)
 //   Build                 build the whole solution
 //   Test                  run a named test shape (--shape=<shape>)
+//   Test32Bit             the stack tests in a 32-bit process (Windows)
 //   ApiGap                the API-gap gate (ApiDiff --check)
 //   Benchmarks            benchmark smoke run + allocation gate
 //   BenchmarkRun          full BenchmarkDotNet run (benchmarks.yml)
@@ -319,6 +320,31 @@ Task ("Test")
         settings.MSBuildSettings = new DotNetMSBuildSettings ().WithProperty ("_TargetFramework", s.TestFramework);
 
     DotNetTest (s.Project ?? testProject, settings);
+});
+
+// 32-bit Windows has two calling conventions, and SkiaSharp 3.119.x declares its imports with the wrong one
+// there (mono/SkiaSharp#5168): every inlined call leaks stack until the method returns. The IL scan in
+// Skia32BitStackTests runs in every shape; the tests that measure the stack skip unless the process is x86 and
+// optimized, so they need a run of their own, always in Release.
+//
+// Self-contained so the 32-bit runtime comes from NuGet: neither the runner nor a laptop needs an x86 .NET
+// installed. The mobile and net11 rows are switched off because the test project needs neither, and a global
+// win-x86 RuntimeIdentifier has no meaning for an Android row. Run it after the shapes: it restores for
+// win-x86, over what Build restored.
+Task ("Test32Bit")
+    .WithCriteria (() => IsRunningOnWindows (), "only 32-bit Windows has a second calling convention")
+    .Does (() =>
+{
+    DotNetTest ("tests/Majorsilence.Forms.Tests/Majorsilence.Forms.Tests.csproj", new DotNetTestSettings
+    {
+        Configuration = "Release",
+        Runtime = "win-x86",
+        Filter = "FullyQualifiedName~Skia32BitStack",
+        MSBuildSettings = new DotNetMSBuildSettings ()
+            .WithProperty ("SelfContained", "true")
+            .WithProperty ("EnableMobileHeads", "false")
+            .WithProperty ("EnableNet11Target", "false"),
+    });
 });
 
 // Compares both reimplemented surfaces -- Majorsilence.Forms.Drawing against System.Drawing.Common, and

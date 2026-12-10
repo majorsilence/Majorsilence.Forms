@@ -162,12 +162,16 @@ namespace Majorsilence.Forms
         {
             using var own = image.ToSKBitmap ();
 
-            if (own is null || own.Width != other.Width || own.Height != other.Height)
+            if (own is null)
                 return false;
 
-            for (var y = 0; y < own.Height; y++)
-                for (var x = 0; x < own.Width; x++)
-                    if (own.GetPixel (x, y) != other.GetPixel (x, y))
+            int width = own.Width, height = own.Height;   // once, not per pixel (see SkiaCalls)
+            if (width != other.Width || height != other.Height)
+                return false;
+
+            for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++)
+                    if (SkiaCalls.GetPixel (own, x, y) != SkiaCalls.GetPixel (other, x, y))
                         return false;
 
             return true;

@@ -86,7 +86,7 @@ namespace Majorsilence.Forms.Renderers
         private static SKPath BuildSquigglePath (float left, float right, float baseline)
         {
             var path = new SKPath ();
-            path.MoveTo (left, baseline);
+            SkiaCalls.MoveTo (path, left, baseline);
 
             var x = left;
             var up = true;
@@ -95,7 +95,7 @@ namespace Majorsilence.Forms.Renderers
                 var nextX = Math.Min (x + SquigglePeriod, right);
                 var y = baseline + (up ? -SquiggleAmplitude : SquiggleAmplitude);
 
-                path.LineTo (nextX, y);
+                SkiaCalls.LineTo (path, nextX, y);
 
                 x = nextX;
                 up = !up;

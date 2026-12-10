@@ -50,6 +50,9 @@ MF_FORCE_CUSTOM_CHROME=1 MF_HEADLESS_SCALE=2 dotnet test -c Release -- xunit.par
   `full`, `scale2`, `custom-chrome`, `custom-chrome-scale2`, `net11`; add `--test-project=<csproj>` to run
   one project). The shape table, with the reasoning, is in `build/build.cs`. Run `--target=Build` first: the
   shapes use `--no-build`, except `net11`, which builds its own test project.
+- A new loop that calls into SkiaSharp once per point or pixel goes through `SkiaCalls`, or 32-bit apps
+  can overflow the stack. CI measures this in a 32-bit process on Windows; reproduce that step with
+  `dotnet build/build.cs -- --target=Test32Bit` (no x86 .NET install needed).
 
 **One thing that does not have an environment variable:** the ambient default font measures **11px of
 text height on macOS and 13px on Windows and Linux**. Any assertion comparing two controls' heights, or

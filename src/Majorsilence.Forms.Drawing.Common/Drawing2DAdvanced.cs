@@ -426,7 +426,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             var buffer = new SKPoint[4];
 
             while (true) {
-                var verb = iterator.Next (buffer);
+                var verb = SkiaCalls.Next (iterator, buffer);
                 if (verb == SKPathVerb.Done)
                     break;
 
@@ -446,7 +446,7 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
                     case SKPathVerb.Conic: {
                         // Two quads reproduce a conic closely enough for hit-testing/enumeration,
                         // and each elevates losslessly to a cubic.
-                        var quads = SKPath.ConvertConicToQuads (buffer[0], buffer[1], buffer[2], iterator.ConicWeight (), 1);
+                        var quads = SKPath.ConvertConicToQuads (buffer[0], buffer[1], buffer[2], SkiaCalls.ConicWeight (iterator), 1);
                         for (var i = 0; i + 2 < quads.Length; i += 2)
                             EmitQuadAsCubic (quads[i], quads[i + 1], quads[i + 2]);
                         break;
