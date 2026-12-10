@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- Not used directly: lifts JwtBearer's transitive copy to the patched version. See Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
     <!-- Needed here (not just in PointOfSale.Data) because `dotnet ef` requires the design
          package in the startup project's own dependency closure to run migration tooling. -->
