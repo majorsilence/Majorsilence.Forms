@@ -41,6 +41,8 @@
     <Project Path="src/Majorsilence.Forms.Gtk4/Majorsilence.Forms.Gtk4.csproj" />
     <Project Path="src/Majorsilence.Forms.DrawingShims/Majorsilence.Forms.DrawingShims.csproj" />
     <Project Path="src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj" />
+    <Project Path="src/Majorsilence.Forms.Media/Majorsilence.Forms.Media.csproj" />
+    <Project Path="src/Majorsilence.Forms.Media.LibVlc/Majorsilence.Forms.Media.LibVlc.csproj" />
     <Project Path="src/Majorsilence.Forms.Mvvm/Majorsilence.Forms.Mvvm.csproj" />
     <Project Path="src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj" />
     <Project Path="src/Majorsilence.Forms.Telerik/Majorsilence.Forms.Telerik.csproj" />

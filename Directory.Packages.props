@@ -135,5 +135,7 @@
     <!-- benchmarks/Majorsilence.Forms.Benchmarks: micro-benchmarks for the Drawing/layout/paint
          hotspots found while stress-testing the control gallery. Not shipped in any package. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Compile-time only for Majorsilence.Forms.Media.LibVlc; applications add it, and libvlc, themselves. -->
+    <PackageVersion Include="LibVLCSharp" Version="3.10.2" />
   </ItemGroup>
 </Project>
