@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A spike, not a product: deliberately not in Majorsilence.Forms.slnx, so no gate or pack step sees it.
+       macOS only at run time. See ../README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The plain row on purpose: the question is whether AVFoundation is reachable without net*-macos. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Proves the interop route a real engine would use survives trimming and NativeAOT. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- dotnet publish -r osx-arm64 -p:SpikeAot=true. Set here, not as -p:PublishAot, so referenced
+         netstandard2.0 projects do not receive it. -->
+    <PublishAot Condition="'$(SpikeAot)' == 'true'">true</PublishAot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+  </ItemGroup>
+
+</Project>

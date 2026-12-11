@@ -1,0 +1,222 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Threading;
+using SkiaSharp;
+
+namespace Majorsilence.Forms.Media
+{
+    /// <summary>
+    /// Plays a video (or audio) source and paints its frames as part of the Majorsilence.Forms scene, so other
+    /// controls can overlap it. It has no buttons of its own.
+    /// </summary>
+    /// <remarks>
+    /// Needs an <see cref="IMediaEngine"/>: set <see cref="MediaEngines.Default"/> at startup, or
+    /// <see cref="Engine"/> on one control. Without one, setting <see cref="Source"/> ends in
+    /// <see cref="MediaState.Error"/> and nothing is thrown. Use it from the UI thread.
+    /// </remarks>
+    public class VideoView : Control
+    {
+        private readonly VideoFrameStore frames;
+        private readonly Action repaint;
+        private int repaint_pending;
+        private IMediaEngine? engine;
+        private IMediaPlayback? playback;
+        private Uri? source;
+        private VideoStretch stretch = VideoStretch.Uniform;
+        private string? open_error;
+
+        /// <summary>Initializes a new instance of the <see cref="VideoView"/> class.</summary>
+        public VideoView ()
+        {
+            frames = new VideoFrameStore (OnFrameReady);
+            repaint = Repaint;   // cached: a frame must not allocate
+        }
+
+        /// <inheritdoc/>
+        protected override Size DefaultSize => new Size (320, 180);
+
+        /// <summary>Gets or sets the engine this control opens sources with; <see cref="MediaEngines.Default"/> when not set.</summary>
+        /// <remarks>Takes effect at the next <see cref="Source"/> change.</remarks>
+        public IMediaEngine? Engine {
+            get => engine ?? MediaEngines.Default;
+            set => engine = value;
+        }
+
+        /// <summary>Gets or sets what to play. Setting it closes the current source and opens the new one.</summary>
+        public Uri? Source {
+            get => source;
+            set {
+                if (IsDisposed || Equals (source, value))
+                    return;
+
+                source = value;
+                Open ();
+            }
+        }
+
+        /// <summary>Gets or sets whether a source starts playing as soon as it is set.</summary>
+        public bool AutoPlay { get; set; }
+
+        /// <summary>Gets or sets how frames are fitted into the control.</summary>
+        public VideoStretch Stretch {
+            get => stretch;
+            set {
+                if (stretch == value)
+                    return;
+
+                stretch = value;
+                Invalidate ();
+            }
+        }
+
+        /// <summary>Gets the opened source, for position, duration and volume. Null when there is none.</summary>
+        public IMediaPlayback? Playback => playback;
+
+        /// <summary>Gets the state of the current source.</summary>
+        public MediaState State => playback?.State ?? (open_error is null ? MediaState.Stopped : MediaState.Error);
+
+        /// <summary>Gets why <see cref="State"/> is <see cref="MediaState.Error"/>, where known.</summary>
+        public string? ErrorMessage => playback?.ErrorMessage ?? open_error;
+
+        /// <summary>Raised on the UI thread after <see cref="State"/> changes.</summary>
+        public event EventHandler? StateChanged;
+
+        /// <summary>Opens a local file.</summary>
+        public void Load (string path)
+        {
+            ArgumentNullException.ThrowIfNull (path);
+            Source = new Uri (Path.GetFullPath (path));
+        }
+
+        /// <summary>Starts or resumes playing.</summary>
+        public void Play () => playback?.Play ();
+
+        /// <summary>Pauses.</summary>
+        public void Pause () => playback?.Pause ();
+
+        /// <summary>Stops and returns to the start.</summary>
+        public void Stop () => playback?.Stop ();
+
+        /// <inheritdoc/>
+        protected override void OnPaint (PaintEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull (e);
+            base.OnPaint (e);
+
+            // A stopped source shows the background; paused and ended ones keep their last frame.
+            if (State is MediaState.Stopped or MediaState.Error)
+                return;
+
+            var bitmap = frames.Acquire (out var width, out var height);
+
+            if (bitmap is null || width <= 0 || height <= 0)
+                return;
+
+            e.Canvas.Save ();
+            e.Canvas.ClipRect (new SKRect (0, 0, Width, Height));
+            e.Canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch));
+            e.Canvas.Restore ();
+        }
+
+        // Where a frame of the given size lands in a control of the given size.
+        internal static SKRect Fit (int frameWidth, int frameHeight, int width, int height, VideoStretch stretch)
+        {
+            if (stretch == VideoStretch.Fill)
+                return new SKRect (0, 0, width, height);
+
+            var horizontal = width / (float) frameWidth;
+            var vertical = height / (float) frameHeight;
+            var scale = stretch switch {
+                VideoStretch.Uniform => Math.Min (horizontal, vertical),
+                VideoStretch.UniformToFill => Math.Max (horizontal, vertical),
+                _ => 1f,
+            };
+
+            var fitted_width = frameWidth * scale;
+            var fitted_height = frameHeight * scale;
+            var left = (width - fitted_width) / 2;
+            var top = (height - fitted_height) / 2;
+
+            return new SKRect (left, top, left + fitted_width, top + fitted_height);
+        }
+
+        /// <inheritdoc/>
+        protected override void Dispose (bool disposing)
+        {
+            if (disposing) {
+                // The order matters: closing stops the decoder writing before the bitmaps it writes into are freed.
+                Close ();
+                frames.Dispose ();
+            }
+
+            base.Dispose (disposing);
+        }
+
+        private void Open ()
+        {
+            var previous = State;
+
+            Close ();
+
+            if (source is not null) {
+                var opener = Engine;
+
+                if (opener is null) {
+                    open_error = "No media engine. Set MediaEngines.Default or VideoView.Engine.";
+                } else if (!opener.IsAvailable) {
+                    open_error = opener.UnavailableReason ?? "The media engine is not available.";
+                } else {
+                    playback = opener.Open (source);
+                    playback.StateChanged += OnPlaybackStateChanged;
+                    playback.VideoSink = frames;
+                }
+            }
+
+            Invalidate ();
+
+            if (State != previous)
+                StateChanged?.Invoke (this, EventArgs.Empty);
+
+            if (AutoPlay)
+                Play ();
+        }
+
+        private void Close ()
+        {
+            open_error = null;
+
+            if (playback is not null) {
+                playback.StateChanged -= OnPlaybackStateChanged;
+                playback.Dispose ();
+                playback = null;
+            }
+
+            frames.Clear ();
+        }
+
+        private void OnPlaybackStateChanged (object? sender, EventArgs e)
+        {
+            if (IsDisposed || !ReferenceEquals (sender, playback))
+                return;
+
+            Invalidate ();
+            StateChanged?.Invoke (this, EventArgs.Empty);
+        }
+
+        // Decoder thread. One repaint is queued at a time, however many frames arrive before it runs.
+        private void OnFrameReady ()
+        {
+            if (Interlocked.Exchange (ref repaint_pending, 1) == 0)
+                Application.RunOnUIThread (repaint);
+        }
+
+        private void Repaint ()
+        {
+            Volatile.Write (ref repaint_pending, 0);
+
+            if (!IsDisposed)
+                Invalidate ();
+        }
+    }
+}

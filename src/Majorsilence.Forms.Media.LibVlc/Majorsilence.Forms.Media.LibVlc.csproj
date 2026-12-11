@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnableNet11Target)' == 'true'">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not IsAotCompatible: LibVLCSharp makes no such claim, so this package is outside the trim/AOT scope in
+         docs/backends.md, like the Uno, WinForms and Telerik ones. -->
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Majorsilence.Forms.Media.LibVlc</PackageId>
+    <Description>LibVLC engine for Majorsilence.Forms.Media. LibVLCSharp and the native libvlc are not dependencies of this package: your application references them itself.</Description>
+    <PackageTags>majorsilence-forms;winforms;video;media;player;vlc;libvlc;cross-platform</PackageTags>
+    <PackageOutputPath>../../nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+    <!-- Compile against it only. PrivateAssets="all" keeps it out of this package's dependency list, so an
+         application has to add LibVLCSharp (LGPL) itself, on purpose. -->
+    <PackageReference Include="LibVLCSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -68,6 +68,8 @@ string[] crossPlatformProjects = [
     "src/Majorsilence.Forms/Majorsilence.Forms.csproj",
     "src/Majorsilence.Forms.Theming.Avalonia/Majorsilence.Forms.Theming.Avalonia.csproj",
     "src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj",
+    "src/Majorsilence.Forms.Media/Majorsilence.Forms.Media.csproj",
+    "src/Majorsilence.Forms.Media.LibVlc/Majorsilence.Forms.Media.LibVlc.csproj",
     "src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj",
     "src/Majorsilence.Forms.Mvvm/Majorsilence.Forms.Mvvm.csproj",
     "src/Majorsilence.Forms.Uno/Majorsilence.Forms.Uno.csproj",

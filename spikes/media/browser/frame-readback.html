@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Video frame readback probe</title>
+<!-- A spike. Serve this beside the clips made by ../make-test-media.sh, open it, and read the report.
+     Question: what does it cost to get a decoded <video> frame into bytes a Skia bitmap could take? -->
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById('out');
+const say = text => { out.textContent += '\n' + text; };
+
+async function open(src) {
+  const video = document.createElement('video');
+  video.muted = true; video.loop = true; video.playsInline = true; video.src = src;
+  video.style.width = '160px';
+  document.body.appendChild(video);
+  await video.play();
+  return video;
+}
+
+const nextFrame = video => new Promise(resolve =>
+  video.requestVideoFrameCallback ? video.requestVideoFrameCallback(resolve) : requestAnimationFrame(resolve));
+
+async function time(video, frames, work) {
+  let total = 0;
+  for (let i = 0; i < frames; i++) {
+    await Promise.race([nextFrame(video), new Promise(r => setTimeout(r, 200))]);
+    const start = performance.now();
+    await work();
+    total += performance.now() - start;
+  }
+  return total / frames;
+}
+
+async function measure(src) {
+  const video = await open(src);
+  const w = video.videoWidth, h = video.videoHeight;
+  const canvas = new OffscreenCanvas(w, h);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const heap = new Uint8Array(w * h * 4);   // stands in for the pinned managed buffer
+
+  let pixel = '';
+  const read = await time(video, 60, () => {
+    context.drawImage(video, 0, 0);
+    const data = context.getImageData(0, 0, w, h).data;
+    heap.set(data);
+    pixel = Array.from(heap.slice((h >> 2) * w * 4 + (w >> 2) * 4, (h >> 2) * w * 4 + (w >> 2) * 4 + 4)).join(',');
+  });
+  say(`${src} ${w}x${h} canvas getImageData + copy: ${read.toFixed(2)} ms/frame, top-left RGBA ${pixel}`);
+
+  if ('VideoFrame' in window) {
+    try {
+      let format = '';
+      const copy = await time(video, 60, async () => {
+        const frame = new VideoFrame(video);
+        format = frame.format;
+        try { await frame.copyTo(heap, { format: 'BGRA' }); } finally { frame.close(); }
+      });
+      say(`${src} ${w}x${h} WebCodecs copyTo BGRA: ${copy.toFixed(2)} ms/frame (decoder format ${format})`);
+    } catch (error) {
+      say(`${src} WebCodecs: ${error.name}: ${error.message}`);
+    }
+  }
+  video.remove();
+}
+
+(async () => {
+  out.textContent = navigator.userAgent;
+  say(`requestVideoFrameCallback: ${'requestVideoFrameCallback' in HTMLVideoElement.prototype}`);
+  const probe = document.createElement('video');
+  for (const type of ['video/mp4; codecs="avc1.42E01E, mp4a.40.2"', 'video/mp4; codecs="hvc1.1.6.L93.B0"',
+                      'video/mp4; codecs="av01.0.04M.08"', 'video/webm; codecs="vp9, opus"', 'video/ogg; codecs="theora"',
+                      'video/x-matroska', 'video/quicktime', 'video/x-msvideo', 'audio/mpeg', 'audio/mp4; codecs="mp4a.40.2"',
+                      'audio/wav', 'audio/flac', 'audio/ogg; codecs="opus"', 'application/vnd.apple.mpegurl'])
+    say(`canPlayType ${type} -> "${probe.canPlayType(type)}"`);
+  for (const src of ['quad.mp4', 'big1080p60.mp4']) {
+    try { await measure(src); } catch (error) { say(`${src}: ${error.name}: ${error.message}`); }
+  }
+  say('done');
+})();
+</script>
