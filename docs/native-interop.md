@@ -217,8 +217,10 @@ third-party native view that only knows how to draw into a window.
   so `WindowBase.PlatformHandle` is `IntPtr.Zero` on Uno even though
   `Uno.UI.NativeElementHosting.Win32NativeWindow.Hwnd` and `X11NativeWindow.WindowId` are public and
   would close it. This also means platform accessibility bridges can't attach on Uno.
-- **No media/video control ships in the framework.** Both routes above are integration guidance, not
-  a `VideoView` you can instantiate.
+- **Video ships as an opt-in package, over Route B only.** `Majorsilence.Forms.Media` has a `VideoView`,
+  and `Majorsilence.Forms.Media.LibVlc` plays into it with a LibVLC the application supplies. Route A has no
+  shipped control, and there are no transport buttons or `AxWindowsMediaPlayer` replacement yet
+  (see [media-plan.md](media-plan.md)).
 - **Route A's Uno path is documented from the public API surface, not from a running app.** The
   Avalonia path is exercised in the tree by `AvaloniaWebViewHandle`, and the GTK 4 path by
   `Gtk4WebViewHandle` (verified on Wayland against WebKitGTK 6.0); the Uno equivalent is not.

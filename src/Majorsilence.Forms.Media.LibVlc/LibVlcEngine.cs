@@ -16,7 +16,8 @@ namespace Majorsilence.Forms.Media
         private readonly string? directory;
         private readonly string[] options;
         private readonly object gate = new ();
-        private LibVLC? libvlc;
+        // object, not LibVLC: a method that reads a field of a missing assembly's type fails before its own try starts.
+        private object? libvlc;
         private string? unavailable;
         private bool disposed;
 
@@ -116,12 +117,12 @@ namespace Majorsilence.Forms.Media
         [MethodImpl (MethodImplOptions.NoInlining)]
         // The interface on purpose: returning LibVlcPlayback would make Open load a type that needs LibVLCSharp.
         [System.Diagnostics.CodeAnalysis.SuppressMessage ("Performance", "CA1859", Justification = "Keeps LibVLCSharp types out of the caller.")]
-        private IMediaPlayback CreatePlayback (Uri source) => new LibVlcPlayback (libvlc!, source, MaximumFrameWidth, MaximumFrameHeight);
+        private IMediaPlayback CreatePlayback (Uri source) => new LibVlcPlayback ((LibVLC) libvlc!, source, MaximumFrameWidth, MaximumFrameHeight);
 
         [MethodImpl (MethodImplOptions.NoInlining)]
         private void Release ()
         {
-            libvlc!.Dispose ();
+            ((LibVLC) libvlc!).Dispose ();
             libvlc = null;
         }
 

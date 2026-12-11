@@ -141,3 +141,9 @@ SCOWL copyright):
   LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
   OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
   SUCH DAMAGE.
+
+### LibVLCSharp and LibVLC (not distributed)
+* `Majorsilence.Forms.Media.LibVlc` compiles against LibVLCSharp but neither ships nor depends on it or LibVLC;
+  an application that wants them adds them itself
+* https://code.videolan.org/videolan/LibVLCSharp and https://www.videolan.org/vlc/libvlc.html
+* LGPL-2.1-or-later; some VLC plugins are GPL

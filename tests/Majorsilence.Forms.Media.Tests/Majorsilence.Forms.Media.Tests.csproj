@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(_TargetFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.v3" />
+    <!-- The engine package declares no dependency on it, so this adds it, as an application has to. No native
+         libvlc is referenced: the real-playback tests skip unless one is installed (see LibVlcPlaybackTests). -->
+    <PackageReference Include="LibVLCSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.LibVlc\Majorsilence.Forms.Media.LibVlc.csproj" />
+  </ItemGroup>
+
+</Project>

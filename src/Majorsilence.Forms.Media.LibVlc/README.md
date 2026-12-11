@@ -30,6 +30,10 @@ LibVLC engine for [Majorsilence.Forms.Media](https://github.com/majorsilence/Maj
 
 An installed VLC has to match your process: a 64-bit application cannot load a 32-bit VLC.
 
+Use LibVLC 3.0.24 or later, which is what the NuGet packages have. VLC 3.0.16 (an installed copy, for example)
+drops the last second of MP3, AAC, FLAC, Vorbis and Opus files that have no video, and misreports the length of
+Ogg and Opus files. Releases between the two were not tested.
+
 If something is missing, `LibVlcEngine.IsAvailable` is false and `UnavailableReason` says what.
 
 ## Licence

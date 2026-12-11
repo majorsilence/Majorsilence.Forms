@@ -12,6 +12,16 @@ namespace Majorsilence.Forms.Media
         private const int IndexMask = 3;
         private const int Fresh = 4;
 
+        /// <summary>What a frame from <see cref="Acquire"/> has to be drawn with.</summary>
+        public static readonly SKPaint SwapRedAndBlue = new () {
+            ColorFilter = SKColorFilter.CreateColorMatrix ([
+                0, 0, 1, 0, 0,
+                0, 1, 0, 0, 0,
+                1, 0, 0, 0, 0,
+                0, 0, 0, 1, 0,
+            ]),
+        };
+
         private readonly Frame[] frames = [new (), new (), new ()];
         private readonly Action frame_ready;
 
@@ -27,16 +37,24 @@ namespace Majorsilence.Forms.Media
             var padded_width = VideoFrameLayout.RowBytes (width) / 4;
             var rows = VideoFrameLayout.Rows (height);
 
-            if (frame.Bitmap is null || frame.Bitmap.Width != padded_width || frame.Bitmap.Height != rows) {
+            if (frame.Bitmap is null || frame.PaddedWidth != padded_width || frame.Rows != rows) {
                 frame.Bitmap?.Dispose ();
-                // Opaque: decoders leave the fourth byte as anything, often zero, which as alpha is invisible.
-                frame.Bitmap = new SKBitmap (new SKImageInfo (padded_width, rows, SKColorType.Bgra8888, SKAlphaType.Opaque));
+                // Rgb888x although the bytes are B, G, R, X: it is the format whose fourth byte Skia ignores. Decoders
+                // leave anything there, often zero, and Bgra8888 blends by it even when marked opaque. Red and blue
+                // are swapped back as the frame is drawn, by SwapRedAndBlue.
+                frame.Bitmap = new SKBitmap (new SKImageInfo (padded_width, rows, SKColorType.Rgb888x, SKAlphaType.Opaque));
+
+                // Kept rather than asked of the bitmap on every frame.
+                frame.PaddedWidth = padded_width;
+                frame.Rows = rows;
+                frame.RowBytes = frame.Bitmap.RowBytes;
+                frame.Pixels = frame.Bitmap.GetPixels ();
             }
 
             frame.Width = width;
             frame.Height = height;
 
-            return new VideoFrameBuffer (frame.Bitmap.GetPixels (), frame.Bitmap.RowBytes);
+            return new VideoFrameBuffer (frame.Pixels, frame.RowBytes);
         }
 
         public void Publish ()
@@ -76,6 +94,10 @@ namespace Majorsilence.Forms.Media
         private sealed class Frame
         {
             public SKBitmap? Bitmap;
+            public IntPtr Pixels;
+            public int RowBytes;
+            public int PaddedWidth;
+            public int Rows;
             public int Width;
             public int Height;
         }

@@ -287,11 +287,22 @@ Task ("Workloads")
 // SELECTOR-16 sequence renders with real colour ink, which needs a colour emoji face for MatchCharacter
 // (hinted "und-Zsye") to find. The text benchmarks need the same faces to resolve what they do in the tests.
 Task ("Fonts")
+    .IsDependentOn ("LibVlc")
     .WithCriteria (() => IsRunningOnLinux (), "fonts are only installed on Linux")
     .Does (() =>
 {
     Run ("sudo", "apt-get update");
     Run ("sudo", "apt-get install -y fonts-noto-cjk fonts-noto-color-emoji");
+});
+
+// The real-playback tests in Majorsilence.Forms.Media.Tests skip when no libvlc can be loaded, so without this they
+// would never run in CI. libvlc-dev is what provides the unversioned libvlc.so LibVLCSharp looks for.
+Task ("LibVlc")
+    .WithCriteria (() => IsRunningOnLinux (), "libvlc is only installed on Linux")
+    .Does (() =>
+{
+    Run ("sudo", "apt-get update");
+    Run ("sudo", "apt-get install -y libvlc-dev vlc-plugin-base");
 });
 
 // ── Build / test / gates ───────────────────────────────────────────────────────────────────────────────

@@ -209,6 +209,12 @@ Media Foundation, AVFoundation, GStreamer and Android `MediaPlayer`, each anothe
 by operating system, not by Majorsilence.Forms backend: Avalonia runs on all of them, and `VideoView` does
 not care which backend hosts it.
 
-State of phase 1: `VideoView` and the LibVLC engine are written. Not done: tests, the sample, a real playback
-check, the `COMPATIBILITY_MATRIX.md`, `third-party-licenses.md`, `docs/native-interop.md` and
-`docs/samples.md` entries, and CI installing VLC on the Linux leg.
+State of phase 1: `VideoView`, the LibVLC engine, tests (`tests/Majorsilence.Forms.Media.Tests`) and the
+`samples/MediaPlayer` sample are in. Real playback was checked on Windows with an installed 32-bit VLC (decode,
+colour order, end of media), and the tests pass against LibVLC 3.0.24 in a 64-bit process. Sound was
+checked on Windows by loopback capture ([media-native-engines.md](media-native-engines.md#audio-on-windows-both-engines)):
+it plays, and mute, volume and pause act on it, but VLC 3.0.16 drops the last second of compressed audio-only
+files, so the engine's README asks for 3.0.24. LibVLC on macOS has not been run at all. Differences from the
+design above: engines are set explicitly (`MediaEngines.Default`), frames are triple buffered, errors arrive as
+`State.Error` with no separate `Failed` event, and `IMediaPlayback` has no `Rate` yet. Not done: a frame case in
+the allocation gate (its baseline is generated on Linux).
