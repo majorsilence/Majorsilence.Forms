@@ -20,20 +20,44 @@ namespace Majorsilence.Forms
         private readonly ConcurrentDictionary<Key, SKTypeface?> cache = new ();
         private readonly ICharacterMatcher inner;
 
-        internal CachingCharacterMatcher (ICharacterMatcher inner) => this.inner = inner;
+        // False where the platform's font manager has next to nothing to offer (browser-wasm has the one
+        // face "Noto Mono"); a test passes it to take that path on a machine that has fonts.
+        private readonly bool? platform_has_fonts;
+
+        internal CachingCharacterMatcher (ICharacterMatcher inner, bool? platformHasFonts = null)
+        {
+            this.inner = inner;
+            platform_has_fonts = platformHasFonts;
+        }
+
+        // The font manager's answer; or, where it has no real fonts and its answer cannot draw the
+        // character, a bundled face that can. Without this a browser draws a box for every character the
+        // UI font lacks, the black circle of a password box among them.
+        private SKTypeface? Match (string familyName, int weight, int width, SKFontStyleSlant slant, string[]? bcp47, int character)
+        {
+            var typeface = inner.MatchCharacter (familyName, weight, width, slant, bcp47!, character);
+
+            if (platform_has_fonts ?? Drawing.FontSubstitution.PlatformHasFonts)
+                return typeface;
+
+            if (typeface is not null && typeface.ContainsGlyph (character))
+                return typeface;
+
+            return Drawing.FontSubstitution.EmbeddedCovering (character, new SKFontStyle (weight, width, slant)) ?? typeface;
+        }
 
         public SKTypeface? MatchCharacter (string familyName, int weight, int width, SKFontStyleSlant slant, string[]? bcp47, int character)
         {
             // Language-tagged queries are rare (FontFallback passes none) and their answer depends on the tags.
             if (bcp47 is { Length: > 0 })
-                return inner.MatchCharacter (familyName, weight, width, slant, bcp47, character);
+                return Match (familyName, weight, width, slant, bcp47, character);
 
             var key = new Key (familyName ?? string.Empty, weight, width, slant, character);
 
             if (cache.TryGetValue (key, out var typeface))
                 return typeface;
 
-            typeface = inner.MatchCharacter (familyName!, weight, width, slant, bcp47!, character);
+            typeface = Match (familyName!, weight, width, slant, bcp47, character);
 
             if (cache.Count >= MaxEntries)
                 cache.Clear ();

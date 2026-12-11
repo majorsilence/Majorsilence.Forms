@@ -226,6 +226,29 @@ namespace Majorsilence.Forms.Drawing
             typeface != null &&
             string.Equals(typeface.FamilyName, requestedFamily.Trim(), StringComparison.OrdinalIgnoreCase);
     
+        // The bundled faces asked, in this order, for a character the font manager of a platform without
+        // fonts has no face for. Noto Sans first because it is what the UI font resolves to there; the
+        // Liberation faces next because they carry the symbols Noto Sans leaves to other fonts (the black
+        // circle of a password box, arrows). Any other bundled family comes after these.
+        private static readonly string[] BundledFallbackFamilies = [
+            "Noto Sans", "Liberation Sans", "Liberation Serif", "Liberation Mono",
+            "Noto Sans Symbols", "Noto Sans Hebrew", "Noto Sans Arabic",
+        ];
+
+        /// <summary>A bundled face with a glyph for <paramref name="codepoint"/>, or null when none has one.</summary>
+        internal static SKTypeface? EmbeddedCovering (int codepoint, SKFontStyle style)
+        {
+            var families = BundledFallbackFamilies.Concat (_embedded.Keys.Select (k => k.Item1).Distinct ());
+
+            foreach (var family in families) {
+                var face = GetEmbedded (family, style);
+                if (face is not null && face.ContainsGlyph (codepoint))
+                    return face;
+            }
+
+            return null;
+        }
+
         // Resolved fallback faces, keyed by codepoint. Font matching is a real lookup through the
         // platform's font manager, and text is laid out on every paint -- doing it per character per
         // frame is far too slow to leave uncached.
@@ -357,8 +380,15 @@ namespace Majorsilence.Forms.Drawing
             if (primary.ContainsGlyph (codepoint))
                 return primary;
 
-            var fallback = fallbackByCodepoint.GetOrAdd (codepoint,
-                cp => SKFontManager.Default.MatchCharacter (cp));
+            var fallback = fallbackByCodepoint.GetOrAdd (codepoint, cp => {
+                var system = SKFontManager.Default.MatchCharacter (cp);
+
+                // A platform without fonts (browser-wasm) has one face to offer, so ask the bundled ones.
+                if (!PlatformHasFonts && (system is null || !system.ContainsGlyph (cp)))
+                    return EmbeddedCovering (cp, SKFontStyle.Normal) ?? system;
+
+                return system;
+            });
 
             // No face on the system has it either: keep the primary so the caller still advances by a
             // sensible width rather than dropping the character.
