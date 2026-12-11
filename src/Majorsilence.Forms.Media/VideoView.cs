@@ -115,7 +115,7 @@ namespace Majorsilence.Forms.Media
 
             e.Canvas.Save ();
             e.Canvas.ClipRect (new SKRect (0, 0, Width, Height));
-            e.Canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch));
+            e.Canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch), VideoFrameStore.SwapRedAndBlue);
             e.Canvas.Restore ();
         }
 

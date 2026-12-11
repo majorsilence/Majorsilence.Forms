@@ -23,6 +23,7 @@
     <Project Path="samples/Gallery.Uno/Gallery.Uno.csproj" />
     <Project Path="samples/Gallery.Wasm/Gallery.Wasm.csproj" />
     <Project Path="samples/Gallery.Wpf/Gallery.Wpf.csproj" />
+    <Project Path="samples/MediaPlayer/MediaPlayer.csproj" />
     <Project Path="samples/Outlaw/Outlaw.csproj" />
     <Project Path="samples/PointOfSale/PointOfSale.Api/PointOfSale.Api.csproj" />
     <Project Path="samples/PointOfSale/PointOfSale.Client/PointOfSale.Client.csproj" />
@@ -61,6 +62,7 @@
     <Project Path="tests/Majorsilence.Forms.Analyzers.Tests/Majorsilence.Forms.Analyzers.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Mcp.Tests/Majorsilence.Forms.Mcp.Tests.csproj" />
+    <Project Path="tests/Majorsilence.Forms.Media.Tests/Majorsilence.Forms.Media.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Migrator.Tests/Majorsilence.Forms.Migrator.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Tests/Majorsilence.Forms.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Theming.Avalonia.Tests/Majorsilence.Forms.Theming.Avalonia.Tests.csproj" />

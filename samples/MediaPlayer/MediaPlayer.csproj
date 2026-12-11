@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(_TargetFramework)</TargetFramework>
+    <RootNamespace>MediaPlayerSample</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- As an application would: the engine package brings neither of these. -->
+    <PackageReference Include="LibVLCSharp" />
+    <!-- No native libvlc is referenced, so that building this repository does not download it. Add
+         VideoLAN.LibVLC.Windows or .Mac here, install VLC from your Linux distribution, or point libvlc-dir at one. -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Avalonia\Majorsilence.Forms.Avalonia.csproj" />
+    <!-- For the render-headless switch: renders the window to a PNG with no display. -->
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.LibVlc\Majorsilence.Forms.Media.LibVlc.csproj" />
+  </ItemGroup>
+
+</Project>
