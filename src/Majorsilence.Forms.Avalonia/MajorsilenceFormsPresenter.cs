@@ -38,7 +38,7 @@ namespace Majorsilence.Forms
     /// Derives from <see cref="Canvas"/> so it can also overlay native Avalonia controls hosted inside the
     /// Majorsilence scene via <see cref="NativeControlHost"/> (the airspace interop model).
     /// </summary>
-    public class MajorsilenceFormsPresenter : Canvas, IWindowBackend, Backends.IPickedFileBackend, Backends.ISavedFileBackend, INativeControlHostBackend, IDisposable
+    public class MajorsilenceFormsPresenter : Canvas, IWindowBackend, Backends.IPickedFileBackend, Backends.ISavedFileBackend, INativeControlHostBackend, IDesktopScalingBackend, IDisposable
     {
         private readonly HostedSurface _host;
         private WriteableBitmap? _framebuffer;
@@ -343,6 +343,12 @@ namespace Majorsilence.Forms
             => new System.Drawing.Size ((int)Bounds.Width, (int)Bounds.Height);
 
         double IWindowBackend.Scaling => Scale <= 0 ? 1 : Scale;
+
+        // What the host window's PointToScreen -- which Location and PointToScreen above go through -- is
+        // in: points on macOS (1 on a Retina display), device pixels elsewhere (#775). A top level that is
+        // not a window has no desktop of its own, and is taken at its render factor as before.
+        double IDesktopScalingBackend.DesktopScaling
+            => TopLevel.GetTopLevel (this) is global::Avalonia.Controls.WindowBase { DesktopScaling: > 0 and var desktop } ? desktop : ((IWindowBackend) this).Scaling;
 
         void IWindowBackend.Show () { /* The control is shown by the host visual tree. */ }
 

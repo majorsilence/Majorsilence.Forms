@@ -2688,8 +2688,16 @@ namespace Majorsilence.Forms
         /// does not zoom just because this app does. <c>Control.PointToScreen</c> converts control
         /// coordinates to desktop ones through <c>DesktopScaling / Scaling</c>, so keeping this
         /// unzoomed makes that ratio undo the zoom exactly.
+        /// <para>The desktop's own factor, which is not always the display's: macOS lays its desktop out in
+        /// points, so on a Retina display this is 1 while <see cref="Scaling"/> is 2. A backend says so
+        /// through <see cref="Backends.IDesktopScalingBackend"/>; one that does not has a desktop in device
+        /// pixels, and this is its display factor.</para>
         /// </remarks>
-        public double DesktopScaling => Backend.Scaling;
+        public double DesktopScaling => DesktopScalingOf (Backend);
+
+        // Read live, never cached: moving a window to a display of another scale changes it (#775).
+        internal static double DesktopScalingOf (Backends.IWindowBackend backend)
+            => backend is Backends.IDesktopScalingBackend { DesktopScaling: > 0 and var desktop } ? desktop : backend.Scaling;
 
         /// <summary>
         /// The window's rectangle on the desktop, in the desktop pixels <see cref="Location"/> and
