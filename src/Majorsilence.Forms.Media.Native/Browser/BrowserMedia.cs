@@ -21,14 +21,25 @@ namespace Majorsilence.Forms.Media.Browser
                 const video = document.createElement('video');
                 video.preload = 'auto';
                 video.playsInline = true;
-                const p = { video, report, canvas: null, context: null, pixels: null, maxWidth: 640, maxHeight: 360, callback: 0, closed: false };
+                const p = { video, report, canvas: null, context: null, pixels: null, maxWidth: 640, maxHeight: 360, callback: 0, closed: false, retry: false, wanted: false };
                 const id = next++;
                 players.set(id, p);
                 video.addEventListener('loadeddata', () => { report('ready', 0); grab(p); });
                 video.addEventListener('playing', () => { report('playing', 0); watch(p); });
                 video.addEventListener('ended', () => { grab(p); report('ended', 0); });
                 video.addEventListener('seeked', () => grab(p));
-                video.addEventListener('error', () => report('error', video.error ? video.error.code : 0));
+                video.addEventListener('error', () => {
+                    // The server did not answer with CORS headers. Without asking for them it still plays; the frames then
+                    // cannot be read, which grab() reports, but sound alone needs none.
+                    if (p.retry && !p.closed) {
+                        p.retry = false;
+                        video.removeAttribute('crossorigin');
+                        video.load();
+                        if (p.wanted) play(id);
+                        return;
+                    }
+                    report('error', video.error ? video.error.code : 0);
+                });
                 return id;
             }
 
@@ -76,7 +87,13 @@ namespace Majorsilence.Forms.Media.Browser
             }
 
             export function cap(id, width, height) { const p = players.get(id); p.maxWidth = width; p.maxHeight = height; }
-            export function open(id, url) { players.get(id).video.src = url; }
+            // Another origin's pixels can be read only if the element asked for them that way before loading.
+            export function open(id, url) {
+                const p = players.get(id);
+                p.retry = new URL(url, location.href).origin !== location.origin;
+                if (p.retry) p.video.crossOrigin = 'anonymous';
+                p.video.src = url;
+            }
             export function openBytes(id, bytes) {
                 const p = players.get(id);
                 p.blob = URL.createObjectURL(new Blob([bytes.slice()]));
@@ -84,9 +101,10 @@ namespace Majorsilence.Forms.Media.Browser
             }
             export function play(id) {
                 const p = players.get(id);
+                p.wanted = true;
                 p.video.play().catch(e => p.report(e.name === 'NotAllowedError' ? 'refused' : 'rejected', 0));
             }
-            export function pause(id) { const p = players.get(id); p.video.pause(); cancel(p); }
+            export function pause(id) { const p = players.get(id); p.wanted = false; p.video.pause(); cancel(p); }
             export function seek(id, seconds) { players.get(id).video.currentTime = seconds; }
             export function position(id) { return players.get(id).video.currentTime; }
             export function duration(id) { const d = players.get(id).video.duration; return Number.isFinite(d) ? d : -1; }

@@ -35,7 +35,8 @@ Sound was not listened to on Linux or Android; on Linux the volume scale was mea
   `gstreamer1.0-libav`.
 - **Windows:** nothing, except that the N editions need Microsoft's Media Feature Pack.
 - **Android:** the `INTERNET` permission to play from the web, and cleartext traffic allowed for `http:`.
-- **Browser:** video from another origin needs CORS headers, or no frame can be read. A browser may refuse to start
+- **Browser:** video from another origin needs CORS headers (`Access-Control-Allow-Origin`), or no frame can be read
+  and the playback ends in `Error`; sound alone plays without them. A browser may refuse to start
   sound before the user has clicked something. Reading frames back costs the one thread there is, so they are
   capped at 640x360 by default.
 
