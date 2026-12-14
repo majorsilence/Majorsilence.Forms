@@ -67,3 +67,4 @@ TextMeasurerCacheBenchmarks.HitSingleLine: 0 B
 ThemeBenchmarks.ParseCss: 44400 B
 ThemeBenchmarks.ReadValues: 0 B
 TransitionBenchmarks.HoverTransitionFrame: 0 B
+VideoViewFrameBenchmarks.VideoFrame: 32 B

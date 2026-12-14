@@ -25,6 +25,10 @@ namespace Majorsilence.Forms.Media
         private Uri? source;
         private VideoStretch stretch = VideoStretch.Uniform;
         private string? open_error;
+        private Stream? stream;
+        private float volume = 1f;
+        private float rate = 1f;
+        private bool muted;
 
         /// <summary>Initializes a new instance of the <see cref="VideoView"/> class.</summary>
         public VideoView ()
@@ -47,16 +51,56 @@ namespace Majorsilence.Forms.Media
         public Uri? Source {
             get => source;
             set {
-                if (IsDisposed || Equals (source, value))
+                if (IsDisposed || (Equals (source, value) && stream is null))
                     return;
 
                 source = value;
+                stream = null;
                 Open ();
             }
         }
 
         /// <summary>Gets or sets whether a source starts playing as soon as it is set.</summary>
         public bool AutoPlay { get; set; }
+
+        /// <summary>Gets or sets whether a source starts again when it ends.</summary>
+        public bool Loop { get; set; }
+
+        /// <summary>Gets or sets the volume, from 0 to 1, for this and later sources. See <see cref="IMediaPlayback.Volume"/>.</summary>
+        public float Volume {
+            get => playback?.Volume ?? volume;
+            set {
+                volume = float.IsNaN (value) ? 0f : Math.Clamp (value, 0f, 1f);
+
+                if (playback is not null)
+                    playback.Volume = volume;
+            }
+        }
+
+        /// <summary>Gets or sets whether sound is muted, for this and later sources.</summary>
+        public bool Muted {
+            get => muted;
+            set {
+                muted = value;
+
+                if (playback is not null)
+                    playback.Muted = value;
+            }
+        }
+
+        /// <summary>Gets or sets the playing speed, for this and later sources. See <see cref="IMediaPlayback.Rate"/>.</summary>
+        public float Rate {
+            get => playback?.Rate ?? rate;
+            set {
+                rate = float.IsNaN (value) ? 1f : Math.Clamp (value, 0.25f, 4f);
+
+                if (playback is not null)
+                    playback.Rate = rate;
+            }
+        }
+
+        /// <summary>Gets the size of the picture, or null until known and for sound alone.</summary>
+        public Size? VideoSize => playback?.VideoSize;
 
         /// <summary>Gets or sets how frames are fitted into the control.</summary>
         public VideoStretch Stretch {
@@ -76,6 +120,9 @@ namespace Majorsilence.Forms.Media
         /// <summary>Gets the state of the current source.</summary>
         public MediaState State => playback?.State ?? (open_error is null ? MediaState.Stopped : MediaState.Error);
 
+        /// <summary>Gets why <see cref="State"/> is <see cref="MediaState.Error"/>, as a category code can act on.</summary>
+        public MediaError Error => playback?.Error ?? (open_error is null ? MediaError.None : MediaError.Other);
+
         /// <summary>Gets why <see cref="State"/> is <see cref="MediaState.Error"/>, where known.</summary>
         public string? ErrorMessage => playback?.ErrorMessage ?? open_error;
 
@@ -87,6 +134,22 @@ namespace Majorsilence.Forms.Media
         {
             ArgumentNullException.ThrowIfNull (path);
             Source = new Uri (Path.GetFullPath (path));
+        }
+
+        /// <summary>
+        /// Opens a stream, read from its current position. <see cref="Source"/> is then null. The view does not
+        /// dispose the stream, which has to stay open while it is the source.
+        /// </summary>
+        public void Load (Stream media)
+        {
+            ArgumentNullException.ThrowIfNull (media);
+
+            if (IsDisposed)
+                return;
+
+            source = null;
+            stream = media;
+            Open ();
         }
 
         /// <summary>Starts or resumes playing.</summary>
@@ -159,7 +222,7 @@ namespace Majorsilence.Forms.Media
 
             Close ();
 
-            if (source is not null) {
+            if (source is not null || stream is not null) {
                 var opener = Engine;
 
                 if (opener is null) {
@@ -167,7 +230,10 @@ namespace Majorsilence.Forms.Media
                 } else if (!opener.IsAvailable) {
                     open_error = opener.UnavailableReason ?? "The media engine is not available.";
                 } else {
-                    playback = opener.Open (source);
+                    playback = stream is not null ? opener.Open (stream) : opener.Open (source!);
+                    playback.Volume = volume;
+                    playback.Muted = muted;
+                    playback.Rate = rate;
                     playback.StateChanged += OnPlaybackStateChanged;
                     playback.VideoSink = frames;
                 }
@@ -202,6 +268,10 @@ namespace Majorsilence.Forms.Media
 
             Invalidate ();
             StateChanged?.Invoke (this, EventArgs.Empty);
+
+            // Asked again after the event, which may have changed the source or stopped it.
+            if (Loop && playback is { State: MediaState.Ended } ended && ReferenceEquals (sender, ended))
+                ended.Play ();
         }
 
         // Decoder thread. One repaint is queued at a time, however many frames arrive before it runs.

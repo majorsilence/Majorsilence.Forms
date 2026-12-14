@@ -1019,8 +1019,11 @@ default, so the rest of the suite is unaffected) proves the routing without a de
 `IAudioBackend.PlayTrack` is the same interface's third member, backing `Media.AudioPlayer` (register item
 F9) rather than `SoundPlayer`/`SystemSounds`. It has no `NativeAudio` fallback — a volume, a caller-chosen
 `Media.AudioUsage` (which platform audio stream/session a track plays through) and a real completion event
-do not map onto spawning a short-lived OS utility process the way `PlayFile` does, so `AudioPlayer` is real
-only where `PlayTrack` is: Android and iOS. `AudioPlayer.IsSupported` (`Platform.Backend is IAudioBackend`)
+do not map onto spawning a short-lived OS utility process the way `PlayFile` does, so the backend side of
+`AudioPlayer` is real only on Android and iOS. A backend that implements `IAudioBackend` without playing tracks
+says so through `IAudioTrackSupport.PlaysTracks` (Avalonia does on desktop). Where the backend cannot,
+`AudioPlayer` uses `AudioPlayer.FallbackTrackFactory`, which `Majorsilence.Forms.Media` registers when an
+application sets `MediaEngines.Default`. `AudioPlayer.IsSupported` (true when either of the two can play)
 is how a caller checks that ahead of committing to, say, a looping-alarm UX — unlike `SoundPlayer`'s silent
 degrade. `AudioUsage.Alarm` is the case the whole class exists for: Android's `USAGE_ALARM` (its own volume
 stream, audible with media volume down) and an iOS `Playback` session (overrides the silent switch); the

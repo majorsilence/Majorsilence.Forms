@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Majorsilence.Forms.Backends;
@@ -24,7 +25,17 @@ namespace Majorsilence.Forms.Media.Tests
         public string? UnavailableReason { get; set; }
         public FakePlayback? Last { get; private set; }
 
+        public TimeSpan OpenTimeout { get; set; }
+        public Size MaximumFrameSize { get; set; }
+        public Stream? LastStream { get; private set; }
+
         public IMediaPlayback Open (Uri source) => Last = new FakePlayback ();
+
+        public IMediaPlayback Open (Stream source)
+        {
+            LastStream = source;
+            return Last = new FakePlayback ();
+        }
 
         public void Dispose () { }
     }
@@ -32,9 +43,12 @@ namespace Majorsilence.Forms.Media.Tests
     internal sealed class FakePlayback : IMediaPlayback
     {
         public MediaState State { get; private set; }
+        public MediaError Error => MediaError.None;
         public string? ErrorMessage => null;
+        public Size? VideoSize => null;
+        public float Rate { get; set; } = 1f;
         public TimeSpan Position { get; set; }
-        public TimeSpan? Duration => null;
+        public TimeSpan? Duration { get; set; }
         public float Volume { get; set; } = 1f;
         public bool Muted { get; set; }
         public IVideoSink? Sink { get; private set; }

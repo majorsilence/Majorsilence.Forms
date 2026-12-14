@@ -3,7 +3,12 @@
   <PropertyGroup>
     <TargetFramework>$(_TargetFramework)</TargetFramework>
     <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Media\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -22,6 +27,7 @@
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.LibVlc\Majorsilence.Forms.Media.LibVlc.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.Native\Majorsilence.Forms.Media.Native.csproj" />
   </ItemGroup>
 
 </Project>
