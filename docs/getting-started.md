@@ -21,6 +21,38 @@ dotnet new majorsilenceforms --IncludeAndroid --IncludeWasm --IncludeiOS
 Each needs its workload (`android`, `wasm-tools`, `ios`); all default to off. See the
 [template README](../tools/Majorsilence.Forms.Templates/README.md).
 
+### Using the template from an IDE
+
+The template is an ordinary `dotnet new` template package, so IDEs that use the .NET template engine
+list it in their New Project dialog once it is installed. Installing it from the command line
+(`dotnet new install Majorsilence.Forms.Templates`) is enough for all of them; restart the IDE (or
+reopen its New Project dialog) afterwards so it picks the template up.
+
+**JetBrains Rider**
+
+1. Install the template, either with `dotnet new install Majorsilence.Forms.Templates`, or from
+   Rider itself: in **File | New Solution…** click **Install Templates…** (or **Manage Templates…**
+   if you have added a template before), then **Install Template…**, and pick the
+   `Majorsilence.Forms.Templates.<version>.nupkg` file (download it from
+   [nuget.org](https://www.nuget.org/packages/Majorsilence.Forms.Templates) with *Download package*).
+   Click **Close** to reload the template list.
+2. Select **Majorsilence.Forms Application** (templates installed through Rider's dialog are listed
+   under **Custom Templates** on the left; you can also type "Majorsilence" in the dialog's search).
+3. Tick the Android / iOS / browser heads you want, and click **Create**.
+
+See JetBrains' [Install custom project templates](https://www.jetbrains.com/help/rider/Install_custom_project_templates.html)
+for details.
+
+**Visual Studio 2022 and later** (Windows): after `dotnet new install Majorsilence.Forms.Templates`,
+open **Create a new project**, search for "Majorsilence", choose **Majorsilence.Forms Application**,
+and set the head options on the *Additional information* page.
+
+**VS Code with C# Dev Kit**: after installing the template, run **.NET: New Project…** from the
+Command Palette and choose **Majorsilence.Forms Application**.
+
+Update an installed template to the latest release with `dotnet new update`, and remove it with
+`dotnet new uninstall Majorsilence.Forms.Templates`.
+
 There isn't documentation available yet, but the API should be relatively familiar for developers with Windows.Forms
 experience.  A good resource is to look at the source code of our sample applications:
 * [ControlGallery](../samples/ControlGallery)

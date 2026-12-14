@@ -3,7 +3,9 @@
   "author": "Majorsilence",
   "classifications": [ "Desktop", "Mobile", "Web", "Cross-platform", "WinForms" ],
   "identity": "Majorsilence.Forms.ProjectTemplate",
+  "groupIdentity": "Majorsilence.Forms.App",
   "name": "Majorsilence.Forms Application",
+  "description": "A WinForms-style desktop application for Windows, macOS and Linux built on Majorsilence.Forms (Forms, controls, event handlers and Designer.cs files over SkiaSharp and Avalonia), with optional Android, iOS and browser (WebAssembly) heads sharing the same UI.",
   "shortName": "majorsilenceforms",
   "tags": {
     "language": "C#",
@@ -16,18 +18,21 @@
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
+      "displayName": "Include Android head",
       "description": "Add an Android head project (needs the 'android' workload)."
     },
     "IncludeiOS": {
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
+      "displayName": "Include iOS head (experimental)",
       "description": "Add an iOS head project (needs a Mac with the 'ios' workload)."
     },
     "IncludeWasm": {
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
+      "displayName": "Include browser (WebAssembly) head",
       "description": "Add a browser / WebAssembly head project (needs the 'wasm-tools' workload)."
     },
     "msformsVersion": {
@@ -35,13 +40,15 @@
       "datatype": "string",
       "defaultValue": "26.6.0",
       "replaces": "MSFORMS_PACKAGE_VERSION",
-      "description": "The Majorsilence.Forms NuGet package version to reference. This LAGS the repo version in Directory.Build.props on purpose: the template scaffolds a project that restores from nuget.org, so it can only name a version already PUBLISHED there. Bump it after a release goes out, never in the same change that sets the new version -- doing that fails CI's `template` job with NU1102."
+      "displayName": "Majorsilence.Forms version",
+      "description": "The Majorsilence.Forms / Majorsilence.Forms.Avalonia NuGet package version the projects reference."
     },
     "avaloniaVersion": {
       "type": "parameter",
       "datatype": "string",
       "defaultValue": "12.1.1",
       "replaces": "MSFORMS_AVALONIA_VERSION",
+      "displayName": "Avalonia version",
       "description": "The Avalonia platform-package version the mobile/web heads reference."
     }
   },
