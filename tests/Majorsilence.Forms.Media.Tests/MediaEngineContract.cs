@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -26,9 +27,14 @@ namespace Majorsilence.Forms.Media.Tests
         /// <summary>Makes the engine under test, set up to stay off the sound card.</summary>
         protected abstract IMediaEngine CreateEngine ();
 
-        private IMediaEngine Engine ()
+        // For the cases that wait on sound to play. Overridden where a machine with no sound device cannot.
+        protected virtual void RequireSoundOutput () { }
+
+        private readonly List<IMediaPlayback> opened = [];
+
+        private Recording Engine ()
         {
-            var engine = CreateEngine ();
+            var engine = new Recording (CreateEngine (), opened);
 
             if (!engine.IsAvailable) {
                 var reason = engine.UnavailableReason;
@@ -43,7 +49,33 @@ namespace Majorsilence.Forms.Media.Tests
 
         private static Uri ClipUri (string name) => new (Clip (name));
 
-        private static void Until (Func<bool> condition, TimeSpan? limit = null) => HeadlessRenderer.PumpUntil (condition, limit ?? Patience);
+        // A timeout alone says nothing from a machine one cannot sit at, so it carries what the playbacks said.
+        private void Until (Func<bool> condition, TimeSpan? limit = null)
+        {
+            try {
+                HeadlessRenderer.PumpUntil (condition, limit ?? Patience);
+            } catch (TimeoutException ex) {
+                var said = string.Join ("; ", opened.Select (p => $"{p.State} {p.Error} '{p.ErrorMessage}' at {p.Position} of {p.Duration}, picture {p.VideoSize}"));
+                throw new TimeoutException ($"{ex.Message} Playbacks: {said}", ex);
+            }
+        }
+
+        private sealed class Recording (IMediaEngine engine, List<IMediaPlayback> opened) : IMediaEngine
+        {
+            public bool IsAvailable => engine.IsAvailable;
+            public string? UnavailableReason => engine.UnavailableReason;
+            public TimeSpan OpenTimeout { get => engine.OpenTimeout; set => engine.OpenTimeout = value; }
+            public Size MaximumFrameSize { get => engine.MaximumFrameSize; set => engine.MaximumFrameSize = value; }
+            public IMediaPlayback Open (Uri source) => Keep (engine.Open (source));
+            public IMediaPlayback Open (Stream source) => Keep (engine.Open (source));
+            public void Dispose () => engine.Dispose ();
+
+            private IMediaPlayback Keep (IMediaPlayback playback)
+            {
+                opened.Add (playback);
+                return playback;
+            }
+        }
 
         // Lets the engine and the UI thread run for a while.
         private static void Run (double seconds)
@@ -261,6 +293,7 @@ namespace Majorsilence.Forms.Media.Tests
         [Fact]
         public void The_position_moves_at_the_rate ()
         {
+            RequireSoundOutput ();
             using var engine = Engine ();
             using var playback = engine.Open (ClipUri ("quad.mp4"));
             playback.Rate = 2f;
@@ -278,6 +311,7 @@ namespace Majorsilence.Forms.Media.Tests
         [Fact]
         public void Volume_and_mute_are_kept_and_clamped ()
         {
+            RequireSoundOutput ();
             using var engine = Engine ();
             using var playback = engine.Open (ClipUri ("tone.mp3"));
 
@@ -297,6 +331,7 @@ namespace Majorsilence.Forms.Media.Tests
         [InlineData ("tone.m4a")]
         public void Sound_alone_plays_to_the_end (string file)
         {
+            RequireSoundOutput ();
             using var engine = Engine ();
             using var playback = engine.Open (ClipUri (file));
 

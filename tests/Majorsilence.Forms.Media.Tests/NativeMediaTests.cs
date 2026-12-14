@@ -10,6 +10,17 @@ namespace Majorsilence.Forms.Media.Tests
     public class NativeContractTests : MediaEngineContract
     {
         protected override IMediaEngine CreateEngine () => new NativeMediaEngine { GStreamerAudioSink = "fakesink sync=true" };
+
+        // GStreamer is given a sink that needs no device. Media Foundation plays through the machine's, and a CI runner
+        // has none: sound alone never ends there, and the position of a video with sound does not keep time.
+        protected override void RequireSoundOutput ()
+        {
+            if (OperatingSystem.IsWindows () && waveOutGetNumDevs () == 0)
+                Assert.Skip ("No sound output device, which Media Foundation needs for this.");
+        }
+
+        [System.Runtime.InteropServices.DllImport ("winmm.dll")]
+        private static extern uint waveOutGetNumDevs ();
     }
 
     // What Volume does to the signal, measured in what GStreamer would have sent to the sound card. The scale is
