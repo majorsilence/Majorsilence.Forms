@@ -588,8 +588,16 @@ namespace Majorsilence.Forms
                     popup.Show (control, at.X, at.Y);
 
                 StartHideTimer (hide_after);
-            } catch {
-                // A tooltip must never take down the host application.
+            } catch (Exception ex) {
+                // A tooltip must never take down the host application -- but a tip that silently never
+                // appears is undiagnosable (#755), so say why, as the Avalonia host does for a failed frame.
+                Console.Error.WriteLine ($"[MF] ToolTip could not show: {ex}");
+
+                // A window made without its label would be made again on every show, one leaked per try.
+                if (popup_label is null && popup is { } half_made) {
+                    popup = null;
+                    try { half_made.Dispose (); } catch { }
+                }
             }
         }
 
