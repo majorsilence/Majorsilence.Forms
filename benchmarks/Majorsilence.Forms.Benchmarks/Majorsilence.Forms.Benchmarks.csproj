@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\src\Majorsilence.Forms.Charting\Majorsilence.Forms.Charting.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
     <!-- Reuses the drawing-heavy gallery panels (Game of Life, Fractals, Binary Rain, Sorting
          Visualizer) as realistic repaint-cost fixtures instead of re-inventing synthetic ones. -->

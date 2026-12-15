@@ -1306,7 +1306,7 @@ namespace Majorsilence.Forms
 
                         // Classes live on Control.StyleClasses and an id is Control.Name; a selector for something that is not a
                         // Control (a window, a strip's drop-down) names nothing that could carry either.
-                        if (variant && raw.TypeName is not null && !selector.IsTelerik && (selector.ControlType is not { } carrier || !typeof (Control).IsAssignableFrom (carrier))) {
+                        if (variant && raw.TypeName is not null && !selector.IsTelerik && !selector.IsAddOn && (selector.ControlType is not { } carrier || !typeof (Control).IsAssignableFrom (carrier))) {
                             Error (raw.Line, raw.Column, $"'{raw.Raw}': {selector.Name} is not a control, so it has no style classes and no Name for a class or id selector to match. Style it with '{selector.Name} {{ ... }}'.");
                             continue;
                         }

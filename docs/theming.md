@@ -628,6 +628,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `ToolBar` | no | no | no | no | no | `BindingNavigator`, `ToolStrip`, `ToolStripClickThrough` | Tool bars. Items are the ::item part; :hover also covers a checked (toggled) item. |
 | `TrackBar` | yes | yes | yes | yes | yes |  | Sliders. Supports :hover, :active, :disabled, :focus and :focus-visible. |
 | `TreeView` | no | no | no | no | no | `RadTreeView` | Tree views. The selected node is the ::selection part. |
+| `Chart` | no | no | no | no | no |  | Charts (Majorsilence.Forms.Charting): background-color is behind the whole chart; color is the text, and the axis and grid lines are shades of it. |
 | `DockWindowBase` | no | no | no | no | no | `DockWindow`, `DockWindowPlaceholder`, `DocumentWindow`, `ToolWindow` | Telerik dock windows (tool, document and plain dock windows): background-color is the window behind its content, which is --background-color by default rather than the form's. |
 | `RadCommandBar` | no | no | no | no | no |  | Telerik command bars: background-color is the bar behind its strips. |
 | `RadPdfViewerNavigator` | no | no | no | no | no |  | The Telerik PDF viewer's navigation toolbar. |
@@ -749,6 +750,21 @@ A rule for the selector these follow styles their background and border; the con
 | `TabStrip::selected` | no | `background-color`, `color`, `border-bottom-color`, `border-bottom-width` | The selected tab: optional background, caption colour, and the accent underline (border-bottom-color, border-bottom-width; default --accent-color-2, 3px). |
 | `ToolBar::item` | yes | `background-color`, `color` | A tool bar item: text colour and optional background; :hover is the hovered, open or checked item. |
 | `TreeView::selection` | no | `background-color`, `color` | The selected node's background and, when set, its text colour. |
+| `Chart::title` | no | `color` | The heading's text colour. |
+| `Chart::plot` | no | `background-color` | The area the data is drawn on. Unset by default (the chart's background). |
+| `Chart::axis` | no | `color` | Axis labels and axis titles. |
+| `Chart::axis-line` | no | `color` | The line the columns stand on. |
+| `Chart::grid` | no | `color`, `background-color` | Gridlines (color), and every other interval when ChartValueAxis.ShowStripes is set (background-color). |
+| `Chart::legend` | no | `color`, `background-color` | The legend's text and optional background. |
+| `Chart::focus` | no | `color` | The outline of the data point the keyboard is on. |
+| `Chart::series-1` | no | `color` | The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight. |
+| `Chart::series-2` | no | `color` | Series or slice 2. |
+| `Chart::series-3` | no | `color` | Series or slice 3. |
+| `Chart::series-4` | no | `color` | Series or slice 4. |
+| `Chart::series-5` | no | `color` | Series or slice 5. |
+| `Chart::series-6` | no | `color` | Series or slice 6. |
+| `Chart::series-7` | no | `color` | Series or slice 7. |
+| `Chart::series-8` | no | `color` | Series or slice 8. |
 
 ### Properties (inside a control rule)
 
