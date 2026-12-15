@@ -7,6 +7,12 @@ namespace Majorsilence.Forms
     /// <summary>
     ///  Specifies key codes and modifiers.
     /// </summary>
+    // The members are declared in exactly the order of upstream's Keys
+    // (dotnet/winforms src/System.Windows.Forms/System/Windows/Forms/Input/Keys.cs), and that order is
+    // load-bearing: several values have two or three names (Return/Enter, Oem3/Oemtilde, OemPipe/Oem5, ...)
+    // and Enum.ToString picks among them by where its sort and binary search land, which depends on the
+    // declaration order of the whole enum. Same order, same runtime -> the same names WinForms prints
+    // (issue #773). Do not reorder, add or remove members without re-running KeysParityTests.
     [Flags]
     public enum Keys
     {
@@ -846,14 +852,14 @@ namespace Majorsilence.Forms
         Oem2 = OemQuestion,
 
         /// <summary>
-        ///  The Oem tilde key.
-        /// </summary>
-        Oemtilde = 0xC0,
-
-        /// <summary>
         ///  The Oem 3 key.
         /// </summary>
-        Oem3 = Oemtilde,
+        Oem3 = 0xC0,
+
+        /// <summary>
+        ///  The Oem tilde key.
+        /// </summary>
+        Oemtilde = Oem3,
 
         /// <summary>
         ///  The Oem Open Brackets key.
@@ -886,14 +892,14 @@ namespace Majorsilence.Forms
         Oem6 = OemCloseBrackets,
 
         /// <summary>
-        ///  The Oem Quotes key.
-        /// </summary>
-        OemQuotes = 0xDE,
-
-        /// <summary>
         ///  The Oem 7 key.
         /// </summary>
-        Oem7 = OemQuotes,
+        Oem7 = 0xDE,
+
+        /// <summary>
+        ///  The Oem Quotes key.
+        /// </summary>
+        OemQuotes = Oem7,
 
         /// <summary>
         ///  The Oem8 key.
@@ -901,14 +907,14 @@ namespace Majorsilence.Forms
         Oem8 = 0xDF,
 
         /// <summary>
-        ///  The Oem Backslash key.
-        /// </summary>
-        OemBackslash = 0xE2,
-
-        /// <summary>
         ///  The Oem 102 key.
         /// </summary>
-        Oem102 = OemBackslash,
+        Oem102 = 0xE2,
+
+        /// <summary>
+        ///  The Oem Backslash key.
+        /// </summary>
+        OemBackslash = Oem102,
 
         /// <summary>
         ///  The PROCESS KEY key.

@@ -130,6 +130,9 @@ dotnet new majorsilenceforms
 dotnet run --project MajorsilenceFormsApp
 ```
 
+Once installed, the template also shows up in the New Project dialogs of JetBrains Rider, Visual
+Studio and VS Code's C# Dev Kit ([how](docs/getting-started.md#using-the-template-from-an-ide)).
+
 See [Getting Started](docs/getting-started.md) to scaffold your first Majorsilence.Forms app, and
 [Automation & UI testing](docs/automation.md) to drive it from tests — headlessly in CI, from Selenium
 or FlaUI, through Windows UI Automation and a screen reader, or from an AI assistant via the
