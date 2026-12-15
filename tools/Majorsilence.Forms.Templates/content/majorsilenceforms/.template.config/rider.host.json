@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/ide.host.json",
+  "symbolInfo": [
+    { "id": "IncludeAndroid", "isVisible": true },
+    { "id": "IncludeiOS", "isVisible": true },
+    { "id": "IncludeWasm", "isVisible": true },
+    { "id": "msformsVersion", "isVisible": true },
+    { "id": "avaloniaVersion", "isVisible": true }
+  ]
+}
