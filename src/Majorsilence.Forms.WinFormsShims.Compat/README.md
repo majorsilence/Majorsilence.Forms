@@ -61,5 +61,9 @@ what the rewrite does and why it is not a find-and-replace.
   `Microsoft.WindowsDesktop.App` as well declares `System.Windows.Forms.Form` twice.
 - **Telerik.** The earlier generator also mapped `Majorsilence.Forms.Telerik` onto the `Telerik.WinControls`
   namespaces; that has not been carried over.
+- **`net8.0` and `net10.0` only.** Majorsilence.Forms' `netstandard2.0` row (and the `net11.0` row an 11 SDK
+  adds) is not generated.
+- **No browser analyzer.** Majorsilence.Forms ships its browser-blocking-call analyzer (MFB001–MFB003) inside
+  its package; this one does not, as it has no browser backend to need it.
 - **Behaviour is Majorsilence.Forms'.** This changes the namespace your code compiles against, not what
   runs behind it; `COMPATIBILITY_MATRIX.md` applies unchanged.

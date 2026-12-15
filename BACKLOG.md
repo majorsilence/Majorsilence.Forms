@@ -341,7 +341,12 @@ rule-driven rather than a find-and-replace.
   the browser/Android/iOS rows each need a `projects` entry and a csproj.
 - **A behavioural test over a rendered form.** `Majorsilence.Forms.Headless` is not generated, so the
   Compat tests check structure (namespaces, resource names, backend discovery, construction), not pixels.
-- **netstandard2.0.** The Compat projects target `net8.0;net10.0` only.
+- **netstandard2.0 and net11.0.** The Compat projects target `net8.0;net10.0` only; the source projects'
+  `netstandard2.0` row and the `net11.0` row an 11 SDK adds are not generated.
+- **Running on Windows.** CI builds and tests the Compat projects on Windows, Linux and macOS (they pack on Linux), and the
+  samples were run by hand on Linux and macOS; no compat app has been run interactively on Windows.
+- **Compat csprojs are hand-mirrored.** Sources follow the real projects automatically; package references
+  are checked by `ProjectDriftTests`, but embedded resources and `InternalsVisibleTo` friends are not.
 - **`SystemColors` extras.** `AlternateRow`/`ButtonText` (and the matching pen/brush) exist only in
   Majorsilence.Forms; the generated build uses the framework's `SystemColors`, per the "use the in-box type"
   finding below, so they are removed there.

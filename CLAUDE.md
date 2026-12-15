@@ -97,7 +97,8 @@ Never edit anything under their `generated/` folders — it is overwritten. Chan
 `tools/CompatSync/compat-rules.json` / `CompatSync.cs` when a rewrite is wrong. A change to the real
 projects can break the Compat build without breaking its own: a new public type that the .NET framework also
 ships fails the tool ("already ships in the .NET framework", fix: a `drop` relocation); a new `using` of a
-name clash may need a `fileFixups` alias. `dotnet build` of any Compat project regenerates first. See
+name clash may need a `fileFixups` alias; a new package reference in a real project must be mirrored in its
+Compat csproj (`ProjectDriftTests` checks). `dotnet build` of any Compat project regenerates first. See
 `tools/CompatSync/README.md`.
 
 ## Conventions the analyzers do not enforce

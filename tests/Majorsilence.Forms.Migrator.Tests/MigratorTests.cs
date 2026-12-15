@@ -41,6 +41,38 @@ public class MigratorTests : IDisposable
     }
 
     [Fact]
+    public void Shims_keeps_the_namespaces_but_replaces_ApplicationConfiguration_with_a_WinForms_named_default_font ()
+    {
+        // A Compat project has no WindowsDesktop SDK to generate ApplicationConfiguration, so the call would not
+        // compile; and without a default font the app draws the theme look (#721). The call must name the
+        // namespaces the Compat build declares, not Majorsilence.Forms, which that project does not reference.
+        var input = Write ("Program.cs", "using System.Windows.Forms;\nstatic class P { static void Main () { ApplicationConfiguration.Initialize ();\nApplication.Run (new Form ()); } }\n");
+        var outDir = Path.Combine (_dir, "out");
+
+        var exit = new Migrator (new MigrationOptions { Input = input, Output = outDir, NoReport = true, Shims = true }).Run ();
+
+        Assert.Equal (0, exit);
+        var converted = File.ReadAllText (Path.Combine (outDir, "Program.cs"));
+        Assert.Contains ("using System.Windows.Forms;", converted);
+        Assert.Contains ("System.Windows.Forms.Application.SetDefaultFont (new System.Drawing.Font (\"Segoe UI\", 9f));", converted);
+        Assert.DoesNotContain ("Majorsilence.Forms.", converted);
+        Assert.Contains ("// ApplicationConfiguration.Initialize ();", converted);
+    }
+
+    [Fact]
+    public void Shims_follows_EnableVisualStyles_with_the_Framework_default_font_in_VB ()
+    {
+        var input = Write ("Program.vb", "Imports System.Windows.Forms\nModule P\n    Sub Main()\n        Application.EnableVisualStyles()\n        Application.Run(New Form())\n    End Sub\nEnd Module\n");
+        var outDir = Path.Combine (_dir, "out");
+
+        new Migrator (new MigrationOptions { Input = input, Output = outDir, NoReport = true, Shims = true }).Run ();
+
+        var converted = File.ReadAllText (Path.Combine (outDir, "Program.vb"));
+        Assert.Contains ("        System.Windows.Forms.Application.SetDefaultFont (New System.Drawing.Font (\"Microsoft Sans Serif\", 8.25F))", converted);
+        Assert.DoesNotContain ("Majorsilence.Forms.", converted);
+    }
+
+    [Fact]
     public void Dry_run_writes_nothing ()
     {
         var input = Write ("Two.cs", "using System.Windows.Forms;\n");

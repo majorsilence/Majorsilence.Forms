@@ -50,6 +50,14 @@ static class CompatSync
 
     static bool verbose;
 
+    static readonly JsonSerializerOptions RulesJson = new () {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        // A misspelt key ("relocation", "fileFixup") would otherwise be ignored: a rule that silently does nothing.
+        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
+    };
+
     public static int Run (string[] args)
     {
         try {
@@ -59,8 +67,8 @@ static class CompatSync
 
             for (var i = 0; i < args.Length; i++) {
                 switch (args[i]) {
-                    case "--project": wanted.Add (args[++i]); break;
-                    case "--repo": repoArg = args[++i]; break;
+                    case "--project": wanted.Add (Value (args, ref i)); break;
+                    case "--repo": repoArg = Value (args, ref i); break;
                     case "--force": force = true; break;
                     case "--verbose": verbose = true; break;
                     default: throw new ArgumentException ($"Unknown argument '{args[i]}'.");
@@ -70,11 +78,12 @@ static class CompatSync
             var repo = repoArg ?? FindRepoRoot ();
             var rulesPath = Path.Combine (repo, "tools", "CompatSync", "compat-rules.json");
             var rulesText = File.ReadAllText (rulesPath);
-            var rules = JsonSerializer.Deserialize<Rules> (rulesText, new JsonSerializerOptions {
-                PropertyNameCaseInsensitive = true,
-                ReadCommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true,
-            }) ?? throw new InvalidDataException ("compat-rules.json is empty.");
+            Rules rules;
+            try {
+                rules = JsonSerializer.Deserialize<Rules> (rulesText, RulesJson) ?? throw new InvalidDataException ("compat-rules.json is empty.");
+            } catch (JsonException ex) {
+                throw new InvalidDataException ($"{rulesPath}: {ex.Message}", ex);
+            }
 
             if (wanted.Count == 0 || wanted.Contains ("all"))
                 wanted = rules.Projects.Keys.ToList ();
@@ -99,6 +108,9 @@ static class CompatSync
                 var stampFile = Path.Combine (output, ".stamp");
 
                 if (!force && File.Exists (stampFile) && File.ReadAllText (stampFile) == stamp) {
+                    // MSBuild ran this because an input is newer than the stamp (a checkout or a save that
+                    // changed nothing); without a touch every later build would start the tool again.
+                    File.SetLastWriteTimeUtc (stampFile, DateTime.UtcNow);
                     Log ($"{name}: up to date");
                     continue;
                 }
@@ -115,6 +127,9 @@ static class CompatSync
         }
     }
 
+    static string Value (string[] args, ref int i)
+        => ++i < args.Length ? args[i] : throw new ArgumentException ($"'{args[i - 1]}' needs a value.");
+
     static FileStream AcquireLock (string repo)
     {
         var name = "compatsync-" + Convert.ToHexString (SHA256.HashData (Encoding.UTF8.GetBytes (repo)))[..16] + ".lock";
@@ -126,6 +141,8 @@ static class CompatSync
                 return new FileStream (path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             } catch (IOException) when (DateTime.UtcNow < deadline) {
                 Thread.Sleep (200);
+            } catch (IOException ex) {
+                throw new TimeoutException ($"Another CompatSync run has held '{path}' for 10 minutes; if none is running, delete the file.", ex);
             }
         }
     }
@@ -262,7 +279,33 @@ static class CompatSync
             foreach (var fix in rules.FileFixups)
                 if (!File.Exists (Path.Combine (repo, fix.File)))
                     throw new InvalidDataException ($"fileFixups entry '{fix.File}' does not exist; remove or update it.");
+
+            // Every other rule must still match something, so none outlives what it was written for.
+            foreach (var rule in rules.RemoveMembers) {
+                var type = files.Values.SelectMany (f => f).SelectMany (f => f.Types).FirstOrDefault (t => t.Namespace == rule.From && t.Name == rule.Type)
+                    ?? throw new InvalidDataException ($"removeMembers names {rule.From}.{rule.Type}, which no source project declares.");
+                var memberNames = type.Node.ChildNodes ().OfType<MemberDeclarationSyntax> ().SelectMany (MemberNames).ToHashSet (StringComparer.Ordinal);
+                foreach (var member in rule.Names)
+                    if (!memberNames.Contains (member))
+                        throw new InvalidDataException ($"removeMembers names {rule.From}.{rule.Type}.{member}, which that type does not declare.");
+            }
+
+            foreach (var key in rules.Namespaces.Keys)
+                if (!declared.Keys.Any (ns => ns == key || ns.StartsWith (key + ".", StringComparison.Ordinal)))
+                    throw new InvalidDataException ($"namespaces maps '{key}', which no source project declares; remove it.");
+
+            foreach (var (name, project) in rules.Projects)
+                foreach (var copy in project.Copy)
+                    if (!File.Exists (Path.Combine (repo, project.Source, copy.From)))
+                        throw new InvalidDataException ($"Project '{name}' copies '{copy.From}', which does not exist in {project.Source}.");
         }
+
+        static IEnumerable<string> MemberNames (MemberDeclarationSyntax member) => member switch {
+            PropertyDeclarationSyntax p => [p.Identifier.ValueText],
+            MethodDeclarationSyntax m => [m.Identifier.ValueText],
+            FieldDeclarationSyntax f => f.Declaration.Variables.Select (v => v.Identifier.ValueText),
+            _ => [],
+        };
 
         static void CollectTopLevelTypes (SourceFile file, SyntaxNode container, string ns)
         {
@@ -360,47 +403,78 @@ static class CompatSync
         {
             var project = rules.Projects[name];
 
-            // The folder is deleted and rebuilt, so refuse anything that is not plainly a `generated` folder
-            // inside the repository.
-            if (!output.StartsWith (repo, StringComparison.Ordinal) || Path.GetFileName (output) != "generated")
-                throw new InvalidOperationException ($"Refusing to clear '{output}': not a 'generated' folder under the repository.");
+            // Stale files are deleted from it, so refuse anything that is not plainly a `generated` folder
+            // inside the repository. Windows paths compare case-insensitively.
+            var comparison = OperatingSystem.IsWindows () ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var repoPrefix = Path.TrimEndingDirectorySeparator (Path.GetFullPath (repo)) + Path.DirectorySeparatorChar;
+            if (!output.StartsWith (repoPrefix, comparison) || Path.GetFileName (output) != "generated")
+                throw new InvalidOperationException ($"Refusing to write to '{output}': not a 'generated' folder under the repository.");
 
-            if (Directory.Exists (output))
-                Directory.Delete (output, true);
+            // Delete the stamp first: a run that fails part-way must not look up to date.
+            var stampFile = Path.Combine (output, ".stamp");
+            if (File.Exists (stampFile))
+                File.Delete (stampFile);
 
             Directory.CreateDirectory (output);
 
-            var count = 0;
-            foreach (var file in files[name]) {
-                var transformed = Transform (name, file);
-                var dest = Path.Combine (output, file.Relative);
+            // Files are rewritten only when their content changes, and the folder is never deleted whole: an IDE
+            // or a compiler server holding one of them open would make that fail on Windows, and unchanged files
+            // keep their timestamps.
+            var written = new HashSet<string> (OperatingSystem.IsWindows () ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            var changed = 0;
+
+            void Emit (string relative, string content)
+            {
+                var dest = Path.GetFullPath (Path.Combine (output, relative));
+                if (!written.Add (dest))
+                    throw new InvalidOperationException ($"{name}: two outputs map to '{relative}' (file names that differ only by case?).");
+                if (File.Exists (dest) && File.ReadAllText (dest) == content)
+                    return;
                 Directory.CreateDirectory (Path.GetDirectoryName (dest)!);
-                File.WriteAllText (dest, transformed, new UTF8Encoding (false));
-                count++;
+                File.WriteAllText (dest, content, new UTF8Encoding (false));
+                changed++;
             }
 
+            foreach (var file in files[name])
+                Emit (file.Relative, Transform (name, file));
+
             foreach (var copy in project.Copy)
-                CopyFile (project, copy, output);
+                Emit (copy.To ?? copy.From, CopyFile (project, copy));
 
             var ivt = new StringBuilder ("// <auto-generated/>\n");
             foreach (var friend in project.InternalsVisibleTo)
                 ivt.Append ($"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo (\"{friend}\")]\n");
-            File.WriteAllText (Path.Combine (output, "AssemblyInfo.g.cs"), ivt.ToString (), new UTF8Encoding (false));
+            Emit ("AssemblyInfo.g.cs", ivt.ToString ());
 
-            Log ($"{name}: wrote {count} files to {Path.GetRelativePath (repo, output)}");
+            // A source file that was deleted or renamed must not live on in the generated copy.
+            var stale = 0;
+            foreach (var path in Directory.EnumerateFiles (output, "*", SearchOption.AllDirectories).ToList ()) {
+                if (written.Contains (Path.GetFullPath (path)) || Path.GetFileName (path) == ".stamp")
+                    continue;
+                File.Delete (path);
+                stale++;
+            }
+            foreach (var dir in Directory.EnumerateDirectories (output, "*", SearchOption.AllDirectories).OrderByDescending (d => d.Length).ToList ())
+                if (!Directory.EnumerateFileSystemEntries (dir).Any ())
+                    Directory.Delete (dir);
+
+            Log ($"{name}: {written.Count} files in {Path.GetRelativePath (repo, output)} ({changed} written, {stale} removed)");
 
             var failures = CheckDuplicates ();
 
             // Written last, and only on success: a failed run must not look up to date.
             if (failures == 0)
-                File.WriteAllText (Path.Combine (output, ".stamp"), stamp);
+                File.WriteAllText (stampFile, stamp);
 
             return failures;
         }
 
-        void CopyFile (ProjectRule project, CopyRule copy, string output)
+        string CopyFile (ProjectRule project, CopyRule copy)
         {
             var text = File.ReadAllText (Path.Combine (repo, project.Source, copy.From));
+
+            if (copy.Kind == "verbatim")
+                return text;
 
             if (copy.Kind == "linker-descriptor") {
                 // <assembly fullname="Majorsilence.Forms"> ... <type fullname="Majorsilence.Forms.Control">
@@ -408,9 +482,10 @@ static class CompatSync
                     => m.Groups[1].Value + (m.Groups[2].Value == project.SourceAssembly ? project.Assembly : m.Groups[2].Value) + m.Groups[3].Value);
                 text = Regex.Replace (text, "(<type\\s+fullname=\")(Majorsilence\\.Forms[^\"]*)(\")", m
                     => m.Groups[1].Value + ResolveQualified (m.Groups[2].Value, strict: false) + m.Groups[3].Value);
+                return text;
             }
 
-            File.WriteAllText (Path.Combine (output, copy.To ?? copy.From), text, new UTF8Encoding (false));
+            throw new InvalidDataException ($"copy entry '{copy.From}' has unknown kind '{copy.Kind}' (known: linker-descriptor, verbatim).");
         }
 
         // The same type in the same namespace from two generated assemblies is a CS0436 at every use, and so is
@@ -551,6 +626,31 @@ static class CompatSync
                         edits.Add (new Edit (member.FullSpan.Start, member.FullSpan.End, ""));
                     }
                 }
+
+            // A using that becomes a duplicate once rewritten (`using System.Drawing;` beside
+            // `using Majorsilence.Forms.Drawing;`) is CS0105; drop the later one, per scope.
+            foreach (var scope in root.DescendantNodesAndSelf ().Where (n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)) {
+                var usings = scope switch {
+                    CompilationUnitSyntax cu => cu.Usings,
+                    BaseNamespaceDeclarationSyntax nd => nd.Usings,
+                    _ => default,
+                };
+                var seenUsings = new HashSet<string> (StringComparer.Ordinal);
+
+                foreach (var u in usings) {
+                    if (u.Name is null || u.Alias is not null)
+                        continue;
+
+                    var key = (u.GlobalKeyword.IsKind (SyntaxKind.None) ? "" : "global ")
+                        + (u.StaticKeyword.IsKind (SyntaxKind.None) ? "" : "static ")
+                        + ResolveQualified (u.Name.ToString (), strict: false);
+
+                    if (!seenUsings.Add (key)) {
+                        removed.Add (u.FullSpan);
+                        edits.Add (new Edit (u.FullSpan.Start, u.FullSpan.End, ""));
+                    }
+                }
+            }
 
             foreach (Match m in QualifiedName.Matches (text)) {
                 if (nameSpans.Any (s => s.Start <= m.Index && m.Index < s.End) || removed.Any (s => s.Start <= m.Index && m.Index < s.End))
