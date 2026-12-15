@@ -42,6 +42,8 @@ namespace Majorsilence.Forms.Media.MediaFoundation
         private int bitmap_width;
         private int bitmap_height;
         private bool has_metadata;
+        private volatile bool replaying;     // Play was asked at the end and has not taken yet
+        private long replay_asked;
 
         public static string? Probe ()
         {
@@ -118,8 +120,11 @@ namespace Majorsilence.Forms.Media.MediaFoundation
             if (engine is null)
                 return;
 
-            if (restart)
+            if (restart) {
                 engine.SetCurrentTime (0);
+                replay_asked = Environment.TickCount64;
+                replaying = true;
+            }
 
             if (!has_metadata)
                 Report (MediaState.Opening);
@@ -128,14 +133,20 @@ namespace Majorsilence.Forms.Media.MediaFoundation
             engine.Play ();
         }
 
-        protected override void OnPause () => engine?.Pause ();
+        protected override void OnPause ()
+        {
+            lock (gate) {
+                replaying = false;
+                engine?.Pause ();
+            }
+        }
 
         protected override void OnStop ()
         {
             if (engine is null)
                 return;
 
-            engine.Pause ();
+            OnPause ();
 
             if (engine.GetReadyState () > 0)
                 engine.SetCurrentTime (0);
@@ -162,7 +173,7 @@ namespace Majorsilence.Forms.Media.MediaFoundation
         // A file that failed after opening can go on playing its sound.
         protected override void OnFailed ()
         {
-            engine?.Pause ();
+            OnPause ();
             engine?.SetMuted (1);
         }
 
@@ -189,6 +200,7 @@ namespace Majorsilence.Forms.Media.MediaFoundation
                     Report (MediaState.Opening);
                     break;
                 case MediaEvent.Playing:
+                    replaying = false;
                     Report (MediaState.Playing);
                     break;
                 case MediaEvent.Ended:
@@ -216,6 +228,8 @@ namespace Majorsilence.Forms.Media.MediaFoundation
             while (!closing.Wait (4)) {
                 try {
                     lock (gate) {
+                        ReplayIfLost ();
+
                         if (engine!.OnVideoStreamTick (out _) == 0 /* S_FALSE: nothing new */)
                             DeliverFrame ();
                     }
@@ -224,6 +238,18 @@ namespace Majorsilence.Forms.Media.MediaFoundation
                     return;
                 }
             }
+        }
+
+        // A Play made the moment the end is reported, as a looping view makes it, can be dropped while the element is
+        // still finishing: it stays ended. So it is asked again until it takes. Called under gate.
+        private void ReplayIfLost ()
+        {
+            if (!replaying || Environment.TickCount64 - replay_asked < 250 || (engine!.IsEnded () == 0 && engine.IsPaused () == 0))
+                return;
+
+            replay_asked = Environment.TickCount64;
+            engine.SetCurrentTime (0);
+            engine.Play ();
         }
 
         private unsafe void DeliverFrame ()
