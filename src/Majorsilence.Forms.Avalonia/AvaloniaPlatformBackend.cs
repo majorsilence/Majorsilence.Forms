@@ -14,7 +14,7 @@ namespace Majorsilence.Forms.Backends
     /// </summary>
     public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend
 #if BROWSER
-        , IAsyncPlatformBackend
+        , IAsyncPlatformBackend, IHtmlElementFactory
 #endif
 #if ANDROID || IOS
         , IHapticsBackend
@@ -382,6 +382,12 @@ namespace Majorsilence.Forms.Backends
         public Media.IAudioTrack? PlayTrack (string path, bool loop, float volume, Media.AudioUsage usage) => null;
 #endif
 
+#if BROWSER
+        /// <inheritdoc/>
+        public object? CreateNativeControl (object element)
+            => element is System.Runtime.InteropServices.JavaScript.JSObject node ? new BrowserElementHost (node) : null;
+
+#endif
         /// <inheritdoc/>
         public bool PlaysTracks => OperatingSystem.IsAndroid () || OperatingSystem.IsIOS ();
 

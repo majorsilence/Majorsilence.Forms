@@ -40,7 +40,7 @@ namespace Majorsilence.Forms.Media.Tests
         public void Dispose () { }
     }
 
-    internal sealed class FakePlayback : IMediaPlayback
+    internal class FakePlayback : IMediaPlayback
     {
         public MediaState State { get; private set; }
         public MediaError Error => MediaError.None;
@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Media.Tests
         public void Play () => Become (MediaState.Playing);
         public void Pause () => Become (MediaState.Paused);
         public void Stop () => Become (MediaState.Stopped);
-        public void Dispose () => Disposed = true;
+        public virtual void Dispose () => Disposed = true;
 
         public void Become (MediaState state)
         {

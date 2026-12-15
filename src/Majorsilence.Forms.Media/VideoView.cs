@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Threading;
+using Majorsilence.Forms.Backends;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Media
@@ -29,6 +30,9 @@ namespace Majorsilence.Forms.Media
         private float volume = 1f;
         private float rate = 1f;
         private bool muted;
+        private VideoPresentation presentation;
+        private VideoSurface? surface;
+        private IHtmlElementFactory? element_factory;
 
         /// <summary>Initializes a new instance of the <see cref="VideoView"/> class.</summary>
         public VideoView ()
@@ -110,8 +114,38 @@ namespace Majorsilence.Forms.Media
                     return;
 
                 stretch = value;
+
+                if (playback is IHostedVideoPlayback hosted)
+                    hosted.HostedStretch = value;
+
                 Invalidate ();
             }
+        }
+
+        /// <summary>Gets or sets how the picture reaches the screen. See <see cref="VideoPresentation"/>.</summary>
+        public VideoPresentation Presentation {
+            get => presentation;
+            set {
+                if (presentation == value)
+                    return;
+
+                presentation = value;
+                StopHosting ();
+                StartHosting ();
+                Invalidate ();
+            }
+        }
+
+        /// <summary>
+        /// Gets whether the picture is in the platform's own element now. False when <see cref="Presentation"/> asks for
+        /// that and the backend or the engine cannot, and frames are painted instead.
+        /// </summary>
+        public bool IsHosted => surface is not null;
+
+        // What turns the engine's element into something a NativeControlHost takes; tests replace it.
+        internal IHtmlElementFactory? ElementFactory {
+            get => element_factory ?? Platform.ConfiguredBackend as IHtmlElementFactory;
+            set => element_factory = value;
         }
 
         /// <summary>Gets the opened source, for position, duration and volume. Null when there is none.</summary>
@@ -236,6 +270,7 @@ namespace Majorsilence.Forms.Media
                     playback.Rate = rate;
                     playback.StateChanged += OnPlaybackStateChanged;
                     playback.VideoSink = frames;
+                    StartHosting ();
                 }
             }
 
@@ -251,6 +286,7 @@ namespace Majorsilence.Forms.Media
         private void Close ()
         {
             open_error = null;
+            StopHosting ();   // before the playback takes its element away
 
             if (playback is not null) {
                 playback.StateChanged -= OnPlaybackStateChanged;
@@ -266,12 +302,63 @@ namespace Majorsilence.Forms.Media
             if (IsDisposed || !ReferenceEquals (sender, playback))
                 return;
 
+            if (surface is not null)
+                surface.Visible = ShowsPicture;
+
             Invalidate ();
             StateChanged?.Invoke (this, EventArgs.Empty);
 
             // Asked again after the event, which may have changed the source or stopped it.
             if (Loop && playback is { State: MediaState.Ended } ended && ReferenceEquals (sender, ended))
                 ended.Play ();
+        }
+
+        // A stopped source shows the background, hosted or painted.
+        private bool ShowsPicture => State is not (MediaState.Stopped or MediaState.Error);
+
+        private void StartHosting ()
+        {
+            if (presentation != VideoPresentation.Hosted || playback is not IHostedVideoPlayback hosted || ElementFactory is not { } factory)
+                return;
+
+            hosted.HostedStretch = stretch;
+
+            // The engine may not have made its element yet, and the source may have changed by the time it has.
+            hosted.Host (element => {
+                if (IsDisposed || surface is not null || presentation != VideoPresentation.Hosted || !ReferenceEquals (playback, hosted))
+                    return;
+
+                if (factory.CreateNativeControl (element) is not { } native) {
+                    hosted.Unhost ();
+                    return;
+                }
+
+                surface = new VideoSurface { Dock = DockStyle.Fill, Visible = ShowsPicture };
+                Controls.Add (surface);
+                surface.NativeControl = native;
+            });
+        }
+
+        private void StopHosting ()
+        {
+            if (surface is { } shown) {
+                surface = null;
+                shown.NativeControl = null;
+                Controls.Remove (shown);
+                shown.Dispose ();
+            }
+
+            (playback as IHostedVideoPlayback)?.Unhost ();
+        }
+
+        // Where the element goes. It takes no mouse input, so clicks on the picture stay the view's.
+        private sealed class VideoSurface : NativeControlHost
+        {
+            public VideoSurface ()
+            {
+                SetControlBehavior (ControlBehaviors.ReceivesMouseEvents, false);
+                TabStop = false;
+            }
         }
 
         // Decoder thread. One repaint is queued at a time, however many frames arrive before it runs.
