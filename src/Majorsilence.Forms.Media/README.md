@@ -32,6 +32,16 @@ throws.
   `Ctlcontrols`, `settings`, `currentMedia`, `playState`, `uiMode`, `stretchToFit` and `PlayStateChange`. It is a
   subset: a member it does not have is a compile error, not a call that does nothing.
 
+## Large video in a browser
+
+`VideoView.Presentation = VideoPresentation.Hosted` (on a `MediaPlayerControl`, `player.View.Presentation`) places
+the browser's own `<video>` over the view in place of painting frames, so size costs nothing. It works with
+`Majorsilence.Forms.Media.Native` on the Avalonia browser backend; elsewhere frames are painted as usual, and
+`IsHosted` says which happened. Clicks still reach the view, and scrolling containers clip it.
+
+The element is drawn **above everything**: a menu, drop-down, tooltip or dialog that overlaps it is hidden behind
+it. Use `Frames`, the default, where something has to appear over the picture.
+
 `Volume` is 0 to 1 on a loudness scale: the signal is multiplied by its cube, so 0.5 sounds about half as loud.
 
 ## Sound without a control

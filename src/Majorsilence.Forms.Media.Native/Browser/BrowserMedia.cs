@@ -21,7 +21,7 @@ namespace Majorsilence.Forms.Media.Browser
                 const video = document.createElement('video');
                 video.preload = 'auto';
                 video.playsInline = true;
-                const p = { video, report, canvas: null, context: null, pixels: null, maxWidth: 640, maxHeight: 360, callback: 0, closed: false, retry: false, wanted: false };
+                const p = { video, report, canvas: null, context: null, pixels: null, maxWidth: 640, maxHeight: 360, callback: 0, closed: false, retry: false, wanted: false, hosted: false };
                 const id = next++;
                 players.set(id, p);
                 video.addEventListener('loadeddata', () => { report('ready', 0); grab(p); });
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Media.Browser
 
             function grab(p) {
                 const v = p.video;
-                if (p.closed || !v.videoWidth || v.readyState < 2) return;
+                if (p.closed || p.hosted || !v.videoWidth || v.readyState < 2) return;
                 const scale = Math.min(1, p.maxWidth / v.videoWidth, p.maxHeight / v.videoHeight);
                 const width = Math.max(1, Math.round(v.videoWidth * scale));
                 const height = Math.max(1, Math.round(v.videoHeight * scale));
@@ -86,6 +86,17 @@ namespace Majorsilence.Forms.Media.Browser
                 p.callback = 0;
             }
 
+            // Hosted, the element is on the page and shows itself; no frame is copied. It takes no pointer input, so that
+            // clicks reach the application underneath.
+            export function hosted(id, on, fit) {
+                const p = players.get(id);
+                p.hosted = on;
+                p.video.style.objectFit = fit;
+                p.video.style.pointerEvents = on ? 'none' : '';
+                p.video.style.margin = '0';
+                if (!on) grab(p);
+            }
+            export function element(id) { return players.get(id).video; }
             export function cap(id, width, height) { const p = players.get(id); p.maxWidth = width; p.maxHeight = height; }
             // Another origin's pixels can be read only if the element asked for them that way before loading.
             export function open(id, url) {
@@ -134,6 +145,12 @@ namespace Majorsilence.Forms.Media.Browser
 
         [JSImport ("create", Module)]
         public static partial int Create ([JSMarshalAs<JSType.Function<JSType.String, JSType.Number>>] Action<string, int> report);
+
+        [JSImport ("hosted", Module)]
+        public static partial void Hosted (int id, [JSMarshalAs<JSType.Boolean>] bool on, string fit);
+
+        [JSImport ("element", Module)]
+        public static partial JSObject Element (int id);
 
         [JSImport ("cap", Module)]
         public static partial void Cap (int id, int width, int height);

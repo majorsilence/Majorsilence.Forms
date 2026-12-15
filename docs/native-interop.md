@@ -219,8 +219,9 @@ third-party native view that only knows how to draw into a window.
   would close it. This also means platform accessibility bridges can't attach on Uno.
 - **Video ships as an opt-in package, over Route B only.** `Majorsilence.Forms.Media` has `VideoView` and
   `MediaPlayerControl`, and either `Majorsilence.Forms.Media.LibVlc` (with a LibVLC the application supplies) or
-  `Majorsilence.Forms.Media.Native` (the OS's own player) plays into them. Route A has no shipped control, so
-  large video in a browser and DRM-protected video are not covered (see [media-plan.md](media-plan.md)).
+  `Majorsilence.Forms.Media.Native` (the OS's own player) plays into them. Route A is used for one
+  case, `VideoPresentation.Hosted`: a browser's `<video>` over the view, for large video. DRM-protected video is not
+  covered (see [media-plan.md](media-plan.md)).
 - **Route A's Uno path is documented from the public API surface, not from a running app.** The
   Avalonia path is exercised in the tree by `AvaloniaWebViewHandle`, and the GTK 4 path by
   `Gtk4WebViewHandle` (verified on Wayland against WebKitGTK 6.0); the Uno equivalent is not.

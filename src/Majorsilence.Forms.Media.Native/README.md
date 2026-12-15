@@ -38,7 +38,8 @@ Sound was not listened to on Linux or Android; on Linux the volume scale was mea
 - **Browser:** video from another origin needs CORS headers (`Access-Control-Allow-Origin`), or no frame can be read
   and the playback ends in `Error`; sound alone plays without them. A browser may refuse to start
   sound before the user has clicked something. Reading frames back costs the one thread there is, so they are
-  capped at 640x360 by default.
+  capped at 640x360 by default. For larger video use `VideoPresentation.Hosted`
+  (see the Majorsilence.Forms.Media README), which copies nothing and needs no CORS.
 
 With no usable player, `IsAvailable` is false and `UnavailableReason` says why. Nothing throws.
 

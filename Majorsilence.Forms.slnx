@@ -63,6 +63,7 @@
     <Project Path="tests/Majorsilence.Forms.Analyzers.Tests/Majorsilence.Forms.Analyzers.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Mcp.Tests/Majorsilence.Forms.Mcp.Tests.csproj" />
+    <Project Path="tests/Majorsilence.Forms.Media.BrowserTests/Majorsilence.Forms.Media.BrowserTests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Media.Tests/Majorsilence.Forms.Media.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Migrator.Tests/Majorsilence.Forms.Migrator.Tests.csproj" />
     <Project Path="tests/Majorsilence.Forms.Tests/Majorsilence.Forms.Tests.csproj" />

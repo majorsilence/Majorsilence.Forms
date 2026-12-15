@@ -33,6 +33,10 @@ namespace Majorsilence.Forms
         // visible:false sync (and DetachCore's cleanup) can still reach it after the tree walk breaks.
         private INativeControlHostBackend? attached_backend;
 
+        // This control and its ancestors, while attached: moving any of them moves the native element, and repaints nothing
+        // here (a moved container is composited from what its children last painted).
+        private readonly System.Collections.Generic.List<Control> watched = new ();
+
         /// <summary>Initializes a new instance of the <see cref="NativeControlHost"/> class.</summary>
         public NativeControlHost ()
         {
@@ -99,6 +103,7 @@ namespace Majorsilence.Forms
                 last_bounds = Rectangle.Empty;
                 last_clip = Rectangle.Empty;
                 last_visible = false;
+                Watch ();
             }
 
             var pos = GetPositionInForm ();
@@ -126,8 +131,38 @@ namespace Majorsilence.Forms
             backend.UpdateNativeControl (this, bounds, clip, visible);
         }
 
+        private void Watch ()
+        {
+            Unwatch ();
+
+            for (Control? c = this; c is not null and not ControlAdapter; c = c.Parent) {
+                c.LocationChanged += OnMoved;
+                c.SizeChanged += OnMoved;
+                c.ParentChanged += OnReparented;
+                watched.Add (c);
+            }
+        }
+
+        private void Unwatch ()
+        {
+            foreach (var c in watched) {
+                c.LocationChanged -= OnMoved;
+                c.SizeChanged -= OnMoved;
+                c.ParentChanged -= OnReparented;
+            }
+
+            watched.Clear ();
+        }
+
+        private void OnMoved (object? sender, System.EventArgs e) => SyncNativeControl ();
+
+        // Only the chain to watch changes here. Showing and hiding stay with OnVisibleChanged, which a removal also raises.
+        private void OnReparented (object? sender, System.EventArgs e) => Watch ();
+
         private void DetachCore ()
         {
+            Unwatch ();
+
             if (attached && native is not null)
                 (attached_backend ?? HostBackend)?.DetachNativeControl (this);
             attached = false;

@@ -365,6 +365,18 @@ jobs:
             --expect --report="$RUNNER_TEMP/modal-check/report.json" \
             2>&1 | tee "$RUNNER_TEMP/modal-check/modal-check.log"
 
+      # The browser media engine and hosted video: an application that tests itself in the same Chrome. Chrome and not
+      # Playwright's Chromium, which has no H.264 or AAC. Run even after a failure above, which says nothing about media.
+      - name: Browser media tests (headless Chrome)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env:
+          CHROME: /usr/bin/google-chrome
+          CHROME_ARGS: --no-sandbox
+        run: |
+          dotnet publish tests/Majorsilence.Forms.Media.BrowserTests -c Release -o "$RUNNER_TEMP/media-browser"
+          python3 .github/scripts/media-browser-test.py "$RUNNER_TEMP/media-browser/wwwroot"
+
       - name: Upload browser-head check report
         if: failure()
         uses: actions/upload-artifact@v4

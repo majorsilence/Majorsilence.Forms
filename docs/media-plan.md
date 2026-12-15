@@ -231,7 +231,10 @@ the allocation gate (its baseline is generated on Linux).
   than through GirCore, so it needs no package of its own, and iOS shares the macOS engine, so there is no
   `net10.0-ios` row and it is packed with the cross-platform packages.
 - The shim has no `"mini"` or `"full"` distinction in `uiMode`, and no WMP playlists.
-- Not built: the hosted element (Route A) for large browser video, and hardware decode on Windows.
+- The hosted element (Route A) for large browser video is `VideoView.Presentation = Hosted`, on the Avalonia
+  backend only. It is an explicit choice: nothing switches to it by size, and nothing falls back to frames while
+  a popup overlaps. It is tested in a real browser by `tests/Majorsilence.Forms.Media.BrowserTests`.
+- Not built: hardware decode on Windows.
 
 What has and has not been run is in the
 [package README](../src/Majorsilence.Forms.Media.Native/README.md).
