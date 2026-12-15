@@ -591,13 +591,16 @@ namespace Majorsilence.Forms
             } catch (Exception ex) {
                 // A tooltip must never take down the host application -- but a tip that silently never
                 // appears is undiagnosable (#755), so say why, as the Avalonia host does for a failed frame.
-                Console.Error.WriteLine ($"[MF] ToolTip could not show: {ex}");
 
                 // A window made without its label would be made again on every show, one leaked per try.
+                // Cleaned up before the report, so a failing stderr writer cannot skip it.
                 if (popup_label is null && popup is { } half_made) {
                     popup = null;
                     try { half_made.Dispose (); } catch { }
                 }
+
+                // The report is best effort: formatting the exception or the host's stderr may throw too.
+                try { Console.Error.WriteLine ($"[MF] ToolTip could not show: {ex}"); } catch { }
             }
         }
 
