@@ -240,12 +240,20 @@ namespace Majorsilence.Forms.Media.MediaFoundation
             }
         }
 
-        // A Play made the moment the end is reported, as a looping view makes it, can be dropped while the element is
-        // still finishing: it stays ended. So it is asked again until it takes. Called under gate.
+        // A Play made the moment the end is reported, as a looping view makes it, meets an element that is still
+        // finishing. It may drop it and stay ended, or restart without raising Playing, having never counted itself
+        // paused. So a little later the element is looked at: still ended, it is asked again; running, it is reported.
+        // Called under gate.
         private void ReplayIfLost ()
         {
-            if (!replaying || Environment.TickCount64 - replay_asked < 250 || (engine!.IsEnded () == 0 && engine.IsPaused () == 0))
+            if (!replaying || Environment.TickCount64 - replay_asked < 250 || engine!.IsSeeking () != 0)
                 return;
+
+            if (engine.IsEnded () == 0 && engine.IsPaused () == 0 && engine.GetCurrentTime () < engine.GetDuration () - 0.25) {
+                replaying = false;
+                Report (MediaState.Playing);
+                return;
+            }
 
             replay_asked = Environment.TickCount64;
             engine.SetCurrentTime (0);
