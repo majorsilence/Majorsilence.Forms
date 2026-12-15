@@ -46,4 +46,14 @@ namespace Majorsilence.Forms.Backends
         /// </summary>
         Media.IAudioTrack? PlayTrack (string path, bool loop, float volume, Media.AudioUsage usage);
     }
+
+    /// <summary>
+    /// For a backend that implements <see cref="IAudioBackend"/> on rows where it plays no tracks, so that
+    /// <see cref="Media.AudioPlayer.IsSupported"/> can say so.
+    /// </summary>
+    public interface IAudioTrackSupport
+    {
+        /// <summary>Gets whether <see cref="IAudioBackend.PlayTrack"/> can play anything.</summary>
+        bool PlaysTracks { get; }
+    }
 }

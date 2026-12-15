@@ -12,7 +12,7 @@ namespace Majorsilence.Forms.Backends
     /// The default <see cref="IPlatformBackend"/>: hosts Majorsilence.Forms on Avalonia 12. Application
     /// bootstrap and the message loop are delegated to Avalonia's <see cref="Dispatcher"/>.
     /// </summary>
-    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IModalLoopSupport, IImageClipboardBackend
+    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend
 #if BROWSER
         , IAsyncPlatformBackend
 #endif
@@ -381,6 +381,9 @@ namespace Majorsilence.Forms.Backends
         /// <inheritdoc/>
         public Media.IAudioTrack? PlayTrack (string path, bool loop, float volume, Media.AudioUsage usage) => null;
 #endif
+
+        /// <inheritdoc/>
+        public bool PlaysTracks => OperatingSystem.IsAndroid () || OperatingSystem.IsIOS ();
 
         // ── IHapticsBackend ── real only on Android and iOS, unlike IAudioBackend above: haptics has no
         // desktop/browser equivalent worth a null-returning implementation, and register item F13's own

@@ -111,7 +111,9 @@ Because of that, the migrator only flags what genuinely can't be carried across:
   - `System.Data.SqlTypes` scalars and `DBNull` (a `SqlCommand`'s design-time parameter defaults).
   These are *consumable*, not flagged.
 - **The genuinely unportable cases** are flagged with case-specific guidance: **ActiveX/COM control state**
-  (`AxHost`/OCX) has no managed equivalent — replace the control; any **other** serialized object must be
+  (`AxHost`/OCX) has no managed equivalent — replace the control (Windows Media Player is the exception: a
+  project using `AxWMPLib` gets the `Majorsilence.Forms.Media` packages in place of the COM references, its
+  `OcxState` is removed, and you set `MediaEngines.Default` once at startup); any **other** serialized object must be
   re-created in code (`BinaryFormatter` is gone from modern .NET).
 
 > To let `new ComponentResourceManager(typeof(Form))` find its `.resx` at runtime, embed the **raw**

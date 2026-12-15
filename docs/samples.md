@@ -36,7 +36,7 @@ runner that has only one of the two workloads — pass `-p:EnableAndroidTarget=t
 | [`Outlaw`](#outlaw) | An Outlook clone | Windows, macOS, Linux |
 | [`PointOfSale`](#pointofsale) | A full client/server LOB app | Windows, macOS, Linux |
 | [`ThemeStudio`](#themestudio) | Live CSS theme editor and preview | Windows, macOS, Linux |
-| [`MediaPlayer`](#mediaplayer) | A video player: `VideoView` with open, play, pause, stop and volume, through LibVLC | Windows, macOS, Linux (needs libvlc) |
+| [`MediaPlayer`](#mediaplayer) | A video player: `MediaPlayerControl`, through the system's own player or LibVLC | Windows, macOS, Linux (needs GStreamer or libvlc) |
 | [`CssShowcase`](#cssshowcase) | One small window styled by the newer theme CSS: transitions, gradients, shadows, focus rings, `@media`, `@keyframes` | Windows, macOS, Linux |
 | [`EmbeddingAvalonia` / `EmbeddingUno` / `EmbeddingWinForms` / `EmbeddingGtk4`](#embeddingavalonia--embeddinguno--embeddingwinforms--embeddinggtk4) | Majorsilence.Forms hosted *inside* a native app | Desktop (WinForms: Windows only; Gtk4: needs GTK 4) |
 | [`WinFormsInterop`](#winformsinterop-windows-only) | Bi-directional `System.Windows.Forms` interop | Windows |
@@ -469,11 +469,13 @@ dotnet run --project samples/WinFormsCompatDemo
 
 ### MediaPlayer
 
-A `VideoView` with a few buttons, from `Majorsilence.Forms.Media` and its LibVLC engine. The sample references
+A `MediaPlayerControl` and an Open button. It plays through `Majorsilence.Forms.Media.Native`, or through LibVLC
+when asked or when the system has no player. For LibVLC the sample references
 `LibVLCSharp` itself and no native libraries, as an application has to choose them: add a
 `VideoLAN.LibVLC.*` package, install VLC from your Linux distribution, or pass an installed one's folder.
 
 ```bash
 dotnet run --project samples/MediaPlayer -- movie.mp4
+dotnet run --project samples/MediaPlayer -- movie.mp4 --libvlc
 dotnet run --project samples/MediaPlayer -- movie.mp4 --libvlc-dir "C:\Program Files\VideoLAN\VLC"
 ```

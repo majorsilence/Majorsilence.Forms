@@ -70,6 +70,7 @@ string[] crossPlatformProjects = [
     "src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj",
     "src/Majorsilence.Forms.Media/Majorsilence.Forms.Media.csproj",
     "src/Majorsilence.Forms.Media.LibVlc/Majorsilence.Forms.Media.LibVlc.csproj",
+    "src/Majorsilence.Forms.Media.Native/Majorsilence.Forms.Media.Native.csproj",
     "src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj",
     "src/Majorsilence.Forms.Mvvm/Majorsilence.Forms.Mvvm.csproj",
     "src/Majorsilence.Forms.Uno/Majorsilence.Forms.Uno.csproj",
@@ -288,6 +289,7 @@ Task ("Workloads")
 // (hinted "und-Zsye") to find. The text benchmarks need the same faces to resolve what they do in the tests.
 Task ("Fonts")
     .IsDependentOn ("LibVlc")
+    .IsDependentOn ("GStreamer")
     .WithCriteria (() => IsRunningOnLinux (), "fonts are only installed on Linux")
     .Does (() =>
 {
@@ -303,6 +305,16 @@ Task ("LibVlc")
 {
     Run ("sudo", "apt-get update");
     Run ("sudo", "apt-get install -y libvlc-dev vlc-plugin-base");
+});
+
+// What Majorsilence.Forms.Media.Native plays through on Linux, for the same reason: base brings playbin and appsink, good
+// the frame filters and VP8, libav the H.264/AAC decoders the test clips need.
+Task ("GStreamer")
+    .WithCriteria (() => IsRunningOnLinux (), "GStreamer is only installed on Linux")
+    .Does (() =>
+{
+    Run ("sudo", "apt-get update");
+    Run ("sudo", "apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav");
 });
 
 // ── Build / test / gates ───────────────────────────────────────────────────────────────────────────────
