@@ -450,6 +450,39 @@ namespace Majorsilence.Forms
         // Pointer-exit is left out: its callers (FormHost) do not carry the real modifiers.
         private static void TrackModifierKeys (Keys keys) => Control.ModifierKeys = keys & Keys.Modifiers;
 
+        /// <summary>
+        /// Rewrites a modifier key's own press or release into the key data WinForms reports for it.
+        /// </summary>
+        /// <remarks>
+        /// Windows sends WM_KEYDOWN with the generic VK_SHIFT / VK_CONTROL / VK_MENU for a modifier, never
+        /// the sided VK_LSHIFT..VK_RMENU, and upstream builds the key data as <c>wParam | ModifierKeys</c>
+        /// (Control.cs, ProcessKeyEventArgs / PreProcessMessage), where ModifierKeys is GetKeyState as of
+        /// that message: the key being pressed already counts as down, the key being released no longer
+        /// does. So pressing Shift is <c>ShiftKey | Shift</c> and releasing it is <c>ShiftKey</c> alone.
+        /// The backends report the sided key (Avalonia's LeftShift, GTK's Shift_L, ...) with the modifier
+        /// state from before the event, which is what issue #773 saw as LShiftKey (160) in ProcessCmdKey.
+        /// Doing it here, where every backend's key events enter, keeps it out of five key tables.
+        /// The Windows keys are left alone: upstream reports LWin/RWin as they are, with no modifier flag.
+        /// A release of one Shift while the other is still held reports <c>ShiftKey</c> without Shift, where
+        /// Windows would keep the flag; no backend tells the two apart reliably, so that is accepted.
+        /// </remarks>
+        internal static Keys NormalizeModifierKey (Keys keys, bool down)
+        {
+            var (generic, flag) = (keys & Keys.KeyCode) switch {
+                Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey => (Keys.ShiftKey, Keys.Shift),
+                Keys.ControlKey or Keys.LControlKey or Keys.RControlKey => (Keys.ControlKey, Keys.Control),
+                Keys.Menu or Keys.LMenu or Keys.RMenu => (Keys.Menu, Keys.Alt),
+                _ => (Keys.None, Keys.None),
+            };
+
+            if (generic == Keys.None)
+                return keys;
+
+            var modifiers = keys & Keys.Modifiers;
+            modifiers = down ? modifiers | flag : modifiers & ~flag;
+            return generic | modifiers;
+        }
+
         private MouseEventArgs BuildMouseClickArgs (MouseButtons buttons, System.Drawing.Point point, Keys keyData)
         {
             var click_count = CompletesDoubleClick (point) ? 2 : 1;
@@ -2283,6 +2316,7 @@ namespace Majorsilence.Forms
         internal bool HandleKeyDown (Keys keys)
         {
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
+            keys = NormalizeModifierKey (keys, down: true);
             TrackModifierKeys (keys);
             try {
                 return HandleKeyDownCore (keys);
@@ -2381,6 +2415,7 @@ namespace Majorsilence.Forms
         internal bool HandleKeyUp (Keys keys)
         {
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
+            keys = NormalizeModifierKey (keys, down: false);
             TrackModifierKeys (keys);
             try {
                 return HandleKeyUpCore (keys);
@@ -2392,8 +2427,8 @@ namespace Majorsilence.Forms
         // Set by an Alt key-down, cleared by any other key: whether releasing Alt toggles menu mode.
         private bool alt_tapped;
 
-        // The Alt key itself: a backend reports the left or right key (LMenu, RMenu) where the tests and
-        // upstream's WM_SYSKEYDOWN speak of Menu, and only Menu was recognised.
+        // The Alt key itself. HandleKeyDown/HandleKeyUp have already folded a backend's LMenu/RMenu into
+        // Menu (NormalizeModifierKey); the sided names stay accepted for any caller that skips them.
         internal static bool IsAltKey (Keys keys) => (keys & Keys.KeyCode) is Keys.Menu or Keys.LMenu or Keys.RMenu;
 
         private bool HandleKeyUpCore (Keys keys)
