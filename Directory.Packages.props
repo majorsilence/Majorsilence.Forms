@@ -23,9 +23,8 @@
          net10.0-android TFM row (see EnableAndroidHead in Directory.Build.props) and by samples/Gallery.Android. -->
     <PackageVersion Include="Avalonia.Android" Version="12.1.1" />
     <!-- Avalonia's iOS platform. Only referenced by Majorsilence.Forms.Avalonia's opt-in
-         net10.0-ios TFM row (see EnableIOSHead in Directory.Build.props) and by samples/Gallery.iOS. Unlike
-         the android workload, the ios workload only installs (and this can only build) on macOS,
-         verified in CI's dedicated ios job (macos-latest), not on the main build job's runners. -->
+         net10.0-ios TFM row (see EnableIOSHead in Directory.Build.props) and by samples/Gallery.iOS.
+         Built in CI's dedicated ios job, not by the main build job. -->
     <PackageVersion Include="Avalonia.iOS" Version="12.1.1" />
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />

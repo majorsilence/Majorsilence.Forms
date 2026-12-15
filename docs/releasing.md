@@ -20,8 +20,8 @@ tagging, checking nuget.org after publishing, and bumping both products together
    (`build/build.cs`, `Version` and `Pack` targets) and builds the sample zips. Then it creates a
    **draft** GitHub Release with all of them attached.
 2. **A person clicks "Publish release"** on the draft. Nothing reaches nuget.org before this.
-3. Publishing runs `.github/workflows/publish-nuget.yml`. It checks out the tag, packs again on Linux,
-   macOS and Windows, and pushes to nuget.org with `--skip-duplicate`.
+3. Publishing runs `.github/workflows/publish-nuget.yml`. It checks out the tag, packs again on Linux
+   and Windows, and pushes to nuget.org with `--skip-duplicate`.
 
 ## Cutting a version
 

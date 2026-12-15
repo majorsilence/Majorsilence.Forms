@@ -16,7 +16,7 @@ name: Release Packages
 #
 # What each job DOES lives in build/build.cs (Cake.Sdk). Notably there is one list of packable projects, there,
 # instead of the three that used to be kept in sync by hand across this file, publish-nuget.yml and dotnet.yml:
-# the `Pack` target packs whichever share (cross-platform, Windows-only, macOS-only) the runner's OS can.
+# the `Pack` target packs whichever share (Windows-only, or everything else) the runner's OS can.
 # The version is resolved there too (the `Version` target): a tag push uses the tag, otherwise the
 # workflow_dispatch input reaches it as $PACK_VERSION, otherwise it is left to the csproj files.
 
@@ -97,11 +97,10 @@ jobs:
   # ---------------------------------------------------------------------------
   # Pack the NuGet packages: one job per OS, each packing the share only it can.
   #
-  #  - Linux: the cross-platform packages. The `android` workload stays installed because
-  #    Majorsilence.Forms.Theming.Avalonia builds against Majorsilence.Forms.Avalonia.
-  #  - macOS: the packages that carry a net10.0-ios row (iOS only compiles on macOS). Not
-  #    continue-on-error: a release must fail loudly rather than quietly ship Essentials or Avalonia without
-  #    its iOS (or Android) asset.
+  #  - Linux: everything that is not Windows-only, including the packages that carry a net10.0-ios row
+  #    (Essentials and Avalonia). The `mobile-pack` profile installs the Android workload and the iOS packs;
+  #    Pack names both rows, so a missing one fails the job rather than quietly shipping without the asset.
+  #    No job in this workflow needs a macOS runner, so a release never waits for one.
   #  - Windows: the net*-windows packages (UseWindowsForms/UseWPF), which the Linux job sees as empty
   #    IsPackable=false placeholders.
   # ---------------------------------------------------------------------------
@@ -113,13 +112,9 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            workloads: android
+            workloads: mobile-pack
             artifact: nuget-packages
             symbols: symbol-packages
-          - os: macos-latest
-            workloads: mac-pack
-            artifact: nuget-packages-macos
-            symbols: symbol-packages-macos
           - os: windows-latest
             workloads: none
             artifact: nuget-packages-windows
@@ -132,6 +127,10 @@ jobs:
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        # A .NET install of the job's own: apple-tools unpacks the iOS packs into it, and the image's default
+        # one belongs to root.
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
@@ -212,26 +211,25 @@ jobs:
   sample-ios:
     needs: changes
     if: needs.changes.outputs.trivial != 'true'
-    runs-on: macos-latest
-    # See the ios job in dotnet.yml: the head compiles, but iOS has only a couple of green runs and
-    # nobody has run it on a device. Do not fail the release for it until it is proven stable.
+    # Built on Linux by Majorsilence.AppleTools, with no Xcode; see the ios job in dotnet.yml.
+    runs-on: ubuntu-latest
+    # Nobody has run the iOS head on a device. Do not fail the release for it until it is proven stable.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # SDK 10 only, as in the ios job in dotnet.yml; see the ios workload profile in build/build.cs.
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        # A .NET install of the job's own: apple-tools unpacks the iOS packs into it, and the image's default
+        # one belongs to root.
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
             10.0.x
-      # Same SDK 10 pin as the ios job in dotnet.yml; see the ios workload profile in build/build.cs.
-      - name: Run on SDK 10
-        run: |
-          jq '.sdk = {"version": "10.0.100", "rollForward": "latestFeature"}' global.json > global.json.tmp
-          mv global.json.tmp global.json
-          dotnet --version
       - name: Build and zip Gallery.iOS (simulator)
         run: dotnet build/build.cs -- --target=SampleIos --workloads=ios
       - uses: actions/upload-artifact@v4
@@ -245,11 +243,10 @@ jobs:
   # run them) so a reviewer can download, unzip, and try the CSS theme editor
   # (docs/samples.md) with no toolchain installed.
   #
-  # ThemeStudio (Avalonia) is cross-platform, so it's published once per RID on a
-  # runner that natively matches it -- win-x64 on windows-latest, linux-x64 on
-  # ubuntu-latest, osx-arm64 on macos-latest (macos-latest is Apple Silicon) --
-  # the same "build where it ships" approach as sample-android / sample-ios above,
-  # rather than cross-publishing.
+  # ThemeStudio (Avalonia) is cross-platform, so it's published once per RID.
+  # osx-arm64 is cross-published on Linux to stay off the scarce macOS runners: it
+  # is an ordinary self-contained publish, and the SDK ad hoc signs the launcher
+  # there too, which Apple Silicon requires before it will run anything.
   # ---------------------------------------------------------------------------
   sample-themestudio:
     needs: changes
@@ -263,7 +260,7 @@ jobs:
           - rid: linux-x64
             os: ubuntu-latest
           - rid: osx-arm64
-            os: macos-latest
+            os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

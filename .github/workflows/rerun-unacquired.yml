@@ -1,0 +1,42 @@
+name: Rerun jobs no runner picked up
+
+# GitHub sometimes cancels a job whose runner it could not get ("The job was not acquired by Runner of type
+# hosted even after multiple attempts"), which happens to the macOS job when those runners are scarce. That job
+# has built and tested nothing, so the run's failed and cancelled jobs are run again, up to two more times.
+# Runs in which every job did get a runner are left alone, however they ended.
+#
+# A workflow_run trigger is read from the default branch, so this takes effect once it is on main.
+
+on:
+  workflow_run:
+    workflows: [CI, Release Packages]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun if a job was never picked up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          unacquired=0
+          for check in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+                           --jq '.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure") | .id'); do
+            if gh api "repos/$REPO/check-runs/$check/annotations" --jq '.[].message' | grep -q 'was not acquired by Runner'; then
+              unacquired=1
+            fi
+          done
+          if [ "$unacquired" = 1 ]; then
+            echo "A job was never picked up by a runner; running the failed jobs again."
+            gh run rerun "$RUN_ID" --failed --repo "$REPO"
+          else
+            echo "No job was left without a runner; nothing to do."
+          fi
