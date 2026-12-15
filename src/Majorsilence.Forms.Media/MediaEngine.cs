@@ -35,6 +35,12 @@ namespace Majorsilence.Forms.Media
             try {
                 using (var file = File.Create (path))
                     source.CopyTo (file);
+
+                // AVFoundation tells a file's type by its name, and will not open one without an extension.
+                if (ExtensionFor (path) is { } extension) {
+                    File.Move (path, path + extension);
+                    path += extension;
+                }
             } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ObjectDisposedException) {
                 File.Delete (path);
                 return Unplayable ($"The stream could not be copied: {ex.Message}");
@@ -46,6 +52,42 @@ namespace Majorsilence.Forms.Media
                 copy.DeleteWhenDisposed (path);
 
             return playback;
+        }
+
+        // From the first bytes, for the containers a system player is likely to be given.
+        private static string? ExtensionFor (string path)
+        {
+            Span<byte> head = stackalloc byte[12];
+
+            using (var file = File.OpenRead (path))
+                head = head[..file.ReadAtLeast (head, head.Length, throwOnEndOfStream: false)];
+
+            if (head.Length < 12)
+                return null;
+
+            if (head[4..8].SequenceEqual ("ftyp"u8))
+                return head[8..12].SequenceEqual ("qt  "u8) ? ".mov" : head[8..11].SequenceEqual ("M4A"u8) ? ".m4a" : ".mp4";
+
+            if (head[..4].SequenceEqual ("RIFF"u8))
+                return head[8..12].SequenceEqual ("WAVE"u8) ? ".wav" : head[8..12].SequenceEqual ("AVI "u8) ? ".avi" : null;
+
+            if (head[..4].SequenceEqual ("OggS"u8))
+                return ".ogg";
+
+            if (head[..4].SequenceEqual ("fLaC"u8))
+                return ".flac";
+
+            if (head[..4].SequenceEqual ((ReadOnlySpan<byte>) [0x1A, 0x45, 0xDF, 0xA3]))
+                return ".webm";
+
+            if (head[..4].SequenceEqual ((ReadOnlySpan<byte>) [0x30, 0x26, 0xB2, 0x75]))
+                return ".wmv";
+
+            // AAC in ADTS and MPEG audio both begin with a run of set bits; the two bits of the layer tell them apart.
+            if (head[0] == 0xFF && (head[1] & 0xF6) == 0xF0)
+                return ".aac";
+
+            return head[..3].SequenceEqual ("ID3"u8) || (head[0] == 0xFF && (head[1] & 0xE0) == 0xE0) ? ".mp3" : null;
         }
 
         /// <summary>Gets a playback that is in <see cref="MediaState.Error"/> from the start.</summary>
