@@ -146,6 +146,41 @@ namespace Majorsilence.Forms.Tests
             }
         }
 
+        // The reporter's second round: with the units fixed, a drop-down still sometimes opened in a corner or
+        // against an edge of the display after the lid opened or closed. The screen list can be behind the
+        // desktop then (Avalonia's is, on macOS), so the window sits where no reported screen is. The drop-down
+        // was clamped into the primary screen regardless, which is nowhere near its item.
+        [Theory]
+        [InlineData (2.0, 1.0)]
+        [InlineData (1.0, null)]
+        public void A_drop_down_is_not_carried_off_to_a_screen_it_does_not_open_on (double render, double? desktop)
+        {
+            OnDisplay (render, desktop);
+            var (form, edit) = MenuForm ();
+            using var _ = form;
+
+            // Every reported screen is somewhere the window is not.
+            var elsewhere = new Rectangle (20000, 9000, 1000, 800);
+            Headless.Screens = [new ScreenInfo ("Stale", elsewhere, elsewhere, isPrimary: true)];
+
+            Assert.Equal (Expected (form, edit, desktop ?? render), OpenAt (edit));
+        }
+
+        // A drop-down whose corner is just off a screen it otherwise covers is still pulled onto it.
+        [Fact]
+        public void A_drop_down_starting_just_off_a_screen_it_overlaps_is_pulled_onto_it ()
+        {
+            OnDisplay (2.0, 1.0);
+            var (form, edit) = MenuForm ();
+            using var _ = form;
+
+            var anchor = Expected (form, edit, 1.0);
+            var screen = new Rectangle (anchor.X + 5, 0, 4000, 4000);
+            Headless.Screens = [new ScreenInfo ("Right", screen, screen, isPrimary: true)];
+
+            Assert.Equal (new Point (screen.Left, anchor.Y), OpenAt (edit));
+        }
+
         [Fact]
         public void A_controls_screen_point_round_trips_on_a_retina_mac ()
         {

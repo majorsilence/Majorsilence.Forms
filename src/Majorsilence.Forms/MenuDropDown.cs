@@ -292,18 +292,50 @@ namespace Majorsilence.Forms
 
         // Pulled back inside the working area of the screen it opens on, as WinForms' drop-downs are: a menu opened
         // from a button near the right edge (a phone's toolbar) otherwise ran off the screen. Location is in
-        // device pixels and the size logical, so the size is scaled by the window's desktop scaling first.
+        // desktop units and the size logical, so the size is scaled by the window's desktop scaling first.
+        //
+        // "The screen it opens on" is one the drop-down would actually touch there, never just any screen.
+        // Screen.FromPoint answers the primary screen for a point on none, and clamping to that carried the
+        // drop-down clean out of its window: into a corner or against an edge of the display (#775). A point is
+        // on no reported screen whenever the list is behind the desktop, which it is on macOS for a while after
+        // a laptop's lid opens or closes -- Avalonia refreshes its screens on CoreGraphics' reconfiguration
+        // callback, which can run before AppKit's own list has changed -- while the window's position is always
+        // live. Held to a screen it overlaps, a stale list can move a drop-down by its own size at most.
         private Point KeepOnScreen (Point location, Control parent)
         {
-            if (Screen.FromPoint (location) is not { } screen)
-                return location;
-            var area = screen.WorkingArea;
             var scale = parent.FindWindow () is WindowBase window ? window.DesktopScaling : 1;
             var w = (int) Math.Ceiling (width * scale);
             var h = (int) Math.Ceiling (height * scale);
+
+            if (ScreenOpenedOn (new Rectangle (location.X, location.Y, w, h)) is not { } screen)
+                return location;
+
+            var area = screen.WorkingArea;
             var x = Math.Max (area.Left, Math.Min (location.X, area.Right - w));
             var y = Math.Max (area.Top, Math.Min (location.Y, area.Bottom - h));
             return new Point (x, y);
+        }
+
+        // The screen holding the drop-down's top-left corner, else the one showing most of it, else none.
+        private static Screen? ScreenOpenedOn (Rectangle popup)
+        {
+            Screen? best = null;
+            long best_area = 0;
+
+            foreach (var screen in Screen.AllScreens) {
+                if (screen.Bounds.Contains (popup.Location))
+                    return screen;
+
+                var shared = Rectangle.Intersect (screen.Bounds, popup);
+                var area = (long) shared.Width * shared.Height;
+
+                if (area > best_area) {
+                    best = screen;
+                    best_area = area;
+                }
+            }
+
+            return best;
         }
 
         /// <inheritdoc/>
