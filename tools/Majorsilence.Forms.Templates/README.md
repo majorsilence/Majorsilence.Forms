@@ -18,6 +18,10 @@ the Avalonia backend for Windows/macOS/Linux).
 `dotnet new majorsilenceforms -n MyApp` (optionally `-o <dir>`) scaffolds into a named
 project/namespace.
 
+The template also appears in the New Project / New Solution dialogs of JetBrains Rider, Visual
+Studio and VS Code's C# Dev Kit once installed — see
+[Using the template from an IDE](https://github.com/majorsilence/Majorsilence.Forms/blob/main/docs/getting-started.md#using-the-template-from-an-ide).
+
 ## Mobile and web heads
 
 Add head projects for the other Avalonia targets with switches — each is a thin head over the same
@@ -49,8 +53,10 @@ against a released package.
 
 The scaffolded projects **pin exact package versions** (a fresh app is a standalone project outside
 this repo, so it needs already-published NuGet versions). Bump the `defaultValue` of `msformsVersion`
-(and, if Avalonia moved, `avaloniaVersion`) in `.template.config/template.json` when cutting a release,
-then re-verify:
+(and, if Avalonia moved, `avaloniaVersion`) in `.template.config/template.json` after a release has
+been published to nuget.org — never in the same change that sets the new repo version, or CI's
+`template` job fails with NU1102 because the version it names does not exist on the feed yet. Then
+re-verify:
 
 ```bash
 dotnet pack tools/Majorsilence.Forms.Templates
@@ -62,6 +68,13 @@ dotnet new uninstall Majorsilence.Forms.Templates
 ```
 
 CI (`.github/workflows/dotnet.yml`, `template` job) runs this on every PR.
+
+A new parameter in `template.json` also needs an entry in `.template.config/ide.host.json` (Visual
+Studio) **and** `.template.config/rider.host.json` (Rider reads only its own file and does not fall
+back to `ide.host.json`). Visual Studio hides any parameter not listed with `"isVisible": true`, so a
+missing entry silently drops the option from its New Project dialog. Give the parameter a
+`displayName` and a user-facing `description` in `template.json` — that is the label and tooltip both
+IDEs show.
 
 The template package's own version tracks the repo's `Directory.Build.props`; that is independent of
 the dependency versions inside the scaffolded content, which are the `template.json` defaults above.
