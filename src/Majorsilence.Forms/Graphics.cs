@@ -2932,7 +2932,56 @@ namespace Majorsilence.Forms.Drawing
         /// <summary>Draws a string with the given Majorsilence.Forms.Drawing.Font and Brush.</summary>
         /// <remarks>As in GDI+, the text starts a sixth of an em right of <paramref name="x"/> (see LeadingPadding).</remarks>
         public void DrawString (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, float x, float y)
-            => DrawStringAt (text, font, brush, x + LeadingPadding (font, null), y);
+        {
+            if (_canvas is null || string.IsNullOrEmpty (text)) return;
+
+            var whole = WholePart (brush, new PointF (x, y));
+            var shift = BeginTextShift (x - whole.X, y - whole.Y);
+            DrawStringAt (text, font, brush, whole.X + LeadingPadding (font, null), whole.Y);
+            EndTextShift (shift);
+        }
+
+        // Solid text is laid out from whole coordinates (see DrawStringAt), which cut the caller's fraction off: text
+        // beside a shape sat up to a unit away from it, several pixels at high DPI, and text moved in small steps
+        // jumped (#793). The layout also adds fractions of its own, the sixth-of-an-em padding and the slack of centred
+        // text, and cutting those is what keeps text at whole coordinates on whole pixels. So the two are kept apart:
+        // the text is laid out at the whole part of the caller's position exactly as before, and the canvas is moved by
+        // the rest. Other brushes draw at fractions already, and moving the canvas would move their pattern.
+        private static PointF WholePart (Majorsilence.Forms.Drawing.Brush brush, PointF position)
+            => brush is Majorsilence.Forms.Drawing.SolidBrush
+                ? new PointF ((float)Math.Floor (position.X), (float)Math.Floor (position.Y))
+                : position;
+
+        // Moves the canvas for text at a fraction of a unit and returns how far; pass that to EndTextShift.
+        private SizeF BeginTextShift (float dx, float dy)
+        {
+            if (_canvas is null || (dx == 0 && dy == 0))
+                return SizeF.Empty;
+
+            // A ported app's text is on GDI's pixel grid (GdiTextLayout), where a part of a pixel smears every stem over
+            // two columns, so there the move is to the nearest device pixel. Turned or skewed text has no grid to keep.
+            if (GdiTextLayout.Applies) {
+                var matrix = _canvas.TotalMatrix;
+
+                if (matrix.SkewX == 0 && matrix.SkewY == 0 && matrix.ScaleX != 0 && matrix.ScaleY != 0) {
+                    dx = (float)Math.Round (dx * matrix.ScaleX, MidpointRounding.AwayFromZero) / matrix.ScaleX;
+                    dy = (float)Math.Round (dy * matrix.ScaleY, MidpointRounding.AwayFromZero) / matrix.ScaleY;
+                }
+
+                if (dx == 0 && dy == 0)
+                    return SizeF.Empty;
+            }
+
+            _canvas.Save ();
+            _canvas.Translate (dx, dy);
+            return new SizeF (dx, dy);
+        }
+
+        private void EndTextShift (SizeF shift)
+        {
+            if (!shift.IsEmpty)
+                _canvas?.Restore ();
+        }
 
         // GDI+ insets the layout of every DrawString by a sixth of an em on each side, unless the format
         // is GenericTypographic. Without it text sat flush against whatever box it was drawn in -- every
@@ -3037,14 +3086,17 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || string.IsNullOrEmpty (text)) return;
 
-            var layout = PaddedLayout (bounds, font, null);
+            var whole = WholePart (brush, bounds.Location);
+            var layout = PaddedLayout (new RectangleF (whole, bounds.Size), font, null);
 
             // The canvas extension lays out to the rectangle's width and clips to it, which is exactly
             // the contract here. Solid brushes only, matching the point overload: a gradient or texture
             // brush has no single colour to hand RichTextKit and keeps the direct path below.
             if (brush is Majorsilence.Forms.Drawing.SolidBrush solid) {
+                var shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
                 SkiaTextExtensions.DrawText (_canvas, text, font.GetSKTypeface (), (int)System.Math.Round (FontUnits (font)),
                     Rectangle.Round (layout), solid.Color.ToSKColor (), ContentAlignment.TopLeft, -1, -1, null, null, false, TextPaint);
+                EndTextShift (shift);
 
                 return;
             }
@@ -3090,25 +3142,40 @@ namespace Majorsilence.Forms.Drawing
             // A matrix column header in a report preview ("Clothing = 15316") was clipped to one line
             // where System.Drawing broke it onto two.
             // Laid out in the padded box, clipped to the caller's, as GDI+ does.
-            var layout = PaddedLayout (bounds, font, format);
+            // The caller's fraction is added by moving the canvas; see WholePart.
+            var whole = WholePart (brush, bounds.Location);
+            var layout = PaddedLayout (new RectangleF (whole, bounds.Size), font, format);
+            SizeF shift;
 
             if (WrapsInBounds (display, font, brush, layout, format, mnemonic) is { } solid) {
+                shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
                 DrawTextBlock (display, font, solid.Color, Rectangle.Round (layout),
                     ToContentAlignment (format.Alignment, format.LineAlignment), maxLines: null, ellipsis: false);
+                EndTextShift (shift);
                 return;
             }
+
+            // Centred and far text hangs off the box's middle or far edge, so the fraction of its size counts as well.
+            var horizontal = ToOffsetFactor (format.Alignment);
+            var vertical = ToOffsetFactor (format.LineAlignment);
+            var size = WholePart (brush, new PointF (bounds.Width, bounds.Height));
+            layout = PaddedLayout (new RectangleF (whole, new SizeF (size)), font, format);
+            shift = BeginTextShift (
+                bounds.X - whole.X + (bounds.Width - size.X) * horizontal,
+                bounds.Y - whole.Y + (bounds.Height - size.Y) * vertical);
+            var clip = new RectangleF (bounds.Location - shift, bounds.Size);
 
             // Measured on the DISPLAY text: sizing on the raw string would offset centred text by the
             // width of an ampersand that never appears.
             var origin = AlignTextInBounds (
-                display, font, layout,
-                ToOffsetFactor (format.Alignment),
-                ToOffsetFactor (format.LineAlignment));
+                display, font, layout, horizontal, vertical);
 
-            DrawStringClipped (display, font, brush, origin, bounds);
+            DrawStringClipped (display, font, brush, origin, clip);
 
             if (mnemonic >= 0 && mnemonic < display.Length)
-                DrawMnemonicUnderline (display, mnemonic, font, brush, origin, bounds);
+                DrawMnemonicUnderline (display, mnemonic, font, brush, origin, clip);
+
+            EndTextShift (shift);
         }
 
         /// <summary>
@@ -3139,19 +3206,30 @@ namespace Majorsilence.Forms.Drawing
             // size.Height is its thickness (becomes the box's width).
             var size = MeasureRun (display, font);
 
-            var alongSlack = bounds.Height - size.Width;
-            var acrossSlack = bounds.Width - size.Height;
+            // The caller's fraction is added by moving the canvas; see WholePart. Near is the right-hand edge here.
+            var across = ToOffsetFactor (format.LineAlignment);
+            var along = ToOffsetFactor (format.Alignment);
+            var whole = WholePart (brush, bounds.Location);
+            var box = new RectangleF (whole, new SizeF (WholePart (brush, new PointF (bounds.Width, bounds.Height))));
+            var shift = BeginTextShift (
+                bounds.X - box.X + (bounds.Width - box.Width) * (1 - across),
+                bounds.Y - box.Y + (bounds.Height - box.Height) * along);
+
+            var alongSlack = box.Height - size.Width;
+            var acrossSlack = box.Width - size.Height;
 
             // Rotated clockwise about the pivot, the run occupies [pivotX - thickness, pivotX] across
             // and [pivotY, pivotY + length] along, so the pivot is its top-right corner.
-            var pivotX = bounds.Right - acrossSlack * ToOffsetFactor (format.LineAlignment);
-            var pivotY = bounds.Top + alongSlack * ToOffsetFactor (format.Alignment);
+            var pivotX = box.Right - acrossSlack * across;
+            var pivotY = box.Top + alongSlack * along;
 
+            var clip = new RectangleF (bounds.Location - shift, bounds.Size);
             _canvas.Save ();
-            _canvas.ClipRect (new SKRect (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));
+            _canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
             _canvas.RotateDegrees (90, pivotX, pivotY);
             DrawStringAt (display, font, brush, pivotX, pivotY);
             _canvas.Restore ();
+            EndTextShift (shift);
         }
 
         /// <summary>
@@ -3298,13 +3376,18 @@ namespace Majorsilence.Forms.Drawing
         /// </remarks>
         public void DrawString (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, PointF point, Majorsilence.Forms.Drawing.StringFormat? format)
         {
-            if (format is null || IsVertical (format)) {
-                DrawStringAt (text, font, brush, point.X + LeadingPadding (font, format), point.Y);
-                return;
-            }
-
             if (_canvas is null || string.IsNullOrEmpty (text))
                 return;
+
+            // The caller's fraction is added by moving the canvas; see WholePart.
+            var whole = WholePart (brush, point);
+            var shift = BeginTextShift (point.X - whole.X, point.Y - whole.Y);
+
+            if (format is null || IsVertical (format)) {
+                DrawStringAt (text, font, brush, whole.X + LeadingPadding (font, format), whole.Y);
+                EndTextShift (shift);
+                return;
+            }
 
             var display = text;
             var mnemonic = -1;
@@ -3320,7 +3403,7 @@ namespace Majorsilence.Forms.Drawing
             // GDI+'s sixth-of-an-em padding sits between the anchor and the text: right of a near anchor,
             // left of a far one, and cancels out around a centred one.
             var horizontal = ToOffsetFactor (format.Alignment);
-            var anchor = new PointF (point.X + LeadingPadding (font, format) * (1 - 2 * horizontal), point.Y);
+            var anchor = new PointF (whole.X + LeadingPadding (font, format) * (1 - 2 * horizontal), whole.Y);
             var origin = AlignTextInBounds (display, font, new RectangleF (anchor, SizeF.Empty),
                 horizontal, ToOffsetFactor (format.LineAlignment));
 
@@ -3330,6 +3413,8 @@ namespace Majorsilence.Forms.Drawing
                 var size = MeasureRun (display, font);
                 DrawMnemonicUnderline (display, mnemonic, font, brush, origin, new RectangleF (origin, new SizeF (size.Width, size.Height + 2)));
             }
+
+            EndTextShift (shift);
         }
 
         /// <inheritdoc cref="DrawString(string, Majorsilence.Forms.Drawing.Font, Majorsilence.Forms.Drawing.Brush, PointF, Majorsilence.Forms.Drawing.StringFormat?)"/>
@@ -3489,7 +3574,11 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws an SKBitmap scaled to fill the destination rectangle.</summary>
         internal void DrawImage (SKBitmap image, float x, float y, float width, float height)
-            => DrawImage (image, new Rectangle ((int)x, (int)y, (int)width, (int)height));
+        {
+            if (_canvas is null || image is null) return;
+            using var paint = ImagePaint (null);
+            DrawBitmapSampled (image, new SKRect (x, y, x + width, y + height), paint);
+        }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at the specified location.</summary>
 #pragma warning disable CA1416
@@ -3518,11 +3607,19 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image scaled to fill the destination rectangle.</summary>
         public void DrawImage (Majorsilence.Forms.Drawing.Image image, RectangleF destRect)
-            => DrawImage (image, Rectangle.Round (destRect));
+        {
+            // Not rounded, as GDI+ does not (#793); see the overload with a source rectangle.
+            image?.PrepareForDraw ((int)Math.Round (destRect.Width), (int)Math.Round (destRect.Height));
+
+            var owned = false;
+            var bmp = image is null ? null : SourceBitmap (image, out owned);
+            using var owned_bitmap = owned ? bmp : null;
+            if (bmp != null) DrawImage (bmp, destRect.X, destRect.Y, destRect.Width, destRect.Height);
+        }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at (x,y) scaled to (width,height).</summary>
         public void DrawImage (Majorsilence.Forms.Drawing.Image image, float x, float y, float width, float height)
-            => DrawImage (image, new Rectangle ((int)x, (int)y, (int)width, (int)height));
+            => DrawImage (image, new RectangleF (x, y, width, height));
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Bitmap at the specified location.</summary>
         public void DrawImage (Majorsilence.Forms.Drawing.Bitmap bitmap, int x, int y) => DrawImage ((Majorsilence.Forms.Drawing.Image)bitmap, x, y);
