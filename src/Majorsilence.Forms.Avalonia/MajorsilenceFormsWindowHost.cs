@@ -101,6 +101,7 @@ namespace Majorsilence.Forms
             };
             Closed += (_, _) => { StopRenderTimer (); _owner.OnBackendClosed (); };
             PositionChanged += (_, _) => _owner.OnBackendMoved ();
+            ScalingChanged += (_, _) => _owner.OnBackendScalingChanged ();
             Activated += (_, _) => _owner.OnBackendActivated ();
             Deactivated += (_, _) => _owner.OnBackendDeactivated ();
 

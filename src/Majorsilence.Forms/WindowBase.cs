@@ -1554,8 +1554,22 @@ namespace Majorsilence.Forms
         internal void OnBackendMoved ()
         {
             OnGeometryChanged ();
+
+            // A drop-down is its own top-level window, placed once in screen coordinates; nothing else carries
+            // it along when its window is moved out from under it. That is what a laptop's lid does to an
+            // open menu on macOS: the desktop is rearranged, the window lands on the other display and the
+            // menu was left where it had been, well outside the window (#775).
+            PopupWindow.FollowMoved (this);
+
             OnMove (EventArgs.Empty);
         }
+
+        /// <summary>Called by the backend when the display factor of the window's screen changes.</summary>
+        /// <remarks>
+        /// Where the desktop is in device pixels (Windows, X11) a popup's distance from the window scales with
+        /// that factor, and the new one can arrive after the move that caused it, so the popups are placed again.
+        /// </remarks>
+        internal void OnBackendScalingChanged () => PopupWindow.FollowMoved (this);
 
         // The window's size or position changed, by the program or the platform. Form keeps its
         // RestoreBounds from it; internal so an override of OnResize/OnMove that skips base cannot

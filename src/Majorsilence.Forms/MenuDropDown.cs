@@ -285,8 +285,12 @@ namespace Majorsilence.Forms
             popup.Size = new Size (width, height);
 
             Invalidate ();
-            location = KeepOnScreen (location, parent);
-            LastShowLocation = location;
+
+            // The popup is given the place the drop-down was asked for and the way to keep it on screen, not
+            // the result: it places itself again when its window is moved, and the pull-back that suited the
+            // screen it opened on is wrong for the one it arrives at (#775).
+            popup.KeepOnScreen = wanted => KeepOnScreen (wanted, parent);
+            LastShowLocation = KeepOnScreen (location, parent);
             popup.Show (location);
         }
 
