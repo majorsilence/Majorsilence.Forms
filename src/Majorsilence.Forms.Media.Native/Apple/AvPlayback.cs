@@ -29,6 +29,7 @@ namespace Majorsilence.Forms.Media.Apple
         private volatile bool wants_play;
         private volatile bool ready;
         private MediaState reported;    // under gate
+        private long asked_to_play;     // under gate
         private int quarter_turns;
         private Size natural_size;
 
@@ -115,6 +116,7 @@ namespace Majorsilence.Forms.Media.Apple
                 }
 
                 wants_play = true;
+                asked_to_play = Environment.TickCount64;
                 ObjC.SendVoid (player, Sel.Play);
 
                 if (Rate != 1f)
@@ -248,7 +250,12 @@ namespace Majorsilence.Forms.Media.Apple
             if (!wants_play || reported == MediaState.Error)
                 return;
 
-            switch ((int) ObjC.Send (player, Sel.TimeControlStatus)) {
+            var control = (int) ObjC.Send (player, Sel.TimeControlStatus);
+
+            if (ready && control != ControlPlaying && reported != MediaState.Playing)
+                StartIfStuck (control);
+
+            switch (control) {
                 case ControlPlaying:
                     Tell (MediaState.Playing);
                     break;
@@ -267,6 +274,17 @@ namespace Majorsilence.Forms.Media.Apple
 
                     break;
             }
+        }
+
+        // A play made before the item was ready, or just as a clip ended, has been seen not to take, leaving the player at
+        // the start for good. A file has nothing to buffer, so one that is only waiting is made to go.
+        private void StartIfStuck (int control)
+        {
+            if (Environment.TickCount64 - asked_to_play < 2000 || (control != ControlPaused && !Source.IsFile))
+                return;
+
+            asked_to_play = Environment.TickCount64;
+            ObjC.SendVoid (player, Sel.PlayImmediatelyAtRate, Rate);
         }
 
         private void Tell (MediaState state)

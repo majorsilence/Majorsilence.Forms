@@ -177,6 +177,7 @@ namespace Majorsilence.Forms.Media.Apple
         public static readonly nint Play = ObjC.sel_registerName ("play");
         public static readonly nint Pause = ObjC.sel_registerName ("pause");
         public static readonly nint SetRate = ObjC.sel_registerName ("setRate:");
+        public static readonly nint PlayImmediatelyAtRate = ObjC.sel_registerName ("playImmediatelyAtRate:");
         public static readonly nint SetVolume = ObjC.sel_registerName ("setVolume:");
         public static readonly nint SetMuted = ObjC.sel_registerName ("setMuted:");
         public static readonly nint CurrentTime = ObjC.sel_registerName ("currentTime");
