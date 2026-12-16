@@ -156,7 +156,10 @@ internal static class ProjectConverter
         }
 
         if (addMajorsilenceReferences)
+        {
             AddReferences(root, options, projectDirectory, centralPackageManagement, ref changed, warnings, addedPackages);
+            AddMediaPlayerReferences(root, options, projectDirectory, centralPackageManagement, ref changed, warnings, addedPackages);
+        }
 
         AddDesktopSdkReplacementPackages(root, projectDirectory, centralPackageManagement, options, ref changed, addedPackages);
 
@@ -449,6 +452,48 @@ internal static class ProjectConverter
         }
 
         return false;
+    }
+
+    // A project that uses Windows Media Player trades its COM references for the media packages.
+    private static void AddMediaPlayerReferences(XElement root, MigrationOptions options, string projectDirectory,
+        bool centralPackageManagement, ref bool changed, List<string> warnings, List<string> addedPackages)
+    {
+        var referenced = WindowsMediaPlayer.RemoveReferences(root);
+        changed |= referenced;
+
+        if (!referenced && !ProjectSourceUsesNamespace(projectDirectory, "WMPLib"))
+            return;
+
+        var ns = root.Name.Namespace;
+        var itemGroup = new XElement(ns + "ItemGroup");
+
+        foreach (var package in WindowsMediaPlayer.Packages)
+        {
+            if (ReferenceAlreadyPresent(root, package))
+                continue;
+
+            if (options.ReferenceMode == ReferenceMode.Package)
+            {
+                var reference = new XElement(ns + "PackageReference", new XAttribute("Include", package));
+                if (!centralPackageManagement)
+                    reference.Add(new XAttribute("Version", options.PackageVersion));
+                itemGroup.Add(reference);
+                addedPackages.Add(package);
+            }
+            else
+            {
+                itemGroup.Add(new XElement(ns + "ProjectReference",
+                    new XAttribute("Include", RelativeProjectPath(package, projectDirectory, options, warnings))));
+            }
+
+            changed = true;
+        }
+
+        if (itemGroup.HasElements)
+        {
+            root.Add(itemGroup);
+            warnings.Add(WindowsMediaPlayer.EngineWarning);
+        }
     }
 
     private static void AddReferences(XElement root, MigrationOptions options, string projectDirectory,

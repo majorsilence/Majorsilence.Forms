@@ -142,6 +142,12 @@ SCOWL copyright):
   OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
   SUCH DAMAGE.
 
+### GStreamer (not distributed)
+* `Majorsilence.Forms.Media.Native` calls the GStreamer the Linux system already has; it neither ships nor
+  depends on a package of it
+* https://gstreamer.freedesktop.org/
+* LGPL-2.1-or-later; some plugins are GPL
+
 ### LibVLCSharp and LibVLC (not distributed)
 * `Majorsilence.Forms.Media.LibVlc` compiles against LibVLCSharp but neither ships nor depends on it or LibVLC;
   an application that wants them adds them itself

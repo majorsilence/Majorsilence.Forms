@@ -11,7 +11,7 @@ namespace Majorsilence.Forms.Media
     /// <c>VideoLAN.LibVLC.*</c> package for the native libraries or an installed copy. When either is missing,
     /// <see cref="IsAvailable"/> is false and <see cref="UnavailableReason"/> says why; nothing throws.
     /// </remarks>
-    public sealed class LibVlcEngine : IMediaEngine
+    public sealed class LibVlcEngine : MediaEngine
     {
         private readonly string? directory;
         private readonly string[] options;
@@ -33,35 +33,29 @@ namespace Majorsilence.Forms.Media
             this.options = options ?? [];
         }
 
-        /// <summary>Gets or sets the widest frame to decode to; larger video is scaled down by LibVLC.</summary>
-        public int MaximumFrameWidth { get; set; } = 1920;
-
-        /// <summary>Gets or sets the tallest frame to decode to.</summary>
-        public int MaximumFrameHeight { get; set; } = 1080;
+        /// <inheritdoc/>
+        public override bool IsAvailable => TryStart ();
 
         /// <inheritdoc/>
-        public bool IsAvailable => TryStart ();
+        public override string? UnavailableReason => TryStart () ? null : unavailable;
 
         /// <inheritdoc/>
-        public string? UnavailableReason => TryStart () ? null : unavailable;
-
-        /// <inheritdoc/>
-        public IMediaPlayback Open (Uri source)
+        public override IMediaPlayback Open (Uri source)
         {
             ArgumentNullException.ThrowIfNull (source);
 
             if (!TryStart ())
-                return new FailedPlayback (unavailable);
+                return Unplayable (unavailable);
 
             try {
                 return CreatePlayback (source);
             } catch (Exception ex) {
-                return new FailedPlayback (ex.Message);
+                return Unplayable (ex.Message);
             }
         }
 
         /// <summary>Releases LibVLC. Dispose the playbacks opened by this engine first.</summary>
-        public void Dispose ()
+        protected override void Dispose (bool disposing)
         {
             lock (gate) {
                 if (disposed)
@@ -72,6 +66,8 @@ namespace Majorsilence.Forms.Media
                 if (libvlc is not null)
                     Release ();
             }
+
+            base.Dispose (disposing);
         }
 
         private bool TryStart ()
@@ -117,30 +113,13 @@ namespace Majorsilence.Forms.Media
         [MethodImpl (MethodImplOptions.NoInlining)]
         // The interface on purpose: returning LibVlcPlayback would make Open load a type that needs LibVLCSharp.
         [System.Diagnostics.CodeAnalysis.SuppressMessage ("Performance", "CA1859", Justification = "Keeps LibVLCSharp types out of the caller.")]
-        private IMediaPlayback CreatePlayback (Uri source) => new LibVlcPlayback ((LibVLC) libvlc!, source, MaximumFrameWidth, MaximumFrameHeight);
+        private IMediaPlayback CreatePlayback (Uri source) => new LibVlcPlayback ((LibVLC) libvlc!, source, MaximumFrameSize, OpenTimeout);
 
         [MethodImpl (MethodImplOptions.NoInlining)]
         private void Release ()
         {
             ((LibVLC) libvlc!).Dispose ();
             libvlc = null;
-        }
-
-        // What Open returns when there is nothing to play with.
-        private sealed class FailedPlayback (string? reason) : IMediaPlayback
-        {
-            public MediaState State => MediaState.Error;
-            public string? ErrorMessage => reason;
-            public TimeSpan Position { get => TimeSpan.Zero; set { } }
-            public TimeSpan? Duration => null;
-            public float Volume { get; set; } = 1f;
-            public bool Muted { get; set; }
-            public IVideoSink? VideoSink { set { } }
-            public event EventHandler? StateChanged { add { } remove { } }
-            public void Play () { }
-            public void Pause () { }
-            public void Stop () { }
-            public void Dispose () { }
         }
     }
 }

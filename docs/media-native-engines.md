@@ -3,6 +3,13 @@
 **Investigated 2026-12-10.** A follow-up to [media-plan.md](media-plan.md): can each platform's own media
 stack replace LibVLC behind `IMediaEngine`, and how would we know it is good enough?
 
+**Since then** the engines were built as `Majorsilence.Forms.Media.Native`, with the seam changes and the
+contract suite (`tests/Majorsilence.Forms.Media.Tests/MediaEngineContract.cs`) this document asked for. The
+contract passes with LibVLC and GStreamer on Linux, the Android engine on an emulator and the browser engine in
+headless Chromium. **The Windows, macOS and iOS engines have not been run.** It is not the whole table under
+["As solid as VLC"](#as-solid-as-vlc-the-bar): no truncated-file, 1,000-cycle, delivery-rate or audible-tone
+cases, and no engine has been promoted. The findings below are as they were on 2026-12-10.
+
 **The standing decision:** LibVLC remains the recommended engine until a native one is proved as solid.
 Native engines are opt-in and an application chooses them. Nothing here changes that.
 
@@ -325,7 +332,7 @@ application opts in with one line:
 MediaEngines.Default = new NativeMediaEngine ();   // instead of new LibVlcEngine ()
 ```
 
-A `net10.0-ios` row puts the package in `macProjects` in `build/build.cs`, and the Android and iOS rows need the
+A `net10.0-ios` row puts the package in `mobileProjects` in `build/build.cs`, and the Android and iOS rows need the
 same `EnableAndroidHead` / `EnableIOSHead` gating the Avalonia backend uses.
 
 ## "As solid as VLC": the bar

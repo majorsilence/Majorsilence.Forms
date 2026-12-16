@@ -49,9 +49,10 @@ A new library project meant for consumers (not a sample/test/internal tool) must
    and a `README.md` via `<PackageReadmeFile>` — copy `src/Majorsilence.Forms.Theming.WinForms/`'s
    csproj as a template, including its Windows-only-placeholder pattern if applicable.
 2. Be added to **one** list in `build/build.cs`: `crossPlatformProjects`, `windowsProjects`
-   (`net*-windows` / `UseWindowsForms`/`UseWPF`) or `macProjects` (carries a `net10.0-ios` row, so only a
-   macOS runner can pack it; `Majorsilence.Forms.Essentials` and `Majorsilence.Forms.Avalonia` today). The
-   `Pack` target packs whichever list matches the OS it runs on, and `dotnet.yml`, `release.yml` and
+   (`net*-windows` / `UseWindowsForms`/`UseWPF`) or `mobileProjects` (carries `net10.0-android` and
+   `net10.0-ios` rows, which `Pack` must switch on; `Majorsilence.Forms.Essentials` and
+   `Majorsilence.Forms.Avalonia` today). The `Pack` target packs `windowsProjects` on Windows and the other
+   two lists on Linux (CI needs no macOS runner for this; see `linuxIosPacks` there), and `dotnet.yml`, `release.yml` and
    `publish-nuget.yml` all call that target, so there is nothing to keep in sync. (These used to be three
    hand-maintained copies in the workflows; missing one meant a package built in CI but never reached a
    GitHub Release or nuget.org.)

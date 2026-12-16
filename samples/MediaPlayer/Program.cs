@@ -6,9 +6,11 @@ using Majorsilence.Forms.Media;
 
 namespace MediaPlayerSample
 {
-    // Media player: a VideoView with a few buttons, playing through LibVLC.
+    // Media player: a MediaPlayerControl, playing through the operating system's own player (Majorsilence.Forms.Media.Native)
+    // or through LibVLC.
     //
     //   dotnet run --project samples/MediaPlayer -- movie.mp4
+    //   dotnet run --project samples/MediaPlayer -- movie.mp4 --libvlc
     //   dotnet run --project samples/MediaPlayer -- movie.mp4 --libvlc-dir "C:\Program Files\VideoLAN\VLC"
     //   dotnet run --project samples/MediaPlayer -- movie.mp4 --render-headless out.png
     //
@@ -20,8 +22,12 @@ namespace MediaPlayerSample
         {
             string? file = null, directory = null, output = null;
 
+            var use_libvlc = false;
+
             for (var i = 0; i < args.Length; i++) {
-                if (args[i] == "--libvlc-dir" && i + 1 < args.Length)
+                if (args[i] == "--libvlc")
+                    use_libvlc = true;
+                else if (args[i] == "--libvlc-dir" && i + 1 < args.Length)
                     directory = args[++i];
                 else if (args[i] == "--render-headless" && i + 1 < args.Length)
                     output = args[++i];
@@ -29,7 +35,15 @@ namespace MediaPlayerSample
                     file = args[i];
             }
 
-            using var engine = new LibVlcEngine (directory);
+            IMediaEngine engine = new NativeMediaEngine ();
+
+            // Naming a LibVLC directory is asking for LibVLC; it is also what is left when the system has no player.
+            if (use_libvlc || directory is not null || !engine.IsAvailable) {
+                engine.Dispose ();
+                engine = new LibVlcEngine (directory);
+            }
+
+            using var owned = engine;
             MediaEngines.Default = engine;
 
             if (output is not null)
@@ -50,14 +64,14 @@ namespace MediaPlayerSample
 
             // A second of playback, so a frame has been decoded.
             HeadlessRenderer.PumpUntil (
-                () => form.View.State == MediaState.Error || DateTime.UtcNow - started > TimeSpan.FromSeconds (1),
+                () => form.Player.State == MediaState.Error || DateTime.UtcNow - started > TimeSpan.FromSeconds (1),
                 TimeSpan.FromSeconds (20));
 
             File.WriteAllBytes (output, HeadlessRenderer.CapturePng (form, 640, 400));
-            Console.WriteLine ($"{form.View.State} {form.View.ErrorMessage}");
+            Console.WriteLine ($"{form.Player.State} {form.Player.ErrorMessage}");
             form.Close ();
 
-            return form.View.State == MediaState.Error ? 1 : 0;
+            return form.Player.State == MediaState.Error ? 1 : 0;
         }
     }
 }

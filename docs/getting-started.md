@@ -43,7 +43,7 @@ reopen its New Project dialog) afterwards so it picks the template up.
 See JetBrains' [Install custom project templates](https://www.jetbrains.com/help/rider/Install_custom_project_templates.html)
 for details.
 
-**Visual Studio 2022 and later** (Windows): after `dotnet new install Majorsilence.Forms.Templates`,
+**Visual Studio 2026 (18.0) and later** (Windows; .NET 10 projects need it): after `dotnet new install Majorsilence.Forms.Templates`,
 open **Create a new project**, search for "Majorsilence", choose **Majorsilence.Forms Application**,
 and set the head options on the *Additional information* page.
 

@@ -1,0 +1,488 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using Majorsilence.Forms.Charting.Layout;
+using Majorsilence.Forms.Drawing;
+using Majorsilence.Forms.Drawing.Imaging;
+
+namespace Majorsilence.Forms.Charting
+{
+    /// <summary>Draws column, bar, line, spline, step, pie and doughnut charts.</summary>
+    /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
+    /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
+    public class Chart : Control, Automation.IAutomationStateProvider
+    {
+        /// <summary>The style all charts inherit from. The theme selector is <c>Chart</c>.</summary>
+        public new static ControlStyle DefaultStyle => ChartColors.ChartStyle;
+
+        /// <inheritdoc/>
+        public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);
+
+        private readonly ChartDataBinder binder;
+        private readonly ToolTip tool_tip = new ();
+        private ChartLayout? layout;
+        private Size layout_size;
+        private Font? layout_font;
+        private Font? title_font;
+        private ChartMark? hovered;
+        private ChartPoint? focused_point;
+        private bool keyboard_used;
+        private object? data_source;
+        private string title = string.Empty;
+        private string empty_text = "No data";
+        private ChartStacking stacking;
+        private IReadOnlyList<Color>? palette;
+        private Color[]? theme_palette;
+        private Color layout_background;
+        private bool show_tool_tips = true;
+        private bool binding;
+
+        /// <summary>Initializes a new instance of the <see cref="Chart"/> class.</summary>
+        public Chart ()
+        {
+            binder = new ChartDataBinder (Rebind);
+            Series = new ChartSeriesCollection (OnModelChanged, Rebind);
+            CategoryAxis = new ChartCategoryAxis ();
+            ValueAxis = new ChartValueAxis ();
+            Legend = new ChartLegend ();
+            CategoryAxis.Changed += OnModelChanged;
+            CategoryAxis.BindingChanged += Rebind;
+            ValueAxis.Changed += OnModelChanged;
+            Legend.Changed += OnModelChanged;
+            SetControlBehavior (ControlBehaviors.Selectable);
+            TabStop = true;
+            Theme.ThemeChanged += OnThemeChanged;
+            Theme.StyleSheetApplied += OnThemeChanged;
+        }
+
+        /// <inheritdoc/>
+        protected override Size DefaultSize => new (400, 300);
+
+        /// <summary>Gets the series. A pie or doughnut must be the only visible one.</summary>
+        public ChartSeriesCollection Series { get; }
+
+        /// <summary>Gets the axis the categories are on.</summary>
+        public ChartCategoryAxis CategoryAxis { get; }
+
+        /// <summary>Gets the axis the values are on.</summary>
+        public ChartValueAxis ValueAxis { get; }
+
+        /// <summary>Gets the legend.</summary>
+        public ChartLegend Legend { get; }
+
+        /// <summary>Gets or sets the heading. It is also the name a screen reader gives the chart, unless <see cref="Control.AccessibleName"/> is set.</summary>
+        public string Title {
+            get => title;
+            set {
+                if (title == (value ?? string.Empty))
+                    return;
+
+                Set (ref title, value ?? string.Empty);
+                OnTextChanged (EventArgs.Empty);
+            }
+        }
+
+        /// <summary>The same as <see cref="Title"/>.</summary>
+        [AllowNull]
+        public override string Text { get => title; set => Title = value ?? string.Empty; }
+
+        /// <summary>Gets or sets what is shown when there is nothing to draw.</summary>
+        public string EmptyText { get => empty_text; set => Set (ref empty_text, value ?? string.Empty); }
+
+        /// <summary>Gets or sets how column and bar series that share a category are arranged.</summary>
+        public ChartStacking Stacking { get => stacking; set => Set (ref stacking, value); }
+
+        /// <summary>Gets or sets the colours given to series, or to the slices of a pie. They repeat when they run out.</summary>
+        /// <remarks>Null, the default, uses the theme's <c>Chart::series-1</c> to <c>series-8</c>, or where those are not set,
+        /// colours chosen for a light or a dark background.</remarks>
+        public IReadOnlyList<Color>? Palette {
+            get => palette;
+            set {
+                if (value is { Count: 0 })
+                    throw new ArgumentException ("The palette must have at least one colour.", nameof (value));
+
+                Set (ref palette, value);
+            }
+        }
+
+        /// <summary>Gets or sets whether pointing at a data point shows its value.</summary>
+        public bool ShowToolTips {
+            get => show_tool_tips;
+            set {
+                show_tool_tips = value;
+
+                if (!value)
+                    SetHovered (null);
+            }
+        }
+
+        /// <summary>Gets or sets the list that series without their own <see cref="ChartSeries.DataSource"/> read.</summary>
+        /// <remarks>Takes anything that can be enumerated, a <c>DataTable</c> or a <see cref="BindingSource"/>. The chart follows
+        /// changes to a list that announces them; for any other, call <see cref="DataBind"/>.</remarks>
+        [DefaultValue (null)]
+        public object? DataSource {
+            get => data_source;
+            set {
+                if (ReferenceEquals (data_source, value))
+                    return;
+
+                data_source = value;
+                Rebind ();
+            }
+        }
+
+        /// <summary>Raised when a data point is clicked, to drill down for example.</summary>
+        public event EventHandler<ChartPointEventArgs>? PointClick;
+
+        /// <summary>Reads the bound series from their data sources again.</summary>
+        public void DataBind () => Rebind ();
+
+        /// <summary>Returns the data point at a location in the chart, or null.</summary>
+        public ChartPointEventArgs? HitTest (Point location)
+            => CurrentLayout ().HitTest (location) is { } mark ? new ChartPointEventArgs (mark.Series, mark.Point) : null;
+
+        /// <summary>Draws the chart into a new bitmap.</summary>
+        /// <param name="size">The size to lay the chart out at.</param>
+        /// <param name="scale">Pixels for each unit of <paramref name="size"/>: 2 gives a sharp image at twice the size.</param>
+        public Bitmap ToBitmap (Size size, float scale = 1)
+        {
+            if (size.Width <= 0 || size.Height <= 0)
+                throw new ArgumentOutOfRangeException (nameof (size), size, "The size must be greater than zero.");
+
+            if (!(scale > 0) || float.IsInfinity (scale))
+                throw new ArgumentOutOfRangeException (nameof (scale), scale, "The scale must be greater than zero.");
+
+            var bitmap = new Bitmap ((int) Math.Ceiling (size.Width * scale), (int) Math.Ceiling (size.Height * scale));
+
+            using var g = Graphics.FromImage (bitmap);
+            g.Clear (Opaque (BackColor));
+            g.ScaleTransform (scale, scale);
+            PaintChart (g, ChartLayout.Create (this, size, Font, TitleFont (), (text, font) => g.MeasureString (text, font)));
+
+            return bitmap;
+        }
+
+        /// <summary>Writes the chart to a stream as a PNG image.</summary>
+        public void SavePng (Stream stream, Size size, float scale = 1)
+        {
+            ArgumentNullException.ThrowIfNull (stream);
+
+            using var bitmap = ToBitmap (size, scale);
+            bitmap.Save (stream, ImageFormat.Png);
+        }
+
+        internal Color PaletteColor (int index)
+        {
+            var colors = palette ?? (theme_palette ??= ChartColors.Palette (Opaque (BackColor)));
+            return colors[index % colors.Count];
+        }
+
+        internal ChartLayout CurrentLayout ()
+        {
+            if (layout is not null && !IsStale (Font))
+                return layout;
+
+            using var g = CreateGraphics ();
+            return CurrentLayout (g);
+        }
+
+        // The background counts because the default colours depend on it, and it can come from a parent.
+        private bool IsStale (Font font) => layout_size != Size || !ReferenceEquals (layout_font, font) || layout_background != BackColor;
+
+        private ChartLayout CurrentLayout (Graphics g)
+        {
+            var font = Font;
+
+            if (layout is null || IsStale (font)) {
+                if (!ReferenceEquals (layout_font, font)) {
+                    title_font?.Dispose ();
+                    title_font = null;
+                    layout_font = font;
+                }
+
+                layout_size = Size;
+                layout_background = BackColor;
+                theme_palette = null;
+                layout = ChartLayout.Create (this, Size, font, TitleFont (), (text, f) => g.MeasureString (text, f));
+            }
+
+            return layout;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPaint (PaintEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull (e);
+            var current = CurrentLayout (e.Graphics);
+            var show_focus = Focused && keyboard_used;
+            PaintChart (e.Graphics, current, show_focus ? FocusedMark : null);
+
+            // Focus with no point chosen yet is on the chart itself.
+            if (Focused && FocusedMark is null && ShowFocusCues)
+                e.Graphics.DrawFocusRectangle (new Rectangle (1, 1, Width - 2, Height - 2), ForeColor, Opaque (BackColor));
+
+            // Last, so a Paint handler draws over the chart.
+            base.OnPaint (e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnMouseMove (MouseEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull (e);
+            base.OnMouseMove (e);
+
+            if (show_tool_tips)
+                SetHovered (CurrentLayout ().HitTest (e.Location));
+        }
+
+        /// <inheritdoc/>
+        protected override void OnMouseLeave (EventArgs e)
+        {
+            base.OnMouseLeave (e);
+            SetHovered (null);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnMouseClick (MouseEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull (e);
+            base.OnMouseClick (e);
+
+            if (e.Button == MouseButtons.Left && CurrentLayout ().HitTest (e.Location) is { } mark) {
+                // The keyboard carries on from the point that was clicked.
+                keyboard_used = false;
+                focused_point = mark.Point;
+                OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
+            }
+        }
+
+        // ── Keyboard ───────────────────────────────────────────────────────────────────────────────
+
+        internal ChartMark? FocusedMark
+            => focused_point is null ? null : CurrentLayout ().Marks.FirstOrDefault (m => ReferenceEquals (m.Point, focused_point));
+
+        /// <inheritdoc/>
+        protected override bool IsInputKey (Keys keyData) => keyData switch {
+            Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End => true,
+            // Only with a point to act on: otherwise Enter and Escape belong to the form's buttons.
+            Keys.Enter or Keys.Space or Keys.Escape => keyboard_used && FocusedMark is not null,
+            _ => base.IsInputKey (keyData),
+        };
+
+        /// <inheritdoc/>
+        protected override void OnKeyDown (KeyEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull (e);
+            base.OnKeyDown (e);
+
+            if (e.Handled || e.Modifiers != Keys.None)
+                return;
+
+            switch (e.KeyCode) {
+                case Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End:
+                    e.Handled = MoveFocus (e.KeyCode);
+                    break;
+                case Keys.Enter or Keys.Space when keyboard_used && FocusedMark is { } mark:
+                    ActivatePoint (mark);
+                    e.Handled = true;
+                    break;
+                case Keys.Escape when keyboard_used && FocusedMark is not null:
+                    FocusPoint (null);
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        // Along the categories within a series, and across to the same category of another series. The keys follow the
+        // picture: a bar chart's categories run down it, so there Up and Down move along them.
+        private bool MoveFocus (Keys key)
+        {
+            var current = CurrentLayout ();
+
+            if (current.Marks.Count == 0)
+                return false;
+
+            var series = current.IsPie
+                ? [current.Marks.ToList ()]
+                : current.Marks.GroupBy (m => m.Series).OrderBy (g => Series.IndexOf (g.Key)).Select (g => g.OrderBy (Along).ToList ()).ToList ();
+
+            float Along (ChartMark mark) => current.Horizontal ? mark.Anchor.Y : mark.Anchor.X;
+
+            var focused = FocusedMark;
+
+            if (focused is null) {
+                FocusPoint (key == Keys.End ? series[0][^1] : series[0][0]);
+                return true;
+            }
+
+            var row = series.FindIndex (s => s.Contains (focused));
+            var column = series[row].IndexOf (focused);
+            var (back, forward) = current.Horizontal ? (Keys.Up, Keys.Down) : (Keys.Left, Keys.Right);
+
+            if (key == Keys.Home)
+                column = 0;
+            else if (key == Keys.End)
+                column = series[row].Count - 1;
+            else if (key == back || (current.IsPie && key == Keys.Up))
+                column = current.IsPie && column == 0 ? series[row].Count - 1 : Math.Max (0, column - 1);
+            else if (key == forward || (current.IsPie && key == Keys.Down))
+                column = current.IsPie && column == series[row].Count - 1 ? 0 : Math.Min (series[row].Count - 1, column + 1);
+            else {
+                row = Math.Clamp (row + (key is Keys.Down or Keys.Right ? 1 : -1), 0, series.Count - 1);
+                var target = Along (focused);
+                column = Enumerable.Range (0, series[row].Count).MinBy (i => Math.Abs (Along (series[row][i]) - target));
+            }
+
+            FocusPoint (series[row][column]);
+            return true;
+        }
+
+        private void FocusPoint (ChartMark? mark)
+        {
+            keyboard_used = true;
+            focused_point = mark?.Point;
+            SetHovered (show_tool_tips ? mark : null);
+            Invalidate ();
+
+            if (mark is null)
+                return;
+
+            AccessibilityNotifyClients (AccessibleEvents.ValueChange, -1);
+            AccessibilityObject.RaiseAutomationNotification (AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, Describe (mark));
+        }
+
+        internal void ActivatePoint (ChartMark mark) => OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
+
+        /// <inheritdoc/>
+        protected override void OnGotFocus (EventArgs e)
+        {
+            base.OnGotFocus (e);
+            Invalidate ();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLostFocus (EventArgs e)
+        {
+            base.OnLostFocus (e);
+            SetHovered (null);
+            Invalidate ();
+        }
+
+        // ── Accessibility ──────────────────────────────────────────────────────────────────────────
+
+        /// <inheritdoc/>
+        protected override AccessibleObject CreateAccessibilityInstance () => new ChartAccessibleObject (this);
+
+        string? Automation.IAutomationStateProvider.AutomationValue => AccessibilityObject.Value;
+
+        IReadOnlyDictionary<string, string> Automation.IAutomationStateProvider.AutomationState => ReadOnlyDictionary<string, string>.Empty;
+
+        // One line that makes sense without seeing the chart.
+        internal static string Describe (ChartMark mark) => ToolTipText (mark).Replace ("\n", ", ", StringComparison.Ordinal);
+
+        /// <summary>Raises the <see cref="PointClick"/> event.</summary>
+        protected virtual void OnPointClick (ChartPointEventArgs e) => PointClick?.Invoke (this, e);
+
+        /// <inheritdoc/>
+        protected override void Dispose (bool disposing)
+        {
+            if (disposing) {
+                // Static events: a chart left on them would never be collected.
+                Theme.ThemeChanged -= OnThemeChanged;
+                Theme.StyleSheetApplied -= OnThemeChanged;
+                binder.Dispose ();
+                tool_tip.Dispose ();
+                title_font?.Dispose ();
+                title_font = null;
+            }
+
+            base.Dispose (disposing);
+        }
+
+        internal static string ToolTipText (ChartMark mark)
+        {
+            var value = ChartLayout.FormatValue (mark);
+
+            if (mark is SliceMark { Share: { } share })
+                value += $" ({share:P0})";
+
+            var name = mark is SliceMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
+            return mark.Point.Category.Length == 0 ? name : $"{mark.Point.Category}\n{name}";
+        }
+
+        private void PaintChart (Graphics g, ChartLayout chartLayout, ChartMark? focused = null)
+            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), ValueAxis, CategoryAxis, focused);
+
+        private void OnThemeChanged (object? sender, EventArgs e) => OnModelChanged ();
+
+        private Font TitleFont () => title_font ??= new Font (Font.FontFamily, Font.Size * 1.25f, FontStyle.Bold, Font.Unit);
+
+        private static Color Opaque (Color color) => color.A == 255 ? color : color.A == 0 ? Color.White : Color.FromArgb (255, color);
+
+        private void SetHovered (ChartMark? mark)
+        {
+            if (ReferenceEquals (hovered, mark))
+                return;
+
+            hovered = mark;
+
+            if (mark is null)
+                tool_tip.Hide (this);
+            else
+                tool_tip.Show (ToolTipText (mark), this, (int) mark.Anchor.X + 12, (int) mark.Anchor.Y + 12);
+        }
+
+        private void Set<T> (ref T field, T value)
+        {
+            if (EqualityComparer<T>.Default.Equals (field, value))
+                return;
+
+            field = value;
+            OnModelChanged ();
+        }
+
+        private void OnModelChanged ()
+        {
+            layout = null;
+            theme_palette = null;
+            SetHovered (null);
+            Invalidate ();
+        }
+
+        private void Rebind ()
+        {
+            if (binding || IsDisposed)
+                return;
+
+            binding = true;
+
+            try {
+                binder.Bind (this);
+            } finally {
+                binding = false;
+            }
+        }
+    }
+
+    /// <summary>Identifies a data point.</summary>
+    public sealed class ChartPointEventArgs : EventArgs
+    {
+        /// <summary>Initializes a new instance of the <see cref="ChartPointEventArgs"/> class.</summary>
+        public ChartPointEventArgs (ChartSeries series, ChartPoint point)
+        {
+            Series = series;
+            Point = point;
+        }
+
+        /// <summary>Gets the series the point is in.</summary>
+        public ChartSeries Series { get; }
+
+        /// <summary>Gets the point. <see cref="ChartPoint.Tag"/> is the data item when the series is bound.</summary>
+        public ChartPoint Point { get; }
+    }
+}

@@ -17,13 +17,14 @@ name: Publish to nuget.org
 #      variable (vars.NUGET_USER) or a secret if you'd rather not expose the nuget.org
 #      username in workflow runs -- either works, it's not sensitive on its own.
 #
-# Packing is the same `Pack` target release.yml and dotnet.yml run (build/build.cs), one job per OS because
-# each OS can only pack its own share (Windows-only projects, the packages with a net10.0-ios row, the rest);
-# the project lists are in that file. The push itself deliberately stays here, in YAML, next to the OIDC login
+# Packing is the same `Pack` target release.yml and dotnet.yml run (build/build.cs): the Windows-only projects
+# in a Windows job, everything else in the Linux job that pushes. The project lists are in that file. The push itself deliberately stays here, in YAML, next to the OIDC login
 # that produces its key.
 #
 # This checks out and builds from the release's TAG, so build/build.cs must exist at that tag: a release
-# tagged before the Cake build landed cannot be published by this workflow.
+# tagged before the Cake build landed cannot be published by this workflow. Likewise a tag from when Essentials
+# and Avalonia were still packed on macOS does not know the `mobile-pack` profile, and the pack stops there.
+# To re-publish one of those by hand, choose that tag instead of main under "Use workflow from".
 
 #
 # It can also be run by hand for a tag that already has a published Release (Actions -> Publish to
@@ -54,23 +55,10 @@ defaults:
     shell: bash
 
 jobs:
-  # The Windows-only and macOS-only packages build only on their own OS; pack them there and hand the
-  # .nupkg/.snupkg files to the `publish` job as artifacts so the OIDC push stays in one place.
-  #
-  # Not continue-on-error, macOS especially: failing here beats publishing Essentials or Avalonia to nuget.org
-  # without its iOS asset, which could not be corrected later (versions are immutable).
+  # The Windows-only packages build only on Windows; pack them there and hand the .nupkg/.snupkg files to the
+  # `publish` job as artifacts so the OIDC push stays in one place.
   pack:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            workloads: none
-            artifact: nupkg-windows
-          - os: macos-latest
-            workloads: mac-pack
-            artifact: nupkg-macos
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,13 +76,13 @@ jobs:
       - name: Pack at the tag's version
         run: echo "PACK_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Pack this OS's NuGet packages
-        run: dotnet build/build.cs -- --target=Pack --workloads=${{ matrix.workloads }}
+      - name: Pack the Windows-only NuGet packages
+        run: dotnet build/build.cs -- --target=Pack --workloads=none
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          name: nupkg-windows
           path: |
             nupkg/*.nupkg
             nupkg/*.snupkg
@@ -116,31 +104,29 @@ jobs:
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        # A .NET install of the job's own: apple-tools unpacks the iOS packs into it, and the image's default
+        # one belongs to root.
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
             10.0.x
             11.0.x
 
-      # Majorsilence.Forms.Avalonia itself is packed in the macOS job (it carries a net10.0-ios row), but
-      # Majorsilence.Forms.Theming.Avalonia still builds against it here; with the android workload installed
-      # that build resolves the same android row the published package has.
       - name: Pack at the tag's version
         run: echo "PACK_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Pack the cross-platform NuGet packages
-        run: dotnet build/build.cs -- --target=Pack --workloads=android
+      # Essentials and Avalonia included, with their android and ios rows: Pack names both, so a missing one
+      # fails here, before the push. nuget.org versions are immutable, so a package published without its iOS
+      # asset could not be corrected later.
+      - name: Pack every other NuGet package
+        run: dotnet build/build.cs -- --target=Pack --workloads=mobile-pack
 
       - name: Download Windows-only packages
         uses: actions/download-artifact@v4
         with:
           name: nupkg-windows
-          path: nupkg
-
-      - name: Download macOS-only packages
-        uses: actions/download-artifact@v4
-        with:
-          name: nupkg-macos
           path: nupkg
 
       - name: List all packages to push

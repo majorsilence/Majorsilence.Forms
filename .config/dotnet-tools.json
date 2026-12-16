@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "majorsilence.appletools.cli": {
+      "version": "0.7.0",
+      "commands": [
+        "apple-tools"
+      ],
+      "rollForward": true
+    }
+  }
+}

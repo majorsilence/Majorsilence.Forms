@@ -36,6 +36,22 @@ namespace Majorsilence.Forms.Media
     }
 
     /// <summary>
+    /// Plays <see cref="AudioPlayer"/>'s tracks where the backend cannot. The media package registers one when an
+    /// application sets <c>MediaEngines.Default</c>.
+    /// </summary>
+    public interface IAudioTrackFactory
+    {
+        /// <summary>Gets whether it can play anything here. Never throws.</summary>
+        bool IsAvailable { get; }
+
+        /// <summary>
+        /// Starts playing a file, with the meaning <see cref="Backends.IAudioBackend.PlayTrack"/> gives its
+        /// arguments. Returns null if it cannot; never throws.
+        /// </summary>
+        IAudioTrack? PlayTrack (string path, bool loop, float volume, AudioUsage usage);
+    }
+
+    /// <summary>
     /// Plays a .wav file or stream with a volume, a usage (which platform audio stream/session it plays
     /// through) and native looping, and lets more than one instance -- or repeated <see cref="Play"/>
     /// calls on the same instance -- overlap, the way rapid UI sound effects need to.
@@ -45,12 +61,11 @@ namespace Majorsilence.Forms.Media
     /// GDI+'s API and stays limited to it deliberately, so this is the richer sibling an alert app reaches
     /// for instead -- a looping siren on the platform's alarm stream (audible with media volume turned all
     /// the way down), one that <see cref="Stop"/> can silence, is exactly the case <see cref="SoundPlayer"/>
-    /// cannot serve. Real on Android (<c>MediaPlayer</c>, tagged with <see cref="AudioUsage"/>-mapped
-    /// <c>AudioAttributes</c>) and iOS (<c>AVAudioPlayer</c> on a category chosen from
-    /// <see cref="AudioUsage"/>); <see cref="IsSupported"/> is <c>false</c> everywhere else -- desktop
-    /// already has <see cref="SoundPlayer"/> for the simple case, and none of live volume, a real platform
-    /// audio-stream routing, or a genuine completion event map cleanly onto spawning a short-lived OS
-    /// utility process the way <see cref="NativeAudio"/> does.
+    /// cannot serve. The backend plays it on Android (<c>MediaPlayer</c>, tagged with <see cref="AudioUsage"/>-mapped
+    /// <c>AudioAttributes</c>) and iOS (<c>AVAudioPlayer</c> on a category chosen from <see cref="AudioUsage"/>).
+    /// Elsewhere it plays through <see cref="FallbackTrackFactory"/>, which the media package provides; without one
+    /// <see cref="IsSupported"/> is <c>false</c> and nothing plays. A fallback has no platform audio streams, so
+    /// <see cref="Usage"/> does not reach it.
     /// </remarks>
     public class AudioPlayer : IDisposable
     {
@@ -108,12 +123,17 @@ namespace Majorsilence.Forms.Media
         /// <summary>Gets or sets which platform audio stream/session a track plays through. Read when <see cref="Play"/> starts a track.</summary>
         public AudioUsage Usage { get; set; } = AudioUsage.Effect;
 
+        /// <summary>Gets or sets what plays tracks where the backend cannot.</summary>
+        public static IAudioTrackFactory? FallbackTrackFactory { get; set; }
+
         /// <summary>
-        /// Gets whether the active backend can actually play anything -- true on Android and iOS, false
-        /// everywhere else. Cheap to call ahead of committing to a looping-alarm UX, unlike
+        /// Gets whether anything can be played: by the backend (Android and iOS) or by
+        /// <see cref="FallbackTrackFactory"/>. Cheap to call ahead of committing to a looping-alarm UX, unlike
         /// <see cref="SoundPlayer"/>'s silent degrade-and-say-nothing contract.
         /// </summary>
-        public static bool IsSupported => Backends.Platform.Backend is Backends.IAudioBackend;
+        public static bool IsSupported =>
+            (Backends.Platform.Backend is Backends.IAudioBackend and not Backends.IAudioTrackSupport { PlaysTracks: false })
+            || FallbackTrackFactory?.IsAvailable == true;
 
         /// <summary>
         /// Starts a new track playing. Does not stop a track already playing from an earlier <see cref="Play"/>
@@ -128,10 +148,8 @@ namespace Majorsilence.Forms.Media
             if (path is null)
                 return;
 
-            if (Backends.Platform.Backend is not Backends.IAudioBackend audio)
-                return;
-
-            var track = audio.PlayTrack (path, Loop, Volume, Usage);
+            var track = (Backends.Platform.Backend as Backends.IAudioBackend)?.PlayTrack (path, Loop, Volume, Usage)
+                ?? FallbackTrackFactory?.PlayTrack (path, Loop, Volume, Usage);
             if (track is null)
                 return;
 
