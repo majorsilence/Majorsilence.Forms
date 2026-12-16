@@ -91,6 +91,11 @@ namespace Majorsilence.Forms.Automation
             if (c is DataGridView grid)
                 children.AddRange (BuildGridItems (grid, origin));
 
+            // Any other control that paints its own content describes it the way a WinForms one does: an accessible
+            // object with children. The branches above are the controls whose items have richer nodes than that.
+            if (c is not (MenuBase or ListBox or DataGridView))
+                children.AddRange (BuildAccessibleChildren (c.AccessibilityObject, c, origin));
+
             // An MDI child's frame and a panel-hosted form paint a whole form inside them, but that form's
             // controls belong to the form, not to the frame's Controls, so the walk stopped at the frame and
             // nothing on a child window could be found or clicked. The form's tree hangs under the frame,
@@ -332,6 +337,46 @@ namespace Majorsilence.Forms.Automation
                     focused: false,
                     bounds: ToTree (row_bounds),
                     children: cells));
+            }
+
+            return items;
+        }
+
+        // AccessibleObject.Bounds is in screen coordinates, as upstream's is, and those are desktop units; the tree's are the
+        // window's, in logical ones.
+        private static List<AutomationElement> BuildAccessibleChildren (AccessibleObject parent, Control owner, Point origin)
+        {
+            var items = new List<AutomationElement> ();
+            var count = parent.GetChildCount ();
+
+            if (count <= 0)
+                return items;
+
+            for (var i = 0; i < count; i++) {
+                // A child that is a control's own object is already in the tree through Controls.
+                if (parent.GetChild (i) is not { } child || child is Control.ControlAccessibleObject)
+                    continue;
+
+                var state = child.State;
+
+                if ((state & AccessibleStates.Invisible) != 0)
+                    continue;
+
+                var bounds = owner.RectangleToClient (child.Bounds);
+
+                items.Add (new AutomationElement (
+                    source: child,
+                    automationId: string.Empty,
+                    name: child.Name ?? string.Empty,
+                    role: child.Role.ToString ().ToLowerInvariant (),
+                    controlType: child.GetType ().Name,
+                    value: child.Value,
+                    state: (state & AccessibleStates.Selected) != 0 ? new Dictionary<string, string> { ["selected"] = "true" } : EmptyState,
+                    enabled: owner.Enabled && (state & AccessibleStates.Unavailable) == 0,
+                    visible: true,
+                    focused: owner.Focused && (state & AccessibleStates.Focused) != 0,
+                    bounds: new Rectangle (origin.X + bounds.X, origin.Y + bounds.Y, bounds.Width, bounds.Height),
+                    children: BuildAccessibleChildren (child, owner, origin)));
             }
 
             return items;

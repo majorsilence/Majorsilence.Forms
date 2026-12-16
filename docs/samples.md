@@ -37,6 +37,7 @@ runner that has only one of the two workloads — pass `-p:EnableAndroidTarget=t
 | [`PointOfSale`](#pointofsale) | A full client/server LOB app | Windows, macOS, Linux |
 | [`ThemeStudio`](#themestudio) | Live CSS theme editor and preview | Windows, macOS, Linux |
 | [`MediaPlayer`](#mediaplayer) | A video player: `MediaPlayerControl`, through the system's own player or LibVLC | Windows, macOS, Linux (needs GStreamer or libvlc) |
+| [`Charts`](#charts) | Column, line, doughnut and stacked bar charts, with a drill-down | Windows, macOS, Linux |
 | [`CssShowcase`](#cssshowcase) | One small window styled by the newer theme CSS: transitions, gradients, shadows, focus rings, `@media`, `@keyframes` | Windows, macOS, Linux |
 | [`EmbeddingAvalonia` / `EmbeddingUno` / `EmbeddingWinForms` / `EmbeddingGtk4`](#embeddingavalonia--embeddinguno--embeddingwinforms--embeddinggtk4) | Majorsilence.Forms hosted *inside* a native app | Desktop (WinForms: Windows only; Gtk4: needs GTK 4) |
 | [`WinFormsInterop`](#winformsinterop-windows-only) | Bi-directional `System.Windows.Forms` interop | Windows |
@@ -235,17 +236,24 @@ and WebView limitations apply.
 ### Gallery.iOS (iOS-only, unverified)
 
 > ⚠️ iOS is the least-proven backend: it was written from Avalonia.iOS's decompiled API and standard
-> .NET-for-iOS conventions. CI's `ios` job (on `macos-latest`) compiles the real head and launches it
-> in a simulator as a smoke check — both green since the android/ios flag split — but the job is still
-> `continue-on-error` (only a couple of green runs on a flaky runner), and nobody has run it
-> interactively on a device. Treat rough edges as expected, not as a regression.
+> .NET-for-iOS conventions. CI's `ios` job compiles the real head, on Linux; launching it in a simulator
+> is a separate job (`ios-smoke`) that runs only when the CI workflow is started by hand. The `ios` job
+> is still `continue-on-error`, and nobody has run the app interactively on a device. Treat rough edges
+> as expected, not as a regression.
 
 Runs the same `ControlGallery` `MainForm` on the Avalonia backend's iOS target, hosted by a single
-`UIViewController`. Requires a Mac with the `ios` workload:
+`UIViewController`. To build and run it, on a Mac with the `ios` workload:
 
 ```bash
 dotnet workload install ios
 dotnet build samples/Gallery.iOS -t:Run
+```
+
+To build the simulator `.app` on Linux, without Xcode (compiled with Native AOT rather than Mono; needs
+the .NET 10 SDK in a folder you can write to, and a Mac to run the result):
+
+```bash
+dotnet build/build.cs -- --target=SampleIos --workloads=ios   # sample-out/gallery-ios-simulator.zip
 ```
 
 As with `Gallery.Android`, `Directory.Build.props` switches this from a stub to the real
@@ -469,6 +477,17 @@ earlier, generator-based design — its gaps no longer apply.
 ```bash
 dotnet run --project samples/WinFormsCompatDemo      # C#
 dotnet run --project samples/WinFormsCompatDemoVb    # Visual Basic
+```
+
+### Charts
+
+Four [`Chart`](charting.md) controls over one small data set. Click a season, or move to it with the arrow keys and press
+Enter, to see its months.
+
+```bash
+dotnet run --project samples/Charts
+dotnet run --project samples/Charts -- --dark
+dotnet run --project samples/Charts -- --render-headless out.png
 ```
 
 ### MediaPlayer

@@ -12,6 +12,7 @@ BitmapFillBenchmarks.LockBits(Size=860): 14797640 B
 BitmapFillBenchmarks.SetPixel(Size=256): 12582912 B
 BitmapFillBenchmarks.SetPixel(Size=512): 50334960 B
 BitmapFillBenchmarks.SetPixel(Size=860): 142006512 B
+ChartPaintBenchmarks.Repaint: 39096 B
 DrawingBenchmarks.DrawLine: 78 B
 DrawingBenchmarks.DrawString: 360010 B
 DrawingBenchmarks.FillPolygon: 80010 B

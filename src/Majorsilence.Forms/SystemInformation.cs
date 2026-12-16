@@ -69,9 +69,14 @@ namespace Majorsilence.Forms
         public static int DoubleClickTime => 500;
 
         /// <summary>Gets the time, in milliseconds, the mouse must rest before a hover is raised.</summary>
-        /// <remarks>Reports the Windows default. See Control.ResetMouseEventArgs for how hover is
-        /// actually raised here, which is not timer-driven.</remarks>
+        /// <remarks>Reports the Windows default, which is the rest period Control.MouseHover waits out.</remarks>
         public static int MouseHoverTime => 400;
+
+        /// <summary>Gets the size of the rectangle the pointer must stay within for <see cref="MouseHoverTime"/>
+        /// before a hover is raised.</summary>
+        /// <remarks>Reports the Windows default (SM_CXMOUSEHOVER/SM_CYMOUSEHOVER). Movement inside it does not
+        /// restart the rest period.</remarks>
+        public static Size MouseHoverSize => new Size (4, 4);
 
         /// <summary>Gets the double-click rectangle size (area in which a second click is a double-click).</summary>
         public static Size DoubleClickSize => new Size (4, 4);

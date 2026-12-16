@@ -529,6 +529,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
             Map ("HostedSurface", null, "No counterpart: it is the surface Majorsilence.Forms embeds in an Avalonia host.");
             Map ("MdiClient", null, "No counterpart: Avalonia has no MDI workspace.");
             Map ("PrintPreviewControl", null, "No counterpart: Avalonia has no print preview control.");
+            Map ("Chart", null, "A Majorsilence.Forms.Charting control with no Avalonia counterpart.");
             Map ("DockWindowBase", null, "A Majorsilence.Forms.Telerik control with no Avalonia counterpart.");
             Map ("RadCommandBar", null, "A Majorsilence.Forms.Telerik control with no Avalonia counterpart.");
             Map ("RadPdfViewerNavigator", null, "A Majorsilence.Forms.Telerik control with no Avalonia counterpart.");

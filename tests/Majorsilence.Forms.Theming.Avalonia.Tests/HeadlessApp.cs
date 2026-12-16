@@ -38,5 +38,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
         private static readonly Lazy<HeadlessUnitTestSession> session = new (() => HeadlessUnitTestSession.StartNew (typeof (HeadlessApp)));
 
         public static Task Run (Action action) => session.Value.Dispatch (action, CancellationToken.None);
+
+        public static Task RunAsync (Func<Task> action) => session.Value.Dispatch (async () => { await action (); return 0; }, CancellationToken.None);
     }
 }

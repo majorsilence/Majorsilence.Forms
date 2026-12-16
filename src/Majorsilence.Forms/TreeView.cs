@@ -516,18 +516,24 @@ namespace Majorsilence.Forms
         /// once per visit, so moving on to another node raised nothing (#736).</remarks>
         protected override void OnMouseHover (EventArgs e)
         {
-            if (GetNodeAt (LastMousePosition) is { } node && !ReferenceEquals (node, prev_hovered_node)) {
-                prev_hovered_node = node;
-                NodeMouseHover?.Invoke (this, new TreeNodeMouseHoverEventArgs (node));
-            }
+            try {
+                if (GetNodeAt (LastMousePosition) is { } node && !ReferenceEquals (node, prev_hovered_node)) {
+                    prev_hovered_node = node;
+                    NodeMouseHover?.Invoke (this, new TreeNodeMouseHoverEventArgs (node));
+                }
 
-            if (!hovered_already) {
-                base.OnMouseHover (e);
-                hovered_already = true;
+                if (!hovered_already) {
+                    hovered_already = true;
+                    base.OnMouseHover (e);
+                }
+            } finally {
+                // Keep tracking: the next rest after a move asks again which node is under the pointer.
+                // In a finally because a handler that throws -- reported through ThreadException and
+                // swallowed -- otherwise left hover un-armed, so NodeMouseHover went quiet until the
+                // pointer left the tree and came back (#755). Upstream's re-arm is per message, so
+                // one failing handler never stops the next.
+                ResetMouseEventArgs ();
             }
-
-            // Keep tracking: the next rest after a move asks again which node is under the pointer.
-            ResetMouseEventArgs ();
         }
 
         // The node NodeMouseHover last named, and whether MouseHover has been raised, this visit.

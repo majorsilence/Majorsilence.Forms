@@ -1,0 +1,56 @@
+namespace Majorsilence.Forms.Charting
+{
+    /// <summary>How a series is drawn.</summary>
+    public enum ChartSeriesType
+    {
+        /// <summary>Vertical bars.</summary>
+        Column,
+        /// <summary>Horizontal bars. Cannot share a chart with the vertical types.</summary>
+        Bar,
+        /// <summary>Straight lines between points.</summary>
+        Line,
+        /// <summary>A smooth line through the points that never goes above or below neighbouring values.</summary>
+        Spline,
+        /// <summary>A line that holds each value until the next point.</summary>
+        StepLine,
+        /// <summary>A circle divided in proportion to the values. Must be the only series.</summary>
+        Pie,
+        /// <summary>A pie with a hole. Must be the only series.</summary>
+        Doughnut,
+    }
+
+    /// <summary>How column and bar series that share a category are arranged.</summary>
+    public enum ChartStacking
+    {
+        /// <summary>Side by side.</summary>
+        None,
+        /// <summary>On top of each other. Negative values stack below zero.</summary>
+        Stacked,
+        /// <summary>On top of each other, each as a share of the category's total.</summary>
+        Percent,
+    }
+
+    /// <summary>What a data label says.</summary>
+    public enum ChartLabelContent
+    {
+        /// <summary>The point's value.</summary>
+        Value,
+        /// <summary>The point's share: of the whole pie, or of its category across the column or bar series.</summary>
+        Percent,
+        /// <summary>The point's category.</summary>
+        Category,
+    }
+
+    /// <summary>The side of the chart the legend is on.</summary>
+    public enum ChartLegendPosition
+    {
+        /// <summary>Below the plot.</summary>
+        Bottom,
+        /// <summary>Above the plot.</summary>
+        Top,
+        /// <summary>Left of the plot.</summary>
+        Left,
+        /// <summary>Right of the plot.</summary>
+        Right,
+    }
+}

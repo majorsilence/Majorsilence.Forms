@@ -1704,11 +1704,21 @@ namespace Majorsilence.Forms
         private bool hover_raised;
         private Timer? hover_timer;
 
+        // Where the running rest period started. Upstream's hover (TrackMouseEvent, TME_HOVER) only
+        // restarts when the pointer leaves a SystemInformation.MouseHoverSize rectangle centred here, so
+        // a motion event that does not move the pointer -- X11 sends those for sub-pixel and valuator
+        // changes -- or a pixel of hand tremor does not put hover off indefinitely (#755).
+        private System.Drawing.Point hover_anchor;
+
         private void ArmHoverTimer ()
         {
             if (hover_raised)
                 return;
 
+            if (hover_timer is { Enabled: true } && WithinHoverRectangle (LastMousePosition))
+                return;
+
+            hover_anchor = LastMousePosition;
             hover_timer ??= new Timer { Interval = SystemInformation.MouseHoverTime };
             hover_timer.Tick -= OnHoverTimerTick;
             hover_timer.Tick += OnHoverTimerTick;
@@ -1716,15 +1726,24 @@ namespace Majorsilence.Forms
             hover_timer.Start ();
         }
 
-        private void OnHoverTimerTick (object? sender, EventArgs e)
+        private bool WithinHoverRectangle (System.Drawing.Point point)
         {
-            hover_timer?.Stop ();
-            RaiseHoverAfterRest ();
+            var size = SystemInformation.MouseHoverSize;
+
+            return Math.Abs (point.X - hover_anchor.X) <= size.Width / 2 && Math.Abs (point.Y - hover_anchor.Y) <= size.Height / 2;
         }
+
+        /// <summary>Whether a rest period for <see cref="MouseHover"/> is running (tests).</summary>
+        internal bool IsHoverPending => hover_timer?.Enabled == true;
+
+        private void OnHoverTimerTick (object? sender, EventArgs e) => RaiseHoverAfterRest ();
 
         // The rest period has elapsed (or a test says so): raise MouseHover once until re-armed.
         internal void RaiseHoverAfterRest ()
         {
+            // The rest is over either way; a test standing in for the tick must not leave it running.
+            hover_timer?.Stop ();
+
             if (hover_raised)
                 return;
 
@@ -1741,9 +1760,9 @@ namespace Majorsilence.Forms
         /// this so moving along the strip keeps reporting which tab is under the pointer, instead of
         /// reporting only the tab the pointer first entered on.
         ///
-        /// WinForms re-arms a dwell timer, so its next hover comes after the pointer rests for
-        /// SystemInformation.MouseHoverTime. There is no such timer here, so the next hover comes on the
-        /// next pointer move instead: sooner and more often than WinForms, but reporting the same thing.
+        /// WinForms re-arms its dwell timer at once, so a pointer that stays put is reported again after
+        /// SystemInformation.MouseHoverTime. Here the rest period starts again on the next pointer move,
+        /// so a pointer that does not move at all is not reported twice.
         /// </remarks>
         protected void ResetMouseEventArgs () => hover_raised = false;
 
@@ -3539,7 +3558,7 @@ namespace Majorsilence.Forms
         // accepts null to reset the font to inherited/theme -- matching WinForms' [AllowNull] Control.Font.
         [System.Diagnostics.CodeAnalysis.AllowNull]
         public virtual Majorsilence.Forms.Drawing.Font Font {
-            get => _font ?? Parent?.Font ?? Majorsilence.Forms.SystemFonts.DefaultFont;
+            get => _font ?? Parent?.Font ?? Majorsilence.Forms.SystemFonts.SharedDefaultFont;
             set {
                 // Only a real change notifies. Note this compares the explicitly-set font, not the
                 // resolved one: clearing an override (value null) on a control that never had one

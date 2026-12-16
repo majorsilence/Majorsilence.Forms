@@ -17,7 +17,8 @@ namespace Majorsilence.Forms.WindowsUIAutomation
             "tablist" => ControlType.Tab.Id,
             "progressbar" => ControlType.ProgressBar.Id,
             "scrollbar" => ControlType.ScrollBar.Id,
-            "group" => ControlType.Group.Id,
+            "group" or "grouping" => ControlType.Group.Id,
+            "graphic" => ControlType.Image.Id,
             "window" => ControlType.Window.Id,
             _ => ControlType.Custom.Id
         };

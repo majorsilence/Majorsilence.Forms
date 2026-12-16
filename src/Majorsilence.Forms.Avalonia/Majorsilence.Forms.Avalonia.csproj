@@ -20,10 +20,9 @@
          demand the android workload and fail with NETSDK1147. -->
     <TargetFrameworks Condition="'$(EnableAndroidHead)' == 'true'">$(TargetFrameworks);net10.0-android</TargetFrameworks>
     <!-- net10.0-ios is opt-in for the same reason net10.0-android is: the ios workload's reference
-         assemblies are required just to *compile*. Unlike the android workload, the ios workload is
-         only installable on macOS (there is no Linux/Windows path at all, since Apple's toolchain is a
-         hard requirement), so EnableIOSHead gates on the host OS being macOS too; it also switches on
-         samples/Gallery.iOS, and EnableIOSTarget=true forces it directly. See Directory.Build.props. -->
+         assemblies are required just to *compile*. They are all it needs: CI packs this row on Linux. The
+         umbrella switches EnableIOSHead on only on macOS; EnableIOSTarget=true forces it anywhere. It also
+         switches on samples/Gallery.iOS. See Directory.Build.props. -->
     <TargetFrameworks Condition="'$(EnableIOSHead)' == 'true'">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Trim + AOT + single-file analyzers. This backend renders the Majorsilence scene into a Skia

@@ -332,7 +332,7 @@ application opts in with one line:
 MediaEngines.Default = new NativeMediaEngine ();   // instead of new LibVlcEngine ()
 ```
 
-A `net10.0-ios` row puts the package in `macProjects` in `build/build.cs`, and the Android and iOS rows need the
+A `net10.0-ios` row puts the package in `mobileProjects` in `build/build.cs`, and the Android and iOS rows need the
 same `EnableAndroidHead` / `EnableIOSHead` gating the Avalonia backend uses.
 
 ## "As solid as VLC": the bar

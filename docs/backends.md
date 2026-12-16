@@ -326,8 +326,9 @@ The two gates are deliberately separate. `EnableMobileHeads` is only an umbrella
 directly, because android and iOS need *different* workloads and a host commonly has one without the
 other. CI's dedicated mobile jobs therefore name their own platform — `-p:EnableAndroidTarget=true`
 and `-p:EnableIOSTarget=true` — which is both narrower (no cross-platform row dragged in) and stricter
-(an ungated force, so a missing workload fails loudly instead of quietly building a stub). The iOS
-workload additionally only installs on macOS at all.
+(an ungated force, so a missing workload fails loudly instead of quietly building a stub). `dotnet
+workload install ios` does not run on Linux; CI builds iOS there with the packs
+[Majorsilence.AppleTools](https://github.com/majorsilence/Majorsilence.AppleTools) installs.
 
 ### Single-view platforms (browser, Android, iOS)
 

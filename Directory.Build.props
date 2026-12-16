@@ -64,7 +64,7 @@
     IT IS AN UMBRELLA, NOT A SWITCH: android and ios need DIFFERENT workloads, and a host commonly has
     one without the other, so nothing downstream may key on EnableMobileHeads directly. It resolves
     here into the two per-platform properties below, and the csprojs use only those. Forcing the
-    umbrella on used to switch both rows on together, so CI's ios job (macos-latest, `ios` workload
+    umbrella on used to switch both rows on together, so CI's ios job (`ios` workload
     installed, `android` deliberately not) failed with NETSDK1147 ("the following workloads must be
     installed: android") on a net10.0-android row it never asked for.
 
@@ -99,11 +99,12 @@
         ('$(EnableMobileHeads)' == 'true' and '$(_AndroidWorkloadInstalled)' == 'true'))">true</EnableAndroidHead>
     <EnableAndroidHead Condition="'$(EnableAndroidHead)' == ''">false</EnableAndroidHead>
 
-    <!-- samples/Gallery.iOS + Majorsilence.Forms.Avalonia's net10.0-ios row. Gated on the host being
-         macOS rather than on a detected pack: the ios workload installs nowhere else (Apple's
-         toolchain is a hard requirement, unlike `android`, which installs on any OS), and its SDK pack
-         directory is version-stamped (Microsoft.iOS.Sdk.net10.0_26.5), so there is no fixed path to
-         probe the way there is for android. -->
+    <!-- samples/Gallery.iOS + Majorsilence.Forms.Avalonia's net10.0-ios row. The umbrella only reaches this
+         row on macOS, the one host where `dotnet workload install ios` gives a plain build all it needs.
+         Linux can build the row too (CI does, with the packs apple-tools installs; see linuxIosPacks in
+         build/build.cs) but has to ask for it with EnableIOSTarget=true. Not a detected pack, because the
+         SDK pack directory is version-stamped (Microsoft.iOS.Sdk.net10.0_26.5), so there is no fixed path
+         to probe the way there is for android. -->
     <EnableIOSHead Condition="'$(EnableIOSHead)' == '' and (
         '$(EnableIOSTarget)' == 'true' or
         ('$(EnableMobileHeads)' == 'true' and $([MSBuild]::IsOSPlatform('OSX'))))">true</EnableIOSHead>

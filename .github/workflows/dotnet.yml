@@ -171,11 +171,11 @@ jobs:
   # release.yml also packs on PRs -- but only ones that touch src/**, tools/** or the Directory.* props, and it
   # injects a release version for the draft GitHub Release. This job is the plain "grab the packages" artifact.
   #
-  # Three rows because the Pack target packs the share of the packages THIS OS can: macOS packs
-  # Majorsilence.Forms.Essentials and Majorsilence.Forms.Avalonia (android + ios + desktop rows in one package;
-  # iOS only compiles on macOS); Linux the cross-platform ones; Windows the net*-windows ones
-  # (UseWindowsForms/UseWPF), which compile to an empty IsPackable=false stub elsewhere. The project lists and
-  # the workload profile each row needs are in build/build.cs.
+  # Two rows because the Pack target packs the share of the packages THIS OS can: Windows the net*-windows ones
+  # (UseWindowsForms/UseWPF), which compile to an empty IsPackable=false stub elsewhere; Linux all the others,
+  # including the two with a net10.0-ios row (Majorsilence.Forms.Essentials and Majorsilence.Forms.Avalonia).
+  # No macOS row, on purpose: those runners are so scarce that jobs were cancelled without ever getting one.
+  # The project lists and the workload profile each row needs are in build/build.cs.
   pack:
     needs: changes
     if: needs.changes.outputs.trivial != 'true'
@@ -185,18 +185,12 @@ jobs:
         include:
           - os: ubuntu-latest
             artifact: nuget-packages
-            workloads: android
-          - os: macos-latest
-            artifact: nuget-packages-macos
-            workloads: mac-pack
+            workloads: mobile-pack
           - os: windows-latest
             artifact: nuget-packages-windows
             workloads: none
 
     runs-on: ${{ matrix.os }}
-    # The macOS row is informational on PRs for the same reason the `ios` job is (flaky runner, few
-    # green runs); the release workflows pack it as a hard requirement.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -205,6 +199,10 @@ jobs:
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        # A .NET install of the job's own: apple-tools unpacks the iOS packs into it, and the image's default
+        # one belongs to root.
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
@@ -487,56 +485,38 @@ jobs:
   # iOS compile gate.
   #
   # samples/Gallery.iOS IS a member of Majorsilence.Forms.slnx, but (like Gallery.Android) its net10.0-ios TFM
-  # only switches on with EnableIOSHead, which additionally requires the host OS to be macOS: the `ios`
-  # workload only installs on macOS (Apple's toolchain is a hard requirement). Everywhere else the head
-  # compiles as an empty net10.0 stub, so this is the only job here that has to run on macos-latest. The build
-  # step compiles the real net10.0-ios head; the follow-up step also launches the .app in a simulator and dumps
-  # its log (a smoke check, not an assertion).
+  # only switches on with EnableIOSHead; everywhere else the head compiles as an empty net10.0 stub. This job
+  # asks for the real one (the IosBuild target).
+  #
+  # On Linux, with no Xcode: Majorsilence.AppleTools stands in for Apple's tools (see IosBuild in
+  # build/build.cs). Two things follow. The app is compiled with Native AOT, where a Mac with Xcode uses Mono;
+  # and nothing here can launch it, which is what `ios-smoke` below is for.
   ios:
     needs: changes
     if: needs.changes.outputs.trivial != 'true'
-    runs-on: macos-latest
-    # The head compiles and the simulator smoke step passes as of the android/ios flag split, but this
-    # has only a couple of green runs behind it on a flaky runner (macOS + simulator boot). Kept
-    # informational until it is proven stable across several PRs, then promote to a hard gate.
+    runs-on: ubuntu-latest
+    # Informational until the Linux build has a track record across several PRs, then promote to a hard gate.
     continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4
 
+      # SDK 10 only, which the `ios` workload profile needs (see its comment in build/build.cs). Being the
+      # job's own install, it does not see the SDK 11 on the runner image, which would otherwise win.
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        # A .NET install of the job's own: apple-tools unpacks the iOS packs into it, and the image's default
+        # one belongs to root.
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
             10.0.x
 
-      # The ios workload profile needs SDK 10 (see its comment in build/build.cs); without this the SDK 11
-      # the runner image ships wins. Net11 rows switch themselves off on SDK 10 (Directory.Build.props).
-      - name: Run on SDK 10
-        run: |
-          jq '.sdk = {"version": "10.0.100", "rollForward": "latestFeature"}' global.json > global.json.tmp
-          mv global.json.tmp global.json
-          dotnet --version
-
-      # Installs the pinned ios workload (see the "ios" profile in build/build.cs), then builds for the
-      # simulator RID, which assembles the runnable .app bundle.
-      - name: Build Gallery.iOS (simulator)
-        run: dotnet build/build.cs -- --target=IosBuild --workloads=ios
-
-      - name: Boot the app in a simulator (smoke)
-        continue-on-error: true
-        run: |
-          set -x
-          APP=$(find samples/Gallery.iOS/bin/Release -name 'Gallery.iOS.app' -type d | head -n1)
-          xcrun simctl boot "iPhone 16" || xcrun simctl boot "iPhone 15" || true
-          xcrun simctl install booted "$APP"
-          xcrun simctl launch --console-pty booted com.majorsilence.gallery &
-          sleep 15
-          xcrun simctl spawn booted log show --last 20s --predicate 'processImagePath CONTAINS "Gallery.iOS"' || true
-
-      - name: Zip the simulator .app
-        run: dotnet build/build.cs -- --target=SampleIos
+      # Builds for the simulator RID, which assembles the runnable .app bundle, and zips it.
+      - name: Build and zip Gallery.iOS (simulator)
+        run: dotnet build/build.cs -- --target=SampleIos --workloads=ios
 
       - name: Upload Gallery.iOS simulator build
         uses: actions/upload-artifact@v4
@@ -544,6 +524,43 @@ jobs:
           name: gallery-ios
           path: sample-out/gallery-ios-simulator.zip
           if-no-files-found: error
+
+  # Launches the app the `ios` job built in a simulator and fails if it is not still running afterwards.
+  # Needs a Mac, so it runs only when the workflow is started by hand (Actions -> CI -> Run workflow), not on
+  # pull requests: macOS runners are the scarcest, and the required `build (macos-latest)` job needs them more.
+  ios-smoke:
+    needs: ios
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Download the Gallery.iOS simulator build
+        uses: actions/download-artifact@v4
+        with:
+          name: gallery-ios
+
+      - name: Boot the app in a simulator
+        run: |
+          set -euxo pipefail
+          ditto -x -k gallery-ios-simulator.zip app
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" app/Gallery.iOS.app
+          xcrun simctl launch "$UDID" com.majorsilence.gallery
+          sleep 20
+          xcrun simctl io "$UDID" screenshot ios-smoke.png || true
+          xcrun simctl spawn "$UDID" log show --last 30s --predicate 'processImagePath CONTAINS "Gallery.iOS"' | tail -n 100 || true
+          xcrun simctl spawn "$UDID" launchctl list | grep com.majorsilence.gallery
+
+      - name: Upload the smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-ios-smoke-screenshot
+          path: ios-smoke.png
+          if-no-files-found: ignore
 
   # Template smoke: pack Majorsilence.Forms.Templates, install it, scaffold a project the two supported ways
   # (desktop-only, and with the Android + WASM heads) and build them -- the Template target. This is the first

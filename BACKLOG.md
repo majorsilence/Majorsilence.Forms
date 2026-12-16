@@ -248,7 +248,7 @@ closed: `e65d30c` added it to both workflows, and the Windows-only trio (`WinFor
 `WindowsFormsInterop`, `WindowsUIAutomation`) went with it via the windows-latest pack job.
 
 **Superseded (2026-11-14): the lists are no longer in the workflows.** The pack lists moved into one place,
-`build/build.cs` (`crossPlatformProjects` / `windowsProjects` / `macProjects`), which `dotnet.yml`,
+`build/build.cs` (`crossPlatformProjects` / `windowsProjects` / `mobileProjects`), which `dotnet.yml`,
 `release.yml` and `publish-nuget.yml` all run through the `Pack` target -- so the "in one workflow's list but
 not another's" gaps below (including `Mcp` missing from `release.yml`) cannot recur. The history that follows
 refers to the old per-workflow `PACKABLE_PROJECTS*` env blocks.

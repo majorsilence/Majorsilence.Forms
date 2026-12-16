@@ -214,6 +214,7 @@ with `MAJORSILENCE_WRITE_THEMING_AVALONIA_DOC=1 dotnet test tests/Majorsilence.F
 | Selector | Avalonia | Notes |
 |---|---|---|
 | `Button` | `Button, ToggleButton` | Colours go to the Fluent Button*/ToggleButton* resources (so every state follows); geometry and fonts are style setters. |
+| `Chart` | — | A Majorsilence.Forms.Charting control with no Avalonia counterpart. |
 | `CheckBox` | `CheckBox` | Text colour and backdrop through the CheckBox* resources; the box glyph follows --accent-color. |
 | `ComboBox` | `ComboBox` | The closed box through the ComboBox* resources; the open list follows the ListBox rules. |
 | `DataGridView` | `DataGrid (Avalonia.Controls.DataGrid)` | The grid is style setters; headers, rows and selection are the DataGrid* resources and row styles. |
