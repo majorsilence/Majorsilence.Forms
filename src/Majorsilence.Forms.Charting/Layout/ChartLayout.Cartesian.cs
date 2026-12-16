@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 
 namespace Majorsilence.Forms.Charting.Layout
@@ -77,6 +78,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private ValueSide secondary = null!;
         private readonly Dictionary<ChartSeries, int[]> slots = [];   // the place of each point along the axis, or -1
         private readonly Dictionary<(bool Area, bool Secondary), Stack> stacks = [];
+        private readonly Dictionary<ChartSeries, (double From, double To)[]> waterfalls = [];   // where each change starts and ends
         private List<string> categories = [];
         private double[]? x_values;       // the X of each slot; null for categories
         private AxisScale? x_scale;
@@ -89,17 +91,21 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private ValueSide SideOf (ChartSeries series) => series.UseSecondaryAxis ? secondary : primary;
 
-        private bool IsStacked (ChartSeries series) => chart.Stacking != ChartStacking.None && (series.IsBar || series.IsArea);
+        private bool IsStacked (ChartSeries series) => chart.Stacking != ChartStacking.None && series.CanStack;
 
         private Stack StackOf (ChartSeries series) => stacks[(series.IsArea, series.UseSecondaryAxis)];
 
         private void BuildCartesian (List<ChartSeries> shown, RectangleF area)
         {
-            Horizontal = shown[0].ChartType == ChartSeriesType.Bar;
+            Horizontal = shown[0].IsHorizontal;
             primary = new ValueSide (chart.ValueAxis);
             secondary = new ValueSide (chart.SecondaryValueAxis);
 
             PlacePoints (shown);
+
+            foreach (var series in shown.Where (s => s.ChartType == ChartSeriesType.Waterfall))
+                waterfalls[series] = AddUp (series);
+
             MeasureRanges (shown);
 
             Message = Unusable (shown);
@@ -122,7 +128,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
             bubbles.AddRange (marks.OfType<MarkerMark> ().Where (m => m.Series.ChartType == ChartSeriesType.Bubble).OrderByDescending (m => m.Radius));
 
+            // Labels of the data keep clear of those of the reference lines.
             var placed = new List<RectangleF> ();
+            BuildReferences (placed);
 
             foreach (var mark in marks) {
                 if (mark.Series.ShowLabels)
@@ -135,6 +143,9 @@ namespace Majorsilence.Forms.Charting.Layout
         {
             if (slots.Values.All (s => s.All (slot => slot < 0)))
                 return x_dates ? "A date axis needs points with a date." : "A number axis needs points with an X value.";
+
+            if (shown.Exists (s => s.ChartType == ChartSeriesType.Waterfall && SideOf (s).Axis.Logarithmic))
+                return "A waterfall cannot be on a logarithmic axis.";
 
             foreach (var side in new[] { primary, secondary }) {
                 if (side.Axis.Logarithmic && side.Percent)
@@ -207,12 +218,39 @@ namespace Majorsilence.Forms.Charting.Layout
         private IEnumerable<(int Index, int Slot, double Value)> UsablePoints (ChartSeries series)
         {
             var side = SideOf (series);
+            var sums = waterfalls.GetValueOrDefault (series);
 
             for (var i = 0; i < series.Points.Count; i++) {
-                if (slots[series][i] >= 0 && side.Usable (series.Points[i]) is { } value
-                    && (series.ChartType != ChartSeriesType.Bubble || series.Points[i].UsableSize is not null))
+                var point = series.Points[i];
+
+                if (slots[series][i] < 0)
+                    continue;
+
+                if (sums is not null && point.IsTotal)
+                    yield return (i, slots[series][i], sums[i].To);
+                else if (side.Usable (point) is { } value && (series.ChartType != ChartSeriesType.Bubble || point.UsableSize is not null)
+                    && (!series.IsRange || (point.UsableLow is { } low && (low > 0 || !side.Axis.Logarithmic))))
                     yield return (i, slots[series][i], value);
             }
+        }
+
+        // The order the axis shows them in, which can differ from the order of the points.
+        private IEnumerable<int> AlongAxis (ChartSeries series)
+            => Enumerable.Range (0, series.Points.Count).Where (i => slots[series][i] >= 0).OrderBy (i => slots[series][i]);
+
+        private (double From, double To)[] AddUp (ChartSeries series)
+        {
+            var result = new (double From, double To)[series.Points.Count];
+            var sum = 0.0;
+
+            foreach (var i in AlongAxis (series)) {
+                var point = series.Points[i];
+                var from = point.IsTotal ? 0 : sum;
+                sum = point.IsTotal ? point.UsableValue ?? sum : sum + (point.UsableValue ?? 0);
+                result[i] = (from, sum);
+            }
+
+            return result;
         }
 
         // ── The range of each value axis ───────────────────────────────────────────────────────────
@@ -224,7 +262,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private void MeasureRanges (List<ChartSeries> shown)
         {
-            foreach (var series in shown.Where (s => s.IsBar || s.IsArea)) {
+            foreach (var series in shown.Where (s => s.CanStack)) {
                 var key = (series.IsArea, series.UseSecondaryAxis);
 
                 if (!stacks.TryGetValue (key, out var stack))
@@ -241,16 +279,36 @@ namespace Majorsilence.Forms.Charting.Layout
                 var stacked = IsStacked (series);
                 side.Percent |= stacked && chart.Stacking == ChartStacking.Percent;
 
-                foreach (var (_, slot, value) in UsablePoints (series)) {
-                    side.Include (stacked ? StackOf (series).Push (slot, Stacked (series, slot, value), series.IsBar).To : value);
+                foreach (var (index, slot, value) in UsablePoints (series)) {
+                    side.Include (stacked ? StackOf (series).Push (slot, Stacked (series, slot, value), series.IsBar).To
+                        : waterfalls.TryGetValue (series, out var sums) ? sums[index].To : value);
 
-                    if (!side.Axis.Logarithmic && (series.IsBar || series.IsArea || side.Axis.IncludeZero))
+                    var point = series.Points[index];
+
+                    if (series.IsRange)
+                        side.Include (point.UsableLow!.Value);
+
+                    if (series.ChartType == ChartSeriesType.Bullet) {
+                        foreach (var also in RangeEnds (series, point).Append (point.UsableTarget ?? value).Where (v => v > 0 || !side.Axis.Logarithmic))
+                            side.Include (also);
+                    }
+
+                    if (!side.Axis.Logarithmic && ((series.IsBar && !series.IsRange) || series.IsArea || side.Axis.IncludeZero))
                         side.Include (0);
                 }
             }
 
             foreach (var stack in stacks.Values)
                 stack.Reset ();
+
+            // A target above all of the data should still be seen.
+            foreach (var side in new[] { primary, secondary }) {
+                if (!side.Used)
+                    continue;
+
+                foreach (var line in side.Axis.References.OfType<ChartReferenceLine> ().Where (l => l.Value > 0 || !side.Axis.Logarithmic))
+                    side.Include (line.Value);
+            }
         }
 
         // ── Axes ───────────────────────────────────────────────────────────────────────────────────
@@ -292,8 +350,9 @@ namespace Majorsilence.Forms.Charting.Layout
         {
             var length = Horizontal ? area.Height : area.Width;
             var axis = chart.CategoryAxis;
-            var low = x_values![0];
-            var high = x_values[^1];
+            var lines = axis.References.OfType<ChartReferenceLine> ().Select (l => l.Value).Where (v => !x_dates || (v >= DateScale.Earliest && v <= DateScale.Latest));
+            var low = lines.Append (x_values![0]).Min ();
+            var high = lines.Append (x_values[^1]).Max ();
 
             // Columns and bubbles are wider than their point, so the ends need room for half of one.
             var pad = shown.Any (s => s.IsBar) ? SmallestGap (shown) / 2 : 0;
@@ -584,31 +643,222 @@ namespace Majorsilence.Forms.Charting.Layout
                 ? AxisLength / shown_categories
                 : (float) Math.Min (AxisLength, SmallestGap (bars) / (x_scale!.Maximum - x_scale.Minimum) * AxisLength);
 
-            // Side by side: each series, or when stacked one stack for each value axis.
-            var stacked = chart.Stacking != ChartStacking.None;
-            var columns = stacked ? bars.Select (s => s.UseSecondaryAxis).Distinct ().Count () : bars.Count;
+            // Side by side: one stack for each value axis, then each series that is not stacked.
+            var shared = bars.Where (IsStacked).Select (s => s.UseSecondaryAxis).Distinct ().Order ().ToList ();
+            var alone = bars.Where (s => !IsStacked (s)).ToList ();
+            var columns = shared.Count + alone.Count;
             var thickness = Math.Max (1, Math.Min (MaximumThickness, band * 0.72f / columns));
 
-            for (var s = 0; s < bars.Count; s++) {
-                var series = bars[s];
+            foreach (var series in bars) {
                 var side = SideOf (series);
-                var color = SeriesColor (series);
-                var stack = StackOf (series);
-                var column = !stacked ? s : columns > 1 && series.UseSecondaryAxis ? 1 : 0;
+                var stack = IsStacked (series) ? StackOf (series) : null;
+                var totals = series.CanStack ? StackOf (series).Totals : null;
+                var sums = waterfalls.GetValueOrDefault (series);
+                var column = stack is null ? shared.Count + alone.IndexOf (series) : shared.IndexOf (series.UseSecondaryAxis);
 
-                foreach (var (index, slot, value) in UsablePoints (series)) {
+                // A thinner shape than a bar, in the middle of the same space.
+                var width = series.ChartType switch {
+                    ChartSeriesType.Dumbbell => Math.Min (thickness, 2 * MaximumDot),
+                    ChartSeriesType.Bullet => thickness * 0.4f,
+                    _ => thickness,
+                };
+
+                foreach (var (index, slot, value) in sums is null ? UsablePoints (series) : UsablePoints (series).OrderBy (p => p.Slot)) {
                     var point = series.Points[index];
-                    var (from, to) = stacked ? stack.Push (slot, Stacked (series, slot, value), split: true) : (0, value);
-                    var start = SlotPosition (slot) + (column - columns / 2f) * thickness;
-                    var a = ValuePosition (side, from);
-                    var b = ValuePosition (side, to);
-                    var bounds = Horizontal
-                        ? new RectangleF (Math.Min (a, b), start, Math.Abs (b - a), thickness)
-                        : new RectangleF (start, Math.Min (a, b), thickness, Math.Abs (b - a));
+                    var (from, to) = stack?.Push (slot, Stacked (series, slot, value), split: true)
+                        ?? sums?[index]
+                        ?? (series.IsRange ? point.UsableLow!.Value : 0, value);
+                    var middle = SlotPosition (slot) + (column - (columns - 1) / 2f) * thickness;
+                    var bounds = Across (ValuePosition (side, from), ValuePosition (side, to), middle, width);
 
-                    marks.Add (new BarMark (series, point, value, Math.Abs (Share (value, stack.Totals[slot])), point.Color.IsEmpty ? color : point.Color, bounds, from != 0) { Place = SlotPosition (slot) });
+                    // Its dots are centred on the two values.
+                    if (series.ChartType == ChartSeriesType.Dumbbell)
+                        bounds.Inflate (width / 2, 0);
+
+                    marks.Add (new BarMark (series, point, value, totals is null ? null : Math.Abs (Share (value, totals[slot])), BarColor (series, point, value), bounds, stack is not null && from != 0) {
+                        Place = SlotPosition (slot),
+                        Low = series.IsRange ? from : null,
+                        Bullet = series.ChartType == ChartSeriesType.Bullet ? BuildBullet (series, point, bounds, middle, thickness) : null,
+                    });
                 }
             }
+        }
+
+        private const float MaximumDot = 6;
+
+        // A rectangle between two positions on the value axis.
+        private RectangleF Across (float a, float b, float middle, float thickness) => Horizontal
+            ? new RectangleF (Math.Min (a, b), middle - thickness / 2, Math.Abs (b - a), thickness)
+            : new RectangleF (middle - thickness / 2, Math.Min (a, b), thickness, Math.Abs (b - a));
+
+        private Color BarColor (ChartSeries series, ChartPoint point, double value)
+        {
+            if (!point.Color.IsEmpty)
+                return point.Color;
+
+            if (series.ChartType != ChartSeriesType.Waterfall || (value >= 0 && !point.IsTotal))
+                return SeriesColor (series);
+
+            return point.IsTotal
+                ? series.TotalColor.Or (chart.NeutralColor)
+                : series.DecreaseColor.Or (chart.PaletteColor (chart.Series.IndexOf (series) + 1));
+        }
+
+        private static IEnumerable<double> RangeEnds (ChartSeries series, ChartPoint point)
+            => (point.BulletRanges ?? series.BulletRanges ?? []).Where (v => v > 0 && ChartPoint.Usable (v) is not null);
+
+        private BulletParts BuildBullet (ChartSeries series, ChartPoint point, RectangleF bar, float middle, float thickness)
+        {
+            var side = SideOf (series);
+            var start = BaseOf (series);
+            var ranges = RangeEnds (series, point).OrderDescending ().Select (end => Across (start, ValuePosition (side, end), middle, thickness * 0.9f)).ToArray ();
+            RectangleF? target = null;
+
+            if (point.UsableTarget is { } value && (value > 0 || !side.Axis.Logarithmic)) {
+                var at = ValuePosition (side, value);
+                target = Across (at - 1.5f, at + 1.5f, middle, thickness * 0.7f);
+            }
+
+            var reach = ranges.Append (target ?? bar).Aggregate (bar, RectangleF.Union);
+            return new BulletParts (ranges, target, reach);
+        }
+
+        // ── Reference lines and bands ──────────────────────────────────────────────────────────────
+
+        private void BuildReferences (List<RectangleF> placed)
+        {
+            foreach (var side in new[] { primary, secondary }) {
+                if (side.Scale is not null)
+                    AddReferences (side.Axis, vertical: Horizontal, v => v > 0 || side.Scale is not LogScale ? ValuePosition (side, v) : null, placed);
+            }
+
+            AddReferences (chart.CategoryAxis, vertical: !Horizontal,
+                v => x_scale is null ? AxisStart + ((float) Math.Clamp (v, -Furthest, Furthest) - first_category) * AxisLength / shown_categories : XPosition (v), placed);
+        }
+
+        // A value of a reference in words: in the axis's own format, or the category it is in.
+        public string DescribePlace (ReferenceShape shape, double value)
+        {
+            if (shape.Vertical == Horizontal) {
+                var side = primary.Axis.References.Contains (shape.Reference) ? primary : secondary;
+                return Number (side.Axis, side.Percent);
+            }
+
+            if (x_scale is not null)
+                return x_dates ? ChartPoint.DateText (DateTime.FromOADate (Math.Clamp (value, DateScale.Earliest, DateScale.Latest)), chart.CategoryAxis.LabelFormat) : Number (chart.CategoryAxis, percent: false);
+
+            return categories[(int) Math.Clamp (value, 0, categories.Count - 1)];
+
+            // Not as the axis writes its ticks, which are rounded to the distance between them.
+            string Number (ChartAxis axis, bool percent) => value.ToString (axis.LabelFormat ?? (percent ? "#,0.##%" : "#,0.####"), CultureInfo.CurrentCulture);
+        }
+
+        // Whether a line, which goes from left to right, passes through a rectangle.
+        private static bool Crosses (PointF[] line, RectangleF r)
+        {
+            for (var i = 0; i + 1 < line.Length; i++) {
+                var (a, b) = (line[i], line[i + 1]);
+
+                if (b.X < r.Left || a.X > r.Right)
+                    continue;
+
+                var slope = b.X > a.X ? (b.Y - a.Y) / (b.X - a.X) : 0;
+                var first = a.Y + slope * (Math.Max (a.X, r.Left) - a.X);
+                var last = b.X > a.X ? a.Y + slope * (Math.Min (b.X, r.Right) - a.X) : b.Y;
+
+                if (Math.Min (first, last) <= r.Bottom && Math.Max (first, last) >= r.Top)
+                    return true;
+            }
+
+            return false;
+        }
+
+        // Whether a reference line runs through a label. It has no thickness, so IntersectsWith would never say so.
+        public bool IsCrossed (ChartText label)
+        {
+            var box = Around (label.Location, label.Size);
+            return references.Exists (r => r.Reference is ChartReferenceLine && r.Bounds.Left <= box.Right && r.Bounds.Right >= box.Left && r.Bounds.Top <= box.Bottom && r.Bounds.Bottom >= box.Top);
+        }
+
+        private void AddReferences (ChartAxis axis, bool vertical, Func<double, float?> position, List<RectangleF> placed)
+        {
+            var (low, high) = vertical ? (PlotArea.Left, PlotArea.Right) : (PlotArea.Top, PlotArea.Bottom);
+
+            foreach (var reference in axis.References) {
+                RectangleF bounds;
+
+                if (reference is ChartReferenceLine line) {
+                    // Outside the plot, when the axis has a fixed limit or is zoomed. The allowance is for rounding at its edge.
+                    if (position (line.Value) is not { } at || at < low - 0.5f || at > high + 0.5f)
+                        continue;
+
+                    bounds = vertical ? new RectangleF (at, PlotArea.Y, 0, PlotArea.Height) : new RectangleF (PlotArea.X, at, PlotArea.Width, 0);
+                } else {
+                    var band = (ChartReferenceBand) reference;
+
+                    // A logarithmic axis has no zero, so a band from there starts at its end.
+                    var none = vertical ? low : high;
+                    var (a, b) = (Math.Clamp (position (band.From) ?? none, low, high), Math.Clamp (position (band.To) ?? none, low, high));
+
+                    if (a == b)
+                        continue;
+
+                    var (first, length) = (Math.Min (a, b), Math.Abs (b - a));
+                    bounds = vertical ? new RectangleF (first, PlotArea.Y, length, PlotArea.Height) : new RectangleF (PlotArea.X, first, PlotArea.Width, length);
+                }
+
+                references.Add (new ReferenceShape (reference, bounds, vertical, ReferenceLabel (reference, bounds, vertical, placed)));
+            }
+        }
+
+        // At the top of something upright, and otherwise at the right: beside a line, or in a band.
+        private ChartText? ReferenceLabel (ChartReference reference, RectangleF bounds, bool vertical, List<RectangleF> placed)
+        {
+            if (reference.Text.Length == 0)
+                return null;
+
+            const float space = 4;
+            var line = reference is ChartReferenceLine;
+            var size = Measure (reference.Text);
+            size.Width = Math.Min (size.Width, vertical && !line ? bounds.Width : PlotArea.Width - 2 * space);
+
+            // Not enough of a narrow band to say anything in.
+            if (size.Width < Math.Min (Measure (reference.Text).Width, line_height * 2) || (!vertical && !line && bounds.Height < size.Height))
+                return null;
+
+            PointF center;
+
+            if (vertical) {
+                center = new PointF (line ? bounds.X + space + size.Width / 2 : bounds.X + bounds.Width / 2, PlotArea.Y + size.Height / 2 + 1);
+
+                if (line && center.X + size.Width / 2 > PlotArea.Right)
+                    center.X = bounds.X - space - size.Width / 2;
+            } else {
+                var above = bounds.Y - size.Height / 2 - 1;
+                var below = bounds.Y + size.Height / 2 + 1;
+                center = new PointF (PlotArea.Right - space - size.Width / 2, line && above - size.Height / 2 >= PlotArea.Top ? above : below);
+
+                // At the left when that is where there is no data to cover.
+                var left = center with { X = PlotArea.Left + space + size.Width / 2 };
+
+                if (Covers (center) && !Covers (left))
+                    center = left;
+            }
+
+            bool Covers (PointF at)
+            {
+                var r = Around (at, size);
+                return marks.Exists (m => m.Bounds.IntersectsWith (r)) || placed.Exists (p => p.IntersectsWith (r))
+                    || lines.Exists (l => Crosses (l.Points, r)) || areas.Exists (a => Crosses (a.Lower, r));
+            }
+
+            var box = Around (center, size);
+
+            if (placed.Any (p => p.IntersectsWith (box)))
+                return null;
+
+            placed.Add (box);
+            return new ChartText (reference.Text, center, TextAnchor.Center, size);
         }
 
         // ── Lines, areas and markers ───────────────────────────────────────────────────────────────
@@ -634,7 +884,9 @@ namespace Majorsilence.Forms.Charting.Layout
                 foreach (var (location, bottom, index, share) in run) {
                     var point = series.Points[index];
                     marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, share, point.Color.IsEmpty ? color : point.Color, location, Radius (point),
-                        series.ShowMarkers || series.IsScatter || run.Count == 1) { Place = Horizontal ? location.Y : location.X, Floor = bottom });
+                        series.ShowMarkers || series.IsScatter || run.Count == 1) {
+                        Place = Horizontal ? location.Y : location.X, Floor = bottom, Low = series.IsRange ? point.UsableLow : null,
+                    });
                 }
 
                 if (run.Count > 1 && !series.IsScatter) {
@@ -642,7 +894,7 @@ namespace Majorsilence.Forms.Charting.Layout
                     var smooth = series.ChartType is ChartSeriesType.Spline or ChartSeriesType.SplineArea;
                     var beziers = smooth ? Smooth (points) : null;
 
-                    if (series.IsArea) {
+                    if (series.IsArea || series.IsRange) {
                         var below = run.Select (r => new PointF (r.Location.X, r.Floor)).ToArray ();
 
                         var places = run.Select (r => slots[series][r.Index]).ToArray ();
@@ -665,7 +917,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var usable = UsablePoints (series).ToDictionary (p => p.Index, p => p.Value);
             var previous = -1;
 
-            foreach (var i in Enumerable.Range (0, series.Points.Count).Where (i => slots[series][i] >= 0).OrderBy (i => slots[series][i])) {
+            foreach (var i in AlongAxis (series)) {
                 if (!usable.TryGetValue (i, out var value)) {
                     Finish ();
                     continue;
@@ -674,7 +926,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var slot = slots[series][i];
 
                 if (stack is null) {
-                    run.Add ((new PointF (SlotPosition (slot), ValuePosition (side, value)), floor, i, null));
+                    run.Add ((new PointF (SlotPosition (slot), ValuePosition (side, value)), series.IsRange ? ValuePosition (side, series.Points[i].UsableLow!.Value) : floor, i, null));
                     continue;
                 }
 

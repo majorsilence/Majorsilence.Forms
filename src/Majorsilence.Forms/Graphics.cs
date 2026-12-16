@@ -3153,7 +3153,7 @@ namespace Majorsilence.Forms.Drawing
             // Measured on the DISPLAY text: sizing on the raw string would offset centred text by the
             // width of an ampersand that never appears.
             var origin = AlignTextInBounds (
-                display, font, layout, horizontal, vertical);
+                TextToAlign (display, format), font, layout, horizontal, vertical);
 
             DrawStringClipped (display, font, brush, origin, clip);
 
@@ -3189,7 +3189,7 @@ namespace Majorsilence.Forms.Drawing
 
             // Unrotated: size.Width is the run's length (becomes the box's height once rotated),
             // size.Height is its thickness (becomes the box's width).
-            var size = MeasureRun (display, font);
+            var size = MeasureRun (TextToAlign (display, format), font);
 
             // The caller's fraction is added by moving the canvas; see WholePart. Near is the right-hand edge here.
             var across = ToOffsetFactor (format.LineAlignment);
@@ -3263,7 +3263,18 @@ namespace Majorsilence.Forms.Drawing
                 || (format.FormatFlags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) != 0)
                 return null;
 
-            return MeasureRun (text, font).Width > bounds.Width ? solid : null;
+            return MeasureRun (TextToAlign (text, format), font).Width > bounds.Width ? solid : null;
+        }
+
+        // What centred and far text is placed by. As in measuring, the spaces at the end do not count unless
+        // MeasureTrailingSpaces is set: "Total " in a box of its measured width was pushed out of it at the left, and clipped.
+        private static string TextToAlign (string text, Majorsilence.Forms.Drawing.StringFormat format)
+        {
+            if ((format.FormatFlags & Majorsilence.Forms.Drawing.StringFormatFlags.MeasureTrailingSpaces) != 0)
+                return text;
+
+            var trimmed = WithoutTrailingSpaces (text);
+            return trimmed.Length > 0 ? trimmed : text;
         }
 
         private static ContentAlignment ToContentAlignment (Majorsilence.Forms.Drawing.StringAlignment horizontal, Majorsilence.Forms.Drawing.StringAlignment vertical)
@@ -3389,7 +3400,7 @@ namespace Majorsilence.Forms.Drawing
             // left of a far one, and cancels out around a centred one.
             var horizontal = ToOffsetFactor (format.Alignment);
             var anchor = new PointF (whole.X + LeadingPadding (font, format) * (1 - 2 * horizontal), whole.Y);
-            var origin = AlignTextInBounds (display, font, new RectangleF (anchor, SizeF.Empty),
+            var origin = AlignTextInBounds (TextToAlign (display, format), font, new RectangleF (anchor, SizeF.Empty),
                 horizontal, ToOffsetFactor (format.LineAlignment));
 
             DrawStringClipped (display, font, brush, origin, null);

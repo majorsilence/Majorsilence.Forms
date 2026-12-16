@@ -231,6 +231,59 @@ public class DrawingTextAndImageParityTests
         Assert.True (g.MeasureString ("    ", font, trailing).Width > 0);
     }
 
+    // Drawing places text by the width measuring reports, or a label ending in a space is clipped by a box of its own size.
+    [Theory]
+    [InlineData (MFD.StringAlignment.Center)]
+    [InlineData (MFD.StringAlignment.Far)]
+    public void DrawString_aligns_text_without_its_trailing_spaces_unless_asked (MFD.StringAlignment alignment)
+    {
+        Majorsilence.Forms.Headless.HeadlessRenderer.Use ();
+        using var font = NewFont (20);
+
+        (int Left, int Right, int Top, int Bottom) Draw (string text, MFD.StringFormatFlags flags, int way)
+        {
+            using var bitmap = new MFD.Bitmap (200, 200);
+            using var g = MFD.Graphics.FromImage (bitmap);
+            g.Clear (Color.White);
+            using var format = new MFD.StringFormat (flags) { Alignment = alignment };
+
+            if (way == 0)
+                g.DrawString (text, font, MFD.Brushes.Black, new RectangleF (10, 10, 180, 180), format);
+            else
+                g.DrawString (text, font, MFD.Brushes.Black, new PointF (150, 10), format);
+
+            return Ink (bitmap);
+        }
+
+        for (var way = 0; way < 2; way++) {
+            var plain = Draw ("Hill", MFD.StringFormatFlags.NoWrap, way);
+
+            Assert.Equal (plain, Draw ("Hill   ", MFD.StringFormatFlags.NoWrap, way));
+            Assert.True (Draw ("Hill   ", MFD.StringFormatFlags.NoWrap | MFD.StringFormatFlags.MeasureTrailingSpaces, way).Left < plain.Left);
+        }
+
+        Assert.Equal (Draw ("Hill", MFD.StringFormatFlags.DirectionVertical, 0), Draw ("Hill   ", MFD.StringFormatFlags.DirectionVertical, 0));
+    }
+
+    [Fact]
+    public void Trailing_spaces_do_not_make_a_line_that_fits_wrap ()
+    {
+        Majorsilence.Forms.Headless.HeadlessRenderer.Use ();
+        using var font = NewFont (20);
+        using var format = new MFD.StringFormat { Alignment = MFD.StringAlignment.Far };
+
+        (int Left, int Right, int Top, int Bottom) Draw (string text)
+        {
+            using var bitmap = new MFD.Bitmap (200, 100);
+            using var g = MFD.Graphics.FromImage (bitmap);
+            g.Clear (Color.White);
+            g.DrawString (text, font, MFD.Brushes.Black, new RectangleF (10, 10, g.MeasureString ("Hill top", font).Width + 16, 80), format);
+            return Ink (bitmap);
+        }
+
+        Assert.Equal (Draw ("Hill top"), Draw ("Hill top          "));
+    }
+
     // GFX-20, Trimming. Real GDI+ (Segoe UI 9pt, NoWrap, "The quick brown fox jumps over the lazy dog"):
     // layout 100 -> None 100.0, Character 94.6 ("The quick brown"), Word 94.6, EllipsisCharacter 96.4,
     // EllipsisWord 65.2 ("The quick..."); a line that fits is untouched. The fonts differ here, so these

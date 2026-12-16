@@ -130,13 +130,15 @@ namespace Majorsilence.Forms.Charting.Layout
 
             switch (mark) {
                 case BarMark when to.Horizontal:
-                    return end with { Bounds = new RectangleF (all ? to.BaseOf (mark.Series) : mark.Value < 0 ? r.Right : r.X, r.Y, 0, r.Height) };
+                    // A dumbbell is never shorter than its dots.
+                    var least = mark.Series.ChartType == ChartSeriesType.Dumbbell ? r.Height : 0;
+                    return end with { Bounds = new RectangleF (all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : mark.Rises ? r.X : r.Right - least, r.Y, least, r.Height) };
                 case BarMark:
-                    return end with { Bounds = new RectangleF (r.X, all ? to.BaseOf (mark.Series) : mark.Value < 0 ? r.Y : r.Bottom, r.Width, 0) };
+                    return end with { Bounds = new RectangleF (r.X, all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : mark.Rises ? r.Bottom : r.Y, r.Width, 0) };
                 case MarkerMark when mark.Series.IsScatter:
                     return end with { Radius = 0 };
                 case MarkerMark:
-                    var floor = all ? to.BaseOf (mark.Series) : end.Floor;
+                    var floor = all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : end.Floor;
                     return end with { Center = new PointF (end.Center.X, floor), Floor = floor };
                 default:
                     return end with { Angle = all ? angle : end.Angle, Sweep = 0 };
@@ -144,9 +146,9 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         private static ChartMark Between (Start start, ChartMark mark, float t) => mark switch {
-            BarMark bar => new BarMark (bar.Series, bar.Point, bar.Value, bar.Share, bar.Color, Between (start.Bounds, bar.Bounds, t), bar.OnAnother) { Place = bar.Place },
+            BarMark bar => new BarMark (bar, Between (start.Bounds, bar.Bounds, t)),
             MarkerMark marker => new MarkerMark (marker.Series, marker.Point, marker.Value, marker.Share, marker.Color, Between (start.Center, marker.Center, t), Between (start.Radius, marker.Radius, t), marker.Visible) {
-                Place = marker.Place, Floor = Between (start.Floor, marker.Floor, t),
+                Place = marker.Place, Floor = Between (start.Floor, marker.Floor, t), Low = marker.Low,
             },
             SliceMark slice => new SliceMark (slice.Series, slice.Point, slice.Value, slice.Share!.Value, slice.Color, slice.Center, slice.OuterRadius, slice.InnerRadius,
                 Between (start.Angle, slice.StartAngle, t), Between (start.Sweep, slice.SweepAngle, t)),

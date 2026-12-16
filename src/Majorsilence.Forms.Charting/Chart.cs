@@ -13,7 +13,7 @@ using Majorsilence.Forms.Drawing.Imaging;
 
 namespace Majorsilence.Forms.Charting
 {
-    /// <summary>Draws column, bar, line, area, scatter, bubble, pie and doughnut charts.</summary>
+    /// <summary>Draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts.</summary>
     /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
     /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
     public partial class Chart : Control, Automation.IAutomationStateProvider
@@ -39,6 +39,7 @@ namespace Majorsilence.Forms.Charting
         private ChartStacking stacking;
         private IReadOnlyList<Color>? palette;
         private Color[]? theme_palette;
+        private Color palette_background;
         private Color layout_background;
         private bool show_tool_tips = true;
         private bool show_crosshair;
@@ -201,9 +202,20 @@ namespace Majorsilence.Forms.Charting
 
         internal Color PaletteColor (int index)
         {
-            var colors = palette ?? (theme_palette ??= ChartColors.Palette (Opaque (BackColor)));
+            var background = Opaque (BackColor);
+
+            // Its colours depend on the background, which can change while the chart is never painted.
+            if (palette is null && (theme_palette is null || palette_background != background)) {
+                theme_palette = ChartColors.Palette (background);
+                palette_background = background;
+            }
+
+            var colors = palette ?? theme_palette!;
             return colors[index % colors.Count];
         }
+
+        // For what is neither one thing nor another, such as a waterfall's totals.
+        internal Color NeutralColor => ChartPainter.Blend (Opaque (BackColor), ForeColor, 0.55f);
 
         internal ChartLayout CurrentLayout ()
         {
@@ -506,6 +518,9 @@ namespace Majorsilence.Forms.Charting
 
             if (mark.Series.ChartType == ChartSeriesType.Bubble)
                 name += $" ({mark.Point.Size!.Value.ToString ("#,0.##", CultureInfo.CurrentCulture)})";
+
+            if (mark.Series.ChartType == ChartSeriesType.Bullet && mark.Point.UsableTarget is { } target)
+                name += mark.Series.TargetName.Length == 0 ? $" ({ChartLayout.FormatNumber (mark.Series, target)})" : $" ({mark.Series.TargetName}: {ChartLayout.FormatNumber (mark.Series, target)})";
 
             return name;
         }

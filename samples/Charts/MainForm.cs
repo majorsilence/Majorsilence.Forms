@@ -60,10 +60,24 @@ namespace ChartsSample
             more.Controls.Add (Bubbles (), 0, 1);
             more.Controls.Add (Growth (), 1, 1);
 
+            var ranges = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+
+            for (var i = 0; i < 2; i++) {
+                ranges.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+                ranges.RowStyles.Add (new RowStyle (SizeType.Percent, 50));
+            }
+
+            ranges.Controls.Add (Temperatures (), 0, 0);
+            ranges.Controls.Add (Members (), 1, 0);
+            ranges.Controls.Add (Waits (), 0, 1);
+            ranges.Controls.Add (Goals (), 1, 1);
+
             tabs.TabPages.Add (new TabPage ("Categories"));
             tabs.TabPages.Add (new TabPage ("Numbers and dates"));
+            tabs.TabPages.Add (new TabPage ("Ranges and targets"));
             tabs.TabPages[0].Controls.Add (grid);
             tabs.TabPages[1].Controls.Add (more);
+            tabs.TabPages[2].Controls.Add (ranges);
             Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
@@ -178,6 +192,63 @@ namespace ChartsSample
 
             for (var week = 0; week < 60; week++)
                 readers.Points.Add (new DateTime (2025, 3, 3).AddDays (7 * week), Math.Round (5 * Math.Pow (1.13, week) * (1 + 0.15 * Math.Sin (week))));
+
+            return chart;
+        }
+
+        // ── Third page ───────────────────────────────────────────────────────────────────────────
+
+        private static Chart Temperatures ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Temperature, lowest to highest" };
+            var range = chart.Series.Add ("Temperature (°C)", ChartSeriesType.RangeArea);
+            (double Low, double High)[] values = [(-5, 4), (0, 9), (5, 16), (10, 21), (15, 25), (16, 26), (11, 20), (5, 13), (0, 7), (-5, 2), (-9, 0), (-8, 1)];
+
+            for (var i = 0; i < months.Length; i++)
+                range.Points.Add (months[i].Name, values[i].Low, values[i].High);
+
+            chart.ValueAxis.References.AddBand (18, 24, "Comfortable");
+            return chart;
+        }
+
+        private static Chart Members ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Members through the year" };
+            var change = chart.Series.Add ("Members", ChartSeriesType.Waterfall);
+            change.ShowLabels = true;
+            change.Points.AddTotal ("March", 420);
+            change.Points.Add ("Joined", 160);
+            change.Points.Add ("Returned", 75);
+            change.Points.Add ("Moved", -40);
+            change.Points.Add ("Lapsed", -130);
+            change.Points.AddTotal ("February");
+            chart.Legend.Visible = false;
+            return chart;
+        }
+
+        private static Chart Waits ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Minutes in the queue, before and after the new gate" };
+            var waits = chart.Series.Add ("Minutes", ChartSeriesType.Dumbbell);
+            waits.ShowLabels = true;
+            waits.Points.Add ("Weekday morning", 9, 4);
+            waits.Points.Add ("Weekday afternoon", 14, 8);
+            waits.Points.Add ("Saturday", 31, 12);
+            waits.Points.Add ("Sunday", 22, 11);
+            chart.ValueAxis.References.AddLine (10, "Goal");
+            chart.Legend.Visible = false;
+            return chart;
+        }
+
+        private static Chart Goals ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "This year against the goal (%)" };
+            var bullet = chart.Series.Add ("This year", ChartSeriesType.Bullet);
+            bullet.BulletRanges = [50, 75, 100];
+            bullet.TargetName = "Goal";
+
+            foreach (var (name, value, goal) in new[] { ("Visitors", 82, 90), ("Members", 64, 60), ("Events", 38, 70), ("Volunteers", 95, 80) })
+                bullet.Points.Add (name, value).Target = goal;
 
             return chart;
         }

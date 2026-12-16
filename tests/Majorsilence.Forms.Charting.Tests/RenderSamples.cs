@@ -213,6 +213,60 @@ namespace Majorsilence.Forms.Charting.Tests
             sideways.Series[1].UseSecondaryAxis = true;
             sideways.SecondaryValueAxis.Title = "South gate";
             Save ("bars-two-axes", sideways);
+
+            var temperatures = new Chart { Title = "Temperature by month" };
+            temperatures.ValueAxis.References.AddBand (18, 24, "Comfortable");
+            var range = temperatures.Series.Add ("Range", ChartSeriesType.RangeColumn);
+            (string Month, double Low, double High)[] months = [("Jan", -8, 1), ("Feb", -9, 0), ("Mar", -5, 4), ("Apr", 0, 9), ("May", 5, 16), ("Jun", 10, 21), ("Jul", 15, 25), ("Aug", 16, 26), ("Sep", 11, 20)];
+
+            foreach (var (month, low, high) in months)
+                range.Points.Add (month, low, high);
+
+            range.ShowLabels = true;
+            Save ("range-column", temperatures);
+            range.ShowLabels = false;
+            range.ChartType = ChartSeriesType.RangeArea;
+            Save ("range-area", temperatures);
+            range.ChartType = ChartSeriesType.RangeBar;
+            Save ("range-bar", temperatures);
+            range.ChartType = ChartSeriesType.Dumbbell;
+            range.ShowLabels = true;
+            (temperatures.BackColor, temperatures.ForeColor) = (Color.FromArgb (30, 30, 34), Color.Gainsboro);
+            Save ("dumbbell-dark", temperatures);
+
+            var stock = new Chart { Title = "Books on the shelves" };
+            var change = stock.Series.Add ("Books", ChartSeriesType.Waterfall);
+            change.ShowLabels = true;
+            change.Points.AddTotal ("January", 420);
+            change.Points.Add ("Bought", 160);
+            change.Points.Add ("Donated", 75);
+            change.Points.Add ("Lost", -40);
+            change.Points.Add ("Sold", -130);
+            change.Points.AddTotal ("June");
+            change.Points.Add ("Bought ", 90);
+            change.Points.Add ("Withdrawn", -210);
+            change.Points.AddTotal ("December");
+            stock.ValueAxis.References.AddLine (600, "Shelf space");
+            Save ("waterfall", stock);
+
+            var goals = new Chart { Title = "This year against the goal" };
+            var bullet = goals.Series.Add ("This year", ChartSeriesType.Bullet);
+            bullet.BulletRanges = [50, 75, 100];
+            bullet.ShowLabels = true;
+
+            foreach (var (name, value, target) in new[] { ("Visitors", 82, 90), ("Members", 64, 60), ("Events", 38, 70), ("Volunteers", 95, 80) })
+                bullet.Points.Add (name, value).Target = target;
+
+            Save ("bullet", goals);
+            (goals.BackColor, goals.ForeColor) = (Color.FromArgb (30, 30, 34), Color.Gainsboro);
+            Save ("bullet-dark", goals);
+
+            var deadline = Months (ChartSeriesType.Line, ChartSeriesType.Column);
+            deadline.ValueAxis.References.AddLine (280, "Full");
+            deadline.ValueAxis.References.AddLine (350, "Fire limit").Color = Color.Firebrick;
+            deadline.CategoryAxis.References.AddBand (5, 8, "Summer");
+            deadline.CategoryAxis.References.AddLine (3, "New gate");
+            Save ("references", deadline);
         }
     }
 }

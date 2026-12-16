@@ -43,15 +43,19 @@ namespace Majorsilence.Forms.Charting
                     g.FillRectangle (plot, layout.PlotArea);
                 }
 
-                if (!layout.IsPie)
+                if (!layout.IsPie) {
+                    DrawBands (g, layout, colors);
                     DrawGrid (g, layout, colors, chart);
+                }
 
                 // With a selection the rest is faded, so that what is selected stands out without changing its colour.
                 var selected = overlay.Selected.Count == 0 ? null : new HashSet<ChartPoint> (overlay.Selected);
                 Color Shade (ChartMark mark) => selected is null || selected.Contains (mark.Point) ? mark.Color : Blend (mark.Color, colors.Surface, 0.65f);
 
-                DrawMarks (g, layout, colors.Surface, Shade);
+                DrawMarks (g, layout, colors, Shade);
+                DrawReferenceLines (g, layout, colors);
                 DrawOverlay (g, layout, colors, overlay, selected);
+                DrawReferenceLabels (g, layout, font, text, colors);
 
                 foreach (var label in layout.ValueLabels)
                     DrawText (g, label, font, axis_text);
@@ -59,8 +63,13 @@ namespace Majorsilence.Forms.Charting
                 foreach (var label in layout.CategoryLabels)
                     DrawText (g, label, font, axis_text);
 
-                foreach (var label in layout.DataLabels)
+                foreach (var label in layout.DataLabels) {
+                    // Not struck through by a reference line.
+                    if (label.On is null && layout.IsCrossed (label))
+                        DrawBacking (g, label, colors.Surface);
+
                     DrawText (g, label.On is { } on ? label with { Color = ChartLayout.Contrast (Shade (on)) } : label, font, text);
+                }
 
                 if (layout.ValueTitle is { } value_title)
                     DrawText (g, value_title, font, axis_text);
@@ -129,8 +138,9 @@ namespace Majorsilence.Forms.Charting
             Line (axis, layout.ZeroLine ?? (layout.Horizontal ? plot.Left : plot.Bottom), layout.Horizontal);
         }
 
-        private static void DrawMarks (Graphics g, ChartLayout layout, Color surface, Func<ChartMark, Color> shade)
+        private static void DrawMarks (Graphics g, ChartLayout layout, ChartColors colors, Func<ChartMark, Color> shade)
         {
+            var surface = colors.Surface;
             var state = g.Save ();
 
             // A fixed axis limit or zooming in can put values outside the plot.
@@ -142,11 +152,25 @@ namespace Majorsilence.Forms.Charting
                 DrawArea (g, area, surface);
 
             foreach (var mark in layout.Marks) {
-                if (mark is BarMark bar) {
+                if (mark is BarMark { Series.ChartType: ChartSeriesType.Dumbbell } dumbbell) {
+                    DrawDumbbell (g, dumbbell, shade (dumbbell), surface);
+                } else if (mark is BarMark bar) {
+                    if (bar.Bullet is { } bullet)
+                        DrawRanges (g, bullet, colors);
+
                     using var fill = new SolidBrush (shade (bar));
                     g.FillRectangle (fill, RectangleF.Intersect (WithGap (bar, layout.Horizontal), layout.PlotArea));
                 } else if (mark is SliceMark slice) {
                     DrawSlice (g, slice, shade (slice), surface, separate: layout.Marks.Count > 1);
+                }
+            }
+
+            DrawConnectors (g, layout, colors);
+
+            foreach (var mark in layout.Marks) {
+                if (mark is BarMark { Bullet.Target: { } target }) {
+                    using var fill = new SolidBrush (colors.Text);
+                    g.FillRectangle (fill, target);
                 }
             }
 
@@ -176,6 +200,103 @@ namespace Majorsilence.Forms.Charting
             g.Restore (state);
         }
 
+        // Shades of the text, the darkest nearest zero, so the bar's own colour is the only one.
+        private static void DrawRanges (Graphics g, BulletParts bullet, ChartColors colors)
+        {
+            for (var i = 0; i < bullet.Ranges.Length; i++) {
+                using var fill = new SolidBrush (Blend (colors.Surface, colors.Text, 0.08f + 0.22f * i / Math.Max (2, bullet.Ranges.Length - 1)));
+                g.FillRectangle (fill, bullet.Ranges[i]);
+            }
+        }
+
+        private static void DrawDumbbell (Graphics g, BarMark mark, Color color, Color surface)
+        {
+            var r = mark.Bounds;
+            var radius = r.Height / 2;
+            var middle = r.Y + radius;
+            var left = new PointF (r.X + radius, middle);
+            var right = new PointF (r.Right - radius, middle);
+            var (low, high) = mark.Rises ? (left, right) : (right, left);
+
+            using var line = new Pen (color, Math.Max (1.5f, radius / 2));
+            using var fill = new SolidBrush (color);
+            using var hole = new SolidBrush (surface);
+            g.DrawLine (line, left, right);
+            g.FillEllipse (fill, Circle (low, radius));
+            g.FillEllipse (hole, Circle (low, radius * 0.55f));
+            g.FillEllipse (fill, Circle (high, radius));
+        }
+
+        // From where each bar of a waterfall ends to where the next one starts.
+        private static void DrawConnectors (Graphics g, ChartLayout layout, ChartColors colors)
+        {
+            BarMark? before = null;
+            using var pen = new Pen (colors.AxisLine);
+
+            foreach (var mark in layout.Marks) {
+                if (mark is not BarMark { Series.ChartType: ChartSeriesType.Waterfall } bar) {
+                    before = null;
+                    continue;
+                }
+
+                if (before is not null && ReferenceEquals (before.Series, bar.Series)) {
+                    var y = Crisp (before.Rises ? before.Bounds.Top : before.Bounds.Bottom);
+                    g.DrawLine (pen, before.Bounds.Right, y, bar.Bounds.Left, y);
+                }
+
+                before = bar;
+            }
+        }
+
+        // ── Reference lines and bands ──────────────────────────────────────────────────────────────
+
+        private static void DrawBands (Graphics g, ChartLayout layout, ChartColors colors)
+        {
+            foreach (var shape in layout.References) {
+                if (shape.Reference is not ChartReferenceBand)
+                    continue;
+
+                using var fill = new SolidBrush (Color.FromArgb (BandTint, shape.Reference.Color.Or (colors.Reference)));
+                g.FillRectangle (fill, shape.Bounds);
+            }
+        }
+
+        private static void DrawReferenceLines (Graphics g, ChartLayout layout, ChartColors colors)
+        {
+            foreach (var shape in layout.References) {
+                if (shape.Reference is not ChartReferenceLine line)
+                    continue;
+
+                using var pen = new Pen (line.Color.Or (colors.Reference), line.LineWidth);
+
+                if (line.Dashed)
+                    pen.DashPattern = [4, 3];
+
+                g.DrawLine (pen, shape.Bounds.Left, shape.Bounds.Top, shape.Bounds.Right, shape.Bounds.Bottom);
+            }
+        }
+
+        // On some background, as it can be over the data.
+        private static void DrawReferenceLabels (Graphics g, ChartLayout layout, Font font, Brush text, ChartColors colors)
+        {
+            foreach (var shape in layout.References) {
+                if (shape.Label is not { } label)
+                    continue;
+
+                // The same colour as a band, so it shows only where it covers something.
+                DrawBacking (g, label, shape.Reference is ChartReferenceBand ? Blend (colors.Surface, shape.Reference.Color.Or (colors.Reference), BandTint / 255f) : colors.Surface);
+                DrawText (g, label, font, text);
+            }
+        }
+
+        private const int BandTint = 40;
+
+        private static void DrawBacking (Graphics g, ChartText label, Color color)
+        {
+            using var back = new SolidBrush (Color.FromArgb (200, color));
+            g.FillRectangle (back, label.Location.X - label.Size.Width / 2 - 2, label.Location.Y - label.Size.Height / 2, label.Size.Width + 4, label.Size.Height);
+        }
+
         private static void DrawArea (Graphics g, AreaRun area, Color surface)
         {
             using var path = new GraphicsPath ();
@@ -196,6 +317,12 @@ namespace Majorsilence.Forms.Charting
             // Areas that each start at zero lie over one another, so they are see-through. Stacked ones never overlap.
             using var fill = new SolidBrush (area.Stacked ? area.Color : Color.FromArgb (56, area.Color));
             g.FillPath (fill, path);
+
+            // Its upper edge is one of the lines.
+            if (area.Series.IsRange) {
+                using var edge = new Pen (area.Color, area.Series.LineWidth) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawLines (edge, area.Lower);
+            }
 
             if (!area.Stacked)
                 return;
@@ -300,6 +427,11 @@ namespace Majorsilence.Forms.Charting
             using var fill = new SolidBrush (color);
             g.FillEllipse (ring, Circle (marker.Center, radius + 1.5f));
             g.FillEllipse (fill, Circle (marker.Center, radius));
+
+            if (marker.Low is not null) {
+                g.FillEllipse (ring, Circle (marker.LowCenter, radius + 1.5f));
+                g.FillEllipse (fill, Circle (marker.LowCenter, radius));
+            }
         }
 
         private static void Outline (Graphics g, Pen pen, ChartMark mark, float distance)
@@ -307,8 +439,11 @@ namespace Majorsilence.Forms.Charting
             if (mark is SliceMark slice) {
                 using var path = SlicePath (slice);
                 g.DrawPath (pen, path);
-            } else if (mark is MarkerMark) {
+            } else if (mark is MarkerMark marker) {
                 g.DrawEllipse (pen, RectangleF.Inflate (mark.Bounds, distance, distance));
+
+                if (marker.Low is not null)
+                    g.DrawEllipse (pen, Circle (marker.LowCenter, marker.Radius + distance));
             } else {
                 g.DrawRectangle (pen, RectangleF.Inflate (mark.Bounds, distance / 3, distance / 3));
             }
