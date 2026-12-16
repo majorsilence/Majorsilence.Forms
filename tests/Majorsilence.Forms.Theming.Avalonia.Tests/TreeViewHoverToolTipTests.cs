@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
 using MF = Majorsilence.Forms;
@@ -48,6 +49,12 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             return (form, tree);
         }
 
+        // The first paint lays the nodes out; until then every Bounds is empty and NodeInForm names a point
+        // above the first row, where no node is hovered. Waited for rather than given a fixed time, which a
+        // busy CI runner can overrun.
+        private static async Task NodesLaidOut (MF.TreeView tree)
+            => Assert.True (await WaitFor (() => tree.Nodes.All (node => !node.Bounds.IsEmpty), 10000), "the tree was never laid out");
+
         // The middle of a node's row, in the form's client coordinates, which is what the host's
         // pointer input takes.
         private static Point NodeInForm (MF.Form form, MF.TreeView tree, int index)
@@ -77,7 +84,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             try {
                 form.Show ();
                 var host = Assert.IsType<MF.MajorsilenceFormsWindowHost> (form.Backend);
-                await Task.Delay (100);   // the first frames lay the nodes out
+                await NodesLaidOut (tree);
 
                 for (var i = 0; i < 4; i++) {
                     host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
@@ -114,7 +121,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             try {
                 form.Show ();
                 var host = Assert.IsType<MF.MajorsilenceFormsWindowHost> (form.Backend);
-                await Task.Delay (100);   // the first frames lay the nodes out
+                await NodesLaidOut (tree);
 
                 for (var i = 0; i < 3; i++) {
                     host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
