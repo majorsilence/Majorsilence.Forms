@@ -6,7 +6,7 @@ using Majorsilence.Forms.Headless;
 
 namespace ChartsSample
 {
-    // Twelve charts on three pages. On the first, clicking a season shows its months.
+    // Sixteen charts on four pages, and a row of tiles. On the first, clicking a season shows its months.
     //
     //   dotnet run --project samples/Charts
     //   dotnet run --project samples/Charts -- --dark

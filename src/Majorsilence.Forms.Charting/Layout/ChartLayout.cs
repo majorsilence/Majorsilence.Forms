@@ -32,6 +32,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private List<ChartText> data_labels = [];
         private readonly List<LegendEntry> legend = [];
         private readonly List<AxisWindow> windows = [];
+        private readonly List<ChartText> center_texts = [];
         private readonly List<float> value_ticks = [];
         private readonly List<float> secondary_ticks = [];
         private readonly List<float> category_lines = [];
@@ -46,7 +47,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
         public RectangleF PlotArea { get; private set; }
         public bool Horizontal { get; private set; }
-        public bool IsPie { get; private set; }
+        public bool NoAxes { get; private set; }
+        public GaugeParts? Gauge { get; private set; }
+        public IReadOnlyList<ChartText> CenterTexts => center_texts;   // what a gauge says in its middle
         public AxisScale? Scale => primary?.Scale;
         public AxisScale? SecondaryScale => secondary?.Scale;
         public AxisScale? XScale => x_scale;   // null for categories
@@ -87,7 +90,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public ChartMark? HitTest (PointF location)
         {
             // What a fixed limit puts outside the plot is not drawn, so it cannot be pointed at.
-            if (!IsPie && !Clip.Contains (location))
+            if (!NoAxes && !Clip.Contains (location))
                 return null;
 
             // Markers first: they are drawn over the columns.
@@ -103,7 +106,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
             return nearest
                 ?? marks.FirstOrDefault (m => m is not MarkerMark && m.Contains (location, 0))
-                ?? marks.FirstOrDefault (m => m is BarMark && m.Contains (location, 3));
+                ?? marks.FirstOrDefault (m => m is BarMark or TrapezoidMark && m.Contains (location, 3));
         }
 
         // Contains leaves out the right and bottom edges, where the first and last points often are.
@@ -113,7 +116,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // share one, the nearest point.
         public IReadOnlyList<ChartMark> MarksAlong (PointF location)
         {
-            if (IsPie || !PlotArea.Contains (location))
+            if (NoAxes || !PlotArea.Contains (location))
                 return [];
 
             var seen = marks.Where (m => IsInView (m is BarMark ? Center (m) : m.Anchor)).ToList ();
@@ -157,9 +160,11 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private void Build (SizeF size, Font titleFont)
         {
-            var area = new RectangleF (Margin, Margin, Math.Max (0, size.Width - 2 * Margin), Math.Max (0, size.Height - 2 * Margin));
+            // A sparkline has only room for a marker at its edge.
+            var margin = chart.Sparkline ? PlotOverhang : Margin;
+            var area = new RectangleF (margin, margin, Math.Max (0, size.Width - 2 * margin), Math.Max (0, size.Height - 2 * margin));
 
-            if (chart.Title.Length > 0) {
+            if (chart.Title.Length > 0 && !chart.Sparkline) {
                 var title = measure (chart.Title, titleFont);
                 title.Width = Math.Min (title.Width, area.Width);
                 Title = new ChartText (chart.Title, new PointF (area.X + area.Width / 2, area.Y + title.Height / 2), TextAnchor.Center, title);
@@ -168,8 +173,8 @@ namespace Majorsilence.Forms.Charting.Layout
 
             var shown = chart.Series.Where (s => s.Visible).ToList ();
 
-            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsPie))
-                Toggles = chart.Series.Where (s => !s.IsPie && s.Name.Length > 0).ToList ();
+            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsAlone))
+                Toggles = chart.Series.Where (s => !s.IsAlone && s.Name.Length > 0).ToList ();
 
             Message = Conflict (shown);
 
@@ -181,12 +186,28 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
             }
 
-            IsPie = shown[0].IsPie;
+            NoAxes = shown[0].IsAlone;
 
-            if (IsPie)
-                BuildPie (shown[0], area);
-            else
-                BuildCartesian (shown, area);
+            switch (shown[0].ChartType) {
+                case ChartSeriesType.Pie or ChartSeriesType.Doughnut:
+                    BuildPie (shown[0], area);
+                    break;
+                case ChartSeriesType.Funnel:
+                    BuildFunnel (shown[0], area);
+                    break;
+                case ChartSeriesType.Pyramid:
+                    BuildPyramid (shown[0], area);
+                    break;
+                case ChartSeriesType.Treemap:
+                    BuildTreemap (shown[0], area);
+                    break;
+                case ChartSeriesType.RadialGauge:
+                    BuildGauge (shown[0], area);
+                    break;
+                default:
+                    BuildCartesian (shown, area);
+                    break;
+            }
         }
 
         // With nothing to draw, the legend is still there to bring a series back with.
@@ -198,13 +219,15 @@ namespace Majorsilence.Forms.Charting.Layout
         // Combinations that have no meaning are explained in the chart. Drawing only part of the data would look right and be wrong.
         private static string? Conflict (List<ChartSeries> shown)
         {
-            if (shown.Count > 1 && shown.Any (s => s.IsPie))
-                return "A pie or doughnut series must be the only visible series.";
+            if (shown.Count > 1 && shown.Any (s => s.IsAlone))
+                return shown.Any (s => s.IsPie)
+                    ? "A pie or doughnut series must be the only visible series."
+                    : "A funnel, pyramid, treemap or radial gauge must be the only visible series.";
 
             if (shown.Any (s => s.IsHorizontal) && shown.Any (s => !s.IsHorizontal)) {
                 return shown.Any (s => s.ChartType == ChartSeriesType.Bar)
                     ? "Bar series cannot be combined with vertical types. Use Column instead."
-                    : "Range bar, dumbbell and bullet series cannot be combined with vertical types.";
+                    : "Range bar, dumbbell, bullet and linear gauge series cannot be combined with vertical types.";
             }
 
             if (shown.Find (s => s.IsRange && s.Points.Any (p => p.UsableValue is not null) && !s.Points.Any (p => p.UsableLow is not null)) is not null)
@@ -328,7 +351,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var bounds = Around (center, size);
 
             // A point that a fixed limit puts outside the plot is not drawn, so its label would belong to nothing.
-            if (!IsPie && (center.X < PlotArea.Left || center.X > PlotArea.Right || (IsZoomed && !PlotArea.Contains (center))))
+            if (!NoAxes && (center.X < PlotArea.Left || center.X > PlotArea.Right || (IsZoomed && !PlotArea.Contains (center))))
                 return;
 
             if (placed.Any (p => p.IntersectsWith (bounds)))
@@ -440,7 +463,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // Places the legend and returns what is left for the plot.
         private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color, ChartSeries? Series)> entries)
         {
-            if (!chart.Legend.Visible || entries.Count == 0) {
+            if (!chart.Legend.Visible || chart.Sparkline || entries.Count == 0) {
                 bottom_title_y = area.Bottom - line_height / 2;
                 return area;
             }

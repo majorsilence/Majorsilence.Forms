@@ -174,7 +174,9 @@ namespace Majorsilence.Forms.Charting.Tests
                 using var bitmap = chart.ToBitmap (chart.Size, scale);
 
                 foreach (var mark in chart.CurrentLayout ().Marks) {
-                    var pixel = bitmap.GetPixel ((int) (mark.Anchor.X * scale), (int) (mark.Anchor.Y * scale));
+                    // A treemap has names in the middle.
+                    var at = type == ChartSeriesType.Treemap ? new PointF (mark.Bounds.X + 4, mark.Bounds.Y + 4) : mark.Anchor;
+                    var pixel = bitmap.GetPixel ((int) (at.X * scale), (int) (at.Y * scale));
                     Assert.True (Distance (pixel, mark.Color) < 12, $"{type} at {scale}x: {pixel} is not {mark.Color}");
                 }
             }

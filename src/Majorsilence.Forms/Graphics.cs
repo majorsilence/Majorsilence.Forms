@@ -315,17 +315,27 @@ namespace Majorsilence.Forms.Drawing
         private float TrimmedLineWidth (string line, Majorsilence.Forms.Drawing.Font font, float layoutWidth,
             Majorsilence.Forms.Drawing.StringTrimming trimming)
         {
+            var cut = TrimmedLine (line, font, layoutWidth, trimming);
+            return cut.Length == 0 ? 0 : Math.Min (MeasureRun (cut, font).Width, layoutWidth);
+        }
+
+        // What is left of such a line.
+        private string TrimmedLine (string line, Majorsilence.Forms.Drawing.Font font, float layoutWidth,
+            Majorsilence.Forms.Drawing.StringTrimming trimming)
+        {
             var ellipsis = trimming is Majorsilence.Forms.Drawing.StringTrimming.EllipsisCharacter
                 or Majorsilence.Forms.Drawing.StringTrimming.EllipsisWord
                 or Majorsilence.Forms.Drawing.StringTrimming.EllipsisPath;
             var by_word = trimming is Majorsilence.Forms.Drawing.StringTrimming.Word
                 or Majorsilence.Forms.Drawing.StringTrimming.EllipsisWord;
 
-            float WidthOf (int length)
+            string Cut (int length)
             {
                 var prefix = line.Substring (0, length).TrimEnd (' ');
-                return prefix.Length == 0 && !ellipsis ? 0 : MeasureRun (ellipsis ? prefix + TrimEllipsis : prefix, font).Width;
+                return ellipsis ? prefix + TrimEllipsis : prefix;
             }
+
+            float WidthOf (int length) => Cut (length) is { Length: > 0 } cut ? MeasureRun (cut, font).Width : 0;
 
             // Largest prefix length that fits; widths only grow with length, so bisect.
             int Fit (Func<int, bool> allowed)
@@ -349,7 +359,35 @@ namespace Majorsilence.Forms.Drawing
             if (length == 0)
                 length = Fit (_ => true);
 
-            return Math.Min (WidthOf (length), layoutWidth);
+            return Cut (length);
+        }
+
+        // The text DrawString draws for a NoWrap format that asks for an ellipsis or a cut at a word. The other modes
+        // are left to the clip. It is cut only when it is wider than the caller's whole box, as a box of the size
+        // MeasureString gives (which does not count the padding) has to show all of it, but then to the padded
+        // width, or the clip would take the dots.
+        private string TrimmedToBounds (string text, Majorsilence.Forms.Drawing.Font font, RectangleF bounds, Majorsilence.Forms.Drawing.StringFormat format)
+        {
+            if ((format.FormatFlags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) == 0 || bounds.Width <= 0 || string.IsNullOrEmpty (text)
+                || format.Trimming is Majorsilence.Forms.Drawing.StringTrimming.None or Majorsilence.Forms.Drawing.StringTrimming.Character
+                || MeasureRun (TextToAlign (text, format), font).Width <= bounds.Width + 0.5f)
+                return text;
+
+            var width = PaddedLayout (bounds, font, format).Width;
+            var lines = text.Split ('\n');
+
+            for (var i = 0; i < lines.Length; i++) {
+                var line = lines[i].TrimEnd ('\r', ' ');
+
+                if (line.Length == 0 || MeasureRun (line, font).Width <= bounds.Width + 0.5f)
+                    continue;
+
+                lines[i] = format.Trimming == Majorsilence.Forms.Drawing.StringTrimming.EllipsisPath
+                    ? TextRenderer.PathEllipsize (this, line, font, (int) width)
+                    : TrimmedLine (line, font, width, format.Trimming);
+            }
+
+            return string.Join ("\n", lines);
         }
 
         // The text without the spaces that end each of its lines. Only U+0020, as the documentation says
@@ -3095,7 +3133,8 @@ namespace Majorsilence.Forms.Drawing
         /// <summary>
         /// Draws a string within the specified rectangle, honouring the format's Alignment and
         /// LineAlignment, and rotating for <see cref="Majorsilence.Forms.Drawing.StringFormatFlags.DirectionVertical"/>.
-        /// Trimming and the remaining FormatFlags are still ignored.
+        /// With <c>NoWrap</c>, text wider than the rectangle is cut as the Word and Ellipsis modes of Trimming say.
+        /// Trimming of wrapped and of vertical text, and the remaining FormatFlags, are still ignored.
         /// </summary>
         public void DrawString (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, RectangleF bounds, Majorsilence.Forms.Drawing.StringFormat? format)
         {
@@ -3120,6 +3159,16 @@ namespace Majorsilence.Forms.Drawing
 
                 if (format.HotkeyPrefix != Majorsilence.Forms.Drawing.Text.HotkeyPrefix.Show)
                     mnemonic = -1;   // Hide: strip the prefix, but draw no underline.
+            }
+
+            var cut = TrimmedToBounds (display, font, bounds, format);
+
+            if (!ReferenceEquals (cut, display)) {
+                // No underline for a letter that has been cut off.
+                if (mnemonic >= 0 && !cut.StartsWith (display[..(mnemonic + 1)], StringComparison.Ordinal))
+                    mnemonic = -1;
+
+                display = cut;
             }
 
             // GDI+ word-wraps inside the layout rectangle unless NoWrap is set. Only text that does not

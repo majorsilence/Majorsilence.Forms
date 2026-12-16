@@ -85,7 +85,7 @@ namespace Majorsilence.Forms.Charting
             set => Set (ref low, value);
         }
 
-        /// <summary>Gets or sets what a bullet's value is compared with.</summary>
+        /// <summary>Gets or sets what the value of a bullet or linear gauge is compared with.</summary>
         public double? Target {
             get => target;
             set => Set (ref target, value);

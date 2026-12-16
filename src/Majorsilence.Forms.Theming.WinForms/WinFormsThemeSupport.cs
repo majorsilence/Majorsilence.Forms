@@ -478,6 +478,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             Map ("PopupWindow", null, "No counterpart: WinForms popups are native windows; the rule is reported as an info diagnostic and skipped.");
             Map ("PrintPreviewControl", null, "No counterpart: the WinForms print preview is native-drawn; the rule is reported as an info diagnostic and skipped.");
             Map ("Chart", null, "A Majorsilence.Forms.Charting control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped.");
+            Map ("KpiTile", null, "A Majorsilence.Forms.Charting control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped.");
             Map ("DockWindowBase", null, "A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped.");
             Map ("RadCommandBar", null, "A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped.");
             Map ("RadPdfViewerNavigator", null, "A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped.");

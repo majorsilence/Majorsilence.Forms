@@ -629,6 +629,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `TrackBar` | yes | yes | yes | yes | yes |  | Sliders. Supports :hover, :active, :disabled, :focus and :focus-visible. |
 | `TreeView` | no | no | no | no | no | `RadTreeView` | Tree views. The selected node is the ::selection part. |
 | `Chart` | no | no | no | no | no |  | Charts (Majorsilence.Forms.Charting): background-color is behind the whole chart; color is the text, and the axis and grid lines are shades of it. |
+| `KpiTile` | no | no | no | no | no |  | Tiles with one number (Majorsilence.Forms.Charting): background-color is the tile; color is the text. The series parts of Chart colour its small chart. |
 | `DockWindowBase` | no | no | no | no | no | `DockWindow`, `DockWindowPlaceholder`, `DocumentWindow`, `ToolWindow` | Telerik dock windows (tool, document and plain dock windows): background-color is the window behind its content, which is --background-color by default rather than the form's. |
 | `RadCommandBar` | no | no | no | no | no |  | Telerik command bars: background-color is the bar behind its strips. |
 | `RadPdfViewerNavigator` | no | no | no | no | no |  | The Telerik PDF viewer's navigation toolbar. |
@@ -767,6 +768,10 @@ A rule for the selector these follow styles their background and border; the con
 | `Chart::series-6` | no | `color` | Series or slice 6. |
 | `Chart::series-7` | no | `color` | Series or slice 7. |
 | `Chart::series-8` | no | `color` | Series or slice 8. |
+| `KpiTile::title` | no | `color` | What the number is. |
+| `KpiTile::value` | no | `color` | The number. |
+| `KpiTile::good` | no | `color` | The arrow of a change for the better. Unset by default (a green chosen for a light or dark background). |
+| `KpiTile::bad` | no | `color` | The arrow of a change for the worse. Unset by default (a red chosen for a light or dark background). |
 
 ### Properties (inside a control rule)
 

@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Charting.Layout
             starts = new Start[to.Marks.Count];
 
             // Points are matched by name and not by object, because binding makes new ones each time.
-            var before = from is null || from.IsPie != to.IsPie || from.Horizontal != to.Horizontal ? [] : Named (from).ToDictionary (n => n.Key, n => n.Mark);
+            var before = from is null || from.NoAxes != to.NoAxes || from.Horizontal != to.Horizontal ? [] : Named (from).ToDictionary (n => n.Key, n => n.Mark);
             var joints = new Dictionary<(ChartSeries, PointF), Start> ();
             var index = new Dictionary<ChartMark, int> ();
             var angle = to.Marks.Count > 0 && to.Marks[0] is SliceMark first ? first.StartAngle : 0;
@@ -119,6 +119,7 @@ namespace Majorsilence.Forms.Charting.Layout
             BarMark bar => new Start (bar.Bounds, default, 0, 0, 0, 0),
             MarkerMark marker => new Start (default, marker.Center, marker.Floor, marker.Radius, 0, 0),
             SliceMark slice => new Start (default, slice.Center, slice.InnerRadius, slice.OuterRadius, slice.StartAngle, slice.SweepAngle),
+            TrapezoidMark shape => new Start (shape.Bounds, default, shape.TopWidth, shape.BottomWidth, 0, 0),
             _ => default,
         };
 
@@ -135,6 +136,8 @@ namespace Majorsilence.Forms.Charting.Layout
                     return end with { Bounds = new RectangleF (all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : mark.Rises ? r.X : r.Right - least, r.Y, least, r.Height) };
                 case BarMark:
                     return end with { Bounds = new RectangleF (r.X, all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : mark.Rises ? r.Bottom : r.Y, r.Width, 0) };
+                case TrapezoidMark:
+                    return end with { Floor = 0, Radius = 0 };
                 case MarkerMark when mark.Series.IsScatter:
                     return end with { Radius = 0 };
                 case MarkerMark:
@@ -150,8 +153,10 @@ namespace Majorsilence.Forms.Charting.Layout
             MarkerMark marker => new MarkerMark (marker.Series, marker.Point, marker.Value, marker.Share, marker.Color, Between (start.Center, marker.Center, t), Between (start.Radius, marker.Radius, t), marker.Visible) {
                 Place = marker.Place, Floor = Between (start.Floor, marker.Floor, t), Low = marker.Low,
             },
-            SliceMark slice => new SliceMark (slice.Series, slice.Point, slice.Value, slice.Share!.Value, slice.Color, slice.Center, slice.OuterRadius, slice.InnerRadius,
-                Between (start.Angle, slice.StartAngle, t), Between (start.Sweep, slice.SweepAngle, t)),
+            SliceMark slice => new SliceMark (slice.Series, slice.Point, slice.Value, slice.Share, slice.Color, slice.Center, slice.OuterRadius, slice.InnerRadius,
+                Between (start.Angle, slice.StartAngle, t), Between (start.Sweep, slice.SweepAngle, t)) { Track = slice.Track },
+            TrapezoidMark shape => new TrapezoidMark (shape.Series, shape.Point, shape.Value, shape.Share, shape.Color, Between (start.Bounds, shape.Bounds, t),
+                Between (start.Floor, shape.TopWidth, t), Between (start.Radius, shape.BottomWidth, t)),
             _ => mark,
         };
 

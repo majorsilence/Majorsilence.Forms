@@ -15,7 +15,13 @@ namespace Majorsilence.Forms.Charting.Layout
         // One of the two value axes, and the range of the series on it.
         private sealed class ValueSide
         {
-            public ValueSide (ChartValueAxis axis) => Axis = axis;
+            private readonly bool hidden;
+
+            public ValueSide (ChartValueAxis axis, bool hidden = false)
+            {
+                Axis = axis;
+                this.hidden = hidden;
+            }
 
             public ChartValueAxis Axis { get; }
             public AxisScale? Scale { get; set; }
@@ -26,7 +32,7 @@ namespace Majorsilence.Forms.Charting.Layout
             public List<SizeF> Sizes { get; set; } = [];
 
             public bool Used => Low <= High;
-            public bool Shown => Used && Axis.Visible;
+            public bool Shown => Used && Axis.Visible && !hidden;
             public bool Titled => Shown && Axis.Title.Length > 0;
             public float Widest => Sizes.Count == 0 ? 0 : Sizes.Max (s => s.Width);
 
@@ -98,8 +104,8 @@ namespace Majorsilence.Forms.Charting.Layout
         private void BuildCartesian (List<ChartSeries> shown, RectangleF area)
         {
             Horizontal = shown[0].IsHorizontal;
-            primary = new ValueSide (chart.ValueAxis);
-            secondary = new ValueSide (chart.SecondaryValueAxis);
+            primary = new ValueSide (chart.ValueAxis, chart.Sparkline);
+            secondary = new ValueSide (chart.SecondaryValueAxis, chart.Sparkline);
 
             PlacePoints (shown);
 
@@ -288,7 +294,7 @@ namespace Majorsilence.Forms.Charting.Layout
                     if (series.IsRange)
                         side.Include (point.UsableLow!.Value);
 
-                    if (series.ChartType == ChartSeriesType.Bullet) {
+                    if (series.HasTarget) {
                         foreach (var also in RangeEnds (series, point).Append (point.UsableTarget ?? value).Where (v => v > 0 || !side.Axis.Logarithmic))
                             side.Include (also);
                     }
@@ -325,7 +331,9 @@ namespace Majorsilence.Forms.Charting.Layout
                 ? LogScale.Create (side.Low, side.High, target, minimum, maximum)
                 : LinearScale.Create (side.Low, side.High, target, minimum, maximum);
 
-            side.Scale = AddWindow (side.Axis, SmallestView, Create (side.Axis.Minimum, side.Axis.Maximum), (from, to) => Create (from, to));
+            // A sparkline has no labels to be round numbers, so it uses all of its height.
+            var exact = chart.Sparkline && side.High > side.Low;
+            side.Scale = AddWindow (side.Axis, SmallestView, Create (side.Axis.Minimum ?? (exact ? side.Low : null), side.Axis.Maximum ?? (exact ? side.High : null)), (from, to) => Create (from, to));
             side.Texts = side.Scale.Ticks.Select (t => side.Scale.Format (t, side.Axis.LabelFormat, side.Percent)).ToList ();
             side.Sizes = side.Texts.Select (Measure).ToList ();
         }
@@ -411,7 +419,8 @@ namespace Majorsilence.Forms.Charting.Layout
         {
             var names = chart.CategoryAxis;
             var outer = area;
-            var name_title = names.Visible && names.Title.Length > 0;
+            var names_shown = names.Visible && !chart.Sparkline;
+            var name_title = names_shown && names.Title.Length > 0;
             var left_title = Horizontal ? name_title : primary.Titled;
             var bottom_title = Horizontal ? primary.Titled : name_title;
             var title_size = line_height + Gap;
@@ -427,7 +436,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 area = Horizontal ? CutTop (area, title_size) : CutRight (area, title_size);
 
             // Room for half of the label at the end of an axis.
-            area = CutTop (area, Horizontal ? 0 : line_height / 2);
+            area = CutTop (area, Horizontal || chart.Sparkline ? 0 : line_height / 2);
 
             foreach (var side in new[] { primary, secondary })
                 CreateScale (side, Horizontal ? area.Width : area.Height);
@@ -456,7 +465,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 MeasureNames ();
                 widest = Math.Min (widest, area.Width * 0.4f);
 
-                if (names.Visible)
+                if (names_shown)
                     area = CutLeft (area, widest + Gap);
 
                 if (primary.Shown)
@@ -478,7 +487,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
                 MeasureNames ();
 
-                if (names.Visible) {
+                if (names_shown) {
                     var fits = x_scale is not null || widest + Gap <= area.Width / shown_categories;
                     angle = names.LabelAngle ?? (fits ? 0 : 45);
                     var (sin, cos) = MathF.SinCos (angle * MathF.PI / 180);
@@ -545,7 +554,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var position = ValuePosition (side, side.Scale.Ticks[i]);
                 ticks.Add (position);
 
-                if (!side.Axis.Visible)
+                if (!side.Shown)
                     continue;
 
                 var (location, anchor) = (Horizontal, far) switch {
@@ -590,7 +599,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 else if (i > first_category && i < first_category + shown_categories)
                     category_lines.Add (AxisStart + (i - first_category) * band);
 
-                if (!chart.CategoryAxis.Visible || i % every != 0 || texts[i].Length == 0 || positions[i] < AxisStart - 0.5f || positions[i] > AxisStart + AxisLength + 0.5f)
+                if (!chart.CategoryAxis.Visible || chart.Sparkline || i % every != 0 || texts[i].Length == 0 || positions[i] < AxisStart - 0.5f || positions[i] > AxisStart + AxisLength + 0.5f)
                     continue;
 
                 var size = new SizeF (Math.Min (sizes[i].Width, widest), line_height);
@@ -660,6 +669,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var width = series.ChartType switch {
                     ChartSeriesType.Dumbbell => Math.Min (thickness, 2 * MaximumDot),
                     ChartSeriesType.Bullet => thickness * 0.4f,
+                    ChartSeriesType.LinearGauge => thickness * 0.6f,
                     _ => thickness,
                 };
 
@@ -678,7 +688,7 @@ namespace Majorsilence.Forms.Charting.Layout
                     marks.Add (new BarMark (series, point, value, totals is null ? null : Math.Abs (Share (value, totals[slot])), BarColor (series, point, value), bounds, stack is not null && from != 0) {
                         Place = SlotPosition (slot),
                         Low = series.IsRange ? from : null,
-                        Bullet = series.ChartType == ChartSeriesType.Bullet ? BuildBullet (series, point, bounds, middle, thickness) : null,
+                        Bullet = series.HasTarget ? BuildBullet (series, point, bounds, middle, thickness) : null,
                     });
                 }
             }
@@ -705,13 +715,15 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         private static IEnumerable<double> RangeEnds (ChartSeries series, ChartPoint point)
-            => (point.BulletRanges ?? series.BulletRanges ?? []).Where (v => v > 0 && ChartPoint.Usable (v) is not null);
+            => (series.ChartType != ChartSeriesType.Bullet ? [] : point.BulletRanges ?? series.BulletRanges ?? []).Where (v => v > 0 && ChartPoint.Usable (v) is not null);
 
         private BulletParts BuildBullet (ChartSeries series, ChartPoint point, RectangleF bar, float middle, float thickness)
         {
             var side = SideOf (series);
             var start = BaseOf (series);
-            var ranges = RangeEnds (series, point).OrderDescending ().Select (end => Across (start, ValuePosition (side, end), middle, thickness * 0.9f)).ToArray ();
+            var ranges = series.ChartType == ChartSeriesType.LinearGauge
+                ? [Across (PlotArea.Left, PlotArea.Right, middle, bar.Height)]
+                : RangeEnds (series, point).OrderDescending ().Select (end => Across (start, ValuePosition (side, end), middle, thickness * 0.9f)).ToArray ();
             RectangleF? target = null;
 
             if (point.UsableTarget is { } value && (value > 0 || !side.Axis.Logarithmic)) {
@@ -814,7 +826,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // At the top of something upright, and otherwise at the right: beside a line, or in a band.
         private ChartText? ReferenceLabel (ChartReference reference, RectangleF bounds, bool vertical, List<RectangleF> placed)
         {
-            if (reference.Text.Length == 0)
+            if (reference.Text.Length == 0 || chart.Sparkline)
                 return null;
 
             const float space = 4;
@@ -879,12 +891,15 @@ namespace Majorsilence.Forms.Charting.Layout
                     ? Math.Max (2, MathF.Min (PlotArea.Width, PlotArea.Height) * MaximumBubble * (float) Math.Sqrt (point.UsableSize!.Value / largest))
                     : Math.Max (MarkerRadius, series.IsScatter ? 4 : series.LineWidth);
 
+            // Where a sparkline has its one marker: the latest value.
+            var last = AlongAxis (series).LastOrDefault (i => series.Points[i].UsableValue is not null, -1);
+
             void Finish ()
             {
                 foreach (var (location, bottom, index, share) in run) {
                     var point = series.Points[index];
                     marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, share, point.Color.IsEmpty ? color : point.Color, location, Radius (point),
-                        series.ShowMarkers || series.IsScatter || run.Count == 1) {
+                        series.IsScatter || run.Count == 1 || (series.ShowMarkers && (!chart.Sparkline || index == last))) {
                         Place = Horizontal ? location.Y : location.X, Floor = bottom, Low = series.IsRange ? point.UsableLow : null,
                     });
                 }

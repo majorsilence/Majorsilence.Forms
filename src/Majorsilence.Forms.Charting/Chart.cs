@@ -13,7 +13,7 @@ using Majorsilence.Forms.Drawing.Imaging;
 
 namespace Majorsilence.Forms.Charting
 {
-    /// <summary>Draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts.</summary>
+    /// <summary>Draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie, doughnut, funnel and pyramid charts, treemaps and gauges.</summary>
     /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
     /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
     public partial class Chart : Control, Automation.IAutomationStateProvider
@@ -30,6 +30,8 @@ namespace Majorsilence.Forms.Charting
         private Size layout_size;
         private Font? layout_font;
         private Font? title_font;
+        private Font? headline_font;
+        private bool sparkline;
         private IReadOnlyList<ChartMark> pointed = [];   // what the tooltip is about: one point, or all that a crosshair crosses
         private ChartPoint? focused_point;
         private bool keyboard_used;
@@ -71,7 +73,7 @@ namespace Majorsilence.Forms.Charting
         /// <inheritdoc/>
         protected override Size DefaultSize => new (400, 300);
 
-        /// <summary>Gets the series. A pie or doughnut must be the only visible one.</summary>
+        /// <summary>Gets the series. A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible one.</summary>
         public ChartSeriesCollection Series { get; }
 
         /// <summary>Gets the axis the categories, X values or dates are on.</summary>
@@ -145,6 +147,12 @@ namespace Majorsilence.Forms.Charting
             }
         }
 
+        /// <summary>Gets or sets whether only the data is drawn, for a chart the size of a line or two of text.</summary>
+        /// <remarks>The title, axes, gridlines, legend and labels of reference lines are left out, the values fill the height, and a line has one
+        /// marker, at its latest value. Set <see cref="ChartValueAxis.IncludeZero"/> to false to see small changes in a line. Tooltips, clicks and
+        /// screen readers work as in any chart.</remarks>
+        public bool Sparkline { get => sparkline; set => Set (ref sparkline, value); }
+
         /// <summary>Gets or sets the list that series without their own <see cref="ChartSeries.DataSource"/> read.</summary>
         /// <remarks>Takes anything that can be enumerated, a <c>DataTable</c> or a <see cref="BindingSource"/>. The chart follows
         /// changes to a list that announces them; for any other, call <see cref="DataBind"/>.</remarks>
@@ -217,6 +225,9 @@ namespace Majorsilence.Forms.Charting
         // For what is neither one thing nor another, such as a waterfall's totals.
         internal Color NeutralColor => ChartPainter.Blend (Opaque (BackColor), ForeColor, 0.55f);
 
+        // Of the reference lines that have no colour of their own.
+        internal Color ReferenceColor => ChartColors.For (Opaque (BackColor), ForeColor).Reference;
+
         internal ChartLayout CurrentLayout ()
         {
             if (layout is not null && !IsStale (Font))
@@ -235,8 +246,7 @@ namespace Majorsilence.Forms.Charting
 
             if (layout is null || IsStale (font)) {
                 if (!ReferenceEquals (layout_font, font)) {
-                    title_font?.Dispose ();
-                    title_font = null;
+                    DisposeFonts ();
                     layout_font = font;
                 }
 
@@ -280,7 +290,7 @@ namespace Majorsilence.Forms.Charting
         {
             var current = CurrentLayout ();
 
-            if (show_crosshair && !current.IsPie)
+            if (show_crosshair && !current.NoAxes)
                 return current.MarksAlong (location);
 
             return show_tool_tips && current.HitTest (location) is { } mark ? [mark] : [];
@@ -390,7 +400,7 @@ namespace Majorsilence.Forms.Charting
             if (current.Marks.Count == 0)
                 return false;
 
-            var series = current.IsPie
+            var series = current.NoAxes
                 ? [current.Marks.ToList ()]
                 : current.Marks.GroupBy (m => m.Series).OrderBy (g => Series.IndexOf (g.Key)).Select (g => g.OrderBy (Along).ToList ()).ToList ();
 
@@ -411,10 +421,10 @@ namespace Majorsilence.Forms.Charting
                 column = 0;
             else if (key == Keys.End)
                 column = series[row].Count - 1;
-            else if (key == back || (current.IsPie && key == Keys.Up))
-                column = current.IsPie && column == 0 ? series[row].Count - 1 : Math.Max (0, column - 1);
-            else if (key == forward || (current.IsPie && key == Keys.Down))
-                column = current.IsPie && column == series[row].Count - 1 ? 0 : Math.Min (series[row].Count - 1, column + 1);
+            else if (key == back || (current.NoAxes && key == Keys.Up))
+                column = current.NoAxes && column == 0 ? series[row].Count - 1 : Math.Max (0, column - 1);
+            else if (key == forward || (current.NoAxes && key == Keys.Down))
+                column = current.NoAxes && column == series[row].Count - 1 ? 0 : Math.Min (series[row].Count - 1, column + 1);
             else {
                 row = Math.Clamp (row + (key is Keys.Down or Keys.Right ? 1 : -1), 0, series.Count - 1);
                 var target = Along (focused);
@@ -486,8 +496,7 @@ namespace Majorsilence.Forms.Charting
                 StopAnimation ();
                 binder.Dispose ();
                 tool_tip.Dispose ();
-                title_font?.Dispose ();
-                title_font = null;
+                DisposeFonts ();
             }
 
             base.Dispose (disposing);
@@ -511,15 +520,15 @@ namespace Majorsilence.Forms.Charting
         {
             var value = ChartLayout.FormatValue (mark);
 
-            if (mark is SliceMark { Share: { } share })
+            if (mark is SliceMark or TrapezoidMark && mark.Share is { } share)
                 value += $" ({share:P0})";
 
-            var name = mark is SliceMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
+            var name = mark is SliceMark or TrapezoidMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
 
             if (mark.Series.ChartType == ChartSeriesType.Bubble)
                 name += $" ({mark.Point.Size!.Value.ToString ("#,0.##", CultureInfo.CurrentCulture)})";
 
-            if (mark.Series.ChartType == ChartSeriesType.Bullet && mark.Point.UsableTarget is { } target)
+            if (mark.Series.HasTarget && mark.Point.UsableTarget is { } target)
                 name += mark.Series.TargetName.Length == 0 ? $" ({ChartLayout.FormatNumber (mark.Series, target)})" : $" ({mark.Series.TargetName}: {ChartLayout.FormatNumber (mark.Series, target)})";
 
             return name;
@@ -532,7 +541,17 @@ namespace Majorsilence.Forms.Charting
 
         private Font TitleFont () => title_font ??= new Font (Font.FontFamily, Font.Size * 1.25f, FontStyle.Bold, Font.Unit);
 
-        private static Color Opaque (Color color) => color.A == 255 ? color : color.A == 0 ? Color.White : Color.FromArgb (255, color);
+        // What a gauge says in its middle.
+        internal Font HeadlineFont () => headline_font ??= new Font (Font.FontFamily, Font.Size * 2, FontStyle.Bold, Font.Unit);
+
+        private void DisposeFonts ()
+        {
+            title_font?.Dispose ();
+            headline_font?.Dispose ();
+            title_font = headline_font = null;
+        }
+
+        internal static Color Opaque (Color color) => color.A == 255 ? color : color.A == 0 ? Color.White : Color.FromArgb (255, color);
 
         private void SetPointed (IReadOnlyList<ChartMark> marks)
         {
@@ -553,7 +572,7 @@ namespace Majorsilence.Forms.Charting
             var current = CurrentLayout ();
             var at = marks.MinBy (m => m.Anchor.Y)!.Anchor;
 
-            if (!current.IsPie)
+            if (!current.NoAxes)
                 at = new PointF (Math.Clamp (at.X, current.PlotArea.Left, current.PlotArea.Right), Math.Clamp (at.Y, current.PlotArea.Top, current.PlotArea.Bottom));
 
             tool_tip.Show (ToolTipText (marks), this, (int) at.X + 12, (int) at.Y + 12);

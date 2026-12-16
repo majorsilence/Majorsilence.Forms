@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Majorsilence.Forms.Drawing.Drawing2D;
 using Majorsilence.Forms.Drawing.Imaging;
@@ -326,6 +327,104 @@ public class DrawingTextAndImageParityTests
         Assert.True (NoWrapWidth (g, font, Fox, layout, MFD.StringTrimming.EllipsisWord) <= ellipsis);
         Assert.InRange (NoWrapWidth (g, font, Fox, layout, MFD.StringTrimming.EllipsisPath), layout - g.MeasureString ("W", font).Width, layout);
     }
+
+    // What DrawString leaves of a NoWrap line is what MeasureString says it does.
+    [Theory]
+    [InlineData (MFD.StringTrimming.EllipsisCharacter, MFD.StringAlignment.Near)]
+    [InlineData (MFD.StringTrimming.EllipsisCharacter, MFD.StringAlignment.Far)]
+    [InlineData (MFD.StringTrimming.EllipsisWord, MFD.StringAlignment.Center)]
+    [InlineData (MFD.StringTrimming.Word, MFD.StringAlignment.Near)]
+    [InlineData (MFD.StringTrimming.EllipsisPath, MFD.StringAlignment.Near)]
+    public void NoWrap_text_is_drawn_cut_as_it_is_measured (MFD.StringTrimming trimming, MFD.StringAlignment alignment)
+    {
+        using var font = NewFont ();
+
+        int[] Draw (string text, MFD.StringTrimming mode, float width)
+        {
+            using var bitmap = new MFD.Bitmap (400, 60);
+            using var g = MFD.Graphics.FromImage (bitmap);
+            using var format = new MFD.StringFormat (MFD.StringFormatFlags.NoWrap) { Trimming = mode, Alignment = alignment };
+            g.DrawString (text, font, MFD.Brushes.Black, new RectangleF (10, 10, width, 40), format);
+            return Pixels (bitmap);
+        }
+
+        using var probe = new MFD.Bitmap (10, 10);
+        using var pg = MFD.Graphics.FromImage (probe);
+        var text = trimming == MFD.StringTrimming.EllipsisPath ? @"C:\Users\someone\Documents\Quarterly\report.txt" : Fox;
+        var width = (float) Math.Floor (pg.MeasureString (text, font).Width * 0.6);
+        var room = width - 2 * font.SizeInPoints * 96 / 72 / 6;   // less the padding on both sides
+
+        var expected = trimming == MFD.StringTrimming.EllipsisPath
+            ? TextRenderer.PathEllipsize (pg, text, font, (int) room)
+            : Enumerable.Range (1, text.Length - 1)
+                .Where (n => trimming == MFD.StringTrimming.EllipsisCharacter || text[n] == ' ')
+                .Select (n => text[..n].TrimEnd () + (trimming == MFD.StringTrimming.Word ? "" : "..."))
+                .Last (t => pg.MeasureString (t, font).Width <= room);
+
+        Assert.NotEqual (text, expected);
+        Assert.Equal (Draw (expected, MFD.StringTrimming.None, width), Draw (text, trimming, width));
+
+        // In a box of its measured width there is nothing to cut.
+        var natural = pg.MeasureString (text, font).Width;
+        Assert.Equal (Draw (text, MFD.StringTrimming.None, natural), Draw (text, trimming, natural));
+    }
+
+    [Fact]
+    public void Each_line_of_NoWrap_text_is_drawn_cut_on_its_own ()
+    {
+        using var font = NewFont ();
+        using var probe = new MFD.Bitmap (10, 10);
+        using var pg = MFD.Graphics.FromImage (probe);
+        var width = (float) Math.Floor (pg.MeasureString (Fox, font).Width * 0.6);
+
+        int[] Draw (string text)
+        {
+            using var bitmap = new MFD.Bitmap (400, 80);
+            using var g = MFD.Graphics.FromImage (bitmap);
+            using var format = new MFD.StringFormat (MFD.StringFormatFlags.NoWrap) { Trimming = MFD.StringTrimming.EllipsisCharacter };
+            g.DrawString (text, font, MFD.Brushes.Black, new RectangleF (10, 10, width, 60), format);
+            return Pixels (bitmap);
+        }
+
+        var cut = Enumerable.Range (1, Fox.Length - 1).Select (n => Fox[..n].TrimEnd () + "...")
+            .Last (t => pg.MeasureString (t, font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+
+        Assert.Equal (Draw ("short\n" + cut), Draw ("short\n" + Fox));
+
+        // A line that just fits is left alone, whatever the others do.
+        width = pg.MeasureString ("The quick brown fox", font).Width;
+        cut = Enumerable.Range (1, Fox.Length - 1).Select (n => Fox[..n].TrimEnd () + "...")
+            .Last (t => pg.MeasureString (t, font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+        Assert.Equal (Draw ("The quick brown fox\n" + cut), Draw ("The quick brown fox\n" + Fox));
+    }
+
+    [Fact]
+    public void A_hotkey_that_has_been_cut_off_has_no_underline ()
+    {
+        using var font = NewFont ();
+        using var probe = new MFD.Bitmap (10, 10);
+        using var pg = MFD.Graphics.FromImage (probe);
+        var width = (float) Math.Floor (pg.MeasureString (Fox, font).Width * 0.6);
+
+        int[] Draw (string text, MFD.Text.HotkeyPrefix prefix)
+        {
+            using var bitmap = new MFD.Bitmap (400, 60);
+            using var g = MFD.Graphics.FromImage (bitmap);
+            using var format = new MFD.StringFormat (MFD.StringFormatFlags.NoWrap) { Trimming = MFD.StringTrimming.EllipsisCharacter, HotkeyPrefix = prefix };
+            g.DrawString (text, font, MFD.Brushes.Black, new RectangleF (10, 10, width, 40), format);
+            return Pixels (bitmap);
+        }
+
+        // The last letter before the cut, the first dot and well past it.
+        var kept = Enumerable.Range (1, Fox.Length - 1).Last (n => pg.MeasureString (Fox[..n].TrimEnd () + "...", font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+        var plain = Draw (Fox, MFD.Text.HotkeyPrefix.None);
+        Assert.Equal (plain, Draw (Fox.Insert (kept, "&"), MFD.Text.HotkeyPrefix.Show));
+        Assert.Equal (plain, Draw (Fox.Insert (Fox.Length - 3, "&"), MFD.Text.HotkeyPrefix.Show));
+        Assert.NotEqual (plain, Draw ("&" + Fox, MFD.Text.HotkeyPrefix.Show));
+    }
+
+    private static int[] Pixels (MFD.Bitmap bitmap)
+        => Enumerable.Range (0, bitmap.Width * bitmap.Height).Select (i => bitmap.GetPixel (i % bitmap.Width, i / bitmap.Width).ToArgb ()).ToArray ();
 
     private static int PrefixLengthFor (MFD.Graphics g, MFD.Font font, float widthWithDots)
     {

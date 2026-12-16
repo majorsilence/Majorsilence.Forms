@@ -43,9 +43,13 @@ namespace Majorsilence.Forms.Charting
                     g.FillRectangle (plot, layout.PlotArea);
                 }
 
-                if (!layout.IsPie) {
+                if (!layout.NoAxes) {
                     DrawBands (g, layout, colors);
-                    DrawGrid (g, layout, colors, chart);
+
+                    if (!chart.Sparkline)
+                        DrawGrid (g, layout, colors, chart);
+                } else if (layout.Gauge is { } gauge) {
+                    DrawGauge (g, layout, gauge, colors);
                 }
 
                 // With a selection the rest is faded, so that what is selected stands out without changing its colour.
@@ -54,11 +58,18 @@ namespace Majorsilence.Forms.Charting
 
                 DrawMarks (g, layout, colors, Shade);
                 DrawReferenceLines (g, layout, colors);
+
+                if (layout.Gauge is { } arcs)
+                    DrawGaugeLines (g, layout, arcs, colors);
+
                 DrawOverlay (g, layout, colors, overlay, selected);
                 DrawReferenceLabels (g, layout, font, text, colors);
 
                 foreach (var label in layout.ValueLabels)
                     DrawText (g, label, font, axis_text);
+
+                foreach (var label in layout.CenterTexts)
+                    DrawText (g, label, label.Headline ? chart.HeadlineFont () : font, text);
 
                 foreach (var label in layout.CategoryLabels)
                     DrawText (g, label, font, axis_text);
@@ -144,7 +155,7 @@ namespace Majorsilence.Forms.Charting
             var state = g.Save ();
 
             // A fixed axis limit or zooming in can put values outside the plot.
-            if (!layout.IsPie)
+            if (!layout.NoAxes)
                 g.SetClip (layout.Clip);
 
             // Behind everything else, as they cover the most.
@@ -161,7 +172,14 @@ namespace Majorsilence.Forms.Charting
                     using var fill = new SolidBrush (shade (bar));
                     g.FillRectangle (fill, RectangleF.Intersect (WithGap (bar, layout.Horizontal), layout.PlotArea));
                 } else if (mark is SliceMark slice) {
-                    DrawSlice (g, slice, shade (slice), surface, separate: layout.Marks.Count > 1);
+                    DrawSlice (g, slice, shade (slice), surface, separate: layout.Marks.Count > 1 && layout.Gauge is null);
+                } else if (mark is TrapezoidMark shape) {
+                    // Set apart by a thin gap, as slices are.
+                    var corners = shape.Corners;
+                    using var fill = new SolidBrush (shade (shape));
+                    using var edge = new Pen (surface, 1.5f) { LineJoin = LineJoin.Round };
+                    g.FillPolygon (fill, corners);
+                    g.DrawPolygon (edge, corners);
                 }
             }
 
@@ -264,7 +282,7 @@ namespace Majorsilence.Forms.Charting
         private static void DrawReferenceLines (Graphics g, ChartLayout layout, ChartColors colors)
         {
             foreach (var shape in layout.References) {
-                if (shape.Reference is not ChartReferenceLine line)
+                if (shape.Reference is not ChartReferenceLine line || shape.Arc is not null)
                     continue;
 
                 using var pen = new Pen (line.Color.Or (colors.Reference), line.LineWidth);
@@ -273,6 +291,40 @@ namespace Majorsilence.Forms.Charting
                     pen.DashPattern = [4, 3];
 
                 g.DrawLine (pen, shape.Bounds.Left, shape.Bounds.Top, shape.Bounds.Right, shape.Bounds.Bottom);
+            }
+        }
+
+        // What is behind the values of a radial gauge: the rest of each arc, and the bands of the axis around them.
+        private static void DrawGauge (Graphics g, ChartLayout layout, GaugeParts gauge, ChartColors colors)
+        {
+            using var track = new SolidBrush (Blend (colors.Surface, colors.Text, 0.1f));
+
+            foreach (var (outer, inner) in gauge.Rings) {
+                using var path = ArcPath (gauge.Center, outer, inner, gauge.Start, gauge.Sweep);
+                g.FillPath (track, path);
+            }
+
+            foreach (var shape in layout.References) {
+                var (start, sweep) = shape.Arc!.Value;
+
+                if (shape.Reference is ChartReferenceBand band) {
+                    using var fill = new SolidBrush (band.Color.Or (colors.Reference));
+                    using var path = ArcPath (gauge.Center, gauge.Radius, gauge.Radius - gauge.ZoneWidth, start, sweep);
+                    g.FillPath (fill, path);
+                }
+            }
+        }
+
+        private static void DrawGaugeLines (Graphics g, ChartLayout layout, GaugeParts gauge, ChartColors colors)
+        {
+            foreach (var shape in layout.References) {
+                if (shape.Reference is not ChartReferenceLine line)
+                    continue;
+
+                var (sin, cos) = MathF.SinCos (shape.Arc!.Value.Start * MathF.PI / 180);
+                using var pen = new Pen (line.Color.Or (colors.Reference), line.LineWidth * 2);
+                var (from, to) = (gauge.Rings[^1].Inner - 2, gauge.Radius + 2);
+                g.DrawLine (pen, gauge.Center.X + from * cos, gauge.Center.Y + from * sin, gauge.Center.X + to * cos, gauge.Center.Y + to * sin);
             }
         }
 
@@ -439,6 +491,8 @@ namespace Majorsilence.Forms.Charting
             if (mark is SliceMark slice) {
                 using var path = SlicePath (slice);
                 g.DrawPath (pen, path);
+            } else if (mark is TrapezoidMark shape) {
+                g.DrawPolygon (pen, shape.Corners);
             } else if (mark is MarkerMark marker) {
                 g.DrawEllipse (pen, RectangleF.Inflate (mark.Bounds, distance, distance));
 
@@ -463,24 +517,26 @@ namespace Majorsilence.Forms.Charting
             g.DrawPath (edge, path);
         }
 
-        internal static GraphicsPath SlicePath (SliceMark slice)
+        internal static GraphicsPath SlicePath (SliceMark slice) => ArcPath (slice.Center, slice.OuterRadius, slice.InnerRadius, slice.StartAngle, slice.SweepAngle);
+
+        private static GraphicsPath ArcPath (PointF center, float outerRadius, float innerRadius, float start, float sweep)
         {
             var path = new GraphicsPath ();
-            var outer = Circle (slice.Center, slice.OuterRadius);
-            var inner = Circle (slice.Center, slice.InnerRadius);
+            var outer = Circle (center, outerRadius);
+            var inner = Circle (center, innerRadius);
 
-            if (slice.SweepAngle >= 359.999f) {
+            if (sweep >= 359.999f) {
                 // The default fill mode is Alternate, so the second circle is a hole.
                 path.AddEllipse (outer);
 
-                if (slice.InnerRadius > 0)
+                if (innerRadius > 0)
                     path.AddEllipse (inner);
-            } else if (slice.InnerRadius > 0) {
-                path.AddArc (outer, slice.StartAngle, slice.SweepAngle);
-                path.AddArc (inner, slice.StartAngle + slice.SweepAngle, -slice.SweepAngle);
+            } else if (innerRadius > 0) {
+                path.AddArc (outer, start, sweep);
+                path.AddArc (inner, start + sweep, -sweep);
                 path.CloseFigure ();
             } else {
-                path.AddPie (outer.X, outer.Y, outer.Width, outer.Height, slice.StartAngle, slice.SweepAngle);
+                path.AddPie (outer.X, outer.Y, outer.Width, outer.Height, start, sweep);
             }
 
             return path;

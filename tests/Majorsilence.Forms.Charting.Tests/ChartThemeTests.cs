@@ -118,6 +118,18 @@ namespace Majorsilence.Forms.Charting.Tests
         }
 
         [Fact]
+        public void A_sparkline_has_no_gridlines_or_axis_line ()
+        {
+            var color = Color.FromArgb (0xff, 0x00, 0xfe);
+            using var chart = Two ();
+            Apply ("Chart::grid { color: #ff00fe; background-color: #ff00fe; } Chart::axis-line { color: #ff00fe; }");
+            chart.ValueAxis.ShowStripes = true;
+            Assert.NotEqual (0, Count (chart, color));
+            chart.Sparkline = true;
+            Assert.Equal (0, Count (chart, color));
+        }
+
+        [Fact]
         public void Every_part_is_one_the_chart_reads ()
         {
             // The theory above covers all but the focus outline (ChartKeyboardTests), the crosshair (ChartCrosshairTests) and the series colours.

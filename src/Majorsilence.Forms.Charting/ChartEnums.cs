@@ -38,6 +38,16 @@ namespace Majorsilence.Forms.Charting
         Dumbbell,
         /// <summary>A thin horizontal bar with a line across it at <see cref="ChartPoint.Target"/>, over shaded ranges.</summary>
         Bullet,
+        /// <summary>Stages one under the other, each as wide as its value, to show how many are left at each. Must be the only series.</summary>
+        Funnel,
+        /// <summary>A triangle cut into layers whose areas are in proportion to the values, the first at the top. Must be the only series.</summary>
+        Pyramid,
+        /// <summary>A rectangle divided into smaller ones whose areas are in proportion to the values, the largest first. Must be the only series.</summary>
+        Treemap,
+        /// <summary>An arc filled as far as the value, on the scale of <see cref="Chart.ValueAxis"/>. Several points are arcs inside each other. Must be the only series.</summary>
+        RadialGauge,
+        /// <summary>A horizontal bar on a track as long as the axis.</summary>
+        LinearGauge,
     }
 
     /// <summary>What the axis along the bottom measures.</summary>
@@ -69,7 +79,7 @@ namespace Majorsilence.Forms.Charting
     {
         /// <summary>The point's value.</summary>
         Value,
-        /// <summary>The point's share: of the whole pie, or of its category across the column, bar or stacked area series.</summary>
+        /// <summary>The point's share: of the whole pie, pyramid or treemap, of the first stage of a funnel, or of its category across the column, bar or stacked area series.</summary>
         Percent,
         /// <summary>The point's category.</summary>
         Category,
