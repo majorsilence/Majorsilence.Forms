@@ -347,6 +347,88 @@ namespace Majorsilence.Forms.Charting.Tests
                 preview.GetPreviewPageInfo ()[0].Image.Save (file, Drawing.Imaging.ImageFormat.Png);
             }
 
+            // Always the same values, and none of them real.
+            var noise = new Random (5);
+            double Around (double middle, double spread) => middle + spread * (noise.NextDouble () + noise.NextDouble () + noise.NextDouble () - 1.5);
+
+            var waits = new Chart { Title = "Minutes in the queue" };
+            waits.Series.Add ("Weekday", ChartSeriesType.Histogram).Points.AddBinsOfWidth (Enumerable.Range (0, 600).Select (_ => Around (12, 8)), 2);
+            Save ("histogram", waits);
+            waits.Series.Add ("Weekend", ChartSeriesType.Histogram).Points.AddBinsOfWidth (Enumerable.Range (0, 400).Select (_ => Around (18, 10)), 2);
+            Dark (waits);
+            Save ("histogram-two-dark", waits);
+
+            var spread = new Chart { Title = "Minutes per visit" };
+            spread.ValueAxis.IncludeZero = false;
+
+            foreach (var (name, middle) in new[] { ("North gate", 60.0), ("South gate", 75) }) {
+                var boxes = spread.Series.Add (name, ChartSeriesType.BoxPlot);
+
+                foreach (var season in new[] { "Spring", "Summer", "Autumn", "Winter" })
+                    boxes.Points.AddBox (season, Enumerable.Range (0, 40).Select (i => i == 0 ? middle + 70 : Around (middle, 30)));
+            }
+
+            Save ("box-plot", spread);
+
+            var heat = new Chart { Title = "Visitors by hour" };
+            heat.Legend.Position = ChartLegendPosition.Right;
+
+            foreach (var (day, busy) in new[] { ("Monday", 20), ("Tuesday", 25), ("Wednesday", 30), ("Thursday", 35), ("Friday", 60), ("Saturday", 95), ("Sunday", 80) }) {
+                var row = heat.Series.Add (day, ChartSeriesType.Heatmap);
+                row.ShowLabels = true;
+                row.LabelFormat = "N0";
+
+                for (var hour = 9; hour < 18; hour++)
+                    row.Points.Add ($"{hour}:00", day == "Monday" && hour == 12 ? null : busy * (1 - Math.Abs (hour - 13.5) / 6) + noise.Next (8));
+            }
+
+            Save ("heatmap", heat);
+
+            foreach (var row in heat.Series)
+                foreach (var point in row.Points)
+                    point.Value -= 40;
+
+            heat.ColorScale.Middle = 0;
+            heat.Legend.Position = ChartLegendPosition.Bottom;
+            heat.Title = "Visitors above and below the usual";
+            Dark (heat);
+            Save ("heatmap-middle-dark", heat);
+
+            var prices = new Chart { Title = "Price of honey" };
+            var jars = prices.Series.Add ("Price", ChartSeriesType.Candlestick);
+            jars.Trend = new ChartTrend (ChartTrendType.MovingAverage, "5-day average") { Dashed = false, Color = Color.Gray };
+            var last = 42.0;
+
+            for (var day = 0; day < 24; day++) {
+                var (open, close) = (last, Around (last + 0.2, 2.5));
+                jars.Points.AddPrices (new DateTime (2026, 3, 2).AddDays (day), open, Math.Max (open, close) + noise.NextDouble (), Math.Min (open, close) - noise.NextDouble (), close);
+                last = close;
+            }
+
+            Save ("candlestick", prices);
+            jars.ChartType = ChartSeriesType.Ohlc;
+            Dark (prices);
+            Save ("ohlc-dark", prices);
+
+            var errors = Months (ChartSeriesType.Column, ChartSeriesType.Line);
+
+            foreach (var series in errors.Series)
+                foreach (var point in series.Points)
+                    point.SetError (12 + noise.Next (12));
+
+            errors.Series[1].Trend = new ChartTrend (ChartTrendType.Linear, "South gate trend");
+            errors.Series[0].ShowLabels = true;
+            Save ("error-bars-trend", errors);
+
+            var readership = new Chart { Title = "Readers" };
+            var readers = readership.Series.Add ("Readers", ChartSeriesType.Scatter);
+            readers.Trend = new ChartTrend (ChartTrendType.Exponential, "Steady readership");
+
+            for (var week = 0; week < 40; week++)
+                readers.Points.Add (week, 20 * Math.Exp (week * 0.07) * Around (1, 0.4));
+
+            Save ("trend-exponential", readership);
+
             foreach (var dark in new[] { false, true }) {
                 using var form = new Form { ClientSize = new Size (650, 280) };
                 KpiTile[] tiles = [

@@ -19,6 +19,12 @@ namespace Majorsilence.Forms.Charting
         private double? target;
         private bool is_total;
         private IReadOnlyList<double>? bullet_ranges;
+        private double? x_end;
+        private ChartBox? box;
+        private double? open;
+        private double? high;
+        private double? error_below;
+        private double? error_above;
 
         /// <summary>Initializes an empty point.</summary>
         public ChartPoint ()
@@ -79,7 +85,7 @@ namespace Majorsilence.Forms.Charting
             set => Set (ref this.value, value);
         }
 
-        /// <summary>Gets or sets the other end of a range or dumbbell, whose <see cref="Value"/> is the high end. A point without one is left out.</summary>
+        /// <summary>Gets or sets the other end of a range or dumbbell, whose <see cref="Value"/> is the high end, or the lowest price of a candlestick. A point without one is left out.</summary>
         public double? Low {
             get => low;
             set => Set (ref low, value);
@@ -105,6 +111,48 @@ namespace Majorsilence.Forms.Charting
             set => Set (ref bullet_ranges, value);
         }
 
+        /// <summary>Gets or sets where a bar of a histogram ends, on the same axis as <see cref="X"/>, where it starts.</summary>
+        public double? XEnd {
+            get => x_end;
+            set => Set (ref x_end, value);
+        }
+
+        /// <summary>Gets or sets the numbers of a box plot. Setting it makes <see cref="Value"/> the median.</summary>
+        public ChartBox? Box {
+            get => box;
+            set {
+                this.value = value?.Median;
+                Set (ref box, value);
+            }
+        }
+
+        /// <summary>Gets or sets the price at the start, for a candlestick or OHLC series. <see cref="Value"/> is the price at the end.</summary>
+        public double? Open {
+            get => open;
+            set => Set (ref open, value);
+        }
+
+        /// <summary>Gets or sets the highest price, for a candlestick or OHLC series. <see cref="Low"/> is the lowest.</summary>
+        public double? High {
+            get => high;
+            set => Set (ref high, value);
+        }
+
+        /// <summary>Gets or sets how far an error bar goes down from the value. Column, bar, line, area and scatter series show them, unless they are stacked.</summary>
+        public double? ErrorBelow {
+            get => error_below;
+            set => Set (ref error_below, value);
+        }
+
+        /// <summary>Gets or sets how far an error bar goes up from the value.</summary>
+        public double? ErrorAbove {
+            get => error_above;
+            set => Set (ref error_above, value);
+        }
+
+        /// <summary>Gives the value an error bar that goes as far down as up. Null takes it away.</summary>
+        public void SetError (double? distance) => (ErrorBelow, ErrorAbove) = (distance, distance);
+
         /// <summary>Gets or sets the colour. <see cref="Color.Empty"/> uses the series or palette colour.</summary>
         public Color Color {
             get => color;
@@ -125,14 +173,30 @@ namespace Majorsilence.Forms.Charting
 
         // What the point is called: its category, or its X value where it has none.
         internal string NameOf (string? format)
-            => category.Length > 0 || x is not { } v ? category
-                : x_is_date ? DateText (DateTime.FromOADate (v), format)
-                : v.ToString (format ?? "#,0.####", CultureInfo.CurrentCulture);
+        {
+            if (category.Length > 0 || x is not { } v)
+                return category;
+
+            return UsableXEnd is { } end ? $"{Text (v)} – {Text (end)}" : Text (v);
+
+            string Text (double at) => x_is_date ? DateText (DateTime.FromOADate (at), format) : at.ToString (format ?? "#,0.####", CultureInfo.CurrentCulture);
+        }
 
         internal static string DateText (DateTime date, string? format)
             => date.ToString (format ?? (date.TimeOfDay.Ticks == 0 ? "d" : "g"), CultureInfo.CurrentCulture);
 
         internal double? UsableValue => Usable (value);
+
+        internal double? UsableXEnd => Usable (x_end) is { } end && end > x ? end : null;
+
+        // The four prices, when all of them are there.
+        internal (double Open, double High, double Low, double Close)? Prices
+            => Usable (open) is { } o && Usable (high) is { } h && Usable (low) is { } l && UsableValue is { } c ? (o, h, l, c) : null;
+
+        // What an error bar adds. Less than nothing is nothing.
+        internal (double Below, double Above)? Error => (Distance (error_below), Distance (error_above)) is var (below, above) && (below > 0 || above > 0) ? (below, above) : null;
+
+        private static double Distance (double? error) => Usable (error) is { } e && e > 0 ? e : 0;
 
         internal double? UsableLow => Usable (low);
 
@@ -161,6 +225,57 @@ namespace Majorsilence.Forms.Charting
         public ChartPoint Add (string? category, double? low, double? high)
         {
             var point = new ChartPoint (category, high) { Low = low };
+            Add (point);
+            return point;
+        }
+
+        /// <summary>Counts values into bins of equal width and adds a point for each, for a histogram.</summary>
+        /// <param name="values">What to count. Those that are not numbers are left out.</param>
+        /// <param name="about">How many bins to have, near enough: their edges are round numbers. Null chooses, from how spread out the values are.</param>
+        /// <remarks>Two histograms can get bins of different widths, whose heights then do not compare. Use <see cref="AddBinsOfWidth"/> for those.</remarks>
+        public void AddBins (IEnumerable<double> values, int? about = null)
+        {
+            ArgumentNullException.ThrowIfNull (values);
+
+            AddCounted (ChartBins.Count (values, about));
+        }
+
+        /// <summary>Counts values into bins of a width of your own and adds a point for each, for a histogram.</summary>
+        /// <param name="values">What to count. Those that are not numbers are left out.</param>
+        /// <param name="width">The width of each bin. The edges are multiples of it, so the bins of two series with the same width line up.</param>
+        public void AddBinsOfWidth (IEnumerable<double> values, double width)
+        {
+            ArgumentNullException.ThrowIfNull (values);
+            AddCounted (ChartBins.CountOfWidth (values, width));
+        }
+
+        private void AddCounted (List<(double From, double To, int Count)> bins)
+        {
+            foreach (var (from, to, count) in bins)
+                Add (new ChartPoint (from, count) { XEnd = to });
+        }
+
+        /// <summary>Works out a box from values, as <see cref="ChartBox.FromValues"/> does, and adds it to a box plot.</summary>
+        public ChartPoint AddBox (string? category, IEnumerable<double> values)
+        {
+            var point = new ChartPoint (category, null) { Box = ChartBox.FromValues (values) };
+            Add (point);
+            return point;
+        }
+
+        /// <summary>Adds the prices of a period to a candlestick or OHLC series.</summary>
+        public ChartPoint AddPrices (string? category, double? open, double? high, double? low, double? close)
+        {
+            var point = new ChartPoint (category, close) { Open = open, High = high, Low = low };
+            Add (point);
+            return point;
+        }
+
+        /// <summary>Adds the prices of a date to a candlestick or OHLC series.</summary>
+        /// <remarks>The dates are side by side, without gaps for days that have no prices, unless <see cref="ChartCategoryAxis.Kind"/> is set to a date axis.</remarks>
+        public ChartPoint AddPrices (DateTime date, double? open, double? high, double? low, double? close)
+        {
+            var point = new ChartPoint (date, close) { Open = open, High = high, Low = low };
             Add (point);
             return point;
         }

@@ -96,16 +96,30 @@ namespace ChartsSample
             parts.Controls.Add (Tank (), 0, 2);
             parts.Controls.Add (Places (), 1, 2);
 
+            var spread = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+
+            for (var i = 0; i < 2; i++) {
+                spread.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+                spread.RowStyles.Add (new RowStyle (SizeType.Percent, 50));
+            }
+
+            spread.Controls.Add (VisitLengths (), 0, 0);
+            spread.Controls.Add (LengthsBySeason (), 1, 0);
+            spread.Controls.Add (Hours (), 0, 1);
+            spread.Controls.Add (Honey (), 1, 1);
+
             tabs.TabPages.Add (new TabPage ("Categories"));
             tabs.TabPages.Add (new TabPage ("Numbers and dates"));
             tabs.TabPages.Add (new TabPage ("Ranges and targets"));
             tabs.TabPages.Add (new TabPage ("Parts, gauges and tiles"));
+            tabs.TabPages.Add (new TabPage ("Spread and prices"));
             tabs.TabPages.Add (new TabPage ("Notes and printing"));
             tabs.TabPages[0].Controls.Add (grid);
             tabs.TabPages[1].Controls.Add (more);
             tabs.TabPages[2].Controls.Add (ranges);
             tabs.TabPages[3].Controls.Add (parts);
-            tabs.TabPages[4].Controls.Add (NotesPage ());
+            tabs.TabPages[4].Controls.Add (spread);
+            tabs.TabPages[5].Controls.Add (NotesPage ());
             Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
@@ -327,6 +341,68 @@ namespace ChartsSample
             var chart = Parts ("Places taken (%)", ChartSeriesType.LinearGauge, ("Guided tour", 72), ("Workshop", 41), ("Evening walk", 93));
             (chart.ValueAxis.Minimum, chart.ValueAxis.Maximum) = (0, 100);
             chart.Legend.Visible = false;
+            return chart;
+        }
+
+        // ── Fifth page ───────────────────────────────────────────────────────────────────────────
+
+        // Made up, and the same every time.
+        private static List<double> Minutes (int seed, int count, double middle, double spread)
+        {
+            var random = new Random (seed);
+            return Enumerable.Range (0, count).Select (_ => middle + spread * (random.NextDouble () + random.NextDouble () + random.NextDouble () - 1.5)).ToList ();
+        }
+
+        private static Chart VisitLengths ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "How long visits last" };
+            chart.CategoryAxis.Title = "Minutes";
+            chart.ValueAxis.Title = "Visits";
+            chart.Series.Add ("Weekday", ChartSeriesType.Histogram).Points.AddBinsOfWidth (Minutes (1, 600, 70, 50), 10);
+            chart.Series.Add ("Weekend", ChartSeriesType.Histogram).Points.AddBinsOfWidth (Minutes (2, 450, 105, 60), 10);
+            return chart;
+        }
+
+        private static Chart LengthsBySeason ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Minutes per visit by season" };
+            var boxes = chart.Series.Add ("Minutes", ChartSeriesType.BoxPlot);
+
+            foreach (var (season, middle) in new[] { ("Spring", 80), ("Summer", 110), ("Autumn", 75), ("Winter", 45) })
+                boxes.Points.AddBox (season, Minutes (middle, 60, middle, middle * 0.5).Append (middle + 95));
+
+            chart.Legend.Visible = false;
+            return chart;
+        }
+
+        private static Chart Hours ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors by day and hour" };
+            chart.Legend.Position = ChartLegendPosition.Right;
+
+            foreach (var (day, busy) in new[] { ("Monday", 20), ("Tuesday", 25), ("Wednesday", 40), ("Thursday", 35), ("Friday", 60), ("Saturday", 95), ("Sunday", 80) }) {
+                var row = chart.Series.Add (day, ChartSeriesType.Heatmap);
+
+                for (var hour = 9; hour < 18; hour++)
+                    row.Points.Add ($"{hour}:00", Math.Round (busy * (1 - Math.Abs (hour - 13.5) / 6)));
+            }
+
+            return chart;
+        }
+
+        private static Chart Honey ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Price of honey" };
+            chart.CategoryAxis.LabelFormat = "MMM d";
+            var price = chart.Series.Add ("Price", ChartSeriesType.Candlestick);
+            price.Trend = new ChartTrend (ChartTrendType.MovingAverage, "5-day average");
+            var open = 42.0;
+
+            foreach (var (day, close) in Minutes (4, 24, 0, 2.5).Select ((change, i) => (i, 42 + i * 0.25 + change))) {
+                price.Points.AddPrices (new DateTime (2026, 3, 2).AddDays (day), open, Math.Max (open, close) + 0.6, Math.Min (open, close) - 0.5, close);
+                open = close;
+            }
+
             return chart;
         }
 

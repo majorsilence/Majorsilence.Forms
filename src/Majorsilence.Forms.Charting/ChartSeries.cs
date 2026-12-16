@@ -31,6 +31,10 @@ namespace Majorsilence.Forms.Charting
         private Color decrease_color;
         private Color total_color;
         private IReadOnlyList<double>? bullet_ranges;
+        private string? open_member;
+        private string? high_member;
+        private string? error_member;
+        private ChartTrend? trend;
 
         /// <summary>Initializes an unnamed column series.</summary>
         public ChartSeries () => Points = new ChartPointCollection (RaiseChanged);
@@ -120,8 +124,35 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets the property or column that holds the size of a bubble.</summary>
         public string? SizeMember { get => size_member; set => Set (ref size_member, value, rebind: true); }
 
-        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Low"/>, for a range or dumbbell.</summary>
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Low"/>, for a range, dumbbell, candlestick or OHLC.</summary>
         public string? LowMember { get => low_member; set => Set (ref low_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Open"/>, for a candlestick or OHLC. <see cref="ValueMember"/> is the close.</summary>
+        public string? OpenMember { get => open_member; set => Set (ref open_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.High"/>, for a candlestick or OHLC.</summary>
+        public string? HighMember { get => high_member; set => Set (ref high_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column that holds how far an error bar goes each way from the value.</summary>
+        public string? ErrorMember { get => error_member; set => Set (ref error_member, value, rebind: true); }
+
+        /// <summary>Gets or sets a line that shows where the series is heading. Null is none.</summary>
+        /// <remarks>Column, bar, line, spline, step, area, scatter, bubble, candlestick and OHLC series have one, unless they are stacked.</remarks>
+        public ChartTrend? Trend {
+            get => trend;
+            set {
+                if (ReferenceEquals (trend, value))
+                    return;
+
+                if (trend is not null)
+                    trend.Changed -= RaiseChanged;
+
+                if (value is not null)
+                    value.Changed += RaiseChanged;
+
+                Set (ref trend, value);
+            }
+        }
 
         /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Target"/>, for a bullet or linear gauge.</summary>
         public string? TargetMember { get => target_member; set => Set (ref target_member, value, rebind: true); }
@@ -135,7 +166,7 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets where each shaded range behind a bullet ends, for points that do not set their own.</summary>
         public IReadOnlyList<double>? BulletRanges { get => bullet_ranges; set => Set (ref bullet_ranges, value); }
 
-        /// <summary>Gets or sets the colour of a waterfall's decreases. <see cref="Color.Empty"/> takes the palette colour after the series' own, which is for increases.</summary>
+        /// <summary>Gets or sets the colour of a waterfall's decreases, or of prices that fell. <see cref="Color.Empty"/> takes the palette colour after the series' own, which is for increases.</summary>
         public Color DecreaseColor { get => decrease_color; set => Set (ref decrease_color, value); }
 
         /// <summary>Gets or sets the colour of a waterfall's totals. <see cref="Color.Empty"/> is a shade between the text and the background.</summary>
@@ -153,7 +184,15 @@ namespace Majorsilence.Forms.Charting
 
         // One shape for each point in a place of its own across the category.
         internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar or ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar
-            or ChartSeriesType.Waterfall or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet or ChartSeriesType.LinearGauge;
+            or ChartSeriesType.Waterfall or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet or ChartSeriesType.LinearGauge || IsPrice || chart_type == ChartSeriesType.BoxPlot;
+
+        internal bool IsPrice => chart_type is ChartSeriesType.Candlestick or ChartSeriesType.Ohlc;
+
+        // Its axis always has zero on it, as its length is the value.
+        internal bool StandsOnZero => IsArea || chart_type == ChartSeriesType.Histogram || (IsBar && !IsRange && !IsPrice && chart_type != ChartSeriesType.BoxPlot);
+
+        // One value at each point, which is drawn where it is.
+        internal bool IsPlain => CanStack || IsScatter || chart_type is ChartSeriesType.Line or ChartSeriesType.Spline or ChartSeriesType.StepLine;
 
         internal bool IsHorizontal => chart_type is ChartSeriesType.Bar or ChartSeriesType.RangeBar or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet or ChartSeriesType.LinearGauge;
 
@@ -161,7 +200,7 @@ namespace Majorsilence.Forms.Charting
         internal bool IsRange => chart_type is ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar or ChartSeriesType.RangeArea or ChartSeriesType.Dumbbell;
 
         // Each shape has a start of its own.
-        internal bool IsFloating => IsRange || chart_type == ChartSeriesType.Waterfall;
+        internal bool IsFloating => IsRange || IsPrice || chart_type is ChartSeriesType.Waterfall or ChartSeriesType.BoxPlot;
 
         internal bool CanStack => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar || IsArea;
 

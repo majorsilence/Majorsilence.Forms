@@ -48,6 +48,30 @@ namespace Majorsilence.Forms.Charting
         RadialGauge,
         /// <summary>A horizontal bar on a track as long as the axis.</summary>
         LinearGauge,
+        /// <summary>Touching vertical bars, each from its <see cref="ChartPoint.X"/> to its <see cref="ChartPoint.XEnd"/> on a number or date axis,
+        /// to show how often values occur. <see cref="ChartPointCollection.AddBins"/> counts them.</summary>
+        Histogram,
+        /// <summary>For each category a box around the middle half of its values, a line at their median, and whiskers to the rest.
+        /// <see cref="ChartPointCollection.AddBox"/> works them out.</summary>
+        BoxPlot,
+        /// <summary>A row of cells, one for each category, coloured by value on <see cref="Chart.ColorScale"/>. Every series is a row, the first at the top. Cannot share a chart with other types.</summary>
+        Heatmap,
+        /// <summary>Prices: a line from <see cref="ChartPoint.Low"/> to <see cref="ChartPoint.High"/>, and a box from <see cref="ChartPoint.Open"/> to the value, which is the
+        /// close. The box is hollow when the price rose and filled when it fell.</summary>
+        Candlestick,
+        /// <summary>The same prices as a line, with a tick on the left at the open and one on the right at the close.</summary>
+        Ohlc,
+    }
+
+    /// <summary>How a <see cref="ChartTrend"/> follows its series.</summary>
+    public enum ChartTrendType
+    {
+        /// <summary>The straight line that fits the values best, by least squares.</summary>
+        Linear,
+        /// <summary>The curve of steady growth that fits best. It leaves out values of zero and less.</summary>
+        Exponential,
+        /// <summary>At each point the mean of it and the ones before it, <see cref="ChartTrend.Period"/> in all. It starts where there are that many.</summary>
+        MovingAverage,
     }
 
     /// <summary>What the axis along the bottom measures.</summary>

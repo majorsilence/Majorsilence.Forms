@@ -9,7 +9,7 @@
 
   <PropertyGroup>
     <PackageId>Majorsilence.Forms.Charting</PackageId>
-    <Description>A Chart control for Majorsilence.Forms: column, bar, line, area, range, waterfall, scatter, bubble, pie, doughnut and funnel charts, treemaps, gauges and sparklines, with axes, legend, data binding and tooltips. Draws only through Majorsilence.Forms.Drawing; no third-party charting library.</Description>
+    <Description>A Chart control for Majorsilence.Forms: column, bar, line, area, range, waterfall, scatter, bubble, pie, doughnut, funnel and candlestick charts, histograms, box plots, heatmaps, treemaps, gauges and sparklines, with axes, legend, data binding and tooltips. Draws only through Majorsilence.Forms.Drawing; no third-party charting library.</Description>
     <PackageTags>majorsilence-forms;winforms;chart;charting;graph;cross-platform</PackageTags>
     <PackageOutputPath>../../nupkg</PackageOutputPath>
     <PackageReadmeFile>README.md</PackageReadmeFile>
