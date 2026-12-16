@@ -26,6 +26,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private List<LineRun> lines = [];
         private List<AreaRun> areas = [];
         private List<MarkerMark> bubbles = [];
+        private readonly List<ReferenceShape> references = [];
         private readonly List<ChartText> value_labels = [];
         private readonly List<ChartText> category_labels = [];
         private List<ChartText> data_labels = [];
@@ -60,6 +61,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public IReadOnlyList<LineRun> Lines => lines;
         public IReadOnlyList<AreaRun> Areas => areas;
         public IReadOnlyList<MarkerMark> Bubbles => bubbles;   // the largest first, so that drawing a small one does not hide it
+        public IReadOnlyList<ReferenceShape> References => references;
         public IReadOnlyList<ChartText> ValueLabels => value_labels;
         public IReadOnlyList<ChartText> CategoryLabels => category_labels;
         public IReadOnlyList<ChartText> DataLabels => data_labels;
@@ -93,7 +95,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var distance = float.MaxValue;
 
             foreach (var mark in marks) {
-                if (mark is MarkerMark marker && marker.Contains (location, 4) && MarkerMark.Distance (location, marker.Center) is var d && d < distance) {
+                if (mark is MarkerMark marker && marker.Contains (location, 4) && marker.DistanceTo (location) is var d && d < distance) {
                     nearest = marker;
                     distance = d;
                 }
@@ -199,8 +201,14 @@ namespace Majorsilence.Forms.Charting.Layout
             if (shown.Count > 1 && shown.Any (s => s.IsPie))
                 return "A pie or doughnut series must be the only visible series.";
 
-            if (shown.Any (s => s.ChartType == ChartSeriesType.Bar) && shown.Any (s => s.ChartType != ChartSeriesType.Bar))
-                return "Bar series cannot be combined with other types. Use Column instead.";
+            if (shown.Any (s => s.IsHorizontal) && shown.Any (s => !s.IsHorizontal)) {
+                return shown.Any (s => s.ChartType == ChartSeriesType.Bar)
+                    ? "Bar series cannot be combined with vertical types. Use Column instead."
+                    : "Range bar, dumbbell and bullet series cannot be combined with vertical types.";
+            }
+
+            if (shown.Find (s => s.IsRange && s.Points.Any (p => p.UsableValue is not null) && !s.Points.Any (p => p.UsableLow is not null)) is not null)
+                return "A range or dumbbell series needs points with a Low value.";
 
             return null;
         }
@@ -234,14 +242,20 @@ namespace Majorsilence.Forms.Charting.Layout
                     color = inside;
                 } else {
                     // Past the end of the bar, or just inside it when that is off the plot.
-                    var direction = (mark.Value < 0) ^ !Horizontal ? -1 : 1;
+                    var direction = !mark.Rises ^ !Horizontal ? -1 : 1;
                     var end = Horizontal
                         ? direction > 0 ? bar.Bounds.Right : bar.Bounds.Left
                         : direction > 0 ? bar.Bounds.Bottom : bar.Bounds.Top;
                     var offset = direction * (need / 2 + 2);
                     center = At (end + offset);
 
-                    if (!PlotArea.Contains (Around (center, size))) {
+                    if (!PlotArea.Contains (Around (center, size)) && mark.Series.ChartType == ChartSeriesType.Dumbbell) {
+                        // There is nothing inside it to write on, so past the other end.
+                        center = At (bar.Bounds.Left + bar.Bounds.Right - end - offset);
+
+                        if (!PlotArea.Contains (Around (center, size)))
+                            return;
+                    } else if (!PlotArea.Contains (Around (center, size))) {
                         center = At (end - offset);
 
                         if (length < need)
@@ -334,7 +348,18 @@ namespace Majorsilence.Forms.Charting.Layout
 
         // A label set to Percent on a line falls back to the value, so the percentage format must not be applied to it.
         internal static string FormatValue (ChartMark mark)
-            => mark.Value.ToString (mark.Series.LabelContent == ChartLabelContent.Value && mark.Series.LabelFormat is { } format ? format : "#,0.##", CultureInfo.CurrentCulture);
+        {
+            var text = FormatNumber (mark.Series, mark.Value);
+
+            if (mark.Low is { } low)
+                return $"{FormatNumber (mark.Series, low)} – {text}";
+
+            // A change says which way it goes, so that does not depend on the colour.
+            return mark.Series.ChartType == ChartSeriesType.Waterfall && !mark.Point.IsTotal && mark.Value > 0 ? CultureInfo.CurrentCulture.NumberFormat.PositiveSign + text : text;
+        }
+
+        internal static string FormatNumber (ChartSeries series, double value)
+            => value.ToString (series.LabelContent == ChartLabelContent.Value && series.LabelFormat is { } format ? format : "#,0.##", CultureInfo.CurrentCulture);
 
         // ── Pies ───────────────────────────────────────────────────────────────────────────────────
 

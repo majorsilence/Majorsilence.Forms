@@ -71,6 +71,20 @@ namespace Majorsilence.Forms.Charting.Tests
         }
 
         [Fact]
+        public void A_picture_has_the_colours_for_the_background_it_is_drawn_on ()
+        {
+            using var changed = Two ();
+            using var fresh = Two ();
+            changed.BackColor = Color.White;
+            changed.ToBitmap (changed.Size).Dispose ();
+            changed.BackColor = fresh.BackColor = Color.Black;
+            var color = fresh.CurrentLayout ().Bars ()[0].Color;
+
+            Assert.NotEqual (0, Count (fresh, color));
+            Assert.NotEqual (0, Count (changed, color));
+        }
+
+        [Fact]
         public void A_palette_set_in_code_beats_the_theme ()
         {
             using var chart = Two ();
@@ -89,12 +103,14 @@ namespace Majorsilence.Forms.Charting.Tests
         [InlineData ("axis", "color")]
         [InlineData ("legend", "color")]
         [InlineData ("legend", "background-color")]
+        [InlineData ("reference", "color")]
         public void Each_part_property_is_painted (string part, string property)
         {
             var color = Color.FromArgb (0xff, 0x00, 0xfe);
             using var chart = Two ();
             chart.Title = "Heading";
             chart.ValueAxis.ShowStripes = true;
+            chart.ValueAxis.References.AddLine (15).LineWidth = 3;
 
             Assert.Equal (0, Count (chart, color));
             Apply ($"Chart::{part} {{ {property}: #ff00fe; }}");
@@ -106,7 +122,7 @@ namespace Majorsilence.Forms.Charting.Tests
         {
             // The theory above covers all but the focus outline (ChartKeyboardTests), the crosshair (ChartCrosshairTests) and the series colours.
             var names = ThemeCssReference.FindSelector ("Chart")!.Parts.Select (p => p.Name).Where (n => !n.StartsWith ("series-", StringComparison.Ordinal));
-            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus", "crosshair"], names);
+            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus", "crosshair", "reference"], names);
             Assert.Equal (8, ThemeCssReference.FindSelector ("Chart")!.Parts.Count (p => p.Name.StartsWith ("series-", StringComparison.Ordinal)));
         }
 

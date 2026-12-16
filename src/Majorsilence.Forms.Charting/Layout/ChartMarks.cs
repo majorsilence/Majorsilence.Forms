@@ -22,6 +22,10 @@ namespace Majorsilence.Forms.Charting.Layout
         public double? Share { get; }   // 0 to 1; null for a line or marker, which is not a part of anything
         public Color Color { get; }
         public float Place { get; init; }   // along the axis, the same for every series; unused by slices
+        public double? Low { get; init; }   // the other end, for a range
+
+        // Which way it goes from where it starts.
+        public bool Rises => Low is { } low ? Value >= low : Value >= 0;
 
         // Where a tooltip points.
         public abstract PointF Anchor { get; }
@@ -41,7 +45,17 @@ namespace Majorsilence.Forms.Charting.Layout
             OnAnother = onAnother;
         }
 
+        // The same bar somewhere else.
+        public BarMark (BarMark bar, RectangleF bounds) : this (bar.Series, bar.Point, bar.Value, bar.Share, bar.Color, bounds, bar.OnAnother)
+        {
+            Place = bar.Place;
+            Low = bar.Low;
+            Bullet = bar.Bullet;
+        }
+
         public override RectangleF Bounds { get; }
+
+        public BulletParts? Bullet { get; init; }
 
         // Stacked on another segment and not on the axis.
         public bool OnAnother { get; }
@@ -50,9 +64,14 @@ namespace Majorsilence.Forms.Charting.Layout
 
         // The tolerance makes a zero or nearly zero bar, which has no area, possible to point at.
         public override bool Contains (PointF location, float tolerance)
-            => location.X >= Bounds.Left - tolerance && location.X <= Bounds.Right + tolerance
-                && location.Y >= Bounds.Top - tolerance && location.Y <= Bounds.Bottom + tolerance;
+            => Within (Bounds, location, tolerance) || (Bullet is { } bullet && Within (bullet.Reach, location, tolerance));
+
+        private static bool Within (RectangleF r, PointF location, float tolerance)
+            => location.X >= r.Left - tolerance && location.X <= r.Right + tolerance && location.Y >= r.Top - tolerance && location.Y <= r.Bottom + tolerance;
     }
+
+    // What is around a bullet's bar: the shaded ranges, the widest first, its target, and the box around all of it.
+    internal sealed record BulletParts (RectangleF[] Ranges, RectangleF? Target, RectangleF Reach);
 
     internal sealed class MarkerMark : ChartMark
     {
@@ -67,14 +86,19 @@ namespace Majorsilence.Forms.Charting.Layout
         public PointF Center { get; }
         public float Radius { get; }
         public bool Visible { get; }
-        public float Floor { get; init; }   // what an area stands on here
+        public float Floor { get; init; }   // what an area stands on here; for a range, its low end
+
+        public PointF LowCenter => new (Center.X, Floor);
 
         public override PointF Anchor => Center;
 
         public override RectangleF Bounds => new (Center.X - Radius, Center.Y - Radius, Radius * 2, Radius * 2);
 
         public override bool Contains (PointF location, float tolerance)
-            => Distance (location, Center) <= Radius + tolerance;
+            => DistanceTo (location) <= Radius + tolerance;
+
+        public float DistanceTo (PointF location)
+            => Low is null ? Distance (location, Center) : Math.Min (Distance (location, Center), Distance (location, LowCenter));
 
         public static float Distance (PointF a, PointF b) => MathF.Sqrt ((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     }
@@ -132,6 +156,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
     // An unbroken run of an area series: the edge along its values, and the one it stands on.
     internal sealed record AreaRun (ChartSeries Series, Color Color, PointF[] Upper, PointF[]? UpperBeziers, PointF[] Lower, PointF[]? LowerBeziers, bool Stacked);
+
+    // A reference line, or a band, in the plot. A line has no size in one direction.
+    internal sealed record ReferenceShape (ChartReference Reference, RectangleF Bounds, bool Vertical, ChartText? Label);
 
     internal enum TextAnchor { Center, MiddleLeft, MiddleRight, TopCenter }
 

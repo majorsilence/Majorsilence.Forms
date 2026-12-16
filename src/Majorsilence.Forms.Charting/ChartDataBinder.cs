@@ -40,7 +40,7 @@ namespace Majorsilence.Forms.Charting
             var properties = (items as ITypedList)?.GetItemProperties (null);
             var typed = properties is { Count: > 0 };
             Type? item_type = null;
-            PropertyDescriptor? category = null, value = null, size = null;
+            PropertyDescriptor? category = null, value = null, size = null, low = null, target = null, total = null;
             var points = new List<ChartPoint> ();
 
             foreach (var item in items) {
@@ -51,8 +51,11 @@ namespace Majorsilence.Forms.Charting
                     item_type = item.GetType ();
                     var members = typed ? properties! : Properties (item);
                     value = Find (members, series.ValueMember!, item_type);
-                    category = string.IsNullOrEmpty (series.CategoryMember) ? null : Find (members, series.CategoryMember, item_type);
-                    size = string.IsNullOrEmpty (series.SizeMember) ? null : Find (members, series.SizeMember, item_type);
+                    category = Optional (members, series.CategoryMember, item_type);
+                    size = Optional (members, series.SizeMember, item_type);
+                    low = Optional (members, series.LowMember, item_type);
+                    target = Optional (members, series.TargetMember, item_type);
+                    total = Optional (members, series.TotalMember, item_type);
                 }
 
                 var name = category?.GetValue (item);
@@ -60,6 +63,15 @@ namespace Majorsilence.Forms.Charting
 
                 if (size is not null)
                     point.Size = Number (size.GetValue (item), series.SizeMember!);
+
+                if (low is not null)
+                    point.Low = Number (low.GetValue (item), series.LowMember!);
+
+                if (target is not null)
+                    point.Target = Number (target.GetValue (item), series.TargetMember!);
+
+                if (total is not null)
+                    point.IsTotal = Flag (total.GetValue (item), series.TotalMember!);
 
                 // A number or date can also be placed on an axis of them.
                 switch (name) {
@@ -86,6 +98,9 @@ namespace Majorsilence.Forms.Charting
         [UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "As for every bound control, a trimmed application must keep the public properties of the types it binds.")]
         private static PropertyDescriptorCollection Properties (object item) => TypeDescriptor.GetProperties (item);
 
+        private static PropertyDescriptor? Optional (PropertyDescriptorCollection properties, string? member, Type type)
+            => string.IsNullOrEmpty (member) ? null : Find (properties, member, type);
+
         private static PropertyDescriptor Find (PropertyDescriptorCollection properties, string member, Type type)
             => properties.Find (member, ignoreCase: true)
                 ?? throw new InvalidOperationException ($"The chart is bound to '{member}', which {type.Name} does not have.");
@@ -106,6 +121,18 @@ namespace Majorsilence.Forms.Charting
                 return Convert.ToDouble (value, CultureInfo.InvariantCulture);
             } catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException) {
                 throw new InvalidOperationException ($"The chart is bound to '{member}', but '{value}' is not a number.", e);
+            }
+        }
+
+        private static bool Flag (object? value, string member)
+        {
+            if (value is null or DBNull)
+                return false;
+
+            try {
+                return Convert.ToBoolean (value, CultureInfo.InvariantCulture);
+            } catch (Exception e) when (e is FormatException or InvalidCastException) {
+                throw new InvalidOperationException ($"The chart is bound to '{member}', but '{value}' is not true or false.", e);
             }
         }
 

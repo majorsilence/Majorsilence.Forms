@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Globalization;
@@ -14,6 +15,10 @@ namespace Majorsilence.Forms.Charting
         private double? x;
         private double? size;
         private bool x_is_date;
+        private double? low;
+        private double? target;
+        private bool is_total;
+        private IReadOnlyList<double>? bullet_ranges;
 
         /// <summary>Initializes an empty point.</summary>
         public ChartPoint ()
@@ -74,6 +79,32 @@ namespace Majorsilence.Forms.Charting
             set => Set (ref this.value, value);
         }
 
+        /// <summary>Gets or sets the other end of a range or dumbbell, whose <see cref="Value"/> is the high end. A point without one is left out.</summary>
+        public double? Low {
+            get => low;
+            set => Set (ref low, value);
+        }
+
+        /// <summary>Gets or sets what a bullet's value is compared with.</summary>
+        public double? Target {
+            get => target;
+            set => Set (ref target, value);
+        }
+
+        /// <summary>Gets or sets whether a waterfall shows its running total here and not a change.</summary>
+        /// <remarks>With no <see cref="Value"/> it is the sum so far. With one, the running total becomes that, as for an opening balance.</remarks>
+        public bool IsTotal {
+            get => is_total;
+            set => Set (ref is_total, value);
+        }
+
+        /// <summary>Gets or sets where each shaded range behind a bullet ends, such as 50, 75 and 100. The first starts at zero.
+        /// Null uses <see cref="ChartSeries.BulletRanges"/>.</summary>
+        public IReadOnlyList<double>? BulletRanges {
+            get => bullet_ranges;
+            set => Set (ref bullet_ranges, value);
+        }
+
         /// <summary>Gets or sets the colour. <see cref="Color.Empty"/> uses the series or palette colour.</summary>
         public Color Color {
             get => color;
@@ -101,7 +132,13 @@ namespace Majorsilence.Forms.Charting
         internal static string DateText (DateTime date, string? format)
             => date.ToString (format ?? (date.TimeOfDay.Ticks == 0 ? "d" : "g"), CultureInfo.CurrentCulture);
 
-        internal double? UsableValue => value is { } v && !double.IsNaN (v) && Math.Abs (v) <= Largest ? v : null;
+        internal double? UsableValue => Usable (value);
+
+        internal double? UsableLow => Usable (low);
+
+        internal double? UsableTarget => Usable (target);
+
+        internal static double? Usable (double? number) => number is { } v && Math.Abs (v) <= Largest ? v : null;
     }
 
     /// <summary>The points of a series.</summary>
@@ -116,6 +153,24 @@ namespace Majorsilence.Forms.Charting
         public ChartPoint Add (string? category, double? value)
         {
             var point = new ChartPoint (category, value);
+            Add (point);
+            return point;
+        }
+
+        /// <summary>Adds a point with a category and both ends of a range.</summary>
+        public ChartPoint Add (string? category, double? low, double? high)
+        {
+            var point = new ChartPoint (category, high) { Low = low };
+            Add (point);
+            return point;
+        }
+
+        /// <summary>Adds the running total to a waterfall.</summary>
+        /// <param name="category">What it is called.</param>
+        /// <param name="value">What the running total becomes, such as an opening balance. Null is the sum so far.</param>
+        public ChartPoint AddTotal (string? category, double? value = null)
+        {
+            var point = new ChartPoint (category, value) { IsTotal = true };
             Add (point);
             return point;
         }
@@ -137,7 +192,7 @@ namespace Majorsilence.Forms.Charting
         }
 
         // Replaces the contents with one notification, so binding a long list does not notify once per row.
-        internal void ReplaceWith (System.Collections.Generic.IEnumerable<ChartPoint> points)
+        internal void ReplaceWith (IEnumerable<ChartPoint> points)
         {
             suspended = true;
 

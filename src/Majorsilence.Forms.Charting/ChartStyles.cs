@@ -23,6 +23,7 @@ namespace Majorsilence.Forms.Charting
             LegendBack = Part ("legend").BackColor;
             Focus = Part ("focus").ForeColor.Or (fore);
             Crosshair = Part ("crosshair").ForeColor.Or (ChartPainter.Blend (back, fore, 0.65f));
+            Reference = Part ("reference").ForeColor.Or (ChartPainter.Blend (back, fore, 0.75f));
             Text = fore;
         }
 
@@ -40,6 +41,7 @@ namespace Majorsilence.Forms.Charting
         public Color LegendBack { get; }   // Empty, as Plot
         public Color Focus { get; }
         public Color Crosshair { get; }
+        public Color Reference { get; }
 
         // What the marks are drawn on.
         public Color Surface => Plot.IsEmpty ? Back : Plot;

@@ -5,7 +5,7 @@ namespace Majorsilence.Forms.Charting
     {
         /// <summary>Vertical bars.</summary>
         Column,
-        /// <summary>Horizontal bars. Cannot share a chart with the vertical types.</summary>
+        /// <summary>Horizontal bars. Horizontal types cannot share a chart with the others.</summary>
         Bar,
         /// <summary>Straight lines between points.</summary>
         Line,
@@ -25,6 +25,19 @@ namespace Majorsilence.Forms.Charting
         Scatter,
         /// <summary>A circle at each point, whose area is in proportion to its <see cref="ChartPoint.Size"/>.</summary>
         Bubble,
+        /// <summary>Vertical bars from <see cref="ChartPoint.Low"/> to the value.</summary>
+        RangeColumn,
+        /// <summary>Horizontal bars from <see cref="ChartPoint.Low"/> to the value.</summary>
+        RangeBar,
+        /// <summary>The space between a line through each <see cref="ChartPoint.Low"/> and one through the values.</summary>
+        RangeArea,
+        /// <summary>Vertical bars that each start where the one before ended, to show how changes add up.
+        /// A point with <see cref="ChartPoint.IsTotal"/> set stands on zero.</summary>
+        Waterfall,
+        /// <summary>Two dots joined by a horizontal line: a ring at <see cref="ChartPoint.Low"/> and a filled one at the value.</summary>
+        Dumbbell,
+        /// <summary>A thin horizontal bar with a line across it at <see cref="ChartPoint.Target"/>, over shaded ranges.</summary>
+        Bullet,
     }
 
     /// <summary>What the axis along the bottom measures.</summary>
@@ -40,7 +53,7 @@ namespace Majorsilence.Forms.Charting
         DateTime,
     }
 
-    /// <summary>How column, bar and area series that share a category are arranged.</summary>
+    /// <summary>How column, bar and area series that share a category are arranged. Range, waterfall, dumbbell and bullet series are not stacked.</summary>
     public enum ChartStacking
     {
         /// <summary>Columns and bars side by side; areas over each other, each from zero.</summary>

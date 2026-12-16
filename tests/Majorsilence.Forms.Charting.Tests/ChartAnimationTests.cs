@@ -83,6 +83,60 @@ namespace Majorsilence.Forms.Charting.Tests
         }
 
         [Theory]
+        [InlineData (ChartSeriesType.RangeColumn)]
+        [InlineData (ChartSeriesType.RangeBar)]
+        [InlineData (ChartSeriesType.RangeArea)]
+        [InlineData (ChartSeriesType.Dumbbell)]
+        public void A_range_grows_from_its_low_end_and_not_from_zero (ChartSeriesType type)
+        {
+            var chart = new Chart ();
+            var series = chart.Series.Add ("Range", type);
+            series.Points.Add ("A", 20, 40);
+            series.Points.Add ("B", 50, 30);
+            var to = chart.Arrange ();
+            var transition = ChartTransition.Create (null, to)!;
+            var (start, half) = (transition.At (0), transition.At (0.5f));
+
+            if (type == ChartSeriesType.RangeArea) {
+                Near (to.Markers ()[0].LowCenter, start.Markers ()[0].Center);
+                Assert.Equal (to.Markers ()[0].Floor, half.Markers ()[0].Floor, 0.01f);
+                Near (Middle (to.Markers ()[0].LowCenter, to.Markers ()[0].Center), half.Markers ()[0].Center);
+                return;
+            }
+
+            for (var i = 0; i < 2; i++) {
+                var (final, first, middle) = (to.Bars ()[i].Bounds, start.Bars ()[i].Bounds, half.Bars ()[i].Bounds);
+                var least = type == ChartSeriesType.Dumbbell ? final.Height : 0;   // both dots in one place
+                var rises = i == 0;
+
+                if (type == ChartSeriesType.RangeColumn) {
+                    Assert.Equal (0, first.Height, 0.01f);
+                    Assert.Equal (rises ? final.Bottom : final.Top, first.Y, 0.01f);
+                    Assert.Equal (final.Height / 2, middle.Height, 0.01f);
+                } else {
+                    Assert.Equal (least, first.Width, 0.01f);
+                    Assert.Equal (rises ? final.Left : final.Right, rises ? first.Left : first.Right, 0.01f);
+                    Assert.Equal ((final.Width + least) / 2, middle.Width, 0.01f);
+                }
+            }
+
+            Assert.Equal (to.Marks.Select (m => m.Low), half.Marks.Select (m => m.Low));
+        }
+
+        [Fact]
+        public void A_bullet_keeps_its_target_and_ranges_while_it_grows ()
+        {
+            var chart = Charts.With (ChartSeriesType.Bullet, 60);
+            chart.Series[0].Points[0].Target = 80;
+            chart.Series[0].BulletRanges = [100];
+            var to = chart.Arrange ();
+            var half = ChartTransition.Create (null, to)!.At (0.5f).Bars ()[0];
+
+            Assert.Equal (to.Bars ()[0].Bounds.Width / 2, half.Bounds.Width, 0.01f);
+            Assert.Same (to.Bars ()[0].Bullet, half.Bullet);
+        }
+
+        [Theory]
         [InlineData (ChartSeriesType.Column)]
         [InlineData (ChartSeriesType.Bar)]
         [InlineData (ChartSeriesType.Area)]

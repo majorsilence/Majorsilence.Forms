@@ -10,7 +10,14 @@ namespace Majorsilence.Forms.Charting
         private bool visible = true;
         private bool show_grid_lines;
 
-        private protected ChartAxis (bool showGridLines) => show_grid_lines = showGridLines;
+        private protected ChartAxis (bool showGridLines)
+        {
+            show_grid_lines = showGridLines;
+            References = new ChartReferenceCollection (RaiseChanged);
+        }
+
+        /// <summary>Gets the lines and bands that mark values on the axis, such as a target or a normal range.</summary>
+        public ChartReferenceCollection References { get; }
 
         /// <summary>Gets or sets the text beside the axis.</summary>
         public string Title { get => title; set => Set (ref title, value ?? string.Empty); }
@@ -136,7 +143,7 @@ namespace Majorsilence.Forms.Charting
         /// <see cref="Minimum"/> or <see cref="Maximum"/> of zero or below is ignored.</remarks>
         public bool Logarithmic { get => logarithmic; set => Set (ref logarithmic, value); }
 
-        /// <summary>Gets or sets whether a chart of lines alone includes zero. Columns, bars and areas always do, because their size is the value.</summary>
+        /// <summary>Gets or sets whether a chart of only lines, points and ranges includes zero. The other types always do, because their size is the value.</summary>
         public bool IncludeZero { get => include_zero; set => Set (ref include_zero, value); }
 
         /// <summary>Gets or sets whether every other interval has a tinted background.</summary>

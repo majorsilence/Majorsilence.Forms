@@ -1,6 +1,6 @@
 # Charts (`Majorsilence.Forms.Charting`)
 
-`Chart` draws column, bar, line, area, scatter, bubble, pie and doughnut charts. It is a control like any other: dock it, theme it,
+`Chart` draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts. It is a control like any other: dock it, theme it,
 and it works on every backend. It is in its own package, `Majorsilence.Forms.Charting`.
 
 ```csharp
@@ -27,13 +27,68 @@ form.Controls.Add (chart);
 | `Area`, `SplineArea` | The same as a line, where the amount matters as well as the change. Best stacked, or alone |
 | `Scatter` | How two measurements relate |
 | `Bubble` | The same with a third measurement, shown as the area of each circle |
+| `RangeColumn`, `RangeBar`, `RangeArea` | From a lowest to a highest value, such as temperatures or opening hours |
+| `Waterfall` | How increases and decreases turn one total into another |
+| `Dumbbell` | Two values of each category, such as before and after |
+| `Bullet` | A value against a target |
 | `Pie`, `Doughnut` | Shares of a whole, with few slices |
 
-Every type except bar, pie and doughnut can share a chart. Bar series cannot be mixed with the others, and a pie or doughnut must be the
-only visible series. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
+Bars, range bars, dumbbells and bullets are horizontal. They can share a chart with each other but not with the other types, which can all
+share one except that a pie or doughnut must be the only visible series. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
 
 `Stacking` puts column, bar or area series that share a category on top of each other: `Stacked` by value, `Percent` as shares of
 100%. Columns and areas in one chart are stacked separately, and so are series on different value axes.
+
+## Ranges, waterfalls and bullets
+
+A range has a `Low` as well as a `Value`:
+
+```csharp
+var range = chart.Series.Add ("Temperature", ChartSeriesType.RangeColumn);
+range.Points.Add ("January", -8, 1);   // category, low, high
+```
+
+A point without both is left out. `RangeArea` fills the space between the two lines. A `Dumbbell` has a ring at `Low` and a filled dot at
+`Value`, and either can be the larger.
+
+Each bar of a `Waterfall` starts where the one before ended. A total stands on zero:
+
+```csharp
+var members = chart.Series.Add ("Members", ChartSeriesType.Waterfall);
+members.Points.AddTotal ("March", 420);   // the running total becomes 420
+members.Points.Add ("Joined", 160);
+members.Points.Add ("Left", -130);
+members.Points.AddTotal ("June");         // the sum so far: 450
+```
+
+Increases have the series' colour, and `DecreaseColor` and `TotalColor` set the other two. Labels and tooltips give changes a sign, so
+which way they go does not depend on colour.
+
+A `Bullet` is a bar with a `Target`. `BulletRanges` shades the space behind it, for poor, fair and good for example:
+
+```csharp
+var goals = chart.Series.Add ("This year", ChartSeriesType.Bullet);
+goals.BulletRanges = [50, 75, 100];       // where each range ends
+goals.Points.Add ("Visitors", 82).Target = 90;
+```
+
+A point can have its own `BulletRanges`. `TargetName` is what tooltips and screen readers call the target.
+
+None of these is stacked, whatever `Stacking` is.
+
+## Reference lines and bands
+
+`References` on any axis marks values on it:
+
+```csharp
+chart.ValueAxis.References.AddLine (500, "Goal");
+chart.ValueAxis.References.AddBand (18, 24, "Comfortable");
+chart.CategoryAxis.References.AddLine (new DateTime (2026, 8, 1), "Deadline");
+```
+
+The axis is made long enough to show a line, but not a band, and neither moves a fixed `Minimum` or `Maximum`. On a category axis the first
+category is from 0 to 1, so 0.5 is its middle. Lines are in front of the data and bands behind it. `Color` sets the colour of one, and
+`Chart::reference` in a theme that of all of them. Screen readers are given each one that has a `Text`.
 
 ## Numbers and dates along the bottom
 
@@ -79,7 +134,8 @@ chart.Series.Add (new ChartSeries ("Adults") { CategoryMember = "Name", ValueMem
 chart.Series.Add (new ChartSeries ("Children") { CategoryMember = "Name", ValueMember = "Children" });
 ```
 
-A number or a date read by `CategoryMember` is also the point's X value, and `SizeMember` gives a bubble's size.
+A number or a date read by `CategoryMember` is also the point's X value. `SizeMember` gives a bubble's size, `LowMember` the low end of a
+range, `TargetMember` a bullet's target, and `TotalMember`, true or false, the totals of a waterfall.
 
 A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`, `DataTable`) is followed. For a plain list, call
 `DataBind ()` after changing it. A series can have its own `DataSource`.
@@ -171,7 +227,7 @@ buttons.
 
 `Title` is the chart's name to a screen reader, unless `AccessibleName` is set. Under the chart there is a group for each series and an
 element for each point with its value; a pie's slices are directly under the chart. With `Legend.AllowToggle` there is a check box for each
-name in the legend. The same elements are in the
+name in the legend, and reference lines and bands that have a text are there too. The same elements are in the
 [automation](automation.md) tree, so a UI test can find a point.
 
 ## Colours and themes

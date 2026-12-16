@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
 
@@ -23,6 +24,13 @@ namespace Majorsilence.Forms.Charting
         private string? value_member;
         private string? size_member;
         private bool use_secondary_axis;
+        private string? low_member;
+        private string? target_member;
+        private string? total_member;
+        private string target_name = "Target";
+        private Color decrease_color;
+        private Color total_color;
+        private IReadOnlyList<double>? bullet_ranges;
 
         /// <summary>Initializes an unnamed column series.</summary>
         public ChartSeries () => Points = new ChartPointCollection (RaiseChanged);
@@ -112,12 +120,45 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets the property or column that holds the size of a bubble.</summary>
         public string? SizeMember { get => size_member; set => Set (ref size_member, value, rebind: true); }
 
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Low"/>, for a range or dumbbell.</summary>
+        public string? LowMember { get => low_member; set => Set (ref low_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Target"/>, for a bullet.</summary>
+        public string? TargetMember { get => target_member; set => Set (ref target_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column, true or false, that holds <see cref="ChartPoint.IsTotal"/>, for a waterfall.</summary>
+        public string? TotalMember { get => total_member; set => Set (ref total_member, value, rebind: true); }
+
+        /// <summary>Gets or sets what tooltips and screen readers call a bullet's target.</summary>
+        public string TargetName { get => target_name; set => Set (ref target_name, value ?? string.Empty); }
+
+        /// <summary>Gets or sets where each shaded range behind a bullet ends, for points that do not set their own.</summary>
+        public IReadOnlyList<double>? BulletRanges { get => bullet_ranges; set => Set (ref bullet_ranges, value); }
+
+        /// <summary>Gets or sets the colour of a waterfall's decreases. <see cref="Color.Empty"/> takes the palette colour after the series' own, which is for increases.</summary>
+        public Color DecreaseColor { get => decrease_color; set => Set (ref decrease_color, value); }
+
+        /// <summary>Gets or sets the colour of a waterfall's totals. <see cref="Color.Empty"/> is a shade between the text and the background.</summary>
+        public Color TotalColor { get => total_color; set => Set (ref total_color, value); }
+
         /// <summary>Gets or sets whether the values are on <see cref="Chart.SecondaryValueAxis"/>, for a series in another unit.</summary>
         public bool UseSecondaryAxis { get => use_secondary_axis; set => Set (ref use_secondary_axis, value); }
 
         internal bool IsPie => chart_type is ChartSeriesType.Pie or ChartSeriesType.Doughnut;
 
-        internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar;
+        // One shape for each point in a place of its own across the category.
+        internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar or ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar
+            or ChartSeriesType.Waterfall or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet;
+
+        internal bool IsHorizontal => chart_type is ChartSeriesType.Bar or ChartSeriesType.RangeBar or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet;
+
+        // From Low to Value, and not from zero.
+        internal bool IsRange => chart_type is ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar or ChartSeriesType.RangeArea or ChartSeriesType.Dumbbell;
+
+        // Each shape has a start of its own.
+        internal bool IsFloating => IsRange || chart_type == ChartSeriesType.Waterfall;
+
+        internal bool CanStack => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar || IsArea;
 
         internal bool IsArea => chart_type is ChartSeriesType.Area or ChartSeriesType.SplineArea;
 
