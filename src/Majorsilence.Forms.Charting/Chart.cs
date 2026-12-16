@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Majorsilence.Forms.Charting.Layout;
@@ -12,10 +13,10 @@ using Majorsilence.Forms.Drawing.Imaging;
 
 namespace Majorsilence.Forms.Charting
 {
-    /// <summary>Draws column, bar, line, spline, step, pie and doughnut charts.</summary>
+    /// <summary>Draws column, bar, line, area, scatter, bubble, pie and doughnut charts.</summary>
     /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
     /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
-    public class Chart : Control, Automation.IAutomationStateProvider
+    public partial class Chart : Control, Automation.IAutomationStateProvider
     {
         /// <summary>The style all charts inherit from. The theme selector is <c>Chart</c>.</summary>
         public new static ControlStyle DefaultStyle => ChartColors.ChartStyle;
@@ -29,7 +30,7 @@ namespace Majorsilence.Forms.Charting
         private Size layout_size;
         private Font? layout_font;
         private Font? title_font;
-        private ChartMark? hovered;
+        private IReadOnlyList<ChartMark> pointed = [];   // what the tooltip is about: one point, or all that a crosshair crosses
         private ChartPoint? focused_point;
         private bool keyboard_used;
         private object? data_source;
@@ -40,6 +41,7 @@ namespace Majorsilence.Forms.Charting
         private Color[]? theme_palette;
         private Color layout_background;
         private bool show_tool_tips = true;
+        private bool show_crosshair;
         private bool binding;
 
         /// <summary>Initializes a new instance of the <see cref="Chart"/> class.</summary>
@@ -48,12 +50,17 @@ namespace Majorsilence.Forms.Charting
             binder = new ChartDataBinder (Rebind);
             Series = new ChartSeriesCollection (OnModelChanged, Rebind);
             CategoryAxis = new ChartCategoryAxis ();
-            ValueAxis = new ChartValueAxis ();
+            ValueAxis = new ChartValueAxis (showGridLines: true);
+            SecondaryValueAxis = new ChartValueAxis (showGridLines: false);
             Legend = new ChartLegend ();
             CategoryAxis.Changed += OnModelChanged;
             CategoryAxis.BindingChanged += Rebind;
             ValueAxis.Changed += OnModelChanged;
+            SecondaryValueAxis.Changed += OnModelChanged;
             Legend.Changed += OnModelChanged;
+            CategoryAxis.ViewChanged += OnViewChanged;
+            ValueAxis.ViewChanged += OnViewChanged;
+            SecondaryValueAxis.ViewChanged += OnViewChanged;
             SetControlBehavior (ControlBehaviors.Selectable);
             TabStop = true;
             Theme.ThemeChanged += OnThemeChanged;
@@ -66,11 +73,16 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets the series. A pie or doughnut must be the only visible one.</summary>
         public ChartSeriesCollection Series { get; }
 
-        /// <summary>Gets the axis the categories are on.</summary>
+        /// <summary>Gets the axis the categories, X values or dates are on.</summary>
         public ChartCategoryAxis CategoryAxis { get; }
 
         /// <summary>Gets the axis the values are on.</summary>
         public ChartValueAxis ValueAxis { get; }
+
+        /// <summary>Gets the value axis on the other side, for series with <see cref="ChartSeries.UseSecondaryAxis"/> set. It is shown when one is.</summary>
+        /// <remarks>Its gridlines are off, because two sets that do not line up are hard to read. Two scales in one chart are easily
+        /// misread, so give both axes a title, and consider two charts instead.</remarks>
+        public ChartValueAxis SecondaryValueAxis { get; }
 
         /// <summary>Gets the legend.</summary>
         public ChartLegend Legend { get; }
@@ -94,7 +106,7 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets what is shown when there is nothing to draw.</summary>
         public string EmptyText { get => empty_text; set => Set (ref empty_text, value ?? string.Empty); }
 
-        /// <summary>Gets or sets how column and bar series that share a category are arranged.</summary>
+        /// <summary>Gets or sets how column, bar and area series that share a category are arranged. Series on different value axes are not stacked on each other.</summary>
         public ChartStacking Stacking { get => stacking; set => Set (ref stacking, value); }
 
         /// <summary>Gets or sets the colours given to series, or to the slices of a pie. They repeat when they run out.</summary>
@@ -117,7 +129,18 @@ namespace Majorsilence.Forms.Charting
                 show_tool_tips = value;
 
                 if (!value)
-                    SetHovered (null);
+                    SetPointed ([]);
+            }
+        }
+
+        /// <summary>Gets or sets whether a line follows the pointer from category to category, with one tooltip for every series there.</summary>
+        /// <remarks>It also follows the arrow keys. In a scatter or bubble chart it crosses at the nearest point. Pies do not have one.</remarks>
+        public bool ShowCrosshair {
+            get => show_crosshair;
+            set {
+                show_crosshair = value;
+                SetPointed ([]);
+                Invalidate ();
             }
         }
 
@@ -146,7 +169,7 @@ namespace Majorsilence.Forms.Charting
         public ChartPointEventArgs? HitTest (Point location)
             => CurrentLayout ().HitTest (location) is { } mark ? new ChartPointEventArgs (mark.Series, mark.Point) : null;
 
-        /// <summary>Draws the chart into a new bitmap.</summary>
+        /// <summary>Draws the chart into a new bitmap, as it is zoomed but without the selection.</summary>
         /// <param name="size">The size to lay the chart out at.</param>
         /// <param name="scale">Pixels for each unit of <paramref name="size"/>: 2 gives a sharp image at twice the size.</param>
         public Bitmap ToBitmap (Size size, float scale = 1)
@@ -162,7 +185,7 @@ namespace Majorsilence.Forms.Charting
             using var g = Graphics.FromImage (bitmap);
             g.Clear (Opaque (BackColor));
             g.ScaleTransform (scale, scale);
-            PaintChart (g, ChartLayout.Create (this, size, Font, TitleFont (), (text, font) => g.MeasureString (text, font)));
+            PaintChart (g, ChartLayout.Create (this, size, Font, TitleFont (), (text, font) => g.MeasureString (text, font)), ChartOverlay.None);
 
             return bitmap;
         }
@@ -220,7 +243,8 @@ namespace Majorsilence.Forms.Charting
             ArgumentNullException.ThrowIfNull (e);
             var current = CurrentLayout (e.Graphics);
             var show_focus = Focused && keyboard_used;
-            PaintChart (e.Graphics, current, show_focus ? FocusedMark : null);
+            PaintChart (e.Graphics, Moving (current), new ChartOverlay (show_focus ? focused_point : null, selected,
+                show_crosshair ? pointed.Select (m => m.Point).ToArray () : [], region));
 
             // Focus with no point chosen yet is on the chart itself.
             if (Focused && FocusedMark is null && ShowFocusCues)
@@ -236,15 +260,25 @@ namespace Majorsilence.Forms.Charting
             ArgumentNullException.ThrowIfNull (e);
             base.OnMouseMove (e);
 
-            if (show_tool_tips)
-                SetHovered (CurrentLayout ().HitTest (e.Location));
+            if (!MoveDrag (e.Location))
+                SetPointed (PointedAt (e.Location));
+        }
+
+        private IReadOnlyList<ChartMark> PointedAt (Point location)
+        {
+            var current = CurrentLayout ();
+
+            if (show_crosshair && !current.IsPie)
+                return current.MarksAlong (location);
+
+            return show_tool_tips && current.HitTest (location) is { } mark ? [mark] : [];
         }
 
         /// <inheritdoc/>
         protected override void OnMouseLeave (EventArgs e)
         {
             base.OnMouseLeave (e);
-            SetHovered (null);
+            SetPointed ([]);
         }
 
         /// <inheritdoc/>
@@ -253,12 +287,29 @@ namespace Majorsilence.Forms.Charting
             ArgumentNullException.ThrowIfNull (e);
             base.OnMouseClick (e);
 
-            if (e.Button == MouseButtons.Left && CurrentLayout ().HitTest (e.Location) is { } mark) {
+            // The end of a drag is not a click.
+            if (e.Button != MouseButtons.Left || dragged)
+                return;
+
+            var current = CurrentLayout ();
+
+            if (current.LegendAt (e.Location) is { } entry) {
+                Toggle (entry.Series!);
+                return;
+            }
+
+            var mark = current.HitTest (e.Location);
+
+            if (mark is not null) {
                 // The keyboard carries on from the point that was clicked.
                 keyboard_used = false;
                 focused_point = mark.Point;
-                OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
             }
+
+            SelectByUser (mark?.Point, (e.Modifiers & Keys.Control) != 0);
+
+            if (mark is not null)
+                OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
         }
 
         // ── Keyboard ───────────────────────────────────────────────────────────────────────────────
@@ -270,7 +321,8 @@ namespace Majorsilence.Forms.Charting
         protected override bool IsInputKey (Keys keyData) => keyData switch {
             Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End => true,
             // Only with a point to act on: otherwise Enter and Escape belong to the form's buttons.
-            Keys.Enter or Keys.Space or Keys.Escape => keyboard_used && FocusedMark is not null,
+            Keys.Enter or Keys.Space or Keys.Escape or (Keys.Control | Keys.Space) => keyboard_used && FocusedMark is not null,
+            (Keys.Control | Keys.Left) or (Keys.Control | Keys.Right) or (Keys.Control | Keys.Up) or (Keys.Control | Keys.Down) => ZoomMode != ChartZoomMode.None,
             _ => base.IsInputKey (keyData),
         };
 
@@ -280,8 +332,27 @@ namespace Majorsilence.Forms.Charting
             ArgumentNullException.ThrowIfNull (e);
             base.OnKeyDown (e);
 
-            if (e.Handled || e.Modifiers != Keys.None)
+            if (e.Handled || e.Alt)
                 return;
+
+            if (ZoomByKey (e)) {
+                e.Handled = true;
+                return;
+            }
+
+            if (e.KeyData == (Keys.Control | Keys.Space) && keyboard_used && FocusedMark is { } focused) {
+                SelectByUser (focused.Point, add: true);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Modifiers != Keys.None)
+                return;
+
+            if (ToggleByKey (e.KeyCode)) {
+                e.Handled = true;
+                return;
+            }
 
             switch (e.KeyCode) {
                 case Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End:
@@ -346,7 +417,8 @@ namespace Majorsilence.Forms.Charting
         {
             keyboard_used = true;
             focused_point = mark?.Point;
-            SetHovered (show_tool_tips ? mark : null);
+            mark = mark is null ? null : Reveal (mark);
+            SetPointed (mark is null ? [] : show_crosshair && CurrentLayout ().MarksAlong (mark.Anchor) is { Count: > 0 } along ? along : show_tool_tips ? [mark] : []);
             Invalidate ();
 
             if (mark is null)
@@ -356,7 +428,11 @@ namespace Majorsilence.Forms.Charting
             AccessibilityObject.RaiseAutomationNotification (AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, Describe (mark));
         }
 
-        internal void ActivatePoint (ChartMark mark) => OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
+        internal void ActivatePoint (ChartMark mark)
+        {
+            SelectByUser (mark.Point, add: false);
+            OnPointClick (new ChartPointEventArgs (mark.Series, mark.Point));
+        }
 
         /// <inheritdoc/>
         protected override void OnGotFocus (EventArgs e)
@@ -369,7 +445,7 @@ namespace Majorsilence.Forms.Charting
         protected override void OnLostFocus (EventArgs e)
         {
             base.OnLostFocus (e);
-            SetHovered (null);
+            SetPointed ([]);
             Invalidate ();
         }
 
@@ -395,6 +471,7 @@ namespace Majorsilence.Forms.Charting
                 // Static events: a chart left on them would never be collected.
                 Theme.ThemeChanged -= OnThemeChanged;
                 Theme.StyleSheetApplied -= OnThemeChanged;
+                StopAnimation ();
                 binder.Dispose ();
                 tool_tip.Dispose ();
                 title_font?.Dispose ();
@@ -404,7 +481,21 @@ namespace Majorsilence.Forms.Charting
             base.Dispose (disposing);
         }
 
-        internal static string ToolTipText (ChartMark mark)
+        internal static string ToolTipText (ChartMark mark) => ToolTipText ([mark]);
+
+        internal static string ToolTipText (IReadOnlyList<ChartMark> marks)
+        {
+            const int most = 15;
+            var lines = marks.Take (most).Select (ValueText);
+
+            if (marks.Count > most)
+                lines = lines.Append (string.Format (CultureInfo.CurrentCulture, "+{0}", marks.Count - most));
+
+            var category = ChartLayout.NameOf (marks[0]);
+            return string.Join ('\n', category.Length == 0 ? lines : lines.Prepend (category));
+        }
+
+        private static string ValueText (ChartMark mark)
         {
             var value = ChartLayout.FormatValue (mark);
 
@@ -412,11 +503,15 @@ namespace Majorsilence.Forms.Charting
                 value += $" ({share:P0})";
 
             var name = mark is SliceMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
-            return mark.Point.Category.Length == 0 ? name : $"{mark.Point.Category}\n{name}";
+
+            if (mark.Series.ChartType == ChartSeriesType.Bubble)
+                name += $" ({mark.Point.Size!.Value.ToString ("#,0.##", CultureInfo.CurrentCulture)})";
+
+            return name;
         }
 
-        private void PaintChart (Graphics g, ChartLayout chartLayout, ChartMark? focused = null)
-            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), ValueAxis, CategoryAxis, focused);
+        private void PaintChart (Graphics g, ChartLayout chartLayout, ChartOverlay overlay)
+            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), this, overlay);
 
         private void OnThemeChanged (object? sender, EventArgs e) => OnModelChanged ();
 
@@ -424,17 +519,29 @@ namespace Majorsilence.Forms.Charting
 
         private static Color Opaque (Color color) => color.A == 255 ? color : color.A == 0 ? Color.White : Color.FromArgb (255, color);
 
-        private void SetHovered (ChartMark? mark)
+        private void SetPointed (IReadOnlyList<ChartMark> marks)
         {
-            if (ReferenceEquals (hovered, mark))
+            if (pointed.SequenceEqual (marks))
                 return;
 
-            hovered = mark;
+            pointed = marks;
 
-            if (mark is null)
+            if (show_crosshair)
+                Invalidate ();
+
+            if (marks.Count == 0 || !show_tool_tips) {
                 tool_tip.Hide (this);
-            else
-                tool_tip.Show (ToolTipText (mark), this, (int) mark.Anchor.X + 12, (int) mark.Anchor.Y + 12);
+                return;
+            }
+
+            // Beside the highest point. Zoomed in, the middle of a shape can be out of view.
+            var current = CurrentLayout ();
+            var at = marks.MinBy (m => m.Anchor.Y)!.Anchor;
+
+            if (!current.IsPie)
+                at = new PointF (Math.Clamp (at.X, current.PlotArea.Left, current.PlotArea.Right), Math.Clamp (at.Y, current.PlotArea.Top, current.PlotArea.Bottom));
+
+            tool_tip.Show (ToolTipText (marks), this, (int) at.X + 12, (int) at.Y + 12);
         }
 
         private void Set<T> (ref T field, T value)
@@ -448,9 +555,15 @@ namespace Majorsilence.Forms.Charting
 
         private void OnModelChanged ()
         {
+            StopAnimation ();
+            data_changed = true;
             layout = null;
             theme_palette = null;
-            SetHovered (null);
+            SetPointed ([]);
+
+            if (!binding)
+                PruneSelection ();
+
             Invalidate ();
         }
 
@@ -462,7 +575,7 @@ namespace Majorsilence.Forms.Charting
             binding = true;
 
             try {
-                binder.Bind (this);
+                KeepPlaces (() => binder.Bind (this));
             } finally {
                 binding = false;
             }

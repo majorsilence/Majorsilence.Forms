@@ -9,10 +9,11 @@ namespace Majorsilence.Forms.Charting.Layout
 {
     // Turns a chart's settings and data into geometry. It draws nothing, and measures text only through the delegate
     // it is given, so it can be tested with made-up text sizes.
-    internal sealed class ChartLayout
+    internal sealed partial class ChartLayout
     {
         private const float Margin = 8;
         private const float Gap = 6;
+        internal const float PlotOverhang = 5;   // how far a marker on the plot's edge is drawn past it
         private const float MarkerRadius = 3.5f;
         private const float MaximumThickness = 56;   // two columns across a wide chart would otherwise be slabs
 
@@ -21,13 +22,17 @@ namespace Majorsilence.Forms.Charting.Layout
         private readonly Func<string, Font, SizeF> measure;
         private readonly float line_height;
 
-        private readonly List<ChartMark> marks = [];
-        private readonly List<LineRun> lines = [];
+        private List<ChartMark> marks = [];
+        private List<LineRun> lines = [];
+        private List<AreaRun> areas = [];
+        private List<MarkerMark> bubbles = [];
         private readonly List<ChartText> value_labels = [];
         private readonly List<ChartText> category_labels = [];
-        private readonly List<ChartText> data_labels = [];
+        private List<ChartText> data_labels = [];
         private readonly List<LegendEntry> legend = [];
+        private readonly List<AxisWindow> windows = [];
         private readonly List<float> value_ticks = [];
+        private readonly List<float> secondary_ticks = [];
         private readonly List<float> category_lines = [];
 
         private ChartLayout (Chart chart, Font font, Func<string, Font, SizeF> measure)
@@ -41,20 +46,33 @@ namespace Majorsilence.Forms.Charting.Layout
         public RectangleF PlotArea { get; private set; }
         public bool Horizontal { get; private set; }
         public bool IsPie { get; private set; }
-        public LinearScale? Scale { get; private set; }
+        public AxisScale? Scale => primary?.Scale;
+        public AxisScale? SecondaryScale => secondary?.Scale;
+        public AxisScale? XScale => x_scale;   // null for categories
         public float? ZeroLine { get; private set; }
         public string? Message { get; private set; }   // shown in place of a plot
         public ChartText? Title { get; private set; }
         public ChartText? ValueTitle { get; private set; }
+        public ChartText? SecondaryTitle { get; private set; }
         public ChartText? CategoryTitle { get; private set; }
 
         public IReadOnlyList<ChartMark> Marks => marks;
         public IReadOnlyList<LineRun> Lines => lines;
+        public IReadOnlyList<AreaRun> Areas => areas;
+        public IReadOnlyList<MarkerMark> Bubbles => bubbles;   // the largest first, so that drawing a small one does not hide it
         public IReadOnlyList<ChartText> ValueLabels => value_labels;
         public IReadOnlyList<ChartText> CategoryLabels => category_labels;
         public IReadOnlyList<ChartText> DataLabels => data_labels;
         public IReadOnlyList<LegendEntry> Legend => legend;
+        public IReadOnlyList<ChartSeries> Toggles { get; private set; } = [];   // the series the legend can hide and show
+        public IReadOnlyList<AxisWindow> Windows => windows;
+        public bool IsZoomed => windows.Exists (w => w.IsZoomed);
+
+        // What marks are drawn in and can be pointed at. The allowance keeps markers on the plot's edge whole. Zoomed in, lines
+        // carry on past the edge, and are cut off there.
+        public RectangleF Clip => IsZoomed ? PlotArea : RectangleF.Inflate (PlotArea, PlotOverhang, PlotOverhang);
         public IReadOnlyList<float> ValueTicks => value_ticks;         // Y positions, or X for bars
+        public IReadOnlyList<float> SecondaryTicks => secondary_ticks;
         public IReadOnlyList<float> CategoryLines => category_lines;   // X positions, or Y for bars
 
         public static ChartLayout Create (Chart chart, SizeF size, Font font, Font titleFont, Func<string, Font, SizeF> measure)
@@ -66,6 +84,10 @@ namespace Majorsilence.Forms.Charting.Layout
 
         public ChartMark? HitTest (PointF location)
         {
+            // What a fixed limit puts outside the plot is not drawn, so it cannot be pointed at.
+            if (!IsPie && !Clip.Contains (location))
+                return null;
+
             // Markers first: they are drawn over the columns.
             ChartMark? nearest = null;
             var distance = float.MaxValue;
@@ -80,6 +102,53 @@ namespace Majorsilence.Forms.Charting.Layout
             return nearest
                 ?? marks.FirstOrDefault (m => m is not MarkerMark && m.Contains (location, 0))
                 ?? marks.FirstOrDefault (m => m is BarMark && m.Contains (location, 3));
+        }
+
+        // Contains leaves out the right and bottom edges, where the first and last points often are.
+        public bool IsInView (PointF location) => RectangleF.Inflate (PlotArea, 0.5f, 0.5f).Contains (location);
+
+        // What a crosshair at a location reads: every point at the nearest place along the axis, or in a scatter chart, where no two
+        // share one, the nearest point.
+        public IReadOnlyList<ChartMark> MarksAlong (PointF location)
+        {
+            if (IsPie || !PlotArea.Contains (location))
+                return [];
+
+            var seen = marks.Where (m => IsInView (m is BarMark ? Center (m) : m.Anchor)).ToList ();
+
+            if (seen.Count == 0)
+                return [];
+
+            if (IsScatter)
+                return [seen.MinBy (m => MarkerMark.Distance (location, m.Anchor))!];
+
+            var along = Horizontal ? location.Y : location.X;
+            var place = seen.MinBy (m => Math.Abs (m.Place - along))!.Place;
+            return seen.Where (m => Math.Abs (m.Place - place) < 0.01f).ToList ();
+
+            // The middle of a bar can be out of view while the rest is in it.
+            PointF Center (ChartMark bar)
+            {
+                var r = RectangleF.Intersect (bar.Bounds, PlotArea);
+                return new PointF (r.X + r.Width / 2, r.Y + r.Height / 2);
+            }
+        }
+
+        public bool IsScatter => marks.Count > 0 && marks.TrueForAll (m => m.Series.IsScatter);
+
+        public LegendEntry? LegendAt (PointF location)
+            => legend.Find (e => e.Series is not null && RectangleF.Inflate (e.Bounds, 4, 0).Contains (location));
+
+        // The same chart with its shapes somewhere else, for one moment of an animation. Labels would not be where they point.
+        public ChartLayout With (List<ChartMark> newMarks, List<LineRun> newLines, List<AreaRun> newAreas, List<MarkerMark> newBubbles)
+        {
+            var copy = (ChartLayout) MemberwiseClone ();
+            copy.marks = newMarks;
+            copy.lines = newLines;
+            copy.areas = newAreas;
+            copy.bubbles = newBubbles;
+            copy.data_labels = [];
+            return copy;
         }
 
         private SizeF Measure (string text) => measure (text, font);
@@ -97,13 +166,16 @@ namespace Majorsilence.Forms.Charting.Layout
 
             var shown = chart.Series.Where (s => s.Visible).ToList ();
 
+            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsPie))
+                Toggles = chart.Series.Where (s => !s.IsPie && s.Name.Length > 0).ToList ();
+
             Message = Conflict (shown);
 
             if (Message is null && !shown.Any (s => s.Points.Any (p => p.UsableValue is not null)))
                 Message = chart.EmptyText;
 
             if (Message is not null) {
-                PlotArea = area;
+                PlotArea = BuildToggles (area);
                 return;
             }
 
@@ -114,6 +186,12 @@ namespace Majorsilence.Forms.Charting.Layout
             else
                 BuildCartesian (shown, area);
         }
+
+        // With nothing to draw, the legend is still there to bring a series back with.
+        private RectangleF BuildToggles (RectangleF area) => Toggles.Count == 0 ? area : BuildLegend (area, LegendSeries (Toggles));
+
+        private List<(string Text, Color Color, ChartSeries? Series)> LegendSeries (IEnumerable<ChartSeries> series)
+            => series.Where (s => s.Name.Length > 0).Select (s => (s.Name, SeriesColor (s), Toggles.Count > 0 ? s : null)).ToList ();
 
         // Combinations that have no meaning are explained in the chart. Drawing only part of the data would look right and be wrong.
         private static string? Conflict (List<ChartSeries> shown)
@@ -130,358 +208,9 @@ namespace Majorsilence.Forms.Charting.Layout
         private Color SeriesColor (ChartSeries series)
             => series.Color.IsEmpty ? chart.PaletteColor (chart.Series.IndexOf (series)) : series.Color;
 
-        // ── Columns, bars and lines ────────────────────────────────────────────────────────────────
+        // ── Data labels ────────────────────────────────────────────────────────────────────────────
 
-        private void BuildCartesian (List<ChartSeries> shown, RectangleF area)
-        {
-            Horizontal = shown[0].ChartType == ChartSeriesType.Bar;
-            area = BuildLegend (area, shown.Where (s => s.Name.Length > 0).Select (s => (s.Name, SeriesColor (s))).ToList ());
-
-            var (categories, slots) = AssignSlots (shown);
-            var bars = shown.Where (s => s.IsBar).ToList ();
-            var stacking = bars.Count > 0 ? chart.Stacking : ChartStacking.None;
-            var totals = CategoryTotals (bars, slots, categories.Count);
-            var (low, high) = DataRange (shown, bars, slots, totals, stacking);
-
-            BuildAxes (area, categories, low, high, stacking == ChartStacking.Percent);
-
-            if (PlotArea.Width < 1 || PlotArea.Height < 1)
-                return;
-
-            BuildBars (bars, slots, totals, categories.Count, stacking);
-
-            foreach (var series in shown.Where (s => !s.IsBar))
-                BuildLine (series, slots[series], categories.Count);
-
-            var placed = new List<RectangleF> ();
-
-            foreach (var mark in marks) {
-                if (mark.Series.ShowLabels)
-                    BuildDataLabel (mark, stacking != ChartStacking.None, placed);
-            }
-        }
-
-        // Lines up the series by category. A category repeated within one series gets a place of its own, so no point hides another.
-        private static (List<string> Categories, Dictionary<ChartSeries, int[]> Slots) AssignSlots (List<ChartSeries> shown)
-        {
-            var categories = new List<string> ();
-            var index = new Dictionary<(string, int), int> ();
-            var slots = new Dictionary<ChartSeries, int[]> ();
-
-            foreach (var series in shown) {
-                var seen = new Dictionary<string, int> ();
-                var assigned = new int[series.Points.Count];
-
-                for (var i = 0; i < assigned.Length; i++) {
-                    var category = series.Points[i].Category;
-                    var occurrence = seen.TryGetValue (category, out var count) ? count : 0;
-                    seen[category] = occurrence + 1;
-
-                    if (!index.TryGetValue ((category, occurrence), out var slot)) {
-                        index[(category, occurrence)] = slot = categories.Count;
-                        categories.Add (category);
-                    }
-
-                    assigned[i] = slot;
-                }
-
-                slots[series] = assigned;
-            }
-
-            return (categories, slots);
-        }
-
-        // The size of each category ignoring sign, so that +3 and -1 are three quarters and one quarter.
-        private static double[] CategoryTotals (List<ChartSeries> bars, Dictionary<ChartSeries, int[]> slots, int count)
-        {
-            var totals = new double[count];
-
-            foreach (var series in bars) {
-                for (var i = 0; i < series.Points.Count; i++)
-                    totals[slots[series][i]] += Math.Abs (series.Points[i].UsableValue ?? 0);
-            }
-
-            return totals;
-        }
-
-        private static double Share (double value, double total) => total > 0 ? value / total : 0;
-
-        private (double Low, double High) DataRange (List<ChartSeries> shown, List<ChartSeries> bars, Dictionary<ChartSeries, int[]> slots, double[] totals, ChartStacking stacking)
-        {
-            var low = double.MaxValue;
-            var high = double.MinValue;
-
-            void Include (double value)
-            {
-                low = Math.Min (low, value);
-                high = Math.Max (high, value);
-            }
-
-            if (bars.Count > 0 || chart.ValueAxis.IncludeZero)
-                Include (0);
-
-            var positive = new double[totals.Length];
-            var negative = new double[totals.Length];
-
-            foreach (var series in shown) {
-                for (var i = 0; i < series.Points.Count; i++) {
-                    if (series.Points[i].UsableValue is not { } value)
-                        continue;
-
-                    if (!series.IsBar || stacking == ChartStacking.None) {
-                        Include (value);
-                        continue;
-                    }
-
-                    var slot = slots[series][i];
-                    var stack = value < 0 ? negative : positive;
-                    stack[slot] += stacking == ChartStacking.Percent ? Share (value, totals[slot]) : value;
-                    Include (stack[slot]);
-                }
-            }
-
-            return (low, high);
-        }
-
-        private void BuildAxes (RectangleF area, List<string> categories, double low, double high, bool percent)
-        {
-            var values = chart.ValueAxis;
-            var names = chart.CategoryAxis;
-            var value_title = values.Visible && values.Title.Length > 0;
-            var category_title = names.Visible && names.Title.Length > 0;
-            var left_title = Horizontal ? category_title : value_title;
-            var bottom_title = Horizontal ? value_title : category_title;
-            var title_size = line_height + Gap;
-            var left_edge = area.X;
-
-            if (left_title)
-                area = CutLeft (area, title_size);
-
-            if (bottom_title)
-                area = CutBottom (area, title_size);
-
-            // Room for half of the label at the end of an axis.
-            area = CutTop (area, Horizontal ? 0 : line_height / 2);
-
-            var length = Horizontal ? area.Width : area.Height;
-            var spacing = Horizontal ? Math.Max (60, Measure ("-000,000").Width * 1.4f) : line_height * 2.4f;
-            Scale = LinearScale.Create (low, high, Math.Clamp ((int) (length / spacing), 1, 10), values.Minimum, values.Maximum);
-
-            var tick_texts = Scale.Ticks.Select (t => Scale.Format (t, values.LabelFormat, percent)).ToList ();
-            var tick_sizes = tick_texts.Select (Measure).ToList ();
-            var widest_tick = tick_sizes.Count == 0 ? 0 : tick_sizes.Max (s => s.Width);
-            var name_sizes = categories.Select (Measure).ToList ();
-            var widest_name = name_sizes.Max (s => s.Width);
-            var angle = 0f;
-
-            if (Horizontal) {
-                widest_name = Math.Min (widest_name, area.Width * 0.4f);
-
-                if (names.Visible)
-                    area = CutLeft (area, widest_name + Gap);
-
-                area = values.Visible ? CutBottom (area, line_height + Gap) : area;
-                area.Width = Math.Max (0, area.Width - (values.Visible ? widest_tick / 2 : 0));
-            } else {
-                if (values.Visible)
-                    area = CutLeft (area, widest_tick + Gap);
-
-                if (names.Visible) {
-                    var fits = widest_name + Gap <= area.Width / categories.Count;
-                    angle = names.LabelAngle ?? (fits ? 0 : 45);
-                    var (sin, cos) = MathF.SinCos (angle * MathF.PI / 180);
-
-                    // Long names are shortened, not given the whole chart.
-                    var limit = area.Height * 0.4f;
-
-                    if (angle > 0 && widest_name * sin + line_height * cos > limit)
-                        widest_name = Math.Max (line_height, (limit - line_height * cos) / sin);
-
-                    area = CutBottom (area, widest_name * sin + line_height * cos + Gap);
-
-                    // A sloping label ends at its tick, so the first one reaches out to the left.
-                    if (angle > 0) {
-                        var overhang = widest_name * cos - area.Width / categories.Count / 2 - (area.X - left_edge - (left_title ? title_size : 0));
-
-                        if (overhang > 0)
-                            area = CutLeft (area, Math.Min (overhang, area.Width * 0.3f));
-                    }
-                }
-            }
-
-            PlotArea = area;
-
-            if (area.Width < 1 || area.Height < 1)
-                return;
-
-            for (var i = 0; i < Scale.Ticks.Count; i++) {
-                var position = ValuePosition (Scale.Ticks[i]);
-                value_ticks.Add (position);
-
-                if (!values.Visible)
-                    continue;
-
-                value_labels.Add (Horizontal
-                    ? new ChartText (tick_texts[i], new PointF (position, area.Bottom + Gap), TextAnchor.TopCenter, tick_sizes[i])
-                    : new ChartText (tick_texts[i], new PointF (area.X - Gap, position), TextAnchor.MiddleRight, tick_sizes[i]));
-            }
-
-            ZeroLine = Scale.Minimum <= 0 && Scale.Maximum >= 0 ? ValuePosition (0) : null;
-
-            BuildCategoryLabels (categories, name_sizes, widest_name, angle);
-
-            if (left_title)
-                SetTitle (Horizontal, new ChartText (Horizontal ? names.Title : values.Title, new PointF (left_edge + line_height / 2, area.Y + area.Height / 2), TextAnchor.Center, new SizeF (area.Height, line_height), Angle: -90));
-
-            if (bottom_title)
-                SetTitle (!Horizontal, new ChartText (Horizontal ? values.Title : names.Title, new PointF (area.X + area.Width / 2, bottom_title_y), TextAnchor.Center, new SizeF (area.Width, line_height)));
-        }
-
-        private float bottom_title_y;
-
-        private void SetTitle (bool category, ChartText text)
-        {
-            if (category)
-                CategoryTitle = text;
-            else
-                ValueTitle = text;
-        }
-
-        private void BuildCategoryLabels (List<string> categories, List<SizeF> sizes, float widest, float angle)
-        {
-            var band = (Horizontal ? PlotArea.Height : PlotArea.Width) / categories.Count;
-
-            // Labels that still would not fit are thinned out evenly.
-            var needed = Horizontal ? line_height : angle == 0 ? widest + Gap : line_height / MathF.Sin (angle * MathF.PI / 180);
-            var every = Math.Max (1, (int) Math.Ceiling (needed / band - 0.001f));
-
-            for (var i = 0; i < categories.Count; i++) {
-                if (i > 0)
-                    category_lines.Add ((Horizontal ? PlotArea.Y : PlotArea.X) + i * band);
-
-                if (!chart.CategoryAxis.Visible || i % every != 0 || categories[i].Length == 0)
-                    continue;
-
-                var center = CategoryPosition (i, categories.Count);
-                var size = new SizeF (Math.Min (sizes[i].Width, widest), line_height);
-
-                category_labels.Add (Horizontal
-                    ? new ChartText (categories[i], new PointF (PlotArea.X - Gap, center), TextAnchor.MiddleRight, size)
-                    : angle == 0
-                        ? new ChartText (categories[i], new PointF (center, PlotArea.Bottom + Gap), TextAnchor.TopCenter, size)
-                        : new ChartText (categories[i], new PointF (center, PlotArea.Bottom + Gap + line_height * MathF.Cos (angle * MathF.PI / 180) / 2), TextAnchor.MiddleRight, size, Angle: -angle));
-            }
-        }
-
-        private float CategoryPosition (int slot, int count)
-            => Horizontal
-                ? PlotArea.Y + (slot + 0.5f) * PlotArea.Height / count
-                : PlotArea.X + (slot + 0.5f) * PlotArea.Width / count;
-
-        private float ValuePosition (double value)
-        {
-            // Held to a little outside the plot: a value far beyond a fixed limit would otherwise be a coordinate too large to draw.
-            var fraction = (float) Math.Clamp (Scale!.Fraction (value), -10, 10);
-
-            return Horizontal ? PlotArea.X + fraction * PlotArea.Width : PlotArea.Bottom - fraction * PlotArea.Height;
-        }
-
-        private void BuildBars (List<ChartSeries> bars, Dictionary<ChartSeries, int[]> slots, double[] totals, int count, ChartStacking stacking)
-        {
-            if (bars.Count == 0)
-                return;
-
-            var band = (Horizontal ? PlotArea.Height : PlotArea.Width) / count;
-            var group = band * 0.72f;
-            var thickness = Math.Min (MaximumThickness, stacking == ChartStacking.None ? group / bars.Count : group);
-            var positive = new double[count];
-            var negative = new double[count];
-
-            group = stacking == ChartStacking.None ? thickness * bars.Count : thickness;
-
-            for (var s = 0; s < bars.Count; s++) {
-                var series = bars[s];
-                var color = SeriesColor (series);
-
-                for (var i = 0; i < series.Points.Count; i++) {
-                    var point = series.Points[i];
-
-                    if (point.UsableValue is not { } value)
-                        continue;
-
-                    var slot = slots[series][i];
-                    var share = Share (value, totals[slot]);
-                    double from = 0, to = value;
-
-                    if (stacking != ChartStacking.None) {
-                        var stack = value < 0 ? negative : positive;
-                        from = stack[slot];
-                        to = stack[slot] = from + (stacking == ChartStacking.Percent ? share : value);
-                    }
-
-                    var start = CategoryPosition (slot, count) - group / 2 + (stacking == ChartStacking.None ? s * thickness : 0);
-                    var a = ValuePosition (from);
-                    var b = ValuePosition (to);
-                    var bounds = Horizontal
-                        ? new RectangleF (Math.Min (a, b), start, Math.Abs (b - a), thickness)
-                        : new RectangleF (start, Math.Min (a, b), thickness, Math.Abs (b - a));
-
-                    marks.Add (new BarMark (series, point, value, Math.Abs (share), point.Color.IsEmpty ? color : point.Color, bounds, from != 0));
-                }
-            }
-        }
-
-        private void BuildLine (ChartSeries series, int[] slots, int count)
-        {
-            var color = SeriesColor (series);
-            var run = new List<(PointF Location, int Index)> ();
-
-            void Finish ()
-            {
-                foreach (var (location, index) in run) {
-                    var point = series.Points[index];
-                    marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, point.Color.IsEmpty ? color : point.Color, location,
-                        Math.Max (MarkerRadius, series.LineWidth), series.ShowMarkers || run.Count == 1));
-                }
-
-                if (run.Count > 1) {
-                    var points = run.Select (r => r.Location).ToArray ();
-
-                    lines.Add (series.ChartType switch {
-                        ChartSeriesType.Spline => new LineRun (series, color, points, MonotoneCurve.ToBeziers (points)),
-                        ChartSeriesType.StepLine => new LineRun (series, color, Steps (points), null),
-                        _ => new LineRun (series, color, points, null),
-                    });
-                }
-
-                run.Clear ();
-            }
-
-            // In axis order, which differs from the order of the points when another series introduced the categories.
-            foreach (var i in Enumerable.Range (0, slots.Length).OrderBy (i => slots[i])) {
-                if (series.Points[i].UsableValue is { } value)
-                    run.Add ((new PointF (CategoryPosition (slots[i], count), ValuePosition (value)), i));
-                else
-                    Finish ();
-            }
-
-            Finish ();
-        }
-
-        private static PointF[] Steps (PointF[] points)
-        {
-            var result = new PointF[points.Length * 2 - 1];
-            result[0] = points[0];
-
-            for (var i = 1; i < points.Length; i++) {
-                result[2 * i - 1] = new PointF (points[i].X, points[i - 1].Y);
-                result[2 * i] = points[i];
-            }
-
-            return result;
-        }
-
-        private void BuildDataLabel (ChartMark mark, bool stacked, List<RectangleF> placed)
+        private void BuildDataLabel (ChartMark mark, List<RectangleF> placed)
         {
             var text = LabelText (mark);
 
@@ -497,7 +226,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var length = Horizontal ? bar.Bounds.Width : bar.Bounds.Height;
                 var need = Horizontal ? size.Width : size.Height;
 
-                if (stacked) {
+                if (IsStacked (mark.Series)) {
                     if (length < need || (!Horizontal && bar.Bounds.Width < size.Width))
                         return;
 
@@ -525,28 +254,80 @@ namespace Majorsilence.Forms.Charting.Layout
                 }
             } else {
                 var marker = (MarkerMark) mark;
+
+                // Above a stacked area is the next one, so its label goes inside, where there is room.
+                if (mark.Share is not null) {
+                    if (InsideArea (marker, size) is { } inside)
+                        Place (text, inside, size, Contrast (SeriesColor (mark.Series)), placed);
+
+                    return;
+                }
+
+                // In a bubble that is big enough for it.
+                if (mark.Series.ChartType == ChartSeriesType.Bubble && Math.Max (size.Width, size.Height) < marker.Radius * 1.7f) {
+                    Place (text, marker.Center, size, null, placed);
+                    return;
+                }
+
                 center = new PointF (marker.Center.X, marker.Center.Y - marker.Radius - size.Height / 2 - 1);
 
                 if (center.Y - size.Height / 2 < PlotArea.Top)
                     center.Y = marker.Center.Y + marker.Radius + size.Height / 2 + 1;
             }
 
-            Place (text, center, size, color, placed);
+            Place (text, center, size, color, placed, color is null ? null : mark);
         }
 
-        private void Place (string text, PointF center, SizeF size, Color? color, List<RectangleF> placed)
+        // Where a label fits wholly within its stacked area: under the marker, moved in from the ends. Null when it does not.
+        private PointF? InsideArea (MarkerMark marker, SizeF size)
+        {
+            var area = areas.Find (a => ReferenceEquals (a.Series, marker.Series) && a.Upper[0].X <= marker.Center.X && a.Upper[^1].X >= marker.Center.X);
+
+            if (area is null || area.Upper[^1].X - area.Upper[0].X < size.Width + 4)
+                return null;
+
+            var x = Math.Clamp (marker.Center.X, area.Upper[0].X + size.Width / 2 + 2, area.Upper[^1].X - size.Width / 2 - 2);
+            var top = marker.Center.Y + marker.Radius;
+            var bottom = float.MaxValue;
+
+            foreach (var at in new[] { x - size.Width / 2, x, x + size.Width / 2 }) {
+                top = Math.Max (top, HeightAt (area.Upper, at));
+                bottom = Math.Min (bottom, HeightAt (area.Lower, at));
+            }
+
+            return bottom - top >= size.Height + 2 ? new PointF (x, top + 1 + size.Height / 2) : null;
+
+            static float HeightAt (PointF[] edge, float x)
+            {
+                var i = 1;
+
+                while (i < edge.Length - 1 && edge[i].X < x)
+                    i++;
+
+                var (a, b) = (edge[i - 1], edge[i]);
+                return b.X > a.X ? a.Y + (b.Y - a.Y) * (x - a.X) / (b.X - a.X) : Math.Max (a.Y, b.Y);
+            }
+        }
+
+        private void Place (string text, PointF center, SizeF size, Color? color, List<RectangleF> placed, ChartMark? on = null)
         {
             var bounds = Around (center, size);
+
+            // A point that a fixed limit puts outside the plot is not drawn, so its label would belong to nothing.
+            if (!IsPie && (center.X < PlotArea.Left || center.X > PlotArea.Right || (IsZoomed && !PlotArea.Contains (center))))
+                return;
 
             if (placed.Any (p => p.IntersectsWith (bounds)))
                 return;
 
             placed.Add (bounds);
-            data_labels.Add (new ChartText (text, center, TextAnchor.Center, size, color));
+            data_labels.Add (new ChartText (text, center, TextAnchor.Center, size, color, On: on));
         }
 
+        internal static string NameOf (ChartMark mark) => mark.Point.NameOf (null);
+
         private static string LabelText (ChartMark mark) => mark.Series.LabelContent switch {
-            ChartLabelContent.Category => mark.Point.Category,
+            ChartLabelContent.Category => NameOf (mark),
             ChartLabelContent.Percent when mark.Share is { } share => share.ToString (mark.Series.LabelFormat ?? "P0", CultureInfo.CurrentCulture),
             _ => FormatValue (mark),
         };
@@ -571,7 +352,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
             }
 
-            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => (s.Point.Category, s.Color)).ToList ());
+            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => (s.Point.Category, s.Color, (ChartSeries?) null)).ToList ());
             PlotArea = area;
 
             // Scaled first, so that adding very large values cannot overflow.
@@ -612,7 +393,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var size = Measure (text);
 
                 if (Fits (slice, size))
-                    Place (text, slice.Anchor, size, Contrast (slice.Color), placed);
+                    Place (text, slice.Anchor, size, Contrast (slice.Color), placed, slice);
                 else {
                     var edge = slice.At (radius + 3);
                     var direction = slice.At (radius + 4);
@@ -632,7 +413,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // ── Legend ─────────────────────────────────────────────────────────────────────────────────
 
         // Places the legend and returns what is left for the plot.
-        private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color)> entries)
+        private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color, ChartSeries? Series)> entries)
         {
             if (!chart.Legend.Visible || entries.Count == 0) {
                 bottom_title_y = area.Bottom - line_height / 2;
@@ -684,7 +465,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 foreach (var i in indices) {
                     legend.Add (new LegendEntry (entries[i].Text, entries[i].Color,
                         new RectangleF (x, top + (row - swatch) / 2, swatch, swatch),
-                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row)));
+                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row), entries[i].Series));
                     x += widths[i] + 14;
                 }
 
@@ -726,6 +507,8 @@ namespace Majorsilence.Forms.Charting.Layout
         private static RectangleF CutTop (RectangleF r, float amount) => new (r.X, r.Y + amount, r.Width, Math.Max (0, r.Height - amount));
 
         private static RectangleF CutBottom (RectangleF r, float amount) => new (r.X, r.Y, r.Width, Math.Max (0, r.Height - amount));
+
+        private static RectangleF CutRight (RectangleF r, float amount) => new (r.X, r.Y, Math.Max (0, r.Width - amount), r.Height);
 
         private static RectangleF CutLeft (RectangleF r, float amount) => new (r.X + amount, r.Y, Math.Max (0, r.Width - amount), r.Height);
     }

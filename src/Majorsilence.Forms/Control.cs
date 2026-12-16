@@ -2906,23 +2906,28 @@ namespace Majorsilence.Forms
         /// Returns whether something consumed the wheel. A control that does nothing with it (a label, a picture, a button) leaves it
         /// unconsumed, and it then bubbles up to the nearest scrollable container that can scroll, as it does in WinForms; a control that
         /// handles the wheel itself (a list, a grid, a text box, a track bar) declares so in <see cref="HandlesMouseWheel"/> and keeps it.
+        /// Any control keeps it by setting <see cref="HandledMouseEventArgs.Handled"/>: as upstream (Control.cs, WmMouseWheel), the
+        /// arguments are always of that type, and code ported from WinForms casts them to it.
         /// </remarks>
         internal bool RaiseMouseWheel (MouseEventArgs e)
         {
             var child = Controls.FindVisibleChildAt (e.Location);
 
-            if (child != null) {
-                if (child.RaiseMouseWheel (TranslateMouseEvents (e, child)))
-                    return true;
+            var wheel = e as HandledMouseEventArgs ?? new HandledMouseEventArgs (e);
 
-                return Enabled && ScrollOnBubbledWheel (e);
+            if (child != null) {
+                var translated = new HandledMouseEventArgs (TranslateMouseEvents (e, child));
+                var consumed = child.RaiseMouseWheel (translated);
+                wheel.Handled |= translated.Handled;
+
+                return consumed || (Enabled && ScrollOnBubbledWheel (e));
             }
 
             if (!Enabled)
                 return false;
 
-            OnMouseWheel (e);
-            return HandlesMouseWheel;
+            OnMouseWheel (wheel);
+            return wheel.Handled || HandlesMouseWheel;
         }
 
         /// <summary>

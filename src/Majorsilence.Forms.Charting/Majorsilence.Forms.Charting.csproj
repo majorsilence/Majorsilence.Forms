@@ -9,7 +9,7 @@
 
   <PropertyGroup>
     <PackageId>Majorsilence.Forms.Charting</PackageId>
-    <Description>A Chart control for Majorsilence.Forms: column, bar, line, spline, step, pie and doughnut charts with axes, legend, data binding and tooltips. Draws only through Majorsilence.Forms.Drawing; no third-party charting library.</Description>
+    <Description>A Chart control for Majorsilence.Forms: column, bar, line, area, scatter, bubble, pie and doughnut charts with axes, legend, data binding and tooltips. Draws only through Majorsilence.Forms.Drawing; no third-party charting library.</Description>
     <PackageTags>majorsilence-forms;winforms;chart;charting;graph;cross-platform</PackageTags>
     <PackageOutputPath>../../nupkg</PackageOutputPath>
     <PackageReadmeFile>README.md</PackageReadmeFile>

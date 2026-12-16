@@ -484,6 +484,7 @@ namespace Majorsilence.Forms
                 Part ("grid", "Gridlines (color), and every other interval when ChartValueAxis.ShowStripes is set (background-color).", "color", "background-color"),
                 Part ("legend", "The legend's text and optional background.", "color", "background-color"),
                 Part ("focus", "The outline of the data point the keyboard is on.", "color"),
+                Part ("crosshair", "The line of Chart.ShowCrosshair, and the rectangle dragged to zoom in.", "color"),
             }.Concat (Enumerable.Range (1, 8).Select (n =>
                 Part ("series-" + n.ToString (System.Globalization.CultureInfo.InvariantCulture),
                     n == 1 ? "The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight." : $"Series or slice {n}.", "color")))

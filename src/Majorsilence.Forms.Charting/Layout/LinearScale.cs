@@ -4,15 +4,13 @@ using System.Globalization;
 
 namespace Majorsilence.Forms.Charting.Layout
 {
-    // The value axis: a range with round tick values. Knows nothing about pixels.
-    internal sealed class LinearScale
+    // Round tick values at equal distances.
+    internal sealed class LinearScale : AxisScale
     {
-        private LinearScale (double minimum, double maximum, double step)
-        {
-            Minimum = minimum;
-            Maximum = maximum;
-            Step = step;
+        private LinearScale (double minimum, double maximum, double step) : base (minimum, maximum, TicksAt (minimum, maximum, step)) => Step = step;
 
+        private static List<double> TicksAt (double minimum, double maximum, double step)
+        {
             // Counted in whole steps and multiplied, never accumulated: adding 0.1 ten times is not 1.
             var first = Math.Ceiling (minimum / step - 1e-9);
             var last = Math.Floor (maximum / step + 1e-9);
@@ -21,19 +19,10 @@ namespace Majorsilence.Forms.Charting.Layout
             for (var i = first; i <= last && ticks.Count < 1000; i++)
                 ticks.Add (i == 0 ? 0 : i * step);   // not -0, which formats as "-0"
 
-            Ticks = ticks;
+            return ticks;
         }
 
-        public double Minimum { get; }
-
-        public double Maximum { get; }
-
         public double Step { get; }
-
-        public IReadOnlyList<double> Ticks { get; }
-
-        // 0 at Minimum and 1 at Maximum; outside that for a value beyond a fixed limit.
-        public double Fraction (double value) => (value - Minimum) / (Maximum - Minimum);
 
         public static LinearScale Create (double dataMinimum, double dataMaximum, int targetTicks, double? fixedMinimum = null, double? fixedMaximum = null)
         {
@@ -85,7 +74,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private static readonly double[] multiples = [1, 2, 2.5, 5];
 
-        public string Format (double tick, string? format, bool percent)
+        public override string Format (double tick, string? format, bool percent)
         {
             if (format is not null)
                 return tick.ToString (format, CultureInfo.CurrentCulture);

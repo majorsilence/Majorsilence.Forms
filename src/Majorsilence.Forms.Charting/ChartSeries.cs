@@ -21,6 +21,8 @@ namespace Majorsilence.Forms.Charting
         private object? data_source;
         private string? category_member;
         private string? value_member;
+        private string? size_member;
+        private bool use_secondary_axis;
 
         /// <summary>Initializes an unnamed column series.</summary>
         public ChartSeries () => Points = new ChartPointCollection (RaiseChanged);
@@ -56,7 +58,7 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets the number format for labels and tooltips, such as <c>C0</c>. Null chooses one.</summary>
         public string? LabelFormat { get => label_format; set => Set (ref label_format, value); }
 
-        /// <summary>Gets or sets the width of a line series.</summary>
+        /// <summary>Gets or sets the width of a line, or of the edge of an area.</summary>
         public float LineWidth {
             get => line_width;
             set {
@@ -67,7 +69,7 @@ namespace Majorsilence.Forms.Charting
             }
         }
 
-        /// <summary>Gets or sets whether a line series has a marker at each point. A point with no neighbours always has one.</summary>
+        /// <summary>Gets or sets whether a line or area series has a marker at each point. A point with no neighbours always has one.</summary>
         public bool ShowMarkers { get => show_markers; set => Set (ref show_markers, value); }
 
         /// <summary>Gets or sets the size of a doughnut's hole, from 0 to 0.95 of the radius.</summary>
@@ -101,15 +103,25 @@ namespace Majorsilence.Forms.Charting
             }
         }
 
-        /// <summary>Gets or sets the property or column that holds the category.</summary>
+        /// <summary>Gets or sets the property or column that holds the category. A number or a date is also the point's X value.</summary>
         public string? CategoryMember { get => category_member; set => Set (ref category_member, value, rebind: true); }
 
         /// <summary>Gets or sets the property or column that holds the value. The series is bound once this and a source are set.</summary>
         public string? ValueMember { get => value_member; set => Set (ref value_member, value, rebind: true); }
 
+        /// <summary>Gets or sets the property or column that holds the size of a bubble.</summary>
+        public string? SizeMember { get => size_member; set => Set (ref size_member, value, rebind: true); }
+
+        /// <summary>Gets or sets whether the values are on <see cref="Chart.SecondaryValueAxis"/>, for a series in another unit.</summary>
+        public bool UseSecondaryAxis { get => use_secondary_axis; set => Set (ref use_secondary_axis, value); }
+
         internal bool IsPie => chart_type is ChartSeriesType.Pie or ChartSeriesType.Doughnut;
 
         internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar;
+
+        internal bool IsArea => chart_type is ChartSeriesType.Area or ChartSeriesType.SplineArea;
+
+        internal bool IsScatter => chart_type is ChartSeriesType.Scatter or ChartSeriesType.Bubble;
     }
 
     /// <summary>The series of a chart.</summary>

@@ -24,6 +24,10 @@ namespace Majorsilence.Forms
         public HandledMouseEventArgs (MouseButtons button, int clicks, int x, int y, int delta, bool defaultHandledValue)
             : base (button, clicks, x, y, new Point (0, delta)) => Handled = defaultHandledValue;
 
+        // Keeps what the public constructors have no room for: the horizontal wheel and the modifier keys.
+        internal HandledMouseEventArgs (MouseEventArgs e)
+            : base (e.Button, e.Clicks, e.X, e.Y, e.DeltaPoint, e.ScreenLocation.X, e.ScreenLocation.Y, e.Modifiers) { }
+
         /// <summary>Gets or sets whether the event has been handled and default processing should stop.</summary>
         public bool Handled { get; set; }
     }
