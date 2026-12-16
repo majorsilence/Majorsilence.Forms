@@ -136,6 +136,42 @@ public class KeysParityTests
         Assert.Equal ([Keys.ShiftKey | Keys.Control], form.Ups);
     }
 
+    // GetKeyState keeps a modifier down while either side is held, so releasing one side of a pair
+    // keeps the flag and releasing the last one clears it (review on #776).
+    [Theory]
+    [InlineData (Keys.LShiftKey, Keys.RShiftKey, Keys.ShiftKey, Keys.Shift)]
+    [InlineData (Keys.RControlKey, Keys.LControlKey, Keys.ControlKey, Keys.Control)]
+    [InlineData (Keys.LMenu, Keys.RMenu, Keys.Menu, Keys.Alt)]
+    public void Releasing_one_side_while_the_other_is_held_keeps_the_flag (Keys first, Keys second, Keys generic, Keys flag)
+    {
+        using var form = ShowForm ();
+
+        HeadlessRenderer.KeyDown (form, first);
+        HeadlessRenderer.KeyDown (form, second | flag);
+        HeadlessRenderer.KeyUp (form, first | flag);
+        Assert.Equal (flag, Control.ModifierKeys);
+        HeadlessRenderer.KeyUp (form, second | flag);
+
+        Assert.Equal ([generic | flag, generic], form.Ups);
+        Assert.Equal (Keys.None, Control.ModifierKeys);
+    }
+
+    // A key-up lost while the window was unfocused must not leave the flag stuck on a later release.
+    [Fact]
+    public void A_lost_key_up_is_forgotten_once_the_backend_reports_the_modifier_up ()
+    {
+        using var form = ShowForm ();
+
+        HeadlessRenderer.KeyDown (form, Keys.RShiftKey);   // its key-up never arrives
+        HeadlessRenderer.KeyDown (form, Keys.A);           // the backend's mask says Shift is up
+        HeadlessRenderer.KeyUp (form, Keys.A);
+        HeadlessRenderer.KeyDown (form, Keys.LShiftKey);
+        HeadlessRenderer.KeyUp (form, Keys.LShiftKey | Keys.Shift);
+
+        Assert.Equal (Keys.ShiftKey, form.Ups[^1]);
+        Assert.Equal (Keys.None, Control.ModifierKeys);
+    }
+
     // Upstream reports the Windows keys and ordinary keys as they are; only the three modifiers change.
     [Theory]
     [InlineData (Keys.LWin)]

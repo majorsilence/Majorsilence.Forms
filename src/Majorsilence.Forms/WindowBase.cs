@@ -463,24 +463,82 @@ namespace Majorsilence.Forms
         /// state from before the event, which is what issue #773 saw as LShiftKey (160) in ProcessCmdKey.
         /// Doing it here, where every backend's key events enter, keeps it out of five key tables.
         /// The Windows keys are left alone: upstream reports LWin/RWin as they are, with no modifier flag.
-        /// A release of one Shift while the other is still held reports <c>ShiftKey</c> without Shift, where
-        /// Windows would keep the flag; no backend tells the two apart reliably, so that is accepted.
+        /// Releasing one side while the other is still held keeps the flag, as GetKeyState does: the sided
+        /// presses are remembered here because the backends' modifier masks cannot say which side is down.
         /// </remarks>
         internal static Keys NormalizeModifierKey (Keys keys, bool down)
         {
-            var (generic, flag) = (keys & Keys.KeyCode) switch {
+            var key = keys & Keys.KeyCode;
+            var (generic, flag) = key switch {
                 Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey => (Keys.ShiftKey, Keys.Shift),
                 Keys.ControlKey or Keys.LControlKey or Keys.RControlKey => (Keys.ControlKey, Keys.Control),
                 Keys.Menu or Keys.LMenu or Keys.RMenu => (Keys.Menu, Keys.Alt),
                 _ => (Keys.None, Keys.None),
             };
 
+            var modifiers = keys & Keys.Modifiers;
+
+            // A key-up can be lost (the window loses focus while a key is held), so any event whose mask
+            // says a modifier is not down forgets that family's sides -- except the release of the family's
+            // own key, whose mask may already describe the state after the release.
+            ForgetReleasedSides (modifiers, down ? Keys.None : flag);
+
             if (generic == Keys.None)
                 return keys;
 
-            var modifiers = keys & Keys.Modifiers;
-            modifiers = down ? modifiers | flag : modifiers & ~flag;
-            return generic | modifiers;
+            if (down) {
+                if (key != generic)
+                    held_sided_modifiers.Add (key);
+                return generic | modifiers | flag;
+            }
+
+            var other_side_held = false;
+            if (key == generic) {
+                // A bare generic release carries no side, so it cannot leave the other side down.
+                ForgetSides (flag);
+            } else {
+                held_sided_modifiers.Remove (key);
+                other_side_held = held_sided_modifiers.Contains (OtherSide (key));
+            }
+
+            return generic | (other_side_held ? modifiers | flag : modifiers & ~flag);
+        }
+
+        // The sided modifier keys (LShiftKey .. RMenu) currently held, process-wide like Control.ModifierKeys.
+        private static readonly System.Collections.Generic.HashSet<Keys> held_sided_modifiers = new ();
+
+        private static Keys OtherSide (Keys sided) => sided switch {
+            Keys.LShiftKey => Keys.RShiftKey,
+            Keys.RShiftKey => Keys.LShiftKey,
+            Keys.LControlKey => Keys.RControlKey,
+            Keys.RControlKey => Keys.LControlKey,
+            Keys.LMenu => Keys.RMenu,
+            Keys.RMenu => Keys.LMenu,
+            _ => Keys.None,
+        };
+
+        private static void ForgetReleasedSides (Keys modifiers, Keys except_flag)
+        {
+            ForgetIfUp (Keys.Shift);
+            ForgetIfUp (Keys.Control);
+            ForgetIfUp (Keys.Alt);
+
+            void ForgetIfUp (Keys flag)
+            {
+                if (flag != except_flag && (modifiers & flag) == 0)
+                    ForgetSides (flag);
+            }
+        }
+
+        private static void ForgetSides (Keys flag)
+        {
+            var (left, right) = flag switch {
+                Keys.Shift => (Keys.LShiftKey, Keys.RShiftKey),
+                Keys.Control => (Keys.LControlKey, Keys.RControlKey),
+                _ => (Keys.LMenu, Keys.RMenu),
+            };
+            held_sided_modifiers.Remove (left);
+            held_sided_modifiers.Remove (right);
         }
 
         private MouseEventArgs BuildMouseClickArgs (MouseButtons buttons, System.Drawing.Point point, Keys keyData)

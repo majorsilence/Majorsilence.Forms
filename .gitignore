@@ -342,3 +342,6 @@ sample-out/
 wasm-out/
 themestudio-out/
 themestudio-winforms-out/
+
+# Produced at build time by tools/CompatSync from the real sources; never edit or commit.
+src/Majorsilence.Forms.WinFormsShims.Compat*/generated/
