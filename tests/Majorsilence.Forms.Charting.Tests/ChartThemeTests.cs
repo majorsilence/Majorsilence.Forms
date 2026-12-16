@@ -104,6 +104,8 @@ namespace Majorsilence.Forms.Charting.Tests
         [InlineData ("legend", "color")]
         [InlineData ("legend", "background-color")]
         [InlineData ("reference", "color")]
+        [InlineData ("annotation", "color")]
+        [InlineData ("annotation", "background-color")]
         public void Each_part_property_is_painted (string part, string property)
         {
             var color = Color.FromArgb (0xff, 0x00, 0xfe);
@@ -111,6 +113,7 @@ namespace Majorsilence.Forms.Charting.Tests
             chart.Title = "Heading";
             chart.ValueAxis.ShowStripes = true;
             chart.ValueAxis.References.AddLine (15).LineWidth = 3;
+            chart.Annotations.Add (0.5, 15, "Note");
 
             Assert.Equal (0, Count (chart, color));
             Apply ($"Chart::{part} {{ {property}: #ff00fe; }}");
@@ -134,8 +137,32 @@ namespace Majorsilence.Forms.Charting.Tests
         {
             // The theory above covers all but the focus outline (ChartKeyboardTests), the crosshair (ChartCrosshairTests) and the series colours.
             var names = ThemeCssReference.FindSelector ("Chart")!.Parts.Select (p => p.Name).Where (n => !n.StartsWith ("series-", StringComparison.Ordinal));
-            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus", "crosshair", "reference"], names);
+            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus", "crosshair", "reference", "annotation"], names);
             Assert.Equal (8, ThemeCssReference.FindSelector ("Chart")!.Parts.Count (p => p.Name.StartsWith ("series-", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void On_paper_a_dark_theme_is_left_out_and_a_light_one_is_not ()
+        {
+            var color = Color.FromArgb (0xff, 0x00, 0xfe);
+            const string parts = " Chart::title { color: #ff00fe; } Chart::series-1 { color: #ff00fe; }";
+            using var chart = Two ();
+            chart.Title = "Heading";
+
+            int OnPaper ()
+            {
+                using var bitmap = new Drawing.Bitmap (chart.Width, chart.Height);
+                using (var g = Drawing.Graphics.FromImage (bitmap))
+                    chart.DrawForPrint (g, chart.ClientRectangle);
+
+                return Enumerable.Range (0, bitmap.Width * bitmap.Height).Count (i => bitmap.GetPixel (i % bitmap.Width, i / bitmap.Width).ToArgb () == color.ToArgb ());
+            }
+
+            Apply ("Chart { background-color: #ffffff; color: #000000; }" + parts);
+            Assert.NotEqual (0, OnPaper ());
+            Apply ("Chart { background-color: #101010; color: #ffffff; }" + parts);
+            Assert.Equal (0, OnPaper ());
+            Assert.NotEqual (0, Count (chart, color));   // still there on the form
         }
 
         [Fact]

@@ -56,6 +56,13 @@ namespace Majorsilence.Forms.Charting
                 var selected = overlay.Selected.Count == 0 ? null : new HashSet<ChartPoint> (overlay.Selected);
                 Color Shade (ChartMark mark) => selected is null || selected.Contains (mark.Point) ? mark.Color : Blend (mark.Color, colors.Surface, 0.65f);
 
+                if (layout.Connectors.Count > 0) {
+                    using var connector = new Pen (colors.AxisLine);
+
+                    foreach (var line in layout.Connectors)
+                        g.DrawLines (connector, line);
+                }
+
                 DrawMarks (g, layout, colors, Shade);
                 DrawReferenceLines (g, layout, colors);
 
@@ -91,6 +98,7 @@ namespace Majorsilence.Forms.Charting
                 if (layout.CategoryTitle is { } category_title)
                     DrawText (g, category_title, font, axis_text);
 
+                DrawAnnotations (g, layout, font, colors);
                 DrawLegend (g, layout, font, colors);
             } finally {
                 g.Restore (state);
@@ -338,6 +346,37 @@ namespace Majorsilence.Forms.Charting
                 // The same colour as a band, so it shows only where it covers something.
                 DrawBacking (g, label, shape.Reference is ChartReferenceBand ? Blend (colors.Surface, shape.Reference.Color.Or (colors.Reference), BandTint / 255f) : colors.Surface);
                 DrawText (g, label, font, text);
+            }
+        }
+
+        private static void DrawAnnotations (Graphics g, ChartLayout layout, Font font, ChartColors colors)
+        {
+            if (layout.Annotations.Count == 0)
+                return;
+
+            using var text = new SolidBrush (colors.Annotation);
+            using var back = new SolidBrush (colors.AnnotationBack);
+
+            // All of the lines first, so that none is over a text.
+            foreach (var note in layout.Annotations) {
+                var color = note.Annotation.Color.Or (colors.AnnotationLine);
+                using var pen = new Pen (color);
+                g.DrawLine (pen, note.Start, note.Target);
+
+                // A marker or the end of a bar is plain to see, but nothing else is.
+                if (note.Mark is not (MarkerMark or BarMark)) {
+                    using var dot = new SolidBrush (color);
+                    g.FillEllipse (dot, note.Target.X - 2.5f, note.Target.Y - 2.5f, 5, 5);
+                }
+            }
+
+            foreach (var note in layout.Annotations) {
+                using var pen = new Pen (note.Annotation.Color.Or (colors.AnnotationLine));
+                g.FillRectangle (back, note.Box);
+                g.DrawRectangle (pen, note.Box.X, note.Box.Y, note.Box.Width, note.Box.Height);
+
+                foreach (var line in note.Lines)
+                    DrawText (g, line, font, text);
             }
         }
 

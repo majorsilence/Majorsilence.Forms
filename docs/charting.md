@@ -200,6 +200,24 @@ range, `TargetMember` a bullet's target, and `TotalMember`, true or false, the t
 A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`, `DataTable`) is followed. For a plain list, call
 `DataBind ()` after changing it. A series can have its own `DataSource`.
 
+## Annotations
+
+`Annotations` puts notes on the chart, each with a line to what it is about:
+
+```csharp
+chart.Annotations.Add (series.Points[6], "Busiest month");
+chart.Annotations.Add (4.5, 330, "Fair");                          // the middle of the fifth category, at 330
+chart.Annotations.Add (new DateTime (2026, 8, 1), 330, "Fair");    // on a date axis
+```
+
+A note about a point works on every type of chart and moves with the point. It is hidden while the point is: when its series is hidden, or
+it is zoomed out of view. On a bound chart it stays with the same item when the data is read again. A note about a place needs axes, which
+are made long enough to show it unless they have a fixed limit.
+
+A note goes where it covers the least. `Offset` puts it somewhere else, measured from what it is about to the middle of the text. `Color`
+sets the border and line of one note, and `Chart::annotation` in a theme the text and background of all. Screen readers are given each note
+and what it is about.
+
 ## Axes, legend and labels
 
 - `CategoryAxis` and `ValueAxis` have `Title`, `LabelFormat`, `Visible` and `ShowGridLines`. Category labels turn when they would overlap;
@@ -208,6 +226,8 @@ A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`
 - `Legend.Position` is `Bottom`, `Top`, `Left` or `Right`. `Legend.Visible` turns it off. `Legend.AllowToggle` makes each name a switch
   that hides or shows its series.
 - `ShowLabels` on a series writes each value beside its point, and `LabelContent` chooses the value, its percentage or its category.
+  The label of a pie slice that is too small for it goes beside the pie. Where those would overlap they move apart, with a line from each to
+  its slice. If there is not enough room for all, the smallest slices have none.
 
 ## Zooming
 
@@ -319,7 +339,28 @@ chart.SavePng (file, new Size (800, 500), scale: 2);   // 1600 × 1000 pixels
 
 The picture is zoomed as the chart is, and leaves out the selection and the crosshair. `ToBitmap` returns the same picture as a `Majorsilence.Forms.Drawing.Bitmap`. Neither needs the chart to be on screen.
 
+## Printing
+
+```csharp
+using var document = chart.CreatePrintDocument ();
+document.PrintToPdf ("chart.pdf");                                  // or document.Print ()
+
+using var preview = new PrintPreviewDialog { Document = document };
+preview.ShowDialog (this);
+```
+
+The document has one page, landscape for a wide chart, with the chart as large as the margins allow in the proportions it has on the form.
+`document.DefaultPageSettings` changes the paper, margins and direction. To put a chart on a page with other things, call `DrawForPrint`
+in a `PrintPage` handler:
+
+```csharp
+report.PrintPage += (s, e) => chart.DrawForPrint (e.Graphics, new RectangleF (100, 300, 650, 350));   // hundredths of an inch
+```
+
+Both leave out the background, and print a dark chart in the colours of a light one. Series colours set in code are kept. `Draw` is the same for
+other drawings, with the colours the chart has on the form.
+
 ## Not there yet
 
-Annotations, more than two value axes, and more chart types. See
+More than two value axes, and more chart types. See
 [issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

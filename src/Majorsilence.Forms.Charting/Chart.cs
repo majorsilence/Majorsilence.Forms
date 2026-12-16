@@ -56,6 +56,7 @@ namespace Majorsilence.Forms.Charting
             ValueAxis = new ChartValueAxis (showGridLines: true);
             SecondaryValueAxis = new ChartValueAxis (showGridLines: false);
             Legend = new ChartLegend ();
+            Annotations = new ChartAnnotationCollection (OnModelChanged);
             CategoryAxis.Changed += OnModelChanged;
             CategoryAxis.BindingChanged += Rebind;
             ValueAxis.Changed += OnModelChanged;
@@ -89,6 +90,9 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets the legend.</summary>
         public ChartLegend Legend { get; }
+
+        /// <summary>Gets the notes on the chart.</summary>
+        public ChartAnnotationCollection Annotations { get; }
 
         /// <summary>Gets or sets the heading. It is also the name a screen reader gives the chart, unless <see cref="Control.AccessibleName"/> is set.</summary>
         public string Title {
@@ -148,7 +152,7 @@ namespace Majorsilence.Forms.Charting
         }
 
         /// <summary>Gets or sets whether only the data is drawn, for a chart the size of a line or two of text.</summary>
-        /// <remarks>The title, axes, gridlines, legend and labels of reference lines are left out, the values fill the height, and a line has one
+        /// <remarks>The title, axes, gridlines, legend, annotations and labels of reference lines are left out, the values fill the height, and a line has one
         /// marker, at its latest value. Set <see cref="ChartValueAxis.IncludeZero"/> to false to see small changes in a line. Tooltips, clicks and
         /// screen readers work as in any chart.</remarks>
         public bool Sparkline { get => sparkline; set => Set (ref sparkline, value); }
@@ -192,9 +196,9 @@ namespace Majorsilence.Forms.Charting
             var bitmap = new Bitmap ((int) Math.Ceiling (size.Width * scale), (int) Math.Ceiling (size.Height * scale));
 
             using var g = Graphics.FromImage (bitmap);
-            g.Clear (Opaque (BackColor));
+            g.Clear (Background);
             g.ScaleTransform (scale, scale);
-            PaintChart (g, ChartLayout.Create (this, size, Font, TitleFont (), (text, font) => g.MeasureString (text, font)), ChartOverlay.None);
+            Draw (g, new RectangleF (PointF.Empty, size));
 
             return bitmap;
         }
@@ -210,11 +214,11 @@ namespace Majorsilence.Forms.Charting
 
         internal Color PaletteColor (int index)
         {
-            var background = Opaque (BackColor);
+            var background = Background;
 
             // Its colours depend on the background, which can change while the chart is never painted.
             if (palette is null && (theme_palette is null || palette_background != background)) {
-                theme_palette = ChartColors.Palette (background);
+                theme_palette = ChartColors.Palette (background, Themed);
                 palette_background = background;
             }
 
@@ -223,10 +227,10 @@ namespace Majorsilence.Forms.Charting
         }
 
         // For what is neither one thing nor another, such as a waterfall's totals.
-        internal Color NeutralColor => ChartPainter.Blend (Opaque (BackColor), ForeColor, 0.55f);
+        internal Color NeutralColor => ChartPainter.Blend (Background, Foreground, 0.55f);
 
         // Of the reference lines that have no colour of their own.
-        internal Color ReferenceColor => ChartColors.For (Opaque (BackColor), ForeColor).Reference;
+        internal Color ReferenceColor => ChartColors.For (Background, Foreground, Themed).Reference;
 
         internal ChartLayout CurrentLayout ()
         {
@@ -535,7 +539,7 @@ namespace Majorsilence.Forms.Charting
         }
 
         private void PaintChart (Graphics g, ChartLayout chartLayout, ChartOverlay overlay)
-            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), this, overlay);
+            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Background, Foreground, Themed), this, overlay);
 
         private void OnThemeChanged (object? sender, EventArgs e) => OnModelChanged ();
 

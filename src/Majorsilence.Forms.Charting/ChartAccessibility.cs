@@ -7,7 +7,7 @@ using Majorsilence.Forms.Charting.Layout;
 namespace Majorsilence.Forms.Charting
 {
     // What a screen reader sees: the chart, its series, and their points. The slices of a pie, and the like, are directly under the chart. After
-    // the series are the named reference lines and bands, and then the switches of the legend, if it has them.
+    // the series are the named reference lines and bands, the annotations, and then the switches of the legend, if it has them.
     internal sealed class ChartAccessibleObject : Control.ControlAccessibleObject
     {
         private readonly Chart chart;
@@ -41,6 +41,7 @@ namespace Majorsilence.Forms.Charting
                 ? layout.Marks.Select (m => (AccessibleObject) new ChartPointAccessibleObject (chart, this, m)).ToList ()
                 : layout.Marks.GroupBy (m => m.Series).Select (g => (AccessibleObject) new ChartSeriesAccessibleObject (chart, this, g.Key, g)).ToList ();
             children.AddRange (layout.References.Where (r => r.Reference.Text.Length > 0).Select (r => new ChartReferenceAccessibleObject (chart, this, r)));
+            children.AddRange (layout.Annotations.Select (a => new ChartAnnotationAccessibleObject (chart, this, a)));
             children.AddRange (layout.Toggles.Select (s => new ChartLegendAccessibleObject (chart, this, s)));
 
             return children;
@@ -137,6 +138,32 @@ namespace Majorsilence.Forms.Charting
         public override Rectangle Bounds => chart.RectangleToScreen (Rectangle.Round (RectangleF.Inflate (shape.Bounds, 1, 1)));
 
         private string Place (double value) => chart.CurrentLayout ().DescribePlace (shape, value);
+    }
+
+    internal sealed class ChartAnnotationAccessibleObject : AccessibleObject
+    {
+        private readonly Chart chart;
+        private readonly AnnotationShape shape;
+
+        public ChartAnnotationAccessibleObject (Chart chart, AccessibleObject parent, AnnotationShape shape)
+        {
+            this.chart = chart;
+            this.shape = shape;
+            Parent = parent;
+        }
+
+        public override AccessibleObject Parent { get; }
+
+        // What it says and what about, which its line says to everyone else.
+        public override string? Name {
+            get => $"{string.Join (' ', shape.Annotation.Text.Split (['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))}: "
+                + (shape.Mark is { } mark ? Chart.Describe (mark) : chart.CurrentLayout ().DescribePlace (shape.Annotation));
+            set { }
+        }
+
+        public override AccessibleRole Role => AccessibleRole.StaticText;
+
+        public override Rectangle Bounds => chart.RectangleToScreen (Rectangle.Round (shape.Box));
     }
 
     internal sealed class ChartLegendAccessibleObject : AccessibleObject
