@@ -124,7 +124,7 @@ namespace Majorsilence.Forms.Charting
             return ShowArea (from, area);
         }
 
-        private bool CanZoomAt (Point location) => ZoomMode != ChartZoomMode.None && CurrentLayout () is { IsPie: false, Windows.Count: > 0 } current && current.PlotArea.Contains (location);
+        private bool CanZoomAt (Point location) => ZoomMode != ChartZoomMode.None && CurrentLayout () is { NoAxes: false, Windows.Count: > 0 } current && current.PlotArea.Contains (location);
 
         /// <inheritdoc/>
         protected override void OnMouseWheel (MouseEventArgs e)
@@ -271,7 +271,7 @@ namespace Majorsilence.Forms.Charting
 
         private bool ZoomByKey (KeyEventArgs e)
         {
-            if (ZoomMode == ChartZoomMode.None || CurrentLayout () is not { IsPie: false, Windows.Count: > 0 } current)
+            if (ZoomMode == ChartZoomMode.None || CurrentLayout () is not { NoAxes: false, Windows.Count: > 0 } current)
                 return false;
 
             var plot = current.PlotArea;

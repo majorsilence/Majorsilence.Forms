@@ -32,9 +32,13 @@ form.Controls.Add (chart);
 | `Dumbbell` | Two values of each category, such as before and after |
 | `Bullet` | A value against a target |
 | `Pie`, `Doughnut` | Shares of a whole, with few slices |
+| `Funnel` | How many are left at each stage of a process |
+| `Pyramid` | Shares of a whole that are levels, the first at the top |
+| `Treemap` | Shares of a whole with too many parts for a pie |
+| `RadialGauge`, `LinearGauge` | One value, or a few, on a scale with a known end |
 
-Bars, range bars, dumbbells and bullets are horizontal. They can share a chart with each other but not with the other types, which can all
-share one except that a pie or doughnut must be the only visible series. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
+Bars, range bars, dumbbells, bullets and linear gauges are horizontal. They can share a chart with each other but not with the other types.
+A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series. The rest can all share one. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
 
 `Stacking` puts column, bar or area series that share a category on top of each other: `Stacked` by value, `Percent` as shares of
 100%. Columns and areas in one chart are stacked separately, and so are series on different value axes.
@@ -75,6 +79,62 @@ goals.Points.Add ("Visitors", 82).Target = 90;
 A point can have its own `BulletRanges`. `TargetName` is what tooltips and screen readers call the target.
 
 None of these is stacked, whatever `Stacking` is.
+
+## Funnels, pyramids and treemaps
+
+These take points with a category and a value, as a pie does:
+
+```csharp
+var stages = chart.Series.Add ("Orders", ChartSeriesType.Funnel);
+stages.ShowLabels = true;
+stages.Points.Add ("Visited", 5200);
+stages.Points.Add ("Signed up", 2100);
+stages.Points.Add ("Bought", 420);
+```
+
+The width of a funnel's stage is its value, and its percentage is of the first stage. In a pyramid and a treemap the area is the value and the
+percentage is of the whole. A treemap puts the largest first, has one colour unless its points have their own, and writes each category in its
+rectangle where there is room; `ShowLabels` adds the values. The tooltip has both for the ones that are too small.
+
+## Gauges
+
+```csharp
+var tank = chart.Series.Add ("Tank", ChartSeriesType.RadialGauge);
+tank.Points.Add ("Percent full", 68);
+(chart.ValueAxis.Minimum, chart.ValueAxis.Maximum) = (0, 100);
+chart.ValueAxis.References.AddBand (0, 20, "Low").Color = Color.Firebrick;
+chart.ValueAxis.References.AddLine (75, "Goal");
+```
+
+Set the `Maximum` of the axis, or the gauge ends at a round number above the value. One value is written in the middle. Several are arcs inside
+each other and are named in the legend, as are the bands and lines of the axis. `ValueAxis.Visible = false` takes the scale away.
+
+A `LinearGauge` is a bar on a track as long as the axis, one for each point, and can have a `Target` as a bullet can.
+
+## Sparklines and tiles
+
+`Sparkline = true` leaves out everything but the data, for a chart the size of a word:
+
+```csharp
+var chart = new Chart { Sparkline = true, Size = new Size (120, 28) };
+chart.ValueAxis.IncludeZero = false;   // for a line, so that small changes show
+```
+
+The values fill the height, and a line has one marker, at its latest value. Tooltips, the keyboard and screen readers work as usual.
+
+A `KpiTile` is a control of its own, with one number, how it has changed, and optionally a sparkline:
+
+```csharp
+form.Controls.Add (new KpiTile {
+    Title = "Average wait", Value = 6.5, ValueFormat = "0.0 \"min\"",
+    PreviousValue = 5.2, ComparisonText = "since last month",
+    HigherIsBetter = false,
+    Trend = [4, 4.4, 5.1, 4.9, 5.2, 6.5],
+});
+```
+
+The change is a percentage of `PreviousValue`, or an amount if that is zero. The arrow is green for a change for the better and red for the
+worse, which `HigherIsBetter` decides. A number too long for the tile is made smaller, and a trend that does not fit is left out.
 
 ## Reference lines and bands
 
@@ -226,7 +286,7 @@ buttons.
 ## Accessibility
 
 `Title` is the chart's name to a screen reader, unless `AccessibleName` is set. Under the chart there is a group for each series and an
-element for each point with its value; a pie's slices are directly under the chart. With `Legend.AllowToggle` there is a check box for each
+element for each point with its value; the slices of a pie, and the parts of the other types that have a chart to themselves, are directly under the chart. With `Legend.AllowToggle` there is a check box for each
 name in the legend, and reference lines and bands that have a text are there too. The same elements are in the
 [automation](automation.md) tree, so a UI test can find a point.
 
@@ -244,6 +304,8 @@ Chart::grid { color: #e4e4e4; }
 Chart::series-1 { color: #1f6fd0; }
 Chart::focus { color: #000000; }
 ```
+
+A tile is styled by `KpiTile`, with the parts `title`, `value`, `good` and `bad`. Its sparkline has the colour of `Chart::series-1`.
 
 In code, `Chart.Palette` replaces the whole set, `ChartSeries.Color` sets one series and `ChartPoint.Color` one point. Each beats the
 ones before it, and all of them beat the theme.

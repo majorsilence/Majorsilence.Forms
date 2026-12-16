@@ -1,8 +1,9 @@
 # Majorsilence.Forms.Charting
 
 A `Chart` control for [Majorsilence.Forms](https://www.nuget.org/packages/Majorsilence.Forms): column, bar, line,
-area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts. It draws only through `Majorsilence.Forms.Drawing` and has no
-third-party charting dependency, so it works on every backend.
+area, range, waterfall, dumbbell, bullet, scatter, bubble, pie, doughnut, funnel and pyramid charts, treemaps, gauges and sparklines. A `KpiTile`
+shows one number and how it has changed. Both draw only through `Majorsilence.Forms.Drawing` and have no third-party charting dependency, so they
+work on every backend.
 
 ```csharp
 using Majorsilence.Forms.Charting;
@@ -36,5 +37,6 @@ chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 
 [Full guide](https://github.com/majorsilence/Majorsilence.Forms/blob/main/docs/charting.md)
 
-A pie or doughnut must be the only visible series, and horizontal series (bar, range bar, dumbbell, bullet) cannot be mixed with the others. The chart
+A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series, and horizontal series (bar, range bar, dumbbell, bullet,
+linear gauge) cannot be mixed with the others. The chart
 says so in place of the plot when they are.

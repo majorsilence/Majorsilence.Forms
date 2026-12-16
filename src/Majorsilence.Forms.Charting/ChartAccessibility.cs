@@ -6,7 +6,7 @@ using Majorsilence.Forms.Charting.Layout;
 
 namespace Majorsilence.Forms.Charting
 {
-    // What a screen reader sees: the chart, its series, and their points. A pie's slices are directly under the chart. After
+    // What a screen reader sees: the chart, its series, and their points. The slices of a pie, and the like, are directly under the chart. After
     // the series are the named reference lines and bands, and then the switches of the legend, if it has them.
     internal sealed class ChartAccessibleObject : Control.ControlAccessibleObject
     {
@@ -37,7 +37,7 @@ namespace Majorsilence.Forms.Charting
                 return children;
 
             built_for = layout;
-            children = layout.IsPie
+            children = layout.NoAxes
                 ? layout.Marks.Select (m => (AccessibleObject) new ChartPointAccessibleObject (chart, this, m)).ToList ()
                 : layout.Marks.GroupBy (m => m.Series).Select (g => (AccessibleObject) new ChartSeriesAccessibleObject (chart, this, g.Key, g)).ToList ();
             children.AddRange (layout.References.Where (r => r.Reference.Text.Length > 0).Select (r => new ChartReferenceAccessibleObject (chart, this, r)));

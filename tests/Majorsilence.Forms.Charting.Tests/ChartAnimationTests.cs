@@ -38,6 +38,10 @@ namespace Majorsilence.Forms.Charting.Tests
         [InlineData (ChartSeriesType.Area)]
         [InlineData (ChartSeriesType.SplineArea)]
         [InlineData (ChartSeriesType.Pie)]
+        [InlineData (ChartSeriesType.Funnel)]
+        [InlineData (ChartSeriesType.Pyramid)]
+        [InlineData (ChartSeriesType.RadialGauge)]
+        [InlineData (ChartSeriesType.LinearGauge)]
         public void Every_shape_is_halfway_at_half_time (ChartSeriesType type)
         {
             var chart = Charts.With (type, 10, 40, 30);
@@ -49,7 +53,7 @@ namespace Majorsilence.Forms.Charting.Tests
             var half = transition.At (0.5f);
 
             Assert.Same (to, transition.At (1));
-            Assert.NotEmpty (to.DataLabels);
+            Assert.Equal (type != ChartSeriesType.RadialGauge, to.DataLabels.Count > 0);   // its value is in the middle or the legend
             Assert.Empty (half.DataLabels);
             Assert.Equal (to.Marks.Select (m => m.Point), half.Marks.Select (m => m.Point));
 
@@ -65,6 +69,19 @@ namespace Majorsilence.Forms.Charting.Tests
                 foreach (var marker in half.Markers ())
                     Assert.Contains (line.Beziers ?? line.Points, p => MarkerMark.Distance (p, marker.Center) < 0.01f);
             }
+        }
+
+        [Fact]
+        public void New_stages_widen_from_the_middle ()
+        {
+            var to = Charts.With (ChartSeriesType.Funnel, 10, 5).Arrange ();
+            var transition = ChartTransition.Create (null, to)!;
+            var final = (TrapezoidMark) to.Marks[0];
+            var half = (TrapezoidMark) transition.At (0.5f).Marks[0];
+
+            Assert.Equal (0, transition.At (0).Marks[0].Bounds.Width);
+            Assert.Equal ((final.TopWidth / 2, final.BottomWidth / 2), (half.TopWidth, half.BottomWidth));
+            Near (final.Anchor, half.Anchor);
         }
 
         private static PointF Middle (PointF a, PointF b) => new ((a.X + b.X) / 2, (a.Y + b.Y) / 2);

@@ -57,7 +57,7 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets whether the series is drawn. A hidden series keeps its palette colour.</summary>
         public bool Visible { get => visible; set => Set (ref visible, value); }
 
-        /// <summary>Gets or sets whether points have data labels. A label that would cover another one is left out.</summary>
+        /// <summary>Gets or sets whether points have data labels. A label that would cover another one is left out. A treemap always has its categories, and this adds the values.</summary>
         public bool ShowLabels { get => show_labels; set => Set (ref show_labels, value); }
 
         /// <summary>Gets or sets what data labels say.</summary>
@@ -123,13 +123,13 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Low"/>, for a range or dumbbell.</summary>
         public string? LowMember { get => low_member; set => Set (ref low_member, value, rebind: true); }
 
-        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Target"/>, for a bullet.</summary>
+        /// <summary>Gets or sets the property or column that holds <see cref="ChartPoint.Target"/>, for a bullet or linear gauge.</summary>
         public string? TargetMember { get => target_member; set => Set (ref target_member, value, rebind: true); }
 
         /// <summary>Gets or sets the property or column, true or false, that holds <see cref="ChartPoint.IsTotal"/>, for a waterfall.</summary>
         public string? TotalMember { get => total_member; set => Set (ref total_member, value, rebind: true); }
 
-        /// <summary>Gets or sets what tooltips and screen readers call a bullet's target.</summary>
+        /// <summary>Gets or sets what tooltips and screen readers call the target of a bullet or linear gauge.</summary>
         public string TargetName { get => target_name; set => Set (ref target_name, value ?? string.Empty); }
 
         /// <summary>Gets or sets where each shaded range behind a bullet ends, for points that do not set their own.</summary>
@@ -146,11 +146,16 @@ namespace Majorsilence.Forms.Charting
 
         internal bool IsPie => chart_type is ChartSeriesType.Pie or ChartSeriesType.Doughnut;
 
+        // It fills the chart, so there is no room for another, nor for axes.
+        internal bool IsAlone => IsPie || chart_type is ChartSeriesType.Funnel or ChartSeriesType.Pyramid or ChartSeriesType.Treemap or ChartSeriesType.RadialGauge;
+
+        internal bool HasTarget => chart_type is ChartSeriesType.Bullet or ChartSeriesType.LinearGauge;
+
         // One shape for each point in a place of its own across the category.
         internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar or ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar
-            or ChartSeriesType.Waterfall or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet;
+            or ChartSeriesType.Waterfall or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet or ChartSeriesType.LinearGauge;
 
-        internal bool IsHorizontal => chart_type is ChartSeriesType.Bar or ChartSeriesType.RangeBar or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet;
+        internal bool IsHorizontal => chart_type is ChartSeriesType.Bar or ChartSeriesType.RangeBar or ChartSeriesType.Dumbbell or ChartSeriesType.Bullet or ChartSeriesType.LinearGauge;
 
         // From Low to Value, and not from zero.
         internal bool IsRange => chart_type is ChartSeriesType.RangeColumn or ChartSeriesType.RangeBar or ChartSeriesType.RangeArea or ChartSeriesType.Dumbbell;

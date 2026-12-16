@@ -448,6 +448,13 @@ namespace Majorsilence.Forms
             ThemeCssSelector.AddOn ("Chart", "Charts (Majorsilence.Forms.Charting): background-color is behind the whole chart; color is the text, and the axis and grid lines are shades of it.",
                 () => Type.GetType ("Majorsilence.Forms.Charting.Chart, Majorsilence.Forms.Charting"))
                 .WithParts (ChartParts ()),
+            ThemeCssSelector.AddOn ("KpiTile", "Tiles with one number (Majorsilence.Forms.Charting): background-color is the tile; color is the text. The series parts of Chart colour its small chart.",
+                () => Type.GetType ("Majorsilence.Forms.Charting.KpiTile, Majorsilence.Forms.Charting"))
+                .WithParts (
+                    UnsetPart ("title", "What the number is.", "color"),
+                    UnsetPart ("value", "The number.", "color"),
+                    UnsetPart ("good", "The arrow of a change for the better. Unset by default (a green chosen for a light or dark background).", "color"),
+                    UnsetPart ("bad", "The arrow of a change for the worse. Unset by default (a red chosen for a light or dark background).", "color")),
 
             // Telerik controls whose style is parented on Control's, so no core selector reaches them (#100).
             ThemeCssSelector.Telerik ("DockWindowBase", "Telerik dock windows (tool, document and plain dock windows): background-color is the window behind its content, which is --background-color by default rather than the form's.",
@@ -468,13 +475,16 @@ namespace Majorsilence.Forms
                 () => Type.GetType ("Majorsilence.Forms.Telerik.RichTextEditorRibbonBar, Majorsilence.Forms.Telerik")),
         };
 
+        // A part that has no style until a theme gives it one.
+        private static ThemeCssPart UnsetPart (string name, string description, params string[] properties)
+        {
+            var style = new ControlStyle (null, _ => { });
+            return new ThemeCssPart (name, description, () => style, null, properties);
+        }
+
         private static ThemeCssPart[] ChartParts ()
         {
-            static ThemeCssPart Part (string name, string description, params string[] properties)
-            {
-                var style = new ControlStyle (null, _ => { });
-                return new ThemeCssPart (name, description, () => style, null, properties);
-            }
+            static ThemeCssPart Part (string name, string description, params string[] properties) => UnsetPart (name, description, properties);
 
             return new[] {
                 Part ("title", "The heading's text colour.", "color"),

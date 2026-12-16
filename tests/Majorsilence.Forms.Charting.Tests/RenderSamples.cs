@@ -267,6 +267,86 @@ namespace Majorsilence.Forms.Charting.Tests
             deadline.CategoryAxis.References.AddBand (5, 8, "Summer");
             deadline.CategoryAxis.References.AddLine (3, "New gate");
             Save ("references", deadline);
+
+            Chart Alone (string title, ChartSeriesType type, params (string Name, double Value)[] values)
+            {
+                var chart = new Chart { Title = title };
+                var series = chart.Series.Add (title, type);
+                series.ShowLabels = true;
+
+                foreach (var (name, value) in values)
+                    series.Points.Add (name, value);
+
+                return chart;
+            }
+
+            void Dark (Control chart) => (chart.BackColor, chart.ForeColor) = (Color.FromArgb (30, 30, 34), Color.Gainsboro);
+
+            (string, double)[] stages = [("Visited", 5200), ("Signed up", 2100), ("Tried it", 1300), ("Bought", 420), ("Bought again", 35)];
+            var funnel = Alone ("From visit to purchase", ChartSeriesType.Funnel, stages);
+            Save ("funnel", funnel);
+            funnel.Series[0].LabelContent = ChartLabelContent.Percent;
+            Dark (funnel);
+            Save ("funnel-dark", funnel);
+            Save ("pyramid", Alone ("Members by level", ChartSeriesType.Pyramid, ("Gold", 40), ("Silver", 160), ("Bronze", 420), ("Basic", 900)));
+
+            var treemap = Alone ("Disk use (GB)", ChartSeriesType.Treemap, ("Photos", 420), ("Video", 310), ("Music", 120), ("Documents", 64), ("Mail", 40), ("Backups", 210), ("Applications", 90), ("Fonts", 4), ("Logs", 12), ("Cache", 33));
+            Save ("treemap", treemap);
+            Dark (treemap);
+            Save ("treemap-dark", treemap);
+
+            var gauge = Alone ("Tank level", ChartSeriesType.RadialGauge, ("Percent full", 68));
+            (gauge.ValueAxis.Minimum, gauge.ValueAxis.Maximum) = (0, 100);
+            Save ("gauge", gauge);
+            gauge.ValueAxis.References.AddBand (0, 20, "Low").Color = Color.Firebrick;
+            gauge.ValueAxis.References.AddBand (20, 80, "Normal").Color = Color.SeaGreen;
+            gauge.ValueAxis.References.AddLine (75, "Goal");
+            Save ("gauge-zones", gauge);
+            Dark (gauge);
+            Save ("gauge-dark", gauge);
+
+            var rings = Alone ("Goals reached (%)", ChartSeriesType.RadialGauge, ("Walking", 82), ("Cycling", 55), ("Swimming", 30));
+            (rings.ValueAxis.Minimum, rings.ValueAxis.Maximum) = (0, 100);
+            Save ("gauge-rings", rings);
+
+            var linear = Alone ("Storage used (%)", ChartSeriesType.LinearGauge, ("Server", 72), ("Laptop", 41), ("Phone", 93));
+            (linear.ValueAxis.Minimum, linear.ValueAxis.Maximum) = (0, 100);
+            linear.Series[0].Points[0].Target = 80;
+            Save ("gauge-linear", linear);
+
+            foreach (var dark in new[] { false, true }) {
+                using var form = new Form { ClientSize = new Size (650, 280) };
+                KpiTile[] tiles = [
+                    new () { Title = "Visitors this month", Value = 8420, PreviousValue = 7480, ComparisonText = "since last month", Trend = [5200, 6100, 5900, 7000, 7480, 8420] },
+                    new () { Title = "Average wait", Value = 6.5, PreviousValue = 5.2, ValueFormat = "0.0 \"min\"", HigherIsBetter = false, ComparisonText = "since last month", TrendType = ChartSeriesType.Column, Trend = [4, 4.4, 5.1, 4.9, 5.2, 6.5] },
+                    new () { Title = "Energy used", Value = 1204, PreviousValue = 1310, HigherIsBetter = false, TrendType = ChartSeriesType.SplineArea, Trend = [1500, 1420, 1390, 1350, 1310, 1204] },
+                    new () { Title = "A title that is far too long for the tile it is in", Value = 1234567890.12, PreviousValue = 1234567890 },
+                    new () { Title = "Nothing yet" },
+                    new () { Title = "Low", Value = 12, PreviousValue = 0, Trend = [1, 2, 3], Height = 80 },
+                ];
+
+                for (var i = 0; i < tiles.Length; i++) {
+                    tiles[i].Location = new Point (10 + i % 3 * 212, 10 + i / 3 * 132);
+
+                    if (dark)
+                        Dark (tiles[i]);
+                    else
+                        tiles[i].BackColor = Color.White;
+
+                    form.Controls.Add (tiles[i]);
+                }
+
+                form.Show ();
+                File.WriteAllBytes (Path.Combine (directory!, dark ? "tiles-dark.png" : "tiles.png"), Headless.HeadlessRenderer.CapturePng (form));
+            }
+
+            foreach (var type in new[] { ChartSeriesType.Line, ChartSeriesType.Column, ChartSeriesType.SplineArea }) {
+                using var spark = new Chart { Sparkline = true, Title = "Not shown" };
+                spark.ValueAxis.IncludeZero = type == ChartSeriesType.Column;
+                spark.AddSeries ("Visits", type, 120, 98, 143, 130, 160, 152, 181, 170, 190);
+                using var file = File.Create (Path.Combine (directory!, "spark-" + type.ToString ().ToLowerInvariant () + ".png"));
+                spark.SavePng (file, new Size (160, 36), 3);
+            }
         }
     }
 }

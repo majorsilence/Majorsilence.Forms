@@ -224,6 +224,7 @@ with `MAJORSILENCE_WRITE_THEMING_AVALONIA_DOC=1 dotnet test tests/Majorsilence.F
 | `FormTitleBar` | — | No counterpart: Avalonia windows draw their own chrome. |
 | `GroupBox` | `Border, Panel or templated control marked with CssTheme.Selector="GroupBox"` | Avalonia has no GroupBox; mark your own Border, panel or HeaderedContentControl with CssTheme.Selector="GroupBox". |
 | `HostedSurface` | — | No counterpart: it is the surface Majorsilence.Forms embeds in an Avalonia host. |
+| `KpiTile` | — | A Majorsilence.Forms.Charting control with no Avalonia counterpart. |
 | `Label` | `Label` | Style setters on Avalonia's Label (TextBlock is left alone: it is the text inside every control). |
 | `LinkLabel` | `HyperlinkButton` | The HyperlinkButton* resources; :hover is pointer-over (and pressed). |
 | `ListBox` | `ListBox` | The control is style setters; ::selection writes Fluent's shared list-accent resources. |

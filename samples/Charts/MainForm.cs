@@ -72,12 +72,38 @@ namespace ChartsSample
             ranges.Controls.Add (Waits (), 0, 1);
             ranges.Controls.Add (Goals (), 1, 1);
 
+            var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+            var column = 0;
+            tiles.RowStyles.Add (new RowStyle (SizeType.Percent, 100));
+
+            foreach (var tile in Tiles ()) {
+                tiles.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 25));
+                tiles.Controls.Add (tile, column++, 0);
+            }
+
+            var parts = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
+            parts.RowStyles.Add (new RowStyle (SizeType.Absolute, 140));
+
+            for (var i = 0; i < 2; i++) {
+                parts.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+                parts.RowStyles.Add (new RowStyle (SizeType.Percent, 50));
+            }
+
+            parts.Controls.Add (tiles, 0, 0);
+            parts.SetColumnSpan (tiles, 2);
+            parts.Controls.Add (Stages (), 0, 1);
+            parts.Controls.Add (Space (), 1, 1);
+            parts.Controls.Add (Tank (), 0, 2);
+            parts.Controls.Add (Places (), 1, 2);
+
             tabs.TabPages.Add (new TabPage ("Categories"));
             tabs.TabPages.Add (new TabPage ("Numbers and dates"));
             tabs.TabPages.Add (new TabPage ("Ranges and targets"));
+            tabs.TabPages.Add (new TabPage ("Parts, gauges and tiles"));
             tabs.TabPages[0].Controls.Add (grid);
             tabs.TabPages[1].Controls.Add (more);
             tabs.TabPages[2].Controls.Add (ranges);
+            tabs.TabPages[3].Controls.Add (parts);
             Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
@@ -250,6 +276,55 @@ namespace ChartsSample
             foreach (var (name, value, goal) in new[] { ("Visitors", 82, 90), ("Members", 64, 60), ("Events", 38, 70), ("Volunteers", 95, 80) })
                 bullet.Points.Add (name, value).Target = goal;
 
+            return chart;
+        }
+
+        // ── Fourth page ──────────────────────────────────────────────────────────────────────────
+
+        private static KpiTile[] Tiles () => [
+            new () { Dock = DockStyle.Fill, Title = "Visitors in August", Value = 5430, PreviousValue = 5800, ComparisonText = "since July", Trend = [1840, 2360, 2850, 4050, 5800, 5430] },
+            new () { Dock = DockStyle.Fill, Title = "Spend per visit", Value = 14.25, PreviousValue = 12.5, ValueFormat = "C2", ComparisonText = "since July", TrendType = ChartSeriesType.Column, Trend = [11, 11.8, 12.1, 11.5, 12.5, 14.25] },
+            new () { Dock = DockStyle.Fill, Title = "Minutes in the queue", Value = 9, PreviousValue = 14, HigherIsBetter = false, ComparisonText = "since July", TrendType = ChartSeriesType.SplineArea, Trend = [12, 13, 15, 16, 14, 9] },
+            new () { Dock = DockStyle.Fill, Title = "Lost property", Value = 31, PreviousValue = 24, HigherIsBetter = false, ComparisonText = "since July", Trend = [8, 12, 11, 19, 24, 31] },
+        ];
+
+        private static Chart Parts (string title, ChartSeriesType type, params (string Name, double Value)[] values)
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = title, AnimationDuration = TimeSpan.FromMilliseconds (300) };
+            var series = chart.Series.Add (title, type);
+            series.ShowLabels = true;
+
+            foreach (var (name, value) in values)
+                series.Points.Add (name, value);
+
+            return chart;
+        }
+
+        private static Chart Stages ()
+        {
+            var chart = Parts ("From newsletter to visit", ChartSeriesType.Funnel, ("Sent", 5200), ("Opened", 2900), ("Followed a link", 1300), ("Booked", 620), ("Visited", 540));
+            chart.Legend.Position = ChartLegendPosition.Right;
+            return chart;
+        }
+
+        private static Chart Space ()
+            => Parts ("Area of the garden (m²)", ChartSeriesType.Treemap, ("Meadow", 4200), ("Woodland", 3100), ("Orchard", 1200), ("Pond", 900), ("Car park", 2100), ("Roses", 640), ("Herbs", 330), ("Glasshouse", 400), ("Café", 120));
+
+        private static Chart Tank ()
+        {
+            var chart = Parts ("Rainwater tank", ChartSeriesType.RadialGauge, ("Percent full", 68));
+            (chart.ValueAxis.Minimum, chart.ValueAxis.Maximum) = (0, 100);
+            chart.ValueAxis.References.AddBand (0, 20, "Refill").Color = Color.Firebrick;
+            chart.ValueAxis.References.AddLine (80, "Overflow");
+            chart.Legend.Position = ChartLegendPosition.Right;
+            return chart;
+        }
+
+        private static Chart Places ()
+        {
+            var chart = Parts ("Places taken (%)", ChartSeriesType.LinearGauge, ("Guided tour", 72), ("Workshop", 41), ("Evening walk", 93));
+            (chart.ValueAxis.Minimum, chart.ValueAxis.Maximum) = (0, 100);
+            chart.Legend.Visible = false;
             return chart;
         }
 

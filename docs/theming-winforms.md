@@ -217,6 +217,7 @@ with `MAJORSILENCE_WRITE_THEMING_WINFORMS_DOC=1 dotnet test tests/Majorsilence.F
 | `PopupWindow` | — | No counterpart: WinForms popups are native windows; the rule is reported as an info diagnostic and skipped. |
 | `PrintPreviewControl` | — | No counterpart: the WinForms print preview is native-drawn; the rule is reported as an info diagnostic and skipped. |
 | `Chart` | — | A Majorsilence.Forms.Charting control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
+| `KpiTile` | — | A Majorsilence.Forms.Charting control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `DockWindowBase` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `RadCommandBar` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `RadPdfViewerNavigator` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
