@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.LibVlc\Majorsilence.Forms.Media.LibVlc.csproj" />
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Media.Native\Majorsilence.Forms.Media.Native.csproj" />
   </ItemGroup>
 
 </Project>

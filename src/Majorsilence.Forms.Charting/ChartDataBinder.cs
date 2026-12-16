@@ -1,0 +1,121 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+
+namespace Majorsilence.Forms.Charting
+{
+    // Reads bound series from their lists, and listens to those lists for changes.
+    internal sealed class ChartDataBinder : IDisposable
+    {
+        private readonly Action source_changed;
+        private readonly List<object> watched = [];
+
+        public ChartDataBinder (Action sourceChanged) => source_changed = sourceChanged;
+
+        public void Bind (Chart chart)
+        {
+            Unwatch ();
+
+            foreach (var series in chart.Series) {
+                if (string.IsNullOrEmpty (series.ValueMember) || ListBindingHelper.GetList (series.DataSource ?? chart.DataSource) is not { } list)
+                    continue;
+
+                if (list is not IEnumerable items)
+                    throw new InvalidOperationException ("The chart's data source is not a list.");
+
+                Watch (list);
+                series.Points.ReplaceWith (Read (items, series, chart.CategoryAxis.LabelFormat));
+            }
+        }
+
+        public void Dispose () => Unwatch ();
+
+        private static List<ChartPoint> Read (IEnumerable items, ChartSeries series, string? categoryFormat)
+        {
+            // A typed list (a DataView or BindingSource) describes its columns itself, even with no rows.
+            var properties = (items as ITypedList)?.GetItemProperties (null);
+            var typed = properties is { Count: > 0 };
+            Type? item_type = null;
+            PropertyDescriptor? category = null, value = null;
+            var points = new List<ChartPoint> ();
+
+            foreach (var item in items) {
+                if (item is null)
+                    continue;
+
+                if (value is null || (!typed && item.GetType () != item_type)) {
+                    item_type = item.GetType ();
+                    var members = typed ? properties! : Properties (item);
+                    value = Find (members, series.ValueMember!, item_type);
+                    category = string.IsNullOrEmpty (series.CategoryMember) ? null : Find (members, series.CategoryMember, item_type);
+                }
+
+                points.Add (new ChartPoint (Category (category?.GetValue (item), categoryFormat), Number (value.GetValue (item), series.ValueMember!)) { Tag = item });
+            }
+
+            return points;
+        }
+
+        [UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "As for every bound control, a trimmed application must keep the public properties of the types it binds.")]
+        private static PropertyDescriptorCollection Properties (object item) => TypeDescriptor.GetProperties (item);
+
+        private static PropertyDescriptor Find (PropertyDescriptorCollection properties, string member, Type type)
+            => properties.Find (member, ignoreCase: true)
+                ?? throw new InvalidOperationException ($"The chart is bound to '{member}', which {type.Name} does not have.");
+
+        private static string Category (object? value, string? format) => value switch {
+            null or DBNull => string.Empty,
+            IFormattable formattable when format is not null => formattable.ToString (format, CultureInfo.CurrentCulture),
+            DateTime { TimeOfDay.Ticks: 0 } date => date.ToString ("d", CultureInfo.CurrentCulture),
+            _ => Convert.ToString (value, CultureInfo.CurrentCulture) ?? string.Empty,
+        };
+
+        private static double? Number (object? value, string member)
+        {
+            if (value is null or DBNull)
+                return null;
+
+            try {
+                return Convert.ToDouble (value, CultureInfo.InvariantCulture);
+            } catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException) {
+                throw new InvalidOperationException ($"The chart is bound to '{member}', but '{value}' is not a number.", e);
+            }
+        }
+
+        private void Watch (object list)
+        {
+            // Several series usually share one list.
+            if (watched.Contains (list))
+                return;
+
+            if (list is IBindingList binding)
+                binding.ListChanged += OnListChanged;
+            else if (list is INotifyCollectionChanged collection)
+                collection.CollectionChanged += OnCollectionChanged;
+            else
+                return;
+
+            watched.Add (list);
+        }
+
+        private void Unwatch ()
+        {
+            foreach (var list in watched) {
+                if (list is IBindingList binding)
+                    binding.ListChanged -= OnListChanged;
+                else if (list is INotifyCollectionChanged collection)
+                    collection.CollectionChanged -= OnCollectionChanged;
+            }
+
+            watched.Clear ();
+        }
+
+        private void OnListChanged (object? sender, ListChangedEventArgs e) => source_changed ();
+
+        private void OnCollectionChanged (object? sender, NotifyCollectionChangedEventArgs e) => source_changed ();
+    }
+}

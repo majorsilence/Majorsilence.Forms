@@ -326,8 +326,9 @@ The two gates are deliberately separate. `EnableMobileHeads` is only an umbrella
 directly, because android and iOS need *different* workloads and a host commonly has one without the
 other. CI's dedicated mobile jobs therefore name their own platform — `-p:EnableAndroidTarget=true`
 and `-p:EnableIOSTarget=true` — which is both narrower (no cross-platform row dragged in) and stricter
-(an ungated force, so a missing workload fails loudly instead of quietly building a stub). The iOS
-workload additionally only installs on macOS at all.
+(an ungated force, so a missing workload fails loudly instead of quietly building a stub). `dotnet
+workload install ios` does not run on Linux; CI builds iOS there with the packs
+[Majorsilence.AppleTools](https://github.com/majorsilence/Majorsilence.AppleTools) installs.
 
 ### Single-view platforms (browser, Android, iOS)
 
@@ -1019,8 +1020,11 @@ default, so the rest of the suite is unaffected) proves the routing without a de
 `IAudioBackend.PlayTrack` is the same interface's third member, backing `Media.AudioPlayer` (register item
 F9) rather than `SoundPlayer`/`SystemSounds`. It has no `NativeAudio` fallback — a volume, a caller-chosen
 `Media.AudioUsage` (which platform audio stream/session a track plays through) and a real completion event
-do not map onto spawning a short-lived OS utility process the way `PlayFile` does, so `AudioPlayer` is real
-only where `PlayTrack` is: Android and iOS. `AudioPlayer.IsSupported` (`Platform.Backend is IAudioBackend`)
+do not map onto spawning a short-lived OS utility process the way `PlayFile` does, so the backend side of
+`AudioPlayer` is real only on Android and iOS. A backend that implements `IAudioBackend` without playing tracks
+says so through `IAudioTrackSupport.PlaysTracks` (Avalonia does on desktop). Where the backend cannot,
+`AudioPlayer` uses `AudioPlayer.FallbackTrackFactory`, which `Majorsilence.Forms.Media` registers when an
+application sets `MediaEngines.Default`. `AudioPlayer.IsSupported` (true when either of the two can play)
 is how a caller checks that ahead of committing to, say, a looping-alarm UX — unlike `SoundPlayer`'s silent
 degrade. `AudioUsage.Alarm` is the case the whole class exists for: Android's `USAGE_ALARM` (its own volume
 stream, audible with media volume down) and an iOS `Playback` session (overrides the silent switch); the

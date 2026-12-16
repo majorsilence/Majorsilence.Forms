@@ -216,6 +216,7 @@ with `MAJORSILENCE_WRITE_THEMING_WINFORMS_DOC=1 dotnet test tests/Majorsilence.F
 | `HostedSurface` | — | No counterpart: it is the surface Majorsilence.Forms embeds in another UI toolkit; the rule is reported as an info diagnostic and skipped. |
 | `PopupWindow` | — | No counterpart: WinForms popups are native windows; the rule is reported as an info diagnostic and skipped. |
 | `PrintPreviewControl` | — | No counterpart: the WinForms print preview is native-drawn; the rule is reported as an info diagnostic and skipped. |
+| `Chart` | — | A Majorsilence.Forms.Charting control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `DockWindowBase` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `RadCommandBar` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |
 | `RadPdfViewerNavigator` | — | A Majorsilence.Forms.Telerik control with no System.Windows.Forms counterpart; the rule is reported as an info diagnostic and skipped. |

@@ -384,6 +384,13 @@ internal sealed class Migrator
                 ? ConvertSourceWithRoslyn(path, text, _customMap, language, vbConstructor)
                 : SourceConverter.Convert(text, _customMap, language, vbConstructor, _options.DualBuild);
 
+        if (!_options.DualBuild && WindowsMediaPlayer.IsUsed(result.Text))
+        {
+            var mediaWarnings = new List<string>(result.Warnings);
+            var withoutState = WindowsMediaPlayer.RemoveOcxState(result.Text, mediaWarnings.Add);
+            result = new SourceConverter.Result(withoutState, result.Changed || withoutState != result.Text, mediaWarnings);
+        }
+
         foreach (var w in result.Warnings)
             _warnings.Add($"{Rel(path)}: {w}");
 
@@ -561,7 +568,8 @@ internal sealed class Migrator
         if (result.ActiveXBlobCount > 0)
             _warnings.Add($"{Rel(path)}: contains {result.ActiveXBlobCount} ActiveX/COM control state(s) " +
                 "(AxHost) — ActiveX is Windows-COM-only with no managed equivalent; replace the control with " +
-                "a managed one and drop the serialized OcxState");
+                "a managed one and drop the serialized OcxState (Windows Media Player is handled: see " +
+                "Majorsilence.Forms.Media's AxWindowsMediaPlayer)");
 
         if (result.BinaryResourceCount > 0)
             _warnings.Add($"{Rel(path)}: contains {result.BinaryResourceCount} BinaryFormatter/SOAP-serialized " +

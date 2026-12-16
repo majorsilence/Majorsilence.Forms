@@ -1,6 +1,7 @@
 # Media package plan (video and richer audio)
 
-**Sketched 2026-12-09.** A design, not an implementation: nothing here is built yet. Platform API
+**Sketched 2026-12-09**, and since built, with the differences listed in
+[the last section](#as-built-2026-12-13). The text above that section is the design as it was sketched. Platform API
 statements marked **(verify)** are from memory or indirect sources; prove each with a spike before
 depending on it.
 
@@ -180,7 +181,7 @@ Each phase is one PR off `main`, per CONTRIBUTING.md.
 - Packable csproj copied from `src/Majorsilence.Forms.Essentials/`, including its TFM rows and
   per-platform `Compile Remove` groups.
 - Added to the `.slnx` in the matching folder, and to the right list in `build/build.cs`. With a
-  `net10.0-ios` row that is `macProjects`, not `crossPlatformProjects`.
+  `net10.0-ios` row that is `mobileProjects`, not `crossPlatformProjects`.
 - GirCore GStreamer packages added to `Directory.Packages.props`.
 - Tests in a new `tests/Majorsilence.Forms.Media.Tests` (parallelization off, as in the main suite).
   Engine contract tests run against the fake and every real engine available; a real engine that is
@@ -218,3 +219,19 @@ files, so the engine's README asks for 3.0.24. LibVLC on macOS has not been run 
 design above: engines are set explicitly (`MediaEngines.Default`), frames are triple buffered, errors arrive as
 `State.Error` with no separate `Failed` event, and `IMediaPlayback` has no `Rate` yet. Not done: a frame case in
 the allocation gate (its baseline is generated on Linux).
+
+## As built (2026-12-13)
+
+- `Majorsilence.Forms.Media` has `VideoView`, `MediaPlayerControl`, the `AxWMPLib` shim, the `MediaEngine` and
+  `MediaPlayback` base classes, and the desktop `AudioPlayer` fallback.
+- `IMediaEngine` and `IMediaPlayback` gained `Open (Stream)`, `OpenTimeout`, `MaximumFrameSize`, `Error`
+  (`MediaError`), `VideoSize` and `Rate`. `StateChanged` is raised on the UI thread and there is no `Failed` event.
+  `Volume` is cubic in amplitude, as LibVLC's is.
+- One package, `Majorsilence.Forms.Media.Native`, holds every native engine. GStreamer is called directly rather
+  than through GirCore, so it needs no package of its own, and iOS shares the macOS engine, so there is no
+  `net10.0-ios` row and it is packed with the cross-platform packages.
+- The shim has no `"mini"` or `"full"` distinction in `uiMode`, and no WMP playlists.
+- Not built: the hosted element (Route A) for large browser video, and hardware decode on Windows.
+
+What has and has not been run is in the
+[package README](../src/Majorsilence.Forms.Media.Native/README.md).

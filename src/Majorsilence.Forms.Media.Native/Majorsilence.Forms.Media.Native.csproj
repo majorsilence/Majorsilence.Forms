@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows, macOS, iOS, Linux and the browser are all reached by interop from the plain net* row and told
+         apart at run time. Android needs its own bindings, so its row is opt-in like the Avalonia backend's. -->
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnableNet11Target)' == 'true'">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnableAndroidHead)' == 'true'">$(TargetFrameworks);net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">23.0</SupportedOSPlatformVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Trim + AOT + single-file analyzers; see docs/backends.md "Trimming and NativeAOT". -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Majorsilence.Forms.Media.Native</PackageId>
+    <Description>Media engine for Majorsilence.Forms.Media that plays with what the platform already has: Media Foundation, AVFoundation, GStreamer, Android MediaPlayer or the browser. No native libraries to ship.</Description>
+    <PackageTags>majorsilence-forms;winforms;video;media;player;media-foundation;avfoundation;gstreamer;cross-platform</PackageTags>
+    <PackageOutputPath>../../nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Majorsilence.Forms.Media\Majorsilence.Forms.Media.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="**/*.Android.cs" />
+  </ItemGroup>
+
+  <!-- None of the other engines can run there, and the COM one does not pass Android's platform analyzer. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="Apple/**;Browser/**;GStreamer/**;MediaFoundation/**" />
+  </ItemGroup>
+
+</Project>

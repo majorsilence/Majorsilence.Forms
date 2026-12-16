@@ -59,6 +59,13 @@ namespace Majorsilence.Forms
             _defaultFontOverride
             ?? new Majorsilence.Forms.Drawing.Font (_defaultFontFamily, 8.25f) { SystemFontName = nameof (DefaultFont) };
 
+        // The one font every unfonted control shares, as upstream's Control.DefaultFont is. DefaultFont above builds a
+        // new font each time, as upstream's does, because its caller owns the result and may dispose it.
+        private static Majorsilence.Forms.Drawing.Font? _sharedDefaultFont;
+
+        internal static Majorsilence.Forms.Drawing.Font SharedDefaultFont =>
+            _defaultFontOverride ?? (_sharedDefaultFont ??= DefaultFont);
+
         /// <summary>
         /// Replaces the ambient default font, or restores the platform default when passed null.
         /// </summary>

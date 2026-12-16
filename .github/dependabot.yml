@@ -1,7 +1,10 @@
 version: 2
 
-# Deliberately narrow. The only thing this repo asks Dependabot to track is the Cake.Sdk pin in
-# global.json ("msbuild-sdks"), which is what build/build.cs resolves. Everything else (the central
+# Deliberately narrow. What this repo asks Dependabot to track is the build's own tooling: the Cake.Sdk
+# pin in global.json ("msbuild-sdks"), which is what build/build.cs resolves, and Majorsilence.AppleTools,
+# which builds the iOS head off a Mac, pinned twice because it ships as two packages that go together:
+# the MSBuild SDK samples/Gallery.iOS imports (global.json) and the apple-tools CLI that installs the iOS
+# packs on Linux (.config/dotnet-tools.json). Bump the two together. Everything else (the central
 # package versions in Directory.Packages.props, the GitHub Actions versions) is bumped by hand today,
 # and `allow` keeps this file from opening a stream of PRs for them.
 #
@@ -16,3 +19,5 @@ updates:
       interval: "weekly"
     allow:
       - dependency-name: "Cake.Sdk"
+      - dependency-name: "Majorsilence.AppleTools"
+      - dependency-name: "Majorsilence.AppleTools.Cli"

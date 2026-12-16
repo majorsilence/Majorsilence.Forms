@@ -2,15 +2,20 @@
 
   <!-- iOS head for the control gallery, hosted by Avalonia.
 
-       This IS a member of Majorsilence.Forms.slnx, but only builds as a real iOS app on macOS with the
-       `ios` workload installed. A net10.0-ios TFM needs that workload's reference assemblies just to
-       compile, and Apple's toolchain (a hard requirement for the workload) only exists on macOS.
+       This IS a member of Majorsilence.Forms.slnx, but only builds as a real iOS app where the iOS
+       workload's packs are installed: a net10.0-ios TFM needs their reference assemblies just to compile.
 
        The repo-root Directory.Build.props resolves EnableIOSHead: the EnableMobileHeads umbrella
        narrowed to a macOS host, or forced outright with -p:EnableIOSTarget=true. Everywhere else,
        including CI's default `dotnet build` matrix and Windows/Linux contributors, this compiles as an
-       empty net10.0 library so solution-wide builds keep working. CI's dedicated ios job (macos-latest)
-       sets -p:EnableMobileHeads=true for the real build.
+       empty net10.0 library so solution-wide builds keep working. CI's dedicated ios job forces it with
+       -p:EnableIOSTarget=true (the IosBuild target in build/build.cs).
+
+       That job runs on Linux, with no Xcode. The Majorsilence.AppleTools MSBuild SDK imported below
+       stands in for the Xcode tools the workload calls and links with zig; it is active only off a Mac,
+       and there it compiles the app with Native AOT (a Mac with Xcode builds it with Mono, as before).
+       On Linux the packs come from `apple-tools install-workload`, since `dotnet workload install ios`
+       refuses to run there; the IosBuild target with the `ios` workload profile does both.
 
        Keyed on EnableIOSHead rather than EnableMobileHeads because the umbrella covers android too, and
        the two need different workloads: this job installs `ios` only, and pulling the net10.0-android
@@ -18,19 +23,25 @@
 
        This project's real source files (Main.cs, AppDelegate.cs, Info.plist) were written from
        Avalonia.iOS's decompiled API (Avalonia.iOS.AvaloniaAppDelegate, IOSApplicationExtensions.UseiOS,
-       SingleViewLifetime) and standard .NET-for-iOS conventions. CI's `ios` job (macos-latest) now
-       compiles the real net10.0-ios head and launches the .app in a simulator as a smoke check, both
-       green. Nobody has run it interactively on a real device, so treat rough edges as expected.
+       SingleViewLifetime) and standard .NET-for-iOS conventions. CI's `ios` job compiles the real
+       net10.0-ios head; its `ios-smoke` job, run by hand, launches that .app in a simulator on a Mac.
+       Nobody has run it interactively on a real device, so treat rough edges as expected.
 
        Build/run on a simulator or device (from a Mac, with the ios workload installed):
        `dotnet build -t:Run` from this directory. -->
+
+  <!-- Imported only for the real iOS head. Its Sdk.props references a zig toolset for the build host, and
+       the stub build every other contributor and CI leg does has no use for that download. Here, at the
+       top of the project body, is where an <Sdk Name="..." /> element would import it; the version is
+       pinned in global.json ("msbuild-sdks"). The SDK's Sdk.targets is empty by design. -->
+  <Import Project="Sdk.props" Sdk="Majorsilence.AppleTools" Condition="'$(EnableIOSHead)' == 'true'" />
 
   <PropertyGroup>
     <TargetFramework Condition="'$(EnableIOSHead)' == 'true'">net10.0-ios</TargetFramework>
     <TargetFramework Condition="'$(EnableIOSHead)' != 'true'">net10.0</TargetFramework>
   </PropertyGroup>
 
-  <!-- Real iOS app: macOS plus the ios workload. -->
+  <!-- Real iOS app: the iOS workload's packs, on any host. -->
   <PropertyGroup Condition="'$(EnableIOSHead)' == 'true'">
     <OutputType>Exe</OutputType>
     <ApplicationId>com.majorsilence.gallery</ApplicationId>
@@ -84,7 +95,7 @@
     <BundleResource Include="..\ControlGallery\Images\**\*.png" LogicalName="Images\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <!-- Stub build: not macOS, or no workload. An empty library, referenced by nothing. -->
+  <!-- Stub build: the iOS row was not asked for. An empty library, referenced by nothing. -->
   <PropertyGroup Condition="'$(EnableIOSHead)' != 'true'">
     <OutputType>Library</OutputType>
     <IsPackable>false</IsPackable>

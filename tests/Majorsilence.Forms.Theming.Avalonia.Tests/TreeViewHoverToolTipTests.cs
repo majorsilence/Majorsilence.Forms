@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Xunit;
+using MF = Majorsilence.Forms;
+
+namespace Majorsilence.Forms.Theming.Avalonia.Tests
+{
+    using global::Avalonia;
+    using global::Avalonia.Headless;
+    using global::Avalonia.Input;
+
+    /// <summary>
+    /// Issue #755, through the Avalonia window host with real pointer input and the real dispatcher
+    /// timers: a TreeView's NodeMouseHover handler calling <c>ToolTip.Show (text, tree)</c> must name
+    /// each node rested on and show the tip each time, and hover must survive the window manager
+    /// reporting the pointer gone when the tip's window maps.
+    /// </summary>
+    public class TreeViewHoverToolTipTests
+    {
+        // The core assembly's internals are not visible here.
+        private static bool Shown (MF.ToolTip tip)
+            => (bool) typeof (MF.ToolTip).GetProperty ("IsTipShown", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue (tip)!;
+
+        private static void RaisePointerExited (MF.Form form)
+            => typeof (MF.WindowBase).GetMethod ("HandlePointerExited", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .Invoke (form, new object[] { MF.MouseButtons.None, 0, 0, MF.Keys.None });
+
+        private static async Task<bool> WaitFor (System.Func<bool> done, int milliseconds)
+        {
+            var clock = Stopwatch.StartNew ();
+
+            while (!done () && clock.ElapsedMilliseconds < milliseconds)
+                await Task.Delay (20);
+
+            return done ();
+        }
+
+        private static (MF.Form form, MF.TreeView tree) TreeForm ()
+        {
+            var form = new MF.Form { ClientSize = new System.Drawing.Size (300, 300) };
+            var tree = new MF.TreeView { Dock = MF.DockStyle.Fill };
+
+            for (var i = 0; i < 6; i++)
+                tree.Nodes.Add ("Node " + i);
+
+            form.Controls.Add (tree);
+            return (form, tree);
+        }
+
+        // The middle of a node's row, in the form's client coordinates, which is what the host's
+        // pointer input takes.
+        private static Point NodeInForm (MF.Form form, MF.TreeView tree, int index)
+        {
+            var bounds = tree.Nodes[index].Bounds;
+            var client = form.PointToClient (tree.PointToScreen (new System.Drawing.Point (bounds.X + 5, bounds.Y + bounds.Height / 2)));
+
+            return new Point (client.X, client.Y);
+        }
+
+        [Fact]
+        public Task NodeMouseHover_and_the_tip_come_for_each_node_without_leaving_the_tree () => Headless.RunAsync (async () => {
+            var (form, tree) = TreeForm ();
+            // The reporter's tip: every property at its default, ShowAlways off included.
+            var tip = new MF.ToolTip ();
+            var hovered = new List<string> ();
+            var shown_from_handler = new List<bool> ();
+            var leaves = 0;
+
+            tree.NodeMouseHover += (_, e) => {
+                hovered.Add (e.Node.Text);
+                tip.Show ("Hovering over node " + e.Node.Text, tree);
+                shown_from_handler.Add (Shown (tip));
+            };
+            tree.MouseLeave += (_, _) => leaves++;
+
+            try {
+                form.Show ();
+                var host = Assert.IsType<MF.MajorsilenceFormsWindowHost> (form.Backend);
+                await Task.Delay (100);   // the first frames lay the nodes out
+
+                for (var i = 0; i < 4; i++) {
+                    host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
+                    Assert.True (await WaitFor (() => hovered.Count == i + 1, 3000), $"no NodeMouseHover for node {i}");
+                }
+
+                Assert.Equal (new[] { "Node 0", "Node 1", "Node 2", "Node 3" }, hovered);
+                Assert.Equal (new[] { true, true, true, true }, shown_from_handler);
+                Assert.Equal (0, leaves);
+            } finally {
+                tip.Dispose ();
+                form.Close ();
+                form.Dispose ();
+            }
+        });
+
+        [Fact]
+        public Task Hover_recovers_when_the_tip_window_mapping_reports_the_pointer_gone () => Headless.RunAsync (async () => {
+            var (form, tree) = TreeForm ();
+            var tip = new MF.ToolTip ();
+            var hovered = new List<string> ();
+            var leaves = 0;
+
+            tree.NodeMouseHover += (_, e) => {
+                hovered.Add (e.Node.Text);
+                tip.Show ("Hovering over node " + e.Node.Text, tree);
+
+                // What a window manager may do as the tip's window maps: tell the form the pointer left,
+                // though it has not moved.
+                global::Avalonia.Threading.Dispatcher.UIThread.Post (() => RaisePointerExited (form));
+            };
+            tree.MouseLeave += (_, _) => leaves++;
+
+            try {
+                form.Show ();
+                var host = Assert.IsType<MF.MajorsilenceFormsWindowHost> (form.Backend);
+                await Task.Delay (100);   // the first frames lay the nodes out
+
+                for (var i = 0; i < 3; i++) {
+                    host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
+                    Assert.True (await WaitFor (() => hovered.Count == i + 1 && leaves == i + 1, 3000), $"no hover/leave for node {i}");
+                }
+
+                // Each spurious exit is a MouseLeave and pops the tip, as a real one does; the next motion
+                // enters again and hover names the node under the pointer.
+                Assert.Equal (new[] { "Node 0", "Node 1", "Node 2" }, hovered);
+                Assert.False (Shown (tip));
+            } finally {
+                tip.Dispose ();
+                form.Close ();
+                form.Dispose ();
+            }
+        });
+    }
+}

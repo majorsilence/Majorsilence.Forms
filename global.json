@@ -1,5 +1,6 @@
 {
   "msbuild-sdks": {
-    "Cake.Sdk": "7.1.0"
+    "Cake.Sdk": "7.1.0",
+    "Majorsilence.AppleTools": "0.7.0"
   }
 }

@@ -18,7 +18,8 @@
 // Targets
 //   Info                  what this machine would do (OS, version, pack set)
 //   Version               resolve the release version; writes version/is_release to $GITHUB_OUTPUT
-//   Workloads             install a named workload profile (--workloads=<profile>)
+//   Workloads             install a named workload profile (--workloads=<profile>); on Linux the iOS part
+//                         of one is installed by apple-tools, since `dotnet workload install ios` refuses
 //   Fonts                 CJK + colour-emoji faces on Linux (the text tests need a face to fall back TO)
 //   Build                 build the whole solution
 //   Test                  run a named test shape (--shape=<shape>)
@@ -31,7 +32,7 @@
 //   Template              pack/install the dotnet-new template, scaffold two apps, build them
 //   WasmPublish           publish Gallery.Wasm with wasm-tools linking
 //   AndroidPublish        publish Gallery.Android (APK + AAB)
-//   IosBuild              build Gallery.iOS for the simulator
+//   IosBuild              build Gallery.iOS for the simulator (on Linux too: Majorsilence.AppleTools)
 //   Pack                  pack this OS's share of the shipping NuGet packages
 //   SampleWasm | SampleAndroid | SampleIos | SampleThemeStudio | SampleThemeStudioWinForms
 //                         the runnable sample heads, zipped for the GitHub Release (into ./sample-out)
@@ -57,19 +58,24 @@ var sampleOutDir = Directory ("./sample-out");
 // ── Packable projects ──────────────────────────────────────────────────────────────────────────────────
 // THE list. Adding a consumer-facing project means adding it here and nowhere else (CLAUDE.md).
 //
-// Each OS packs its own share, and the three shares together are the release:
+// Two shares, and together they are the release:
 //  - Windows-only projects (net*-windows, UseWindowsForms/UseWPF) compile to an empty IsPackable=false
 //    placeholder off Windows, so they can only be packed there.
-//  - Packages carrying a net10.0-ios row need Apple's toolchain, so they pack on macOS. Essentials and
-//    Avalonia each ship android + ios + desktop (+ browser, for Avalonia) in ONE package, so they are packed
-//    ONLY there; a second pack of the same id would collide on nuget.org. Packing Avalonia on Linux once
-//    shipped every release without its net10.0-ios asset, so an iOS head silently got the desktop build.
+//  - Everything else packs on Linux (or a Mac), the mobile projects included. Essentials and Avalonia each
+//    ship android + ios + desktop (+ browser, for Avalonia) in ONE package. Their net10.0-ios row used to
+//    need a macOS runner, the kind CI waits longest for and often never gets; it does not need Apple's
+//    toolchain, only the iOS reference packs, which the "mobile-pack" workload profile installs on Linux.
+//    They stay a list of their own because Pack must name both mobile rows for them: packing Avalonia
+//    without the iOS row once shipped every release without its net10.0-ios asset, so an iOS head silently
+//    got the desktop build. With the rows named, a host that lacks a workload fails the pack instead.
 string[] crossPlatformProjects = [
     "src/Majorsilence.Forms/Majorsilence.Forms.csproj",
     "src/Majorsilence.Forms.Theming.Avalonia/Majorsilence.Forms.Theming.Avalonia.csproj",
     "src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj",
+    "src/Majorsilence.Forms.Charting/Majorsilence.Forms.Charting.csproj",
     "src/Majorsilence.Forms.Media/Majorsilence.Forms.Media.csproj",
     "src/Majorsilence.Forms.Media.LibVlc/Majorsilence.Forms.Media.LibVlc.csproj",
+    "src/Majorsilence.Forms.Media.Native/Majorsilence.Forms.Media.Native.csproj",
     "src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj",
     "src/Majorsilence.Forms.Mvvm/Majorsilence.Forms.Mvvm.csproj",
     "src/Majorsilence.Forms.Uno/Majorsilence.Forms.Uno.csproj",
@@ -89,15 +95,13 @@ string[] windowsProjects = [
     "src/Majorsilence.Forms.WindowsUIAutomation/Majorsilence.Forms.WindowsUIAutomation.csproj",
     "src/Majorsilence.Forms.Theming.WinForms/Majorsilence.Forms.Theming.WinForms.csproj",
 ];
-string[] macProjects = [
+string[] mobileProjects = [
     "src/Majorsilence.Forms.Essentials/Majorsilence.Forms.Essentials.csproj",
     "src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj",
 ];
 
 string[] ProjectsForThisOs () =>
-    IsRunningOnWindows () ? windowsProjects :
-    IsRunningOnMacOs () ? macProjects :
-    crossPlatformProjects;
+    IsRunningOnWindows () ? windowsProjects : [.. crossPlatformProjects, .. mobileProjects];
 
 // ── Workload profiles ──────────────────────────────────────────────────────────────────────────────────
 // A workload belongs to the SDK that runs the build, not to the project's target framework, which is why
@@ -107,28 +111,27 @@ var workloadProfiles = new Dictionary<string, string[]>
     // Also what Majorsilence.Forms.Theming.Avalonia needs to build against Majorsilence.Forms.Avalonia.
     ["android"] = ["android"],
 
-    // Pinned to workload set 10.0.401 (iOS 26.5.10318). Set 10.0.401.1 brought .NET for iOS 27.0, which
-    // refuses to build without Xcode 27, and the macos runner image still ships Xcode 26.6 -- every iOS build
-    // went red on 2026-09-29 with no code change. Drop the pin once the runner image carries Xcode 27 (the
-    // build error names the version it wants).
+    // What a Mac (or Windows) installs for Gallery.iOS; CI builds it on Linux, see linuxIosPacks below.
     //
-    // A 10.0 set installs only under SDK 10, so the jobs using this profile pin SDK 10 in global.json first:
-    // macos-latest image 20261112 ships SDK 11 preinstalled, it wins over the 10.0.x installed alongside it,
-    // and `workload install --version 10.0.401` under SDK 11 fails with "Workload pack
-    // 'Microsoft.NET.Runtime.Emscripten.Node.net10' ... conflicts with manifest
-    // 'microsoft.net.workload.emscripten.current'". SDK 11's own set (11.0.100.1, as "mac-pack" uses) is no
-    // way out for an app: it carries .NET for iOS 26.0.11017 for net10.0-ios, whose app build demands
-    // exactly Xcode 26.0. Packing libraries skips that check, which is why "mac-pack" gets away with it.
+    // Pinned to workload set 10.0.401 (iOS 26.5.10318). Set 10.0.401.1 brought .NET for iOS 27.0, which
+    // refuses to build without Xcode 27 -- every iOS build went red on 2026-09-29 with no code change, when
+    // CI still built this on a macOS runner whose image shipped Xcode 26.6. Move the pin with the Xcode on
+    // the Macs that build it in view (the build error names the version it wants).
+    //
+    // A 10.0 set installs only under SDK 10, so a job using this profile pins SDK 10 in global.json first:
+    // where SDK 11 is installed too it wins over the 10.0.x beside it, and `workload install --version
+    // 10.0.401` under SDK 11 fails with "Workload pack 'Microsoft.NET.Runtime.Emscripten.Node.net10' ...
+    // conflicts with manifest 'microsoft.net.workload.emscripten.current'". SDK 11's own set (11.0.100.1, as
+    // "mobile-pack" uses) is no way out for an app on a Mac: it carries .NET for iOS 26.0.11017 for
+    // net10.0-ios, whose app build demands exactly Xcode 26.0. Packing libraries skips that check.
     ["ios"] = ["ios", "--version", "10.0.401"],
 
-    // SDK 11 with its own workload set, pinned to 11.0.100.1: verified on macos-latest (Xcode 26.6) to build
-    // the net10.0-ios row against Microsoft.iOS.Sdk.net10.0_26.0, which SDK 11's set carries for .NET 10
-    // targets, while adding the net11.0 row. That holds for packing libraries only: building an app against
-    // it fails the Xcode-version check (see "ios" above). The pin is for the same reason the "ios" one is: an unpinned
-    // set once moved .NET for iOS to a version that demands an Xcode the runner image lacks, and every iOS
-    // build went red overnight. Move it deliberately, with the runner's Xcode in view. android and ios go in
-    // together so the Essentials and Avalonia packages carry both rows.
-    ["mac-pack"] = ["android", "ios", "--version", "11.0.100.1"],
+    // What a Mac (or Windows) installs to pack Essentials and Avalonia with both mobile rows; CI packs them
+    // on Linux, see linuxIosPacks below. SDK 11 with its own workload set, pinned to 11.0.100.1: it builds the
+    // net10.0-ios row against Microsoft.iOS.Sdk.net10.0_26.0, which SDK 11's set carries for .NET 10 targets,
+    // while adding the net11.0 row. That holds for packing libraries only: building an app against it fails
+    // the Xcode-version check (see "ios" above).
+    ["mobile-pack"] = ["android", "ios", "--version", "11.0.100.1"],
 
     // Both ids: under SDK 11, plain `wasm-tools` brings only the net11 packs, and Gallery.Wasm targets
     // net10.0-browser, which needs `wasm-tools-net10`. The runner image began shipping SDK 11 on 2026-11-11
@@ -138,6 +141,24 @@ var workloadProfiles = new Dictionary<string, string[]>
 
     // The template smoke scaffolds an Android + WASM app.
     ["template"] = ["android", "wasm-tools"],
+};
+
+// Linux. `dotnet workload install ios` refuses to run there, because the workload pulls in Mono's iOS AOT
+// compilers, which exist only for macOS and Windows hosts. Nothing CI does with iOS needs them: packing a
+// library needs the reference packs, and Gallery.iOS is built with Native AOT (see IosBuild). So on Linux
+// the profiles above are replaced by these: the other workloads by `dotnet workload install`, then the iOS
+// packs by `apple-tools install-workload <iOS manifest version>` (Majorsilence.AppleTools.Cli, a local tool
+// pinned in .config/dotnet-tools.json). In that order: apple-tools records no workload as installed, so a
+// `dotnet workload` command run after it may collect its packs as unused.
+//
+// The versions are the ones the profiles above resolve to, so a Linux build and a Mac build compile against
+// the same iOS SDK: 26.5.10318 is what workload set 10.0.401 carries; 27.2.11078 is .NET 11's manifest, which
+// brings Microsoft.iOS.Sdk.net10.0_26.0 (26.0.11017) for the net10.0-ios row, as set 11.0.100.1 does. There
+// is no Xcode on Linux to demand a matching version, which is the constraint those two pins exist for.
+var linuxIosPacks = new Dictionary<string, (string[] Workloads, string IosVersion)>
+{
+    ["ios"] = ([], "26.5.10318"),
+    ["mobile-pack"] = (["android"], "27.2.11078"),
 };
 
 // Windows-latest ships the android workload preinstalled for SDK 10, and that pack being on disk is what
@@ -277,6 +298,14 @@ Task ("Workloads")
     var profile = EffectiveWorkloads ();
     if (!workloadProfiles.TryGetValue (profile, out var ids))
         throw new CakeException ($"Unknown --workloads '{profile}'. Known: {string.Join (", ", workloadProfiles.Keys)}.");
+    if (IsRunningOnLinux () && linuxIosPacks.TryGetValue (profile, out var linux))
+    {
+        if (linux.Workloads.Length > 0)
+            Run ("dotnet", $"workload install {string.Join (" ", linux.Workloads)}");
+        Run ("dotnet", "tool restore");
+        Run ("dotnet", $"tool run apple-tools install-workload {linux.IosVersion}");
+        return;
+    }
     Run ("dotnet", $"workload install {string.Join (" ", ids)}");
 });
 
@@ -288,6 +317,7 @@ Task ("Workloads")
 // (hinted "und-Zsye") to find. The text benchmarks need the same faces to resolve what they do in the tests.
 Task ("Fonts")
     .IsDependentOn ("LibVlc")
+    .IsDependentOn ("GStreamer")
     .WithCriteria (() => IsRunningOnLinux (), "fonts are only installed on Linux")
     .Does (() =>
 {
@@ -303,6 +333,16 @@ Task ("LibVlc")
 {
     Run ("sudo", "apt-get update");
     Run ("sudo", "apt-get install -y libvlc-dev vlc-plugin-base");
+});
+
+// What Majorsilence.Forms.Media.Native plays through on Linux, for the same reason: base brings playbin and appsink, good
+// the frame filters and VP8, libav the H.264/AAC decoders the test clips need.
+Task ("GStreamer")
+    .WithCriteria (() => IsRunningOnLinux (), "GStreamer is only installed on Linux")
+    .Does (() =>
+{
+    Run ("sudo", "apt-get update");
+    Run ("sudo", "apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav");
 });
 
 // ── Build / test / gates ───────────────────────────────────────────────────────────────────────────────
@@ -491,6 +531,11 @@ Task ("AndroidPublish")
 // simulator RID (it targets device archives, which need an Apple cert). EnableIOSTarget=true names the one
 // platform this runner has a workload for; the EnableMobileHeads umbrella also switches the net10.0-android row
 // on and dies with NETSDK1147 asking for a workload nobody installed.
+//
+// CI runs this on Linux. There is no Xcode there: the Majorsilence.AppleTools MSBuild SDK that Gallery.iOS
+// imports stands in for the Xcode tools the iOS workload calls (clang, codesign, ...) and links with zig. Off
+// a Mac the app is compiled with Native AOT, the only iOS compiler that exists for other hosts, where a Mac
+// builds it with Mono; the .app is ad hoc signed either way and runs in a simulator on a Mac.
 Task ("IosBuild")
     .IsDependentOn ("Workloads")
     .Does (() =>
@@ -518,8 +563,9 @@ Task ("Pack")
             var msbuild = new DotNetMSBuildSettings ();
             if (version != "")
                 msbuild.WithProperty ("Version", version).WithProperty ("PackageVersion", version);
-            // The macOS share is the one that carries the mobile rows; name both ungated (see AndroidPublish).
-            if (IsRunningOnMacOs ())
+            // The mobile projects carry both mobile rows; name both ungated (see AndroidPublish), so a host
+            // without one of the workloads fails here instead of packing a package that lacks the row.
+            if (mobileProjects.Contains (project))
                 msbuild.WithProperty ("EnableAndroidTarget", "true").WithProperty ("EnableIOSTarget", "true");
             DotNetPack (project, new DotNetPackSettings
             {
@@ -570,15 +616,21 @@ Task ("SampleAndroid")
     }
 });
 
-// ditto, not a zip library: it keeps the bundle's resource forks and symlinks, which a simulator install needs.
+// Not a zip library: a simulator install needs the bundle's symlinks and executable bits. On a Mac that is
+// ditto, which keeps resource forks as well; elsewhere zip(1) with -y (store a symlink as a symlink), run from
+// the bundle's parent so the archive has Gallery.iOS.app at its top, as ditto's --keepParent gives.
 Task ("SampleIos")
     .IsDependentOn ("IosBuild")
     .Does (() =>
 {
-    var app = FindDirectory ($"samples/Gallery.iOS/bin/{configuration}/**/Gallery.iOS.app");
+    var app = MakeAbsolute (FindDirectory ($"samples/Gallery.iOS/bin/{configuration}/**/Gallery.iOS.app"));
     var zip = MakeAbsolute (sampleOutDir + File ($"gallery-ios-simulator{VersionSuffix ()}.zip"));
     EnsureDirectoryExists (zip.GetDirectory ());
-    Run ("ditto", $"-c -k --sequesterRsrc --keepParent \"{MakeAbsolute (app)}\" \"{zip}\"");
+    if (FileExists (zip)) DeleteFile (zip);
+    if (IsRunningOnMacOs ())
+        Run ("ditto", $"-c -k --sequesterRsrc --keepParent \"{app}\" \"{zip}\"");
+    else
+        Run ("zip", $"-r -q -y \"{zip}\" \"{app.GetDirectoryName ()}\"", app.GetParent ().FullPath);
 });
 
 // -p:EnableMobileHeads=false: windows-latest ships the android workload's SDK pack preinstalled, which
