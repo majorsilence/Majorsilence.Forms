@@ -23,9 +23,10 @@ namespace Majorsilence.Forms.Charting.Layout
         public Color Color { get; }
         public float Place { get; init; }   // along the axis, the same for every series; unused by slices
         public double? Low { get; init; }   // the other end, for a range
+        public (float Low, float High)? Error { get; init; }   // the ends of its error bar, along the value axis
 
         // Which way it goes from where it starts.
-        public bool Rises => Low is { } low ? Value >= low : Value >= 0;
+        public virtual bool Rises => Low is { } low ? Value >= low : Value >= 0;
 
         // Where a tooltip points.
         public abstract PointF Anchor { get; }
@@ -51,11 +52,20 @@ namespace Majorsilence.Forms.Charting.Layout
             Place = bar.Place;
             Low = bar.Low;
             Bullet = bar.Bullet;
+            Box = bar.Box;
         }
 
         public override RectangleF Bounds { get; }
 
         public BulletParts? Bullet { get; init; }
+
+        public BoxParts? Box { get; init; }
+
+        // Labels go above it, whatever is in it.
+        public override bool Rises => Box is not null || base.Rises;
+
+        // From the top of the bar, which can be shorter while it grows.
+        public float PlaceOf (float distance) => Bounds.Y + (Box!.Length > 0 ? distance * Bounds.Height / Box.Length : 0);
 
         // Stacked on another segment and not on the axis.
         public bool OnAnother { get; }
@@ -64,7 +74,19 @@ namespace Majorsilence.Forms.Charting.Layout
 
         // The tolerance makes a zero or nearly zero bar, which has no area, possible to point at.
         public override bool Contains (PointF location, float tolerance)
-            => Within (Bounds, location, tolerance) || (Bullet is { } bullet && Within (bullet.Reach, location, tolerance));
+            => Within (Reach, location, tolerance) || (Bullet is { } bullet && Within (bullet.Reach, location, tolerance));
+
+        // With what sticks out of it.
+        public RectangleF Reach {
+            get {
+                var reach = Bounds;
+
+                foreach (var at in Box?.Outliers ?? [])
+                    reach = RectangleF.Union (reach, new RectangleF (Bounds.X, PlaceOf (at), Bounds.Width, 0));
+
+                return reach;
+            }
+        }
 
         private static bool Within (RectangleF r, PointF location, float tolerance)
             => location.X >= r.Left - tolerance && location.X <= r.Right + tolerance && location.Y >= r.Top - tolerance && location.Y <= r.Bottom + tolerance;
@@ -72,6 +94,10 @@ namespace Majorsilence.Forms.Charting.Layout
 
     // What is around a bullet's bar: the shaded ranges, the widest first, its target, and the box around all of it.
     internal sealed record BulletParts (RectangleF[] Ranges, RectangleF? Target, RectangleF Reach);
+
+    // What is drawn within the bar of a box plot or a price, as distances down from its top: the ends of the box, and the median or, for prices, none. Rose is
+    // whether the price did. Length is that of the whole bar.
+    internal sealed record BoxParts (float Length, float Top, float Bottom, float? Middle, float[] Outliers, bool Rose = false);
 
     internal sealed class MarkerMark : ChartMark
     {
@@ -197,6 +223,12 @@ namespace Majorsilence.Forms.Charting.Layout
     // The unfilled arcs of a radial gauge, and where its scale is.
     internal sealed record GaugeParts (PointF Center, float Start, float Sweep, float Radius, float ZoneWidth, (float Outer, float Inner)[] Rings);
 
+    // A trend, and the values at its ends.
+    internal sealed record TrendShape (ChartSeries Series, Color Color, PointF[] Points, double First, double Last);
+
+    // What the colours of a heatmap mean: a strip of them, and the values along it.
+    internal sealed record ColorBar (RectangleF Bounds, bool Vertical, Color[] Colors, ChartText[] Labels);
+
     // An unbroken run of a line series. Beziers is null unless it is a spline.
     internal sealed record LineRun (ChartSeries Series, Color Color, PointF[] Points, PointF[]? Beziers);
 
@@ -213,8 +245,10 @@ namespace Majorsilence.Forms.Charting.Layout
     // written on, when its colour was chosen for that.
     internal sealed record ChartText (string Text, PointF Location, TextAnchor Anchor, SizeF Size, Color? Color = null, float Angle = 0, ChartMark? On = null, bool Headline = false);
 
-    // Series is set when clicking the entry hides or shows it.
-    internal sealed record LegendEntry (string Text, Color? Color, RectangleF Swatch, RectangleF TextBounds, ChartSeries? Series = null)
+    internal readonly record struct LegendItem (string Text, Color Color, ChartSeries? Series = null, ChartTrend? Trend = null);
+
+    // Series is set when clicking the entry hides or shows it, and Trend when it is for one, whose swatch is a line.
+    internal sealed record LegendEntry (string Text, Color? Color, RectangleF Swatch, RectangleF TextBounds, ChartSeries? Series = null, ChartTrend? Trend = null)
     {
         public bool IsOff => Series is { Visible: false };
 

@@ -7,7 +7,7 @@ using Majorsilence.Forms.Charting.Layout;
 namespace Majorsilence.Forms.Charting
 {
     // What a screen reader sees: the chart, its series, and their points. The slices of a pie, and the like, are directly under the chart. After
-    // the series are the named reference lines and bands, the annotations, and then the switches of the legend, if it has them.
+    // the series are the named reference lines and bands, the trends, the annotations, and then the switches of the legend, if it has them.
     internal sealed class ChartAccessibleObject : Control.ControlAccessibleObject
     {
         private readonly Chart chart;
@@ -41,6 +41,7 @@ namespace Majorsilence.Forms.Charting
                 ? layout.Marks.Select (m => (AccessibleObject) new ChartPointAccessibleObject (chart, this, m)).ToList ()
                 : layout.Marks.GroupBy (m => m.Series).Select (g => (AccessibleObject) new ChartSeriesAccessibleObject (chart, this, g.Key, g)).ToList ();
             children.AddRange (layout.References.Where (r => r.Reference.Text.Length > 0).Select (r => new ChartReferenceAccessibleObject (chart, this, r)));
+            children.AddRange (layout.Trends.Select (t => new ChartTrendAccessibleObject (chart, this, t)));
             children.AddRange (layout.Annotations.Select (a => new ChartAnnotationAccessibleObject (chart, this, a)));
             children.AddRange (layout.Toggles.Select (s => new ChartLegendAccessibleObject (chart, this, s)));
 
@@ -138,6 +139,35 @@ namespace Majorsilence.Forms.Charting
         public override Rectangle Bounds => chart.RectangleToScreen (Rectangle.Round (RectangleF.Inflate (shape.Bounds, 1, 1)));
 
         private string Place (double value) => chart.CurrentLayout ().DescribePlace (shape, value);
+    }
+
+    internal sealed class ChartTrendAccessibleObject : AccessibleObject
+    {
+        private readonly Chart chart;
+        private readonly TrendShape shape;
+
+        public ChartTrendAccessibleObject (Chart chart, AccessibleObject parent, TrendShape shape)
+        {
+            this.chart = chart;
+            this.shape = shape;
+            Parent = parent;
+        }
+
+        public override AccessibleObject Parent { get; }
+
+        // Where it starts and ends says which way it goes, and how far.
+        public override string? Name {
+            get {
+                var name = shape.Series.Trend is { Name.Length: > 0 } trend ? trend.Name : $"{shape.Series.Name} trend".TrimStart ();
+                return $"{name}: from {ChartLayout.FormatNumber (shape.Series, shape.First)} to {ChartLayout.FormatNumber (shape.Series, shape.Last)}";
+            }
+            set { }
+        }
+
+        public override AccessibleRole Role => AccessibleRole.StaticText;
+
+        public override Rectangle Bounds => chart.RectangleToScreen (Rectangle.Round (new RectangleF (
+            shape.Points.Min (p => p.X), shape.Points.Min (p => p.Y), shape.Points.Max (p => p.X) - shape.Points.Min (p => p.X), shape.Points.Max (p => p.Y) - shape.Points.Min (p => p.Y))));
     }
 
     internal sealed class ChartAnnotationAccessibleObject : AccessibleObject

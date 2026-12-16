@@ -109,6 +109,11 @@ namespace Majorsilence.Forms.Charting.Layout
 
             PlacePoints (shown);
 
+            if (shown[0].ChartType == ChartSeriesType.Heatmap) {
+                BuildHeatmap (shown, area);
+                return;
+            }
+
             foreach (var series in shown.Where (s => s.ChartType == ChartSeriesType.Waterfall))
                 waterfalls[series] = AddUp (series);
 
@@ -129,8 +134,13 @@ namespace Majorsilence.Forms.Charting.Layout
 
             BuildBars (shown.Where (s => s.IsBar).ToList ());
 
-            foreach (var series in shown.Where (s => !s.IsBar))
+            foreach (var series in shown.Where (s => s.ChartType == ChartSeriesType.Histogram))
+                BuildHistogram (series);
+
+            foreach (var series in shown.Where (s => !s.IsBar && s.ChartType != ChartSeriesType.Histogram))
                 BuildLine (series, shown);
+
+            BuildTrends ();
 
             bubbles.AddRange (marks.OfType<MarkerMark> ().Where (m => m.Series.ChartType == ChartSeriesType.Bubble).OrderByDescending (m => m.Radius));
 
@@ -147,6 +157,9 @@ namespace Majorsilence.Forms.Charting.Layout
         // Data an axis cannot show. As with Conflict, saying so is better than an empty or partial chart.
         private string? Unusable (List<ChartSeries> shown)
         {
+            if (x_values is null && shown.Exists (s => s.ChartType == ChartSeriesType.Histogram))
+                return "A histogram needs a number or date axis.";
+
             if (slots.Values.All (s => s.All (slot => slot < 0)))
                 return x_dates ? "A date axis needs points with a date." : "A number axis needs points with an X value.";
 
@@ -175,7 +188,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
             if (kind == ChartAxisKind.Auto) {
                 var points = shown.SelectMany (s => s.Points).Where (p => p.UsableX is not null);
-                kind = !shown.All (s => s.IsScatter) || !points.Any () ? ChartAxisKind.Category
+                kind = !(shown.All (s => s.IsScatter) || shown.Exists (s => s.ChartType == ChartSeriesType.Histogram)) || !points.Any () ? ChartAxisKind.Category
                     : points.All (p => p.XIsDate) ? ChartAxisKind.DateTime : ChartAxisKind.Number;
             }
 
@@ -235,10 +248,18 @@ namespace Majorsilence.Forms.Charting.Layout
                 if (sums is not null && point.IsTotal)
                     yield return (i, slots[series][i], sums[i].To);
                 else if (side.Usable (point) is { } value && (series.ChartType != ChartSeriesType.Bubble || point.UsableSize is not null)
-                    && (!series.IsRange || (point.UsableLow is { } low && (low > 0 || !side.Axis.Logarithmic))))
+                    && (!series.IsRange || (point.UsableLow is { } low && (low > 0 || !side.Axis.Logarithmic)))
+                    && (series.ChartType != ChartSeriesType.Histogram || point.UsableXEnd is not null)
+                    && (series.ChartType != ChartSeriesType.BoxPlot || (point.Box is { } box && (box.Lower > 0 || !side.Axis.Logarithmic)))
+                    && (!series.IsPrice || (point.Prices is { } prices && (LowestOf (prices) > 0 || !side.Axis.Logarithmic))))
                     yield return (i, slots[series][i], value);
             }
         }
+
+        // A low that is not the lowest is a mistake in the data, but all of it is shown.
+        private static double LowestOf ((double Open, double High, double Low, double Close) p) => Math.Min (Math.Min (p.Open, p.High), Math.Min (p.Low, p.Close));
+
+        private static double HighestOf ((double Open, double High, double Low, double Close) p) => Math.Max (Math.Max (p.Open, p.High), Math.Max (p.Low, p.Close));
 
         // The order the axis shows them in, which can differ from the order of the points.
         private IEnumerable<int> AlongAxis (ChartSeries series)
@@ -294,18 +315,32 @@ namespace Majorsilence.Forms.Charting.Layout
                     if (series.IsRange)
                         side.Include (point.UsableLow!.Value);
 
+                    foreach (var also in Spread (series, point, value)) {
+                        if (also > 0 || !side.Axis.Logarithmic)
+                            side.Include (also);
+                    }
+
                     if (series.HasTarget) {
                         foreach (var also in RangeEnds (series, point).Append (point.UsableTarget ?? value).Where (v => v > 0 || !side.Axis.Logarithmic))
                             side.Include (also);
                     }
 
-                    if (!side.Axis.Logarithmic && ((series.IsBar && !series.IsRange) || series.IsArea || side.Axis.IncludeZero))
+                    // Prices far from zero would be a flat line with it.
+                    if (!side.Axis.Logarithmic && (series.StandsOnZero || (side.Axis.IncludeZero && !series.IsPrice)))
                         side.Include (0);
                 }
             }
 
             foreach (var stack in stacks.Values)
                 stack.Reset ();
+
+            foreach (var series in shown.Where (HasTrend)) {
+                var fitted = FitTrend (series);
+                fits[series] = fitted;
+
+                foreach (var (_, value) in fitted)
+                    SideOf (series).Include (value);
+            }
 
             // A target above all of the data should still be seen.
             foreach (var side in new[] { primary, secondary }) {
@@ -318,6 +353,30 @@ namespace Majorsilence.Forms.Charting.Layout
                 foreach (var note in PlacedNotes ().Where (n => n.UseSecondaryAxis == (side == secondary) && (n.Y > 0 || !side.Axis.Logarithmic)))
                     side.Include (note.Y);
             }
+        }
+
+        // What else of a point has to be on the axis: the ends of its error bar, all of a box, or all of its prices.
+        private double[] Spread (ChartSeries series, ChartPoint point, double value)
+        {
+            if (series.ChartType == ChartSeriesType.BoxPlot)
+                return [.. point.Box!.Outliers, point.Box.Lower, point.Box.Upper];
+
+            if (series.IsPrice)
+                return [LowestOf (point.Prices!.Value), HighestOf (point.Prices.Value)];
+
+            return ErrorOf (series, point) is { } error ? [value - error.Below, value + error.Above] : [];
+        }
+
+        private (double Below, double Above)? ErrorOf (ChartSeries series, ChartPoint point) => series.IsPlain && !IsStacked (series) ? point.Error : null;
+
+        private (float Low, float High)? ErrorEnds (ChartSeries series, ChartPoint point, double value)
+        {
+            if (ErrorOf (series, point) is not { } error)
+                return null;
+
+            // A logarithmic axis puts zero and less at its end.
+            var side = SideOf (series);
+            return (ValuePosition (side, value - error.Below), ValuePosition (side, value + error.Above));
         }
 
         // ── Axes ───────────────────────────────────────────────────────────────────────────────────
@@ -363,7 +422,8 @@ namespace Majorsilence.Forms.Charting.Layout
             var axis = chart.CategoryAxis;
             var lines = axis.References.OfType<ChartReferenceLine> ().Select (l => l.Value).Concat (PlacedNotes ().Select (n => n.X)).Where (v => !x_dates || (v >= DateScale.Earliest && v <= DateScale.Latest));
             var low = lines.Append (x_values![0]).Min ();
-            var high = lines.Append (x_values[^1]).Max ();
+            var ends = shown.Where (s => s.ChartType == ChartSeriesType.Histogram).SelectMany (s => s.Points).Select (p => p.UsableX is null ? null : p.UsableXEnd).OfType<double> ();
+            var high = lines.Concat (ends).Append (x_values[^1]).Max ();
 
             // Columns and bubbles are wider than their point, so the ends need room for half of one.
             var pad = shown.Any (s => s.IsBar) ? SmallestGap (shown) / 2 : 0;
@@ -673,6 +733,8 @@ namespace Majorsilence.Forms.Charting.Layout
                     ChartSeriesType.Dumbbell => Math.Min (thickness, 2 * MaximumDot),
                     ChartSeriesType.Bullet => thickness * 0.4f,
                     ChartSeriesType.LinearGauge => thickness * 0.6f,
+                    ChartSeriesType.BoxPlot => thickness * 0.85f,
+                    ChartSeriesType.Candlestick or ChartSeriesType.Ohlc => Math.Min (thickness, MaximumCandle),
                     _ => thickness,
                 };
 
@@ -680,7 +742,9 @@ namespace Majorsilence.Forms.Charting.Layout
                     var point = series.Points[index];
                     var (from, to) = stack?.Push (slot, Stacked (series, slot, value), split: true)
                         ?? sums?[index]
-                        ?? (series.IsRange ? point.UsableLow!.Value : 0, value);
+                        ?? (series.ChartType == ChartSeriesType.BoxPlot ? (point.Box!.Lower, point.Box.Upper)
+                            : series.IsPrice ? (LowestOf (point.Prices!.Value), HighestOf (point.Prices.Value))
+                            : (series.IsRange ? point.UsableLow!.Value : 0, value));
                     var middle = SlotPosition (slot) + (column - (columns - 1) / 2f) * thickness;
                     var bounds = Across (ValuePosition (side, from), ValuePosition (side, to), middle, width);
 
@@ -691,6 +755,8 @@ namespace Majorsilence.Forms.Charting.Layout
                     marks.Add (new BarMark (series, point, value, totals is null ? null : Math.Abs (Share (value, totals[slot])), BarColor (series, point, value), bounds, stack is not null && from != 0) {
                         Place = SlotPosition (slot),
                         Low = series.IsRange ? from : null,
+                        Error = ErrorEnds (series, point, value),
+                        Box = BuildBox (series, point, bounds),
                         Bullet = series.HasTarget ? BuildBullet (series, point, bounds, middle, thickness) : null,
                     });
                 }
@@ -698,6 +764,7 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         private const float MaximumDot = 6;
+        private const float MaximumCandle = 24;
 
         // A rectangle between two positions on the value axis.
         private RectangleF Across (float a, float b, float middle, float thickness) => Horizontal
@@ -709,13 +776,18 @@ namespace Majorsilence.Forms.Charting.Layout
             if (!point.Color.IsEmpty)
                 return point.Color;
 
+            if (series.IsPrice)
+                return value >= point.Open ? SeriesColor (series) : FallColor (series);
+
             if (series.ChartType != ChartSeriesType.Waterfall || (value >= 0 && !point.IsTotal))
                 return SeriesColor (series);
 
             return point.IsTotal
                 ? series.TotalColor.Or (chart.NeutralColor)
-                : series.DecreaseColor.Or (chart.PaletteColor (chart.Series.IndexOf (series) + 1));
+                : FallColor (series);
         }
+
+        private Color FallColor (ChartSeries series) => series.DecreaseColor.Or (chart.PaletteColor (chart.Series.IndexOf (series) + 1));
 
         private static IEnumerable<double> RangeEnds (ChartSeries series, ChartPoint point)
             => (series.ChartType != ChartSeriesType.Bullet ? [] : point.BulletRanges ?? series.BulletRanges ?? []).Where (v => v > 0 && ChartPoint.Usable (v) is not null);
@@ -918,6 +990,7 @@ namespace Majorsilence.Forms.Charting.Layout
                     marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, share, point.Color.IsEmpty ? color : point.Color, location, Radius (point),
                         series.IsScatter || run.Count == 1 || (series.ShowMarkers && (!chart.Sparkline || index == last))) {
                         Place = Horizontal ? location.Y : location.X, Floor = bottom, Low = series.IsRange ? point.UsableLow : null,
+                        Error = ErrorEnds (series, point, point.UsableValue!.Value),
                     });
                 }
 

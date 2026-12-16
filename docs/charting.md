@@ -1,6 +1,6 @@
 # Charts (`Majorsilence.Forms.Charting`)
 
-`Chart` draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts. It is a control like any other: dock it, theme it,
+`Chart` draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts, histograms, box plots, heatmaps, candlesticks and more. It is a control like any other: dock it, theme it,
 and it works on every backend. It is in its own package, `Majorsilence.Forms.Charting`.
 
 ```csharp
@@ -36,9 +36,13 @@ form.Controls.Add (chart);
 | `Pyramid` | Shares of a whole that are levels, the first at the top |
 | `Treemap` | Shares of a whole with too many parts for a pie |
 | `RadialGauge`, `LinearGauge` | One value, or a few, on a scale with a known end |
+| `Histogram` | How often values occur, from many measurements of one thing |
+| `BoxPlot` | How the spread of values differs between categories |
+| `Heatmap` | A value for every pair of two sets of categories, such as days and hours |
+| `Candlestick`, `Ohlc` | The first, highest, lowest and last price of each period |
 
 Bars, range bars, dumbbells, bullets and linear gauges are horizontal. They can share a chart with each other but not with the other types.
-A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series. The rest can all share one. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
+A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series. The rest can all share one. Heatmap series can only share a chart with each other. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
 
 `Stacking` puts column, bar or area series that share a category on top of each other: `Stacked` by value, `Percent` as shares of
 100%. Columns and areas in one chart are stacked separately, and so are series on different value axes.
@@ -136,6 +140,88 @@ form.Controls.Add (new KpiTile {
 The change is a percentage of `PreviousValue`, or an amount if that is zero. The arrow is green for a change for the better and red for the
 worse, which `HigherIsBetter` decides. A number too long for the tile is made smaller, and a trend that does not fit is left out.
 
+## Histograms and box plots
+
+`AddBins` counts values into bins of equal width with round edges:
+
+```csharp
+chart.Series.Add ("Weekday", ChartSeriesType.Histogram).Points.AddBins (minutes);
+```
+
+It chooses how many bins from how spread out the values are. `AddBins (minutes, 20)` asks for about 20. A value on an edge is in the bin that
+starts there, and the highest is in the last bin. The axis is a number axis.
+
+Two histograms in one chart show through each other. Give them bins of the same width, or their heights do not compare:
+
+```csharp
+weekday.Points.AddBinsOfWidth (weekdayMinutes, 10);
+weekend.Points.AddBinsOfWidth (weekendMinutes, 10);
+```
+
+For bins that are
+counted elsewhere, or are dates, add points with an `X`, an `XEnd` and a `Value`.
+
+`AddBox` works out a box from values:
+
+```csharp
+var visits = chart.Series.Add ("Minutes", ChartSeriesType.BoxPlot);
+visits.Points.AddBox ("Spring", springMinutes);
+visits.Points.AddBox ("Summer", summerMinutes);
+```
+
+The box is the middle half of the values with a line at the median. Quartiles are interpolated as `QUARTILE.INC` in a spreadsheet does. Each
+whisker goes to the furthest value within one and a half times the height of the box, and values beyond are drawn as rings. If the numbers are
+already known, set `ChartPoint.Box` to a `ChartBox`.
+
+## Heatmaps
+
+Each series is a row, the first at the top, and each category is a column:
+
+```csharp
+foreach (var day in days) {
+    var row = chart.Series.Add (day.Name, ChartSeriesType.Heatmap);
+
+    foreach (var hour in day.Hours)
+        row.Points.Add (hour.Name, hour.Visitors);
+}
+```
+
+A missing value is an empty place. In the place of the legend is a strip that says what the colours mean. `ColorScale` sets the colours and
+the values at their ends. For values that go both ways from something, set its `Middle`:
+
+```csharp
+chart.ColorScale.Middle = 0;   // one colour above zero, another below
+```
+
+## Prices
+
+```csharp
+var price = chart.Series.Add ("Price", ChartSeriesType.Candlestick);
+price.Points.AddPrices (new DateTime (2026, 3, 2), open: 42, high: 43.5, low: 41.6, close: 42.8);
+```
+
+A candle is hollow when the price rose and filled when it fell, so which way it went does not depend on colour. `DecreaseColor` sets the
+colour of those that fell. `Ohlc` shows the same four numbers as a line with a tick on each side. Dates are next to each other, without gaps
+for days that have no prices, unless `CategoryAxis.Kind` is `DateTime`. The value axis does not start at zero for prices.
+
+## Error bars and trends
+
+`SetError` gives a point an error bar, and `ErrorBelow` and `ErrorAbove` one that is not the same both ways:
+
+```csharp
+series.Points.Add ("Spring", 120).SetError (14);   // 106 to 134
+```
+
+`Trend` draws a line through a series: `Linear`, `Exponential`, or a `MovingAverage` over its `Period`:
+
+```csharp
+series.Trend = new ChartTrend (ChartTrendType.MovingAverage, "5-day average") { Period = 5 };
+```
+
+With a name it is in the legend. On a category axis the categories count as evenly spaced, and missing values are left out. An exponential
+trend also leaves out zero and less. Column, bar, line, spline, step, area and scatter series have both, bubbles, candlesticks and OHLC only
+trends, and stacked series neither.
+
 ## Reference lines and bands
 
 `References` on any axis marks values on it:
@@ -195,7 +281,8 @@ chart.Series.Add (new ChartSeries ("Children") { CategoryMember = "Name", ValueM
 ```
 
 A number or a date read by `CategoryMember` is also the point's X value. `SizeMember` gives a bubble's size, `LowMember` the low end of a
-range, `TargetMember` a bullet's target, and `TotalMember`, true or false, the totals of a waterfall.
+range, `TargetMember` a bullet's target, and `TotalMember`, true or false, the totals of a waterfall. `OpenMember`, `HighMember` and `LowMember` give the
+prices of a candlestick, whose close is `ValueMember`, and `ErrorMember` an error bar the same length both ways.
 
 A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`, `DataTable`) is followed. For a plain list, call
 `DataBind ()` after changing it. A series can have its own `DataSource`.
@@ -307,7 +394,7 @@ buttons.
 
 `Title` is the chart's name to a screen reader, unless `AccessibleName` is set. Under the chart there is a group for each series and an
 element for each point with its value; the slices of a pie, and the parts of the other types that have a chart to themselves, are directly under the chart. With `Legend.AllowToggle` there is a check box for each
-name in the legend, and reference lines and bands that have a text are there too. The same elements are in the
+name in the legend, and trends, and reference lines and bands that have a text, are there too. The same elements are in the
 [automation](automation.md) tree, so a UI test can find a point.
 
 ## Colours and themes
@@ -362,5 +449,5 @@ other drawings, with the colours the chart has on the form.
 
 ## Not there yet
 
-More than two value axes, and more chart types. See
+More than two value axes, radar and polar charts, and thinning out very many points. See
 [issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

@@ -26,7 +26,7 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         private RectangleF BuildPartsLegend (RectangleF area, IEnumerable<(ChartPoint Point, double Value, Color Color)> parts)
-            => PlotArea = BuildLegend (area, parts.Where (p => p.Point.Category.Length > 0).Select (p => (p.Point.Category, p.Color, (ChartSeries?) null)).ToList ());
+            => PlotArea = BuildLegend (area, parts.Where (p => p.Point.Category.Length > 0).Select (p => new LegendItem (p.Point.Category, p.Color)).ToList ());
 
         // ── Funnels and pyramids ───────────────────────────────────────────────────────────────────
 
@@ -277,7 +277,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var names = (points.Count == 1 ? [] : points.Select (p => (p.Point.Category, Color: ColorOf (p.Point, p.Index))))
                 .Concat (shown.Select (r => (Category: r.Text, Color: r.Color.Or (chart.ReferenceColor))))
                 .Where (n => n.Category.Length > 0);
-            area = PlotArea = BuildLegend (area, names.Select (n => (n.Category, n.Color, (ChartSeries?) null)).ToList ());
+            area = PlotArea = BuildLegend (area, names.Select (n => new LegendItem (n.Category, n.Color)).ToList ());
 
             // The arc reaches half as far below its centre as above it.
             var beside = primary.Shown ? primary.Widest + Gap : 0;

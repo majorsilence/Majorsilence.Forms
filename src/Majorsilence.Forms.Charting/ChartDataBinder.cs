@@ -40,7 +40,7 @@ namespace Majorsilence.Forms.Charting
             var properties = (items as ITypedList)?.GetItemProperties (null);
             var typed = properties is { Count: > 0 };
             Type? item_type = null;
-            PropertyDescriptor? category = null, value = null, size = null, low = null, target = null, total = null;
+            PropertyDescriptor? category = null, value = null, size = null, low = null, target = null, total = null, open = null, high = null, error = null;
             var points = new List<ChartPoint> ();
 
             foreach (var item in items) {
@@ -56,6 +56,9 @@ namespace Majorsilence.Forms.Charting
                     low = Optional (members, series.LowMember, item_type);
                     target = Optional (members, series.TargetMember, item_type);
                     total = Optional (members, series.TotalMember, item_type);
+                    open = Optional (members, series.OpenMember, item_type);
+                    high = Optional (members, series.HighMember, item_type);
+                    error = Optional (members, series.ErrorMember, item_type);
                 }
 
                 var name = category?.GetValue (item);
@@ -72,6 +75,15 @@ namespace Majorsilence.Forms.Charting
 
                 if (total is not null)
                     point.IsTotal = Flag (total.GetValue (item), series.TotalMember!);
+
+                if (open is not null)
+                    point.Open = Number (open.GetValue (item), series.OpenMember!);
+
+                if (high is not null)
+                    point.High = Number (high.GetValue (item), series.HighMember!);
+
+                if (error is not null)
+                    point.SetError (Number (error.GetValue (item), series.ErrorMember!));
 
                 // A number or date can also be placed on an axis of them.
                 switch (name) {

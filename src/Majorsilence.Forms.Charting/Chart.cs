@@ -57,6 +57,8 @@ namespace Majorsilence.Forms.Charting
             SecondaryValueAxis = new ChartValueAxis (showGridLines: false);
             Legend = new ChartLegend ();
             Annotations = new ChartAnnotationCollection (OnModelChanged);
+            ColorScale = new ChartColorScale ();
+            ColorScale.Changed += OnModelChanged;
             CategoryAxis.Changed += OnModelChanged;
             CategoryAxis.BindingChanged += Rebind;
             ValueAxis.Changed += OnModelChanged;
@@ -93,6 +95,9 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets the notes on the chart.</summary>
         public ChartAnnotationCollection Annotations { get; }
+
+        /// <summary>Gets which colour a value has in a heatmap. The legend shows it.</summary>
+        public ChartColorScale ColorScale { get; }
 
         /// <summary>Gets or sets the heading. It is also the name a screen reader gives the chart, unless <see cref="Control.AccessibleName"/> is set.</summary>
         public string Title {
@@ -228,6 +233,9 @@ namespace Majorsilence.Forms.Charting
 
         // For what is neither one thing nor another, such as a waterfall's totals.
         internal Color NeutralColor => ChartPainter.Blend (Background, Foreground, 0.55f);
+
+        // For where a colour scale starts.
+        internal Color FaintColor => ChartPainter.Blend (Background, Foreground, 0.06f);
 
         // Of the reference lines that have no colour of their own.
         internal Color ReferenceColor => ChartColors.For (Background, Foreground, Themed).Reference;
@@ -522,12 +530,19 @@ namespace Majorsilence.Forms.Charting
 
         private static string ValueText (ChartMark mark)
         {
-            var value = ChartLayout.FormatValue (mark);
+            var value = mark.Point switch {
+                { Box: { } box } when mark.Series.ChartType == ChartSeriesType.BoxPlot => BoxText (mark.Series, box),
+                { Prices: { } p } when mark.Series.IsPrice => $"{Number (p.Close)} (open {Number (p.Open)}, high {Number (p.High)}, low {Number (p.Low)})",
+                _ => ChartLayout.FormatValue (mark),
+            };
+
+            if (mark.Error is not null && mark.Point.Error is { } error)
+                value += error.Below == error.Above ? $" ± {Number (error.Above)}" : $" (+{Number (error.Above)}, −{Number (error.Below)})";
 
             if (mark is SliceMark or TrapezoidMark && mark.Share is { } share)
                 value += $" ({share:P0})";
 
-            var name = mark is SliceMark or TrapezoidMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
+            var name = mark is SliceMark or TrapezoidMark { Series.IsAlone: true } || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
 
             if (mark.Series.ChartType == ChartSeriesType.Bubble)
                 name += $" ({mark.Point.Size!.Value.ToString ("#,0.##", CultureInfo.CurrentCulture)})";
@@ -536,6 +551,15 @@ namespace Majorsilence.Forms.Charting
                 name += mark.Series.TargetName.Length == 0 ? $" ({ChartLayout.FormatNumber (mark.Series, target)})" : $" ({mark.Series.TargetName}: {ChartLayout.FormatNumber (mark.Series, target)})";
 
             return name;
+
+            string Number (double number) => ChartLayout.FormatNumber (mark.Series, number);
+        }
+
+        private static string BoxText (ChartSeries series, ChartBox box)
+        {
+            string Number (double number) => ChartLayout.FormatNumber (series, number);
+            var text = $"median {Number (box.Median)}, middle half {Number (box.FirstQuartile)} – {Number (box.ThirdQuartile)}, whiskers {Number (box.Lower)} – {Number (box.Upper)}";
+            return box.Outliers.Count == 0 ? text : $"{text}, outliers {string.Join ("; ", box.Outliers.Take (5).Select (Number))}{(box.Outliers.Count > 5 ? "…" : "")}";
         }
 
         private void PaintChart (Graphics g, ChartLayout chartLayout, ChartOverlay overlay)

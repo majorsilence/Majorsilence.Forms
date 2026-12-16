@@ -154,7 +154,9 @@ namespace Majorsilence.Forms.Charting
                     Line (grid, position, !layout.Horizontal);
             }
 
-            Line (axis, layout.ZeroLine ?? (layout.Horizontal ? plot.Left : plot.Bottom), layout.Horizontal);
+            // The cells of a heatmap have edges of their own.
+            if (!layout.IsHeatmap)
+                Line (axis, layout.ZeroLine ?? (layout.Horizontal ? plot.Left : plot.Bottom), layout.Horizontal);
         }
 
         private static void DrawMarks (Graphics g, ChartLayout layout, ChartColors colors, Func<ChartMark, Color> shade)
@@ -170,14 +172,20 @@ namespace Majorsilence.Forms.Charting
             foreach (var area in layout.Areas)
                 DrawArea (g, area, surface);
 
+            var several_histograms = layout.Marks.Where (m => m.Series.ChartType == ChartSeriesType.Histogram).Select (m => m.Series).Distinct ().Skip (1).Any ();
+
             foreach (var mark in layout.Marks) {
                 if (mark is BarMark { Series.ChartType: ChartSeriesType.Dumbbell } dumbbell) {
                     DrawDumbbell (g, dumbbell, shade (dumbbell), surface);
+                } else if (mark is BarMark { Box: { } box } boxed) {
+                    DrawBox (g, boxed, box, shade (boxed), surface);
                 } else if (mark is BarMark bar) {
                     if (bar.Bullet is { } bullet)
                         DrawRanges (g, bullet, colors);
 
-                    using var fill = new SolidBrush (shade (bar));
+                    // Two histograms are usually compared, so one shows through the other.
+                    var color = shade (bar);
+                    using var fill = new SolidBrush (several_histograms && bar.Series.ChartType == ChartSeriesType.Histogram ? Color.FromArgb (150, color) : color);
                     g.FillRectangle (fill, RectangleF.Intersect (WithGap (bar, layout.Horizontal), layout.PlotArea));
                 } else if (mark is SliceMark slice) {
                     DrawSlice (g, slice, shade (slice), surface, separate: layout.Marks.Count > 1 && layout.Gauge is null);
@@ -187,7 +195,10 @@ namespace Majorsilence.Forms.Charting
                     using var fill = new SolidBrush (shade (shape));
                     using var edge = new Pen (surface, 1.5f) { LineJoin = LineJoin.Round };
                     g.FillPolygon (fill, corners);
-                    g.DrawPolygon (edge, corners);
+
+                    // The gaps between very small cells would be all there is to see.
+                    if (!layout.IsHeatmap || Math.Min (shape.Bounds.Width, shape.Bounds.Height) > 5)
+                        g.DrawPolygon (edge, corners);
                 }
             }
 
@@ -199,6 +210,8 @@ namespace Majorsilence.Forms.Charting
                     g.FillRectangle (fill, target);
                 }
             }
+
+            DrawErrors (g, layout, colors);
 
             foreach (var line in layout.Lines) {
                 using var pen = new Pen (line.Color, line.Series.LineWidth) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
@@ -223,7 +236,85 @@ namespace Majorsilence.Forms.Charting
                 DrawMarker (g, marker, marker.Radius, shade (marker), surface);
             }
 
+            foreach (var trend in layout.Trends) {
+                using var pen = TrendPen (trend.Series.Trend!, trend.Color);
+                g.DrawLines (pen, trend.Points);
+            }
+
             g.Restore (state);
+        }
+
+        private static Pen TrendPen (ChartTrend trend, Color color)
+        {
+            var pen = new Pen (color, trend.LineWidth) { LineJoin = LineJoin.Round };
+
+            if (trend.Dashed)
+                pen.DashPattern = [4, 2];
+
+            return pen;
+        }
+
+        // In the colour of the text, so that they show on the bar as well as beyond it.
+        private static void DrawErrors (Graphics g, ChartLayout layout, ChartColors colors)
+        {
+            using var pen = new Pen (Blend (colors.Surface, colors.Text, 0.8f), 1.5f);
+
+            foreach (var mark in layout.Marks) {
+                if (mark.Error is not { } error)
+                    continue;
+
+                var cap = mark is BarMark ? Math.Min (5, (layout.Horizontal ? mark.Bounds.Height : mark.Bounds.Width) * 0.3f) : 4;
+
+                if (layout.Horizontal) {
+                    var y = mark.Anchor.Y;
+                    g.DrawLine (pen, error.Low, y, error.High, y);
+                    g.DrawLine (pen, error.Low, y - cap, error.Low, y + cap);
+                    g.DrawLine (pen, error.High, y - cap, error.High, y + cap);
+                } else {
+                    var x = mark.Anchor.X;
+                    g.DrawLine (pen, x, error.Low, x, error.High);
+                    g.DrawLine (pen, x - cap, error.Low, x + cap, error.Low);
+                    g.DrawLine (pen, x - cap, error.High, x + cap, error.High);
+                }
+            }
+        }
+
+        private static void DrawBox (Graphics g, BarMark mark, BoxParts box, Color color, Color surface)
+        {
+            var r = mark.Bounds;
+            var x = r.X + r.Width / 2;
+            var (top, bottom) = (mark.PlaceOf (box.Top), mark.PlaceOf (box.Bottom));
+            using var pen = new Pen (color, r.Width > 4 ? 1.5f : 1);
+
+            if (mark.Series.ChartType == ChartSeriesType.Ohlc) {
+                var (open, close) = box.Rose ? (bottom, top) : (top, bottom);
+                g.DrawLine (pen, x, r.Top, x, r.Bottom);
+                g.DrawLine (pen, r.Left, open, x, open);
+                g.DrawLine (pen, x, close, r.Right, close);
+                return;
+            }
+
+            g.DrawLine (pen, x, r.Top, x, top);
+            g.DrawLine (pen, x, bottom, x, r.Bottom);
+
+            // At least a line where the two ends are the same.
+            var body = RectangleF.Inflate (new RectangleF (r.X, top, r.Width, Math.Max (bottom - top, 0.5f)), r.Width > 4 ? -0.75f : 0, 0);
+            using var fill = new SolidBrush (box.Middle is not null ? Blend (surface, color, 0.3f) : box.Rose ? surface : color);
+            g.FillRectangle (fill, body);
+            g.DrawRectangle (pen, body.X, body.Y, body.Width, body.Height);
+
+            if (box.Middle is not { } middle)
+                return;
+
+            var cap = r.Width / 4;
+            g.DrawLine (pen, x - cap, r.Top, x + cap, r.Top);
+            g.DrawLine (pen, x - cap, r.Bottom, x + cap, r.Bottom);
+
+            using var thick = new Pen (color, 2.5f);
+            g.DrawLine (thick, body.Left, mark.PlaceOf (middle), body.Right, mark.PlaceOf (middle));
+
+            foreach (var outlier in box.Outliers)
+                g.DrawEllipse (pen, Circle (new PointF (x, mark.PlaceOf (outlier)), 2.5f));
         }
 
         // Shades of the text, the darkest nearest zero, so the bar's own colour is the only one.
@@ -584,8 +675,28 @@ namespace Majorsilence.Forms.Charting
         private static RectangleF Circle (PointF center, float radius)
             => new (center.X - radius, center.Y - radius, radius * 2, radius * 2);
 
+        private static void DrawColorBar (Graphics g, ColorBar bar, Font font, ChartColors colors)
+        {
+            var count = bar.Colors.Length;
+            var (r, length) = (bar.Bounds, bar.Vertical ? bar.Bounds.Height : bar.Bounds.Width);
+            using var text = new SolidBrush (colors.Legend);
+
+            // From the far end, each over all that is left of the strip, so that there are no seams between them.
+            for (var i = count - 1; i >= 0; i--) {
+                using var fill = new SolidBrush (bar.Colors[i]);
+                var part = length * (i + 1) / count;
+                g.FillRectangle (fill, bar.Vertical ? new RectangleF (r.X, r.Bottom - part, r.Width, part) : r with { Width = part });
+            }
+
+            foreach (var label in bar.Labels)
+                DrawText (g, label, font, text);
+        }
+
         private static void DrawLegend (Graphics g, ChartLayout layout, Font font, ChartColors colors)
         {
+            if (layout.ColorBar is { } bar)
+                DrawColorBar (g, bar, font, colors);
+
             if (layout.Legend.Count == 0)
                 return;
 
@@ -608,7 +719,13 @@ namespace Majorsilence.Forms.Charting
                     continue;
                 }
 
-                if (entry.Color is { } color) {
+                if (entry is { Trend: { } trend, Color: { } line }) {
+                    using var pen = TrendPen (trend, line);
+                    var y = entry.Swatch.Y + entry.Swatch.Height / 2;
+
+                    // Long enough for a dash, a gap and some of the next.
+                    g.DrawLine (pen, entry.Swatch.X - 4, y, entry.Swatch.Right + 2, y);
+                } else if (entry.Color is { } color) {
                     using var fill = new SolidBrush (color);
                     g.FillRectangle (fill, entry.Swatch);
                 }

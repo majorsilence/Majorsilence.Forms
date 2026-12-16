@@ -32,6 +32,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private List<ChartText> data_labels = [];
         private List<PointF[]> connectors = [];
         private List<AnnotationShape> annotations = [];
+        private List<TrendShape> trends = [];
         private readonly List<LegendEntry> legend = [];
         private readonly List<AxisWindow> windows = [];
         private readonly List<ChartText> center_texts = [];
@@ -72,6 +73,9 @@ namespace Majorsilence.Forms.Charting.Layout
         public IReadOnlyList<ChartText> DataLabels => data_labels;
         public IReadOnlyList<PointF[]> Connectors => connectors;   // from slices to labels that have been moved
         public IReadOnlyList<AnnotationShape> Annotations => annotations;
+        public IReadOnlyList<TrendShape> Trends => trends;
+        public ColorBar? ColorBar { get; private set; }
+        public bool IsHeatmap { get; private set; }
         public IReadOnlyList<LegendEntry> Legend => legend;
         public IReadOnlyList<ChartSeries> Toggles { get; private set; } = [];   // the series the legend can hide and show
         public IReadOnlyList<AxisWindow> Windows => windows;
@@ -159,6 +163,7 @@ namespace Majorsilence.Forms.Charting.Layout
             copy.data_labels = [];
             copy.connectors = [];
             copy.annotations = [];
+            copy.trends = [];
             return copy;
         }
 
@@ -179,7 +184,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
             var shown = chart.Series.Where (s => s.Visible).ToList ();
 
-            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsAlone))
+            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsAlone || s.ChartType == ChartSeriesType.Heatmap))
                 Toggles = chart.Series.Where (s => !s.IsAlone && s.Name.Length > 0).ToList ();
 
             Message = Conflict (shown);
@@ -222,8 +227,21 @@ namespace Majorsilence.Forms.Charting.Layout
         // With nothing to draw, the legend is still there to bring a series back with.
         private RectangleF BuildToggles (RectangleF area) => Toggles.Count == 0 ? area : BuildLegend (area, LegendSeries (Toggles));
 
-        private List<(string Text, Color Color, ChartSeries? Series)> LegendSeries (IEnumerable<ChartSeries> series)
-            => series.Where (s => s.Name.Length > 0).Select (s => (s.Name, SeriesColor (s), Toggles.Count > 0 ? s : null)).ToList ();
+        private List<LegendItem> LegendSeries (IEnumerable<ChartSeries> series)
+            => series.SelectMany (LegendOf).ToList ();
+
+        private IEnumerable<LegendItem> LegendOf (ChartSeries series)
+        {
+            if (series.Name.Length > 0)
+                yield return new LegendItem (series.Name, SeriesColor (series), Toggles.Count > 0 ? series : null);
+
+            if (series.Visible && series.Trend is { Name.Length: > 0 } trend && HasTrend (series))
+                yield return new LegendItem (trend.Name, TrendColor (series), Trend: trend);
+        }
+
+        private bool HasTrend (ChartSeries series) => series.Trend is not null && (series.IsPlain || series.IsPrice) && !IsStacked (series);
+
+        private Color TrendColor (ChartSeries series) => series.Trend!.Color.Or (SeriesColor (series));
 
         // Combinations that have no meaning are explained in the chart. Drawing only part of the data would look right and be wrong.
         private static string? Conflict (List<ChartSeries> shown)
@@ -241,6 +259,21 @@ namespace Majorsilence.Forms.Charting.Layout
 
             if (shown.Find (s => s.IsRange && s.Points.Any (p => p.UsableValue is not null) && !s.Points.Any (p => p.UsableLow is not null)) is not null)
                 return "A range or dumbbell series needs points with a Low value.";
+
+            if (shown.Any (s => s.ChartType == ChartSeriesType.Heatmap) && shown.Any (s => s.ChartType != ChartSeriesType.Heatmap))
+                return "Heatmap series cannot be combined with other types.";
+
+            if (Lacks (ChartSeriesType.Histogram, p => p.UsableX is not null && p.UsableXEnd is not null))
+                return "A histogram needs points with an X and an XEnd. Points.AddBins makes them.";
+
+            if (Lacks (ChartSeriesType.BoxPlot, p => p.Box is not null))
+                return "A box plot needs points with a Box. Points.AddBox makes them.";
+
+            if (Lacks (ChartSeriesType.Candlestick, p => p.Prices is not null) || Lacks (ChartSeriesType.Ohlc, p => p.Prices is not null))
+                return "A candlestick or OHLC series needs points with Open, High, Low and Value.";
+
+            bool Lacks (ChartSeriesType type, Func<ChartPoint, bool> has)
+                => shown.Exists (s => s.ChartType == type && s.Points.Any (p => p.UsableValue is not null) && !s.Points.Any (has));
 
             return null;
         }
@@ -275,15 +308,21 @@ namespace Majorsilence.Forms.Charting.Layout
                 } else {
                     // Past the end of the bar, or just inside it when that is off the plot.
                     var direction = !mark.Rises ^ !Horizontal ? -1 : 1;
+                    var reach = bar.Reach;
                     var end = Horizontal
-                        ? direction > 0 ? bar.Bounds.Right : bar.Bounds.Left
-                        : direction > 0 ? bar.Bounds.Bottom : bar.Bounds.Top;
+                        ? direction > 0 ? reach.Right : reach.Left
+                        : direction > 0 ? reach.Bottom : reach.Top;
+
+                    // Screen positions go the other way up.
+                    if (bar.Error is { } error)
+                        end = direction > 0 ? Math.Max (error.Low, error.High) : Math.Min (error.Low, error.High);
+
                     var offset = direction * (need / 2 + 2);
                     center = At (end + offset);
 
-                    if (!PlotArea.Contains (Around (center, size)) && mark.Series.ChartType == ChartSeriesType.Dumbbell) {
+                    if (!PlotArea.Contains (Around (center, size)) && (mark.Series.ChartType == ChartSeriesType.Dumbbell || bar.Box is not null)) {
                         // There is nothing inside it to write on, so past the other end.
-                        center = At (bar.Bounds.Left + bar.Bounds.Right - end - offset);
+                        center = At (Horizontal ? reach.Left + reach.Right - end - offset : reach.Top + reach.Bottom - end - offset);
 
                         if (!PlotArea.Contains (Around (center, size)))
                             return;
@@ -315,10 +354,10 @@ namespace Majorsilence.Forms.Charting.Layout
                     return;
                 }
 
-                center = new PointF (marker.Center.X, marker.Center.Y - marker.Radius - size.Height / 2 - 1);
+                center = new PointF (marker.Center.X, Math.Min (marker.Center.Y - marker.Radius, marker.Error?.High ?? float.MaxValue) - size.Height / 2 - 1);
 
                 if (center.Y - size.Height / 2 < PlotArea.Top)
-                    center.Y = marker.Center.Y + marker.Radius + size.Height / 2 + 1;
+                    center.Y = Math.Max (marker.Center.Y + marker.Radius, marker.Error?.Low ?? float.MinValue) + size.Height / 2 + 1;
             }
 
             Place (text, center, size, color, placed, color is null ? null : mark);
@@ -409,7 +448,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
             }
 
-            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => (s.Point.Category, s.Color, (ChartSeries?) null)).ToList ());
+            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => new LegendItem (s.Point.Category, s.Color)).ToList ());
             PlotArea = area;
 
             // Scaled first, so that adding very large values cannot overflow.
@@ -466,7 +505,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // ── Legend ─────────────────────────────────────────────────────────────────────────────────
 
         // Places the legend and returns what is left for the plot.
-        private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color, ChartSeries? Series)> entries)
+        private RectangleF BuildLegend (RectangleF area, List<LegendItem> entries)
         {
             if (!chart.Legend.Visible || chart.Sparkline || entries.Count == 0) {
                 bottom_title_y = area.Bottom - line_height / 2;
@@ -518,7 +557,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 foreach (var i in indices) {
                     legend.Add (new LegendEntry (entries[i].Text, entries[i].Color,
                         new RectangleF (x, top + (row - swatch) / 2, swatch, swatch),
-                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row), entries[i].Series));
+                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row), entries[i].Series, entries[i].Trend));
                     x += widths[i] + 14;
                 }
 
