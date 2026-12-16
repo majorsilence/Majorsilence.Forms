@@ -10,8 +10,11 @@ namespace Majorsilence.Forms.Charting
     // and background, so a chart is readable in any theme that never mentions charts.
     internal readonly struct ChartColors
     {
-        private ChartColors (Color back, Color fore)
+        // On paper the theme is left out when it is for a dark screen: its white text would be lost.
+        private ChartColors (Color back, Color fore, bool themed)
         {
+            ControlStyle Part (string name) => themed ? ChartColors.Part (name) : no_style;
+
             Back = back;
             Title = Part ("title").ForeColor.Or (fore);
             Plot = Part ("plot").BackColor;
@@ -24,10 +27,13 @@ namespace Majorsilence.Forms.Charting
             Focus = Part ("focus").ForeColor.Or (fore);
             Crosshair = Part ("crosshair").ForeColor.Or (ChartPainter.Blend (back, fore, 0.65f));
             Reference = Part ("reference").ForeColor.Or (ChartPainter.Blend (back, fore, 0.75f));
+            Annotation = Part ("annotation").ForeColor.Or (fore);
+            AnnotationBack = Part ("annotation").BackColor.Or (Surface);
+            AnnotationLine = ChartPainter.Blend (AnnotationBack, Annotation, 0.5f);
             Text = fore;
         }
 
-        public static ChartColors For (Color back, Color fore) => new (back, fore);
+        public static ChartColors For (Color back, Color fore, bool themed = true) => new (back, fore, themed);
 
         public Color Back { get; }
         public Color Text { get; }
@@ -42,6 +48,9 @@ namespace Majorsilence.Forms.Charting
         public Color Focus { get; }
         public Color Crosshair { get; }
         public Color Reference { get; }
+        public Color Annotation { get; }
+        public Color AnnotationBack { get; }
+        public Color AnnotationLine { get; }
 
         // What the marks are drawn on.
         public Color Surface => Plot.IsEmpty ? Back : Plot;
@@ -52,6 +61,8 @@ namespace Majorsilence.Forms.Charting
 
         internal static ControlStyle ChartStyle => selector.Style;
 
+        private static readonly ControlStyle no_style = new (null, _ => { });
+
         private static ControlStyle Part (string name) => parts[name].Style;
 
         // Both sets were checked with a palette validator on this library's light (#F0F0F0) and dark (#282828) backgrounds: neighbouring
@@ -59,10 +70,10 @@ namespace Majorsilence.Forms.Charting
         private static readonly Color[] light = Hex (0x1F6FD0, 0xCF5210, 0x00917A, 0xA87400, 0xC9437F, 0x2C7D1E, 0x6A4CE2, 0xCC3038);
         private static readonly Color[] dark = Hex (0x338CED, 0xE76624, 0x00A888, 0xD28E05, 0xE24D8B, 0x0AAC23, 0x9887EF, 0xEB6263);
 
-        internal static Color[] Palette (Color background)
+        internal static Color[] Palette (Color background, bool themed = true)
         {
             var defaults = IsDark (background) ? dark : light;
-            return series.Select ((part, i) => part.Style.ForeColor.Or (defaults[i])).ToArray ();
+            return themed ? series.Select ((part, i) => part.Style.ForeColor.Or (defaults[i])).ToArray () : defaults;
         }
 
         internal static bool IsDark (Color background) => Layout.ChartLayout.Contrast (background) == Color.White;

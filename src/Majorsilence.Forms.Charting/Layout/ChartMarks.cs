@@ -191,6 +191,9 @@ namespace Majorsilence.Forms.Charting.Layout
             => location.Y >= box.Top && location.Y <= box.Bottom && Math.Abs (location.X - Middle) <= WidthAt (location.Y) / 2 + tolerance;
     }
 
+    // A note: its box, each line of its text, what it points at, and where on the box the line to that starts. Mark is the point it is about.
+    internal sealed record AnnotationShape (ChartAnnotation Annotation, RectangleF Box, ChartText[] Lines, PointF Target, PointF Start, ChartMark? Mark);
+
     // The unfilled arcs of a radial gauge, and where its scale is.
     internal sealed record GaugeParts (PointF Center, float Start, float Sweep, float Radius, float ZoneWidth, (float Outer, float Inner)[] Rings);
 

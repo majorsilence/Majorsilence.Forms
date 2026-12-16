@@ -396,10 +396,10 @@ namespace Majorsilence.Forms.Charting
                 Select (selected.Where (p => Series.Any (s => s.Points.Contains (p))).ToArray ());
         }
 
-        // Binding replaces every point, so the selection and the keyboard's place are carried over by the item each was read from.
+        // Binding replaces every point, so the selection, the keyboard's place and annotations are carried over by the item each was read from.
         private void KeepPlaces (Action bind)
         {
-            if (selected.Count == 0 && focused_point is null) {
+            if (selected.Count == 0 && focused_point is null && Annotations.All (a => a.Point is null)) {
                 bind ();
                 return;
             }
@@ -419,6 +419,9 @@ namespace Majorsilence.Forms.Charting
 
             focused_point = focused_point is null ? null : Now (focused_point);
             Select (selected.Select (Now).OfType<ChartPoint> ().Distinct ().ToArray ());
+
+            foreach (var annotation in Annotations)
+                annotation.Point = annotation.Point is { } about ? Now (about) ?? about : null;
         }
 
         // ── The legend ─────────────────────────────────────────────────────────────────────────────

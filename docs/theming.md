@@ -760,6 +760,7 @@ A rule for the selector these follow styles their background and border; the con
 | `Chart::focus` | no | `color` | The outline of the data point the keyboard is on. |
 | `Chart::crosshair` | no | `color` | The line of Chart.ShowCrosshair, and the rectangle dragged to zoom in. |
 | `Chart::reference` | no | `color` | The reference lines of an axis, and a tint of it for its bands. |
+| `Chart::annotation` | no | `color`, `background-color` | The text of annotations, with a shade of it for their border and line, and what is behind it. |
 | `Chart::series-1` | no | `color` | The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight. |
 | `Chart::series-2` | no | `color` | Series or slice 2. |
 | `Chart::series-3` | no | `color` | Series or slice 3. |

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Drawing;
 
 namespace Majorsilence.Forms.Charting
@@ -20,8 +19,8 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets the colour. <see cref="Color.Empty"/> uses the theme's <c>Chart::reference</c>, or a shade of the text.</summary>
         public Color Color { get => color; set => Set (ref color, value); }
 
-        private protected static double Check (double value)
-            => Math.Abs (value) <= 1e300 ? value : throw new ArgumentOutOfRangeException (nameof (value), value, "A reference must be at a number.");
+        internal static double Check (double value)
+            => Math.Abs (value) <= 1e300 ? value : throw new ArgumentOutOfRangeException (nameof (value), value, "It must be at a number.");
     }
 
     /// <summary>A line across the plot at one value, such as a target. The axis is made long enough to show it, unless its limits are fixed.</summary>
@@ -84,11 +83,11 @@ namespace Majorsilence.Forms.Charting
     }
 
     /// <summary>The reference lines and bands of an axis.</summary>
-    public sealed class ChartReferenceCollection : Collection<ChartReference>
+    public sealed class ChartReferenceCollection : ChartElementCollection<ChartReference>
     {
-        private readonly Action changed;
-
-        internal ChartReferenceCollection (Action changed) => this.changed = changed;
+        internal ChartReferenceCollection (Action changed) : base (changed)
+        {
+        }
 
         /// <summary>Adds a line at a value.</summary>
         public ChartReferenceLine AddLine (double value, string? text = null)
@@ -111,42 +110,5 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Adds a band between two dates, on a date axis.</summary>
         public ChartReferenceBand AddBand (DateTime from, DateTime to, string? text = null) => AddBand (from.ToOADate (), to.ToOADate (), text);
-
-        /// <inheritdoc/>
-        protected override void InsertItem (int index, ChartReference item)
-        {
-            ArgumentNullException.ThrowIfNull (item);
-            base.InsertItem (index, item);
-            item.Changed += changed;
-            changed ();
-        }
-
-        /// <inheritdoc/>
-        protected override void SetItem (int index, ChartReference item)
-        {
-            ArgumentNullException.ThrowIfNull (item);
-            this[index].Changed -= changed;
-            base.SetItem (index, item);
-            item.Changed += changed;
-            changed ();
-        }
-
-        /// <inheritdoc/>
-        protected override void RemoveItem (int index)
-        {
-            this[index].Changed -= changed;
-            base.RemoveItem (index);
-            changed ();
-        }
-
-        /// <inheritdoc/>
-        protected override void ClearItems ()
-        {
-            foreach (var reference in this)
-                reference.Changed -= changed;
-
-            base.ClearItems ();
-            changed ();
-        }
     }
 }

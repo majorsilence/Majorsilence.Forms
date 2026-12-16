@@ -100,10 +100,12 @@ namespace ChartsSample
             tabs.TabPages.Add (new TabPage ("Numbers and dates"));
             tabs.TabPages.Add (new TabPage ("Ranges and targets"));
             tabs.TabPages.Add (new TabPage ("Parts, gauges and tiles"));
+            tabs.TabPages.Add (new TabPage ("Notes and printing"));
             tabs.TabPages[0].Controls.Add (grid);
             tabs.TabPages[1].Controls.Add (more);
             tabs.TabPages[2].Controls.Add (ranges);
             tabs.TabPages[3].Controls.Add (parts);
+            tabs.TabPages[4].Controls.Add (NotesPage ());
             Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
@@ -325,6 +327,70 @@ namespace ChartsSample
             var chart = Parts ("Places taken (%)", ChartSeriesType.LinearGauge, ("Guided tour", 72), ("Workshop", 41), ("Evening walk", 93));
             (chart.ValueAxis.Minimum, chart.ValueAxis.Maximum) = (0, 100);
             chart.Legend.Visible = false;
+            return chart;
+        }
+
+        // ── Notes, crowded labels and printing ───────────────────────────────────────────────────
+
+        private TableLayoutPanel NotesPage ()
+        {
+            var noted = Noted ();
+            var page = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+            page.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+            page.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+            page.RowStyles.Add (new RowStyle (SizeType.Percent, 100));
+            page.RowStyles.Add (new RowStyle (SizeType.Absolute, 40));
+
+            var preview = new Button { Text = "Print preview…", Dock = DockStyle.Fill };
+            preview.Click += (_, _) => {
+                using var document = noted.CreatePrintDocument ();
+                using var dialog = new PrintPreviewDialog { Document = document };
+                dialog.ShowDialog (this);
+            };
+
+            var save = new Button { Text = "Save as PDF…", Dock = DockStyle.Fill };
+            save.Click += (_, _) => {
+                using var dialog = new SaveFileDialog { FileName = "chart.pdf", Filter = "PDF files|*.pdf" };
+
+                if (dialog.ShowDialog (this) != DialogResult.OK)
+                    return;
+
+                using var document = noted.CreatePrintDocument ();
+                document.PrintToPdf (dialog.FileName);
+            };
+
+            page.Controls.Add (noted, 0, 0);
+            page.Controls.Add (Languages (), 1, 0);
+            page.Controls.Add (preview, 0, 1);
+            page.Controls.Add (save, 1, 1);
+            return page;
+        }
+
+        private static Chart Noted ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Adults by month, with notes" };
+            chart.ValueAxis.LabelFormat = "N0";
+            var series = chart.Series.Add ("Adults", ChartSeriesType.Line);
+
+            foreach (var month in months)
+                series.Points.Add (month.Name[..3], month.Adults);
+
+            chart.Annotations.Add (series.Points[4], "Busiest month");
+            chart.Annotations.Add (series.Points[8], "North gate closed\nfor repairs");
+            chart.Annotations.Add (9.5, 2200, "Lights festival");   // a place on the axes: above December
+            return chart;
+        }
+
+        private static Chart Languages ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Audio guides by language" };
+            chart.Legend.Visible = false;
+            var series = chart.Series.Add ("Guides", ChartSeriesType.Pie);
+            (series.ShowLabels, series.LabelContent) = (true, ChartLabelContent.Category);
+
+            foreach (var (name, count) in new[] { ("English", 412), ("French", 230), ("Spanish", 96), ("German", 14), ("Italian", 11), ("Portuguese", 9), ("Dutch", 8), ("Polish", 6), ("Swedish", 5), ("Czech", 4) })
+                series.Points.Add (name, count);
+
             return chart;
         }
 

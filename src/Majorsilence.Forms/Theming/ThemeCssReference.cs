@@ -496,6 +496,7 @@ namespace Majorsilence.Forms
                 Part ("focus", "The outline of the data point the keyboard is on.", "color"),
                 Part ("crosshair", "The line of Chart.ShowCrosshair, and the rectangle dragged to zoom in.", "color"),
                 Part ("reference", "The reference lines of an axis, and a tint of it for its bands.", "color"),
+                Part ("annotation", "The text of annotations, with a shade of it for their border and line, and what is behind it.", "color", "background-color"),
             }.Concat (Enumerable.Range (1, 8).Select (n =>
                 Part ("series-" + n.ToString (System.Globalization.CultureInfo.InvariantCulture),
                     n == 1 ? "The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight." : $"Series or slice {n}.", "color")))

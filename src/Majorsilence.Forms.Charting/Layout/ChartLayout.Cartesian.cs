@@ -314,6 +314,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
                 foreach (var line in side.Axis.References.OfType<ChartReferenceLine> ().Where (l => l.Value > 0 || !side.Axis.Logarithmic))
                     side.Include (line.Value);
+
+                foreach (var note in PlacedNotes ().Where (n => n.UseSecondaryAxis == (side == secondary) && (n.Y > 0 || !side.Axis.Logarithmic)))
+                    side.Include (note.Y);
             }
         }
 
@@ -358,7 +361,7 @@ namespace Majorsilence.Forms.Charting.Layout
         {
             var length = Horizontal ? area.Height : area.Width;
             var axis = chart.CategoryAxis;
-            var lines = axis.References.OfType<ChartReferenceLine> ().Select (l => l.Value).Where (v => !x_dates || (v >= DateScale.Earliest && v <= DateScale.Latest));
+            var lines = axis.References.OfType<ChartReferenceLine> ().Select (l => l.Value).Concat (PlacedNotes ().Select (n => n.X)).Where (v => !x_dates || (v >= DateScale.Earliest && v <= DateScale.Latest));
             var low = lines.Append (x_values![0]).Min ();
             var high = lines.Append (x_values[^1]).Max ();
 
@@ -744,25 +747,39 @@ namespace Majorsilence.Forms.Charting.Layout
                     AddReferences (side.Axis, vertical: Horizontal, v => v > 0 || side.Scale is not LogScale ? ValuePosition (side, v) : null, placed);
             }
 
-            AddReferences (chart.CategoryAxis, vertical: !Horizontal,
-                v => x_scale is null ? AxisStart + ((float) Math.Clamp (v, -Furthest, Furthest) - first_category) * AxisLength / shown_categories : XPosition (v), placed);
+            AddReferences (chart.CategoryAxis, vertical: !Horizontal, v => PlaceOnCategoryAxis (v), placed);
         }
+
+        // Annotations that are somewhere on the axes and not at a point.
+        private IEnumerable<ChartAnnotation> PlacedNotes () => chart.Annotations.Where (a => a.Point is null && a.Text.Length > 0 && !chart.Sparkline);
+
+        private float PlaceOnCategoryAxis (double value) => x_scale is null
+            ? AxisStart + ((float) Math.Clamp (value, -Furthest, Furthest) - first_category) * AxisLength / shown_categories
+            : XPosition (value);
 
         // A value of a reference in words: in the axis's own format, or the category it is in.
         public string DescribePlace (ReferenceShape shape, double value)
         {
-            if (shape.Vertical == Horizontal) {
-                var side = primary.Axis.References.Contains (shape.Reference) ? primary : secondary;
-                return Number (side.Axis, side.Percent);
-            }
+            if (shape.Vertical == Horizontal)
+                return DescribeValue (primary.Axis.References.Contains (shape.Reference) ? primary : secondary, value);
 
+            return DescribeCategory (value);
+        }
+
+        // Where a note that is not about a point is.
+        public string DescribePlace (ChartAnnotation note) => $"{DescribeCategory (note.X)}, {DescribeValue (note.UseSecondaryAxis ? secondary : primary, note.Y)}";
+
+        private static string DescribeValue (ValueSide side, double value) => Number (side.Axis, side.Percent, value);
+
+        // Not as the axis writes its ticks, which are rounded to the distance between them.
+        private static string Number (ChartAxis axis, bool percent, double value) => value.ToString (axis.LabelFormat ?? (percent ? "#,0.##%" : "#,0.####"), CultureInfo.CurrentCulture);
+
+        private string DescribeCategory (double value)
+        {
             if (x_scale is not null)
-                return x_dates ? ChartPoint.DateText (DateTime.FromOADate (Math.Clamp (value, DateScale.Earliest, DateScale.Latest)), chart.CategoryAxis.LabelFormat) : Number (chart.CategoryAxis, percent: false);
+                return x_dates ? ChartPoint.DateText (DateTime.FromOADate (Math.Clamp (value, DateScale.Earliest, DateScale.Latest)), chart.CategoryAxis.LabelFormat) : Number (chart.CategoryAxis, percent: false, value);
 
             return categories[(int) Math.Clamp (value, 0, categories.Count - 1)];
-
-            // Not as the axis writes its ticks, which are rounded to the distance between them.
-            string Number (ChartAxis axis, bool percent) => value.ToString (axis.LabelFormat ?? (percent ? "#,0.##%" : "#,0.####"), CultureInfo.CurrentCulture);
         }
 
         // Whether a line, which goes from left to right, passes through a rectangle.

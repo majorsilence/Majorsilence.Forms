@@ -314,6 +314,39 @@ namespace Majorsilence.Forms.Charting.Tests
             linear.Series[0].Points[0].Target = 80;
             Save ("gauge-linear", linear);
 
+            (string, double)[] languages = [("English", 412), ("French", 230), ("Spanish", 96), ("German", 14), ("Italian", 11), ("Portuguese", 9), ("Dutch", 8), ("Polish", 6), ("Swedish", 5), ("Czech", 4)];
+            var crowded = Alone ("First languages", ChartSeriesType.Pie, languages);
+            crowded.Series[0].LabelContent = ChartLabelContent.Category;
+            crowded.Legend.Visible = false;
+            Save ("pie-crowded", crowded);
+            crowded.Series[0].ChartType = ChartSeriesType.Doughnut;
+            crowded.Series[0].StartAngle = 120;
+            Dark (crowded);
+            crowded.Annotations.Add (crowded.Series[0].Points[1], "Up by a third");
+            Save ("doughnut-crowded-dark", crowded);
+
+            var notes = Months (ChartSeriesType.Column, ChartSeriesType.Line);
+            notes.Annotations.Add (notes.Series[0].Points[6], "Busiest month\never");
+            notes.Annotations.Add (notes.Series[1].Points[2], "Gate closed for a week");
+            notes.Annotations.Add (4.5, 330, "Fair");
+            Save ("annotations", notes);
+
+            var sidelong = Months (ChartSeriesType.Bar, ChartSeriesType.Bar);
+            sidelong.Annotations.Add (sidelong.Series[0].Points[6], "Busiest month");
+            sidelong.Annotations.Add (sidelong.Series[1].Points[0], "First snow").Color = Color.Firebrick;
+            Dark (sidelong);
+            Save ("annotations-bar-dark", sidelong);
+
+            using (var document = notes.CreatePrintDocument ()) {
+                Dark (notes);
+                var preview = new Printing.PreviewPrintController ();
+                document.PrintToPdf (Path.Combine (directory!, "printed.pdf"));
+                document.PrintController = preview;
+                document.PrintToPdf (new MemoryStream ());   // goes to the controller; Print could reach a printer
+                using var file = File.Create (Path.Combine (directory!, "printed.png"));
+                preview.GetPreviewPageInfo ()[0].Image.Save (file, Drawing.Imaging.ImageFormat.Png);
+            }
+
             foreach (var dark in new[] { false, true }) {
                 using var form = new Form { ClientSize = new Size (650, 280) };
                 KpiTile[] tiles = [

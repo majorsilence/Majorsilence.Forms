@@ -30,6 +30,8 @@ namespace Majorsilence.Forms.Charting.Layout
         private readonly List<ChartText> value_labels = [];
         private readonly List<ChartText> category_labels = [];
         private List<ChartText> data_labels = [];
+        private List<PointF[]> connectors = [];
+        private List<AnnotationShape> annotations = [];
         private readonly List<LegendEntry> legend = [];
         private readonly List<AxisWindow> windows = [];
         private readonly List<ChartText> center_texts = [];
@@ -68,6 +70,8 @@ namespace Majorsilence.Forms.Charting.Layout
         public IReadOnlyList<ChartText> ValueLabels => value_labels;
         public IReadOnlyList<ChartText> CategoryLabels => category_labels;
         public IReadOnlyList<ChartText> DataLabels => data_labels;
+        public IReadOnlyList<PointF[]> Connectors => connectors;   // from slices to labels that have been moved
+        public IReadOnlyList<AnnotationShape> Annotations => annotations;
         public IReadOnlyList<LegendEntry> Legend => legend;
         public IReadOnlyList<ChartSeries> Toggles { get; private set; } = [];   // the series the legend can hide and show
         public IReadOnlyList<AxisWindow> Windows => windows;
@@ -153,6 +157,8 @@ namespace Majorsilence.Forms.Charting.Layout
             copy.areas = newAreas;
             copy.bubbles = newBubbles;
             copy.data_labels = [];
+            copy.connectors = [];
+            copy.annotations = [];
             return copy;
         }
 
@@ -208,6 +214,9 @@ namespace Majorsilence.Forms.Charting.Layout
                     BuildCartesian (shown, area);
                     break;
             }
+
+            if (Message is null && !chart.Sparkline)
+                BuildAnnotations ();
         }
 
         // With nothing to draw, the legend is still there to bring a series back with.
@@ -415,38 +424,34 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
 
             var center = new PointF (area.X + area.Width / 2, area.Y + area.Height / 2);
-            var inner = series.ChartType == ChartSeriesType.Doughnut ? radius * series.InnerRadius : 0;
-            var before = 0.0;
+            var least = radius * 0.6f;
 
-            foreach (var (point, value, color) in slices) {
-                var share = value / largest / total;
+            while (true) {
+                var inner = series.ChartType == ChartSeriesType.Doughnut ? radius * series.InnerRadius : 0;
+                var before = 0.0;
+                marks.Clear ();
 
-                // Each start comes from the running total, so rounding does not add up to a gap at the end.
-                var start = (float) (series.StartAngle % 360 - 90 + before * 360);
-                before += share;
-                marks.Add (new SliceMark (series, point, value, share, color, center, radius, inner, start, (float) (share * 360)));
-            }
+                foreach (var (point, value, color) in slices) {
+                    var share = value / largest / total;
 
-            if (!series.ShowLabels)
-                return;
-
-            var placed = new List<RectangleF> ();
-
-            foreach (var slice in marks.Cast<SliceMark> ()) {
-                var text = LabelText (slice);
-
-                if (text.Length == 0)
-                    continue;
-
-                var size = Measure (text);
-
-                if (Fits (slice, size))
-                    Place (text, slice.Anchor, size, Contrast (slice.Color), placed, slice);
-                else {
-                    var edge = slice.At (radius + 3);
-                    var direction = slice.At (radius + 4);
-                    Place (text, new PointF (edge.X + (direction.X - edge.X) * size.Width / 2, edge.Y + (direction.Y - edge.Y) * size.Height / 2), size, null, placed);
+                    // Each start comes from the running total, so rounding does not add up to a gap at the end.
+                    var start = (float) (series.StartAngle % 360 - 90 + before * 360);
+                    before += share;
+                    marks.Add (new SliceMark (series, point, value, share, color, center, radius, inner, start, (float) (share * 360)));
                 }
+
+                if (!series.ShowLabels)
+                    return;
+
+                // Long labels beside the pie need more room than was left for a line of text, and a smaller pie gives it.
+                var labels = new SliceLabels (this, area, center, radius);
+
+                if (labels.Overflow <= 1 || radius <= least) {
+                    labels.Keep ();
+                    return;
+                }
+
+                radius = Math.Max (least, radius - labels.Overflow);
             }
         }
 
