@@ -21,6 +21,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public double Value { get; }
         public double? Share { get; }   // 0 to 1; null for a line or marker, which is not a part of anything
         public Color Color { get; }
+        public float Place { get; init; }   // along the axis, the same for every series; unused by slices
 
         // Where a tooltip points.
         public abstract PointF Anchor { get; }
@@ -66,6 +67,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public PointF Center { get; }
         public float Radius { get; }
         public bool Visible { get; }
+        public float Floor { get; init; }   // what an area stands on here
 
         public override PointF Anchor => Center;
 
@@ -133,8 +135,15 @@ namespace Majorsilence.Forms.Charting.Layout
 
     internal enum TextAnchor { Center, MiddleLeft, MiddleRight, TopCenter }
 
-    // Text and where it goes: which point of the text sits at Location, and how it slopes there.
-    internal sealed record ChartText (string Text, PointF Location, TextAnchor Anchor, SizeF Size, Color? Color = null, float Angle = 0);
+    // Text and where it goes: which point of the text sits at Location, and how it slopes there. On is the shape it is
+    // written on, when its colour was chosen for that.
+    internal sealed record ChartText (string Text, PointF Location, TextAnchor Anchor, SizeF Size, Color? Color = null, float Angle = 0, ChartMark? On = null);
 
-    internal sealed record LegendEntry (string Text, Color? Color, RectangleF Swatch, RectangleF TextBounds);
+    // Series is set when clicking the entry hides or shows it.
+    internal sealed record LegendEntry (string Text, Color? Color, RectangleF Swatch, RectangleF TextBounds, ChartSeries? Series = null)
+    {
+        public bool IsOff => Series is { Visible: false };
+
+        public RectangleF Bounds => Swatch.IsEmpty ? TextBounds : RectangleF.Union (Swatch, TextBounds);
+    }
 }

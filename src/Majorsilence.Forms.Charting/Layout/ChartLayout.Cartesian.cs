@@ -9,6 +9,7 @@ namespace Majorsilence.Forms.Charting.Layout
     internal sealed partial class ChartLayout
     {
         private const float MaximumBubble = 0.11f;   // radius of the largest, as a part of the plot's shorter side
+        private const double SmallestView = 1e-4;    // how much of a value, number or date axis can fill the plot
 
         // One of the two value axes, and the range of the series on it.
         private sealed class ValueSide
@@ -80,6 +81,8 @@ namespace Majorsilence.Forms.Charting.Layout
         private double[]? x_values;       // the X of each slot; null for categories
         private AxisScale? x_scale;
         private bool x_dates;
+        private float first_category;     // the part of a category axis that is shown: all of it, unless zoomed
+        private float shown_categories;
         private float bottom_title_y;
 
         private int SlotCount => x_values?.Length ?? categories.Count;
@@ -102,11 +105,11 @@ namespace Majorsilence.Forms.Charting.Layout
             Message = Unusable (shown);
 
             if (Message is not null) {
-                PlotArea = area;
+                PlotArea = BuildToggles (area);
                 return;
             }
 
-            area = BuildLegend (area, shown.Where (s => s.Name.Length > 0).Select (s => (s.Name, SeriesColor (s))).ToList ());
+            area = BuildLegend (area, LegendSeries (Toggles.Count > 0 ? Toggles : shown));
             BuildAxes (area, shown);
 
             if (PlotArea.Width < 1 || PlotArea.Height < 1)
@@ -260,11 +263,28 @@ namespace Majorsilence.Forms.Charting.Layout
             var spacing = Horizontal ? Math.Max (60, Measure ("-000,000").Width * 1.4f) : line_height * 2.4f;
             var target = Math.Clamp ((int) (length / spacing), 1, 10);
 
-            side.Scale = side.Axis.Logarithmic
-                ? LogScale.Create (side.Low, side.High, target, side.Axis.Minimum, side.Axis.Maximum)
-                : LinearScale.Create (side.Low, side.High, target, side.Axis.Minimum, side.Axis.Maximum);
+            AxisScale Create (double? minimum, double? maximum) => side.Axis.Logarithmic
+                ? LogScale.Create (side.Low, side.High, target, minimum, maximum)
+                : LinearScale.Create (side.Low, side.High, target, minimum, maximum);
+
+            side.Scale = AddWindow (side.Axis, SmallestView, Create (side.Axis.Minimum, side.Axis.Maximum), (from, to) => Create (from, to));
             side.Texts = side.Scale.Ticks.Select (t => side.Scale.Format (t, side.Axis.LabelFormat, side.Percent)).ToList ();
             side.Sizes = side.Texts.Select (Measure).ToList ();
+        }
+
+        // Returns the scale for what is shown: all of the axis, or the part that is zoomed in on.
+        private AxisScale AddWindow (ChartAxis axis, double smallest, AxisScale full, Func<double, double, AxisScale> create)
+        {
+            var scale = AxisWindow.Fit (full, smallest, axis.View) is { } view ? create (view.From, view.To) : full;
+            windows.Add (new AxisWindow (axis, full, scale, smallest));
+            return scale;
+        }
+
+        private void CreateCategoryScale ()
+        {
+            var scale = AddWindow (chart.CategoryAxis, 1.0 / categories.Count, new CategoryScale (0, categories.Count), (from, to) => new CategoryScale (from, to));
+            first_category = (float) scale.Minimum;
+            shown_categories = (float) (scale.Maximum - scale.Minimum);
         }
 
         // The X axis of numbers or dates, with as many ticks as there is room to label.
@@ -284,24 +304,35 @@ namespace Majorsilence.Forms.Charting.Layout
                 pad = Math.Max (pad, (high - low) * radius / (1 - 2 * radius));
             }
 
+            var full = WithRoom (target => x_dates
+                ? DateScale.Create (low - pad, high + pad, target, axis.Minimum, axis.Maximum)
+                // Padding is not rounded out to a whole step as well: distances from 4 would start at -10.
+                : pad > 0
+                    ? LinearScale.Create (low, high, target, axis.Minimum ?? low - pad, axis.Maximum ?? high + pad)
+                    : LinearScale.Create (low, high, target, axis.Minimum, axis.Maximum));
+
+            // Dates have no ticks closer than a second.
+            var smallest = x_dates ? Math.Max (SmallestView, 10 / 86400.0 / (full.Maximum - full.Minimum)) : SmallestView;
+
+            x_scale = AddWindow (axis, smallest, full, (from, to) => WithRoom (target => x_dates
+                ? DateScale.Create (low, high, target, from, to)
+                : LinearScale.Create (low, high, target, from, to)));
+
             // How wide the labels are depends on the interval ("8 Jun" or "Jun 2026"), so it is tried, starting with the most.
-            for (var target = 12; target > 0; target--) {
-                x_scale = x_dates
-                    ? DateScale.Create (low - pad, high + pad, target, axis.Minimum, axis.Maximum)
-                    // Padding is not rounded out to a whole step as well: distances from 4 would start at -10.
-                    : pad > 0
-                        ? LinearScale.Create (low, high, target, axis.Minimum ?? low - pad, axis.Maximum ?? high + pad)
-                        : LinearScale.Create (low, high, target, axis.Minimum, axis.Maximum);
+            AxisScale WithRoom (Func<int, AxisScale> create)
+            {
+                for (var target = 12; ; target--) {
+                    var scale = create (target);
+                    var ticks = scale.Ticks;
+                    var room = Horizontal ? line_height * 2.4f : ticks.Max (t => (float?) Measure (scale.Format (t, axis.LabelFormat, percent: false)).Width) + 3 * Gap;
+                    var closest = double.MaxValue;
 
-                var ticks = x_scale.Ticks;
-                var room = Horizontal ? line_height * 2.4f : ticks.Max (t => (float?) Measure (x_scale.Format (t, axis.LabelFormat, percent: false)).Width) + 3 * Gap;
-                var closest = double.MaxValue;
+                    for (var i = 1; i < ticks.Count; i++)
+                        closest = Math.Min (closest, (scale.Fraction (ticks[i]) - scale.Fraction (ticks[i - 1])) * length);
 
-                for (var i = 1; i < ticks.Count; i++)
-                    closest = Math.Min (closest, (x_scale.Fraction (ticks[i]) - x_scale.Fraction (ticks[i - 1])) * length);
-
-                if (room is null || closest >= room)
-                    break;
+                    if (room is null || closest >= room || target == 1)
+                        return scale;
+                }
             }
         }
 
@@ -341,6 +372,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
             foreach (var side in new[] { primary, secondary })
                 CreateScale (side, Horizontal ? area.Width : area.Height);
+
+            if (x_values is null)
+                CreateCategoryScale ();
 
             var angle = 0f;
             var widest = 0f;
@@ -386,7 +420,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 MeasureNames ();
 
                 if (names.Visible) {
-                    var fits = x_scale is not null || widest + Gap <= area.Width / categories.Count;
+                    var fits = x_scale is not null || widest + Gap <= area.Width / shown_categories;
                     angle = names.LabelAngle ?? (fits ? 0 : 45);
                     var (sin, cos) = MathF.SinCos (angle * MathF.PI / 180);
 
@@ -400,7 +434,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
                     // A sloping label ends at its tick, so the first one reaches out to the left. A level one is centred
                     // on its tick, which on a number or date axis can be at either end of the plot.
-                    var half_band = x_scale is null ? area.Width / categories.Count / 2 : 0;
+                    var half_band = x_scale is null ? area.Width / shown_categories / 2 : 0;
                     var reach = angle > 0 ? widest * cos : x_scale is null ? 0 : widest / 2;
                     var left = reach - half_band - (area.X - outer.X - (left_title ? title_size : 0));
                     var right = angle > 0 ? 0 : reach - (outer.Right - area.Right - (secondary.Titled ? title_size : 0));
@@ -481,7 +515,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 : x_scale.Ticks.Select (XPosition).ToArray ();
 
             // The space each label has: its category, or the distance to the nearest tick.
-            var band = x_scale is null ? AxisLength / categories.Count : AxisLength;
+            var band = x_scale is null ? AxisLength / shown_categories : AxisLength;
 
             for (var i = 1; i < positions.Length; i++)
                 band = Math.Min (band, positions[i] - positions[i - 1]);
@@ -494,10 +528,10 @@ namespace Majorsilence.Forms.Charting.Layout
                 // Between categories, but at a number or date.
                 if (x_scale is not null)
                     category_lines.Add (positions[i]);
-                else if (i > 0)
-                    category_lines.Add (AxisStart + i * band);
+                else if (i > first_category && i < first_category + shown_categories)
+                    category_lines.Add (AxisStart + (i - first_category) * band);
 
-                if (!chart.CategoryAxis.Visible || i % every != 0 || texts[i].Length == 0)
+                if (!chart.CategoryAxis.Visible || i % every != 0 || texts[i].Length == 0 || positions[i] < AxisStart - 0.5f || positions[i] > AxisStart + AxisLength + 0.5f)
                     continue;
 
                 var size = new SizeF (Math.Min (sizes[i].Width, widest), line_height);
@@ -517,17 +551,26 @@ namespace Majorsilence.Forms.Charting.Layout
         private float AxisLength => Horizontal ? PlotArea.Height : PlotArea.Width;
 
         private float SlotPosition (int slot)
-            => x_values is null ? AxisStart + (slot + 0.5f) * AxisLength / categories.Count : XPosition (x_values[slot]);
+            => x_values is null ? AxisStart + (slot + 0.5f - first_category) * AxisLength / shown_categories : XPosition (x_values[slot]);
 
-        // Held to a little outside the plot, here and below: a value far beyond a fixed limit would otherwise be a coordinate
-        // too large to draw.
-        private float XPosition (double x) => AxisStart + (float) Math.Clamp (x_scale!.Fraction (x), -10, 10) * AxisLength;
+        // Held to within this many plots of the plot, here and below: a value far beyond a fixed limit would otherwise be a coordinate
+        // too large to draw. It is further than zooming can put the rest of the data, whose lines into the plot would bend.
+        private const double Furthest = 2 / SmallestView;
+
+        private float XPosition (double x) => AxisStart + (float) Math.Clamp (x_scale!.Fraction (x), -Furthest, Furthest) * AxisLength;
 
         private float ValuePosition (ValueSide side, double value)
         {
-            var fraction = (float) Math.Clamp (side.Scale!.Fraction (value), -10, 10);
+            var fraction = (float) Math.Clamp (side.Scale!.Fraction (value), -Furthest, Furthest);
 
             return Horizontal ? PlotArea.X + fraction * PlotArea.Width : PlotArea.Bottom - fraction * PlotArea.Height;
+        }
+
+        // What a series stands on when nothing is under it: zero, or the edge of the plot nearest to it.
+        public float BaseOf (ChartSeries series)
+        {
+            var side = SideOf (series);
+            return ValuePosition (side, side.Scale is LogScale ? 0 : Math.Clamp (0, side.Scale!.Minimum, side.Scale.Maximum));
         }
 
         // ── Columns and bars ───────────────────────────────────────────────────────────────────────
@@ -538,7 +581,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
 
             var band = x_values is null
-                ? AxisLength / categories.Count
+                ? AxisLength / shown_categories
                 : (float) Math.Min (AxisLength, SmallestGap (bars) / (x_scale!.Maximum - x_scale.Minimum) * AxisLength);
 
             // Side by side: each series, or when stacked one stack for each value axis.
@@ -563,7 +606,7 @@ namespace Majorsilence.Forms.Charting.Layout
                         ? new RectangleF (Math.Min (a, b), start, Math.Abs (b - a), thickness)
                         : new RectangleF (start, Math.Min (a, b), thickness, Math.Abs (b - a));
 
-                    marks.Add (new BarMark (series, point, value, Math.Abs (Share (value, stack.Totals[slot])), point.Color.IsEmpty ? color : point.Color, bounds, from != 0));
+                    marks.Add (new BarMark (series, point, value, Math.Abs (Share (value, stack.Totals[slot])), point.Color.IsEmpty ? color : point.Color, bounds, from != 0) { Place = SlotPosition (slot) });
                 }
             }
         }
@@ -575,7 +618,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var side = SideOf (series);
             var color = SeriesColor (series);
             var stack = IsStacked (series) ? StackOf (series) : null;
-            var floor = ValuePosition (side, side.Scale is LogScale ? 0 : Math.Clamp (0, side.Scale!.Minimum, side.Scale.Maximum));
+            var floor = BaseOf (series);
             var run = new List<(PointF Location, float Floor, int Index, double? Share)> ();
             var largest = series.ChartType == ChartSeriesType.Bubble
                 ? shown.Where (s => s.ChartType == ChartSeriesType.Bubble).SelectMany (s => s.Points).Max (p => p.UsableSize ?? 0)
@@ -588,10 +631,10 @@ namespace Majorsilence.Forms.Charting.Layout
 
             void Finish ()
             {
-                foreach (var (location, _, index, share) in run) {
+                foreach (var (location, bottom, index, share) in run) {
                     var point = series.Points[index];
                     marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, share, point.Color.IsEmpty ? color : point.Color, location, Radius (point),
-                        series.ShowMarkers || series.IsScatter || run.Count == 1));
+                        series.ShowMarkers || series.IsScatter || run.Count == 1) { Place = Horizontal ? location.Y : location.X, Floor = bottom });
                 }
 
                 if (run.Count > 1 && !series.IsScatter) {
@@ -690,7 +733,7 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         // Null when two points are one above the other, which a curve along the axis cannot pass through.
-        private static PointF[]? Smooth (PointF[] points)
+        internal static PointF[]? Smooth (PointF[] points)
         {
             for (var i = 1; i < points.Length; i++) {
                 if (!(points[i].X > points[i - 1].X))
@@ -700,7 +743,7 @@ namespace Majorsilence.Forms.Charting.Layout
             return MonotoneCurve.ToBeziers (points);
         }
 
-        private static PointF[] Steps (PointF[] points)
+        internal static PointF[] Steps (PointF[] points)
         {
             var result = new PointF[points.Length * 2 - 1];
             result[0] = points[0];

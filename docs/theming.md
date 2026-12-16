@@ -757,6 +757,7 @@ A rule for the selector these follow styles their background and border; the con
 | `Chart::grid` | no | `color`, `background-color` | Gridlines (color), and every other interval when ChartValueAxis.ShowStripes is set (background-color). |
 | `Chart::legend` | no | `color`, `background-color` | The legend's text and optional background. |
 | `Chart::focus` | no | `color` | The outline of the data point the keyboard is on. |
+| `Chart::crosshair` | no | `color` | The line of Chart.ShowCrosshair, and the rectangle dragged to zoom in. |
 | `Chart::series-1` | no | `color` | The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight. |
 | `Chart::series-2` | no | `color` | Series or slice 2. |
 | `Chart::series-3` | no | `color` | Series or slice 3. |

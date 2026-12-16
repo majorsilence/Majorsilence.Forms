@@ -20,7 +20,7 @@ namespace ChartsSample
             new ("December", "Winter", 1100, 980), new ("January", "Winter", 600, 310), new ("February", "Winter", 720, 450),
         ];
 
-        private readonly Chart drill_down = new () { Dock = DockStyle.Fill };
+        private readonly Chart drill_down = new () { Dock = DockStyle.Fill, AnimationDuration = TimeSpan.FromMilliseconds (300) };
         private readonly Button back = new () { Text = "All seasons", Dock = DockStyle.Bottom, Height = 32 };
 
         private readonly TabControl tabs = new () { Dock = DockStyle.Fill };
@@ -103,13 +103,14 @@ namespace ChartsSample
         {
             var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors by month", DataSource = months };
             chart.ValueAxis.LabelFormat = "N0";
+            chart.ShowCrosshair = true;
             AddSeries (chart, ChartSeriesType.Spline);
             return chart;
         }
 
         private static Chart Shares ()
         {
-            var chart = new Chart { Dock = DockStyle.Fill, Title = "Adults by season", DataSource = Seasons () };
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Adults by season (click to select)", DataSource = Seasons (), SelectionMode = ChartSelectionMode.Multiple };
             chart.Legend.Position = ChartLegendPosition.Right;
             chart.Series.Add (new ChartSeries ("Adults", ChartSeriesType.Doughnut) {
                 CategoryMember = nameof (Season.Name), ValueMember = nameof (Season.Adults),
@@ -129,7 +130,9 @@ namespace ChartsSample
 
         private static Chart Areas ()
         {
-            var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors, stacked", DataSource = months, Stacking = ChartStacking.Stacked };
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors (click a name to hide it)", DataSource = months, Stacking = ChartStacking.Stacked };
+            chart.Legend.AllowToggle = true;
+            chart.AnimationDuration = TimeSpan.FromMilliseconds (300);
             AddSeries (chart, ChartSeriesType.SplineArea);
             return chart;
         }
@@ -167,7 +170,7 @@ namespace ChartsSample
 
         private static Chart Growth ()
         {
-            var chart = new Chart { Dock = DockStyle.Fill, Title = "Newsletter readers (logarithmic)" };
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Newsletter readers (logarithmic; turn the wheel to zoom)", ZoomMode = ChartZoomMode.Category };
             chart.CategoryAxis.Kind = ChartAxisKind.DateTime;
             chart.ValueAxis.Logarithmic = true;
             var readers = chart.Series.Add ("Readers", ChartSeriesType.Line);

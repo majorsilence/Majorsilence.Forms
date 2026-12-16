@@ -27,6 +27,8 @@ chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 - Number, date and logarithmic axes, and a second value axis for another unit.
 - `CategoryAxis`, `ValueAxis` and `Legend` hold titles, formats, limits, gridlines and position.
 - `ShowLabels`, `LabelContent` and `LabelFormat` on a series control its data labels.
+- `ZoomMode`, `ShowCrosshair`, `SelectionMode`, `Legend.AllowToggle` and `AnimationDuration` turn on zooming, a crosshair,
+  selection, hiding series from the legend and animated changes.
 - `SavePng` writes the chart as an image at any size.
 - The arrow keys move between points and Enter clicks one. Screen readers are given every point.
 - `Chart { … }` and `Chart::series-1 { … }` rules in a CSS theme set its colours.

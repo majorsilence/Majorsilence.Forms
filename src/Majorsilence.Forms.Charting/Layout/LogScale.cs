@@ -19,6 +19,8 @@ namespace Majorsilence.Forms.Charting.Layout
         // Zero and below are infinitely far down, so they are put at the bottom: that is where a column starts.
         public override double Fraction (double value) => value <= 0 ? 0 : (Math.Log10 (value) - low) / range;
 
+        public override double ValueAt (double fraction) => Math.Pow (10, low + fraction * range);
+
         // The data must be greater than zero. A fixed limit that is not is ignored.
         public static LogScale Create (double dataMinimum, double dataMaximum, int targetTicks, double? fixedMinimum = null, double? fixedMaximum = null)
         {
@@ -45,6 +47,10 @@ namespace Majorsilence.Forms.Charting.Layout
                         ticks.Add (tick);
                 }
             }
+
+            // Zoomed in between two of those there is nothing to read, so the ticks are at equal distances.
+            if (ticks.Count < 2)
+                return new LogScale (minimum, maximum, LinearScale.Create (minimum, maximum, targetTicks, minimum, maximum).Ticks);
 
             return new LogScale (minimum, maximum, ticks);
         }

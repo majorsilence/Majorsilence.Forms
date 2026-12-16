@@ -2021,8 +2021,12 @@ namespace Majorsilence.Forms
             int lx = DeviceToLogical (x), ly = DeviceToLogical (y);
             TrackPointerInside ();
 
-            var ev = new MouseEventArgs (buttons, 0, lx, ly, delta, keyData: keys);
+            var ev = new HandledMouseEventArgs (new MouseEventArgs (buttons, 0, lx, ly, delta, keyData: keys));
             adapter.RaiseMouseWheel (ev);
+
+            // A control that marked it handled keeps it from the window too, as upstream.
+            if (ev.Handled)
+                return;
 
             // WinForms delivers the wheel to the window itself as well, which is how a form scrolls or
             // zooms a view it owns without every child having to forward. Declared here because Form

@@ -74,4 +74,28 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Right of the plot.</summary>
         Right,
     }
+
+    /// <summary>Which axes the mouse, touch and keyboard can zoom.</summary>
+    public enum ChartZoomMode
+    {
+        /// <summary>None.</summary>
+        None,
+        /// <summary>The category, number or date axis.</summary>
+        Category,
+        /// <summary>The value axes, both together when there are two.</summary>
+        Value,
+        /// <summary>All of them.</summary>
+        Both,
+    }
+
+    /// <summary>How many data points the user can select.</summary>
+    public enum ChartSelectionMode
+    {
+        /// <summary>None.</summary>
+        None,
+        /// <summary>One at a time.</summary>
+        One,
+        /// <summary>Any number: Ctrl and a click adds or removes one.</summary>
+        Multiple,
+    }
 }

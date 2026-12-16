@@ -104,9 +104,9 @@ namespace Majorsilence.Forms.Charting.Tests
         [Fact]
         public void Every_part_is_one_the_chart_reads ()
         {
-            // The theory above covers all but the focus outline (ChartKeyboardTests) and the series colours.
+            // The theory above covers all but the focus outline (ChartKeyboardTests), the crosshair (ChartCrosshairTests) and the series colours.
             var names = ThemeCssReference.FindSelector ("Chart")!.Parts.Select (p => p.Name).Where (n => !n.StartsWith ("series-", StringComparison.Ordinal));
-            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus"], names);
+            Assert.Equal (["title", "plot", "axis", "axis-line", "grid", "legend", "focus", "crosshair"], names);
             Assert.Equal (8, ThemeCssReference.FindSelector ("Chart")!.Parts.Count (p => p.Name.StartsWith ("series-", StringComparison.Ordinal)));
         }
 

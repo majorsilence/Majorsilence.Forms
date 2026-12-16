@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using Majorsilence.Forms.Charting.Layout;
@@ -7,11 +8,17 @@ using Majorsilence.Forms.Drawing.Drawing2D;
 
 namespace Majorsilence.Forms.Charting
 {
+    // What is drawn over the data because of what the user is doing. Points and not shapes, as those move during an animation.
+    internal readonly record struct ChartOverlay (ChartPoint? Focused, IReadOnlyList<ChartPoint> Selected, IReadOnlyList<ChartPoint> Crosshair, RectangleF Region)
+    {
+        public static ChartOverlay None => new (null, [], [], RectangleF.Empty);
+    }
+
     // Draws a layout. Everything goes through Majorsilence.Forms.Drawing, never SkiaSharp: the chart is also a test that
     // ordinary GDI+ style drawing code works. A wrong result here is to be fixed in the drawing layer.
     internal static class ChartPainter
     {
-        public static void Paint (Graphics g, ChartLayout layout, Font font, Font titleFont, ChartColors colors, Chart chart, ChartMark? focused = null)
+        public static void Paint (Graphics g, ChartLayout layout, Font font, Font titleFont, ChartColors colors, Chart chart, ChartOverlay overlay)
         {
             var state = g.Save ();
 
@@ -39,10 +46,12 @@ namespace Majorsilence.Forms.Charting
                 if (!layout.IsPie)
                     DrawGrid (g, layout, colors, chart);
 
-                DrawMarks (g, layout, colors.Surface);
+                // With a selection the rest is faded, so that what is selected stands out without changing its colour.
+                var selected = overlay.Selected.Count == 0 ? null : new HashSet<ChartPoint> (overlay.Selected);
+                Color Shade (ChartMark mark) => selected is null || selected.Contains (mark.Point) ? mark.Color : Blend (mark.Color, colors.Surface, 0.65f);
 
-                if (focused is not null)
-                    DrawFocus (g, focused, colors);
+                DrawMarks (g, layout, colors.Surface, Shade);
+                DrawOverlay (g, layout, colors, overlay, selected);
 
                 foreach (var label in layout.ValueLabels)
                     DrawText (g, label, font, axis_text);
@@ -51,7 +60,7 @@ namespace Majorsilence.Forms.Charting
                     DrawText (g, label, font, axis_text);
 
                 foreach (var label in layout.DataLabels)
-                    DrawText (g, label, font, text);
+                    DrawText (g, label.On is { } on ? label with { Color = ChartLayout.Contrast (Shade (on)) } : label, font, text);
 
                 if (layout.ValueTitle is { } value_title)
                     DrawText (g, value_title, font, axis_text);
@@ -67,6 +76,9 @@ namespace Majorsilence.Forms.Charting
                 g.Restore (state);
             }
         }
+
+        // On half units, so a one-unit line fills one row of pixels and does not blur over two.
+        private static float Crisp (float position) => MathF.Floor (position) + 0.5f;
 
         private static void DrawGrid (Graphics g, ChartLayout layout, ChartColors colors, Chart chart)
         {
@@ -85,9 +97,6 @@ namespace Majorsilence.Forms.Charting
                         g.FillRectangle (stripe, plot.X, b, plot.Width, a - b);
                 }
             }
-
-            // On half units, so a one-unit line fills one row of pixels and does not blur over two.
-            static float Crisp (float position) => MathF.Floor (position) + 0.5f;
 
             void Line (Pen pen, float position, bool vertical)
             {
@@ -120,13 +129,13 @@ namespace Majorsilence.Forms.Charting
             Line (axis, layout.ZeroLine ?? (layout.Horizontal ? plot.Left : plot.Bottom), layout.Horizontal);
         }
 
-        private static void DrawMarks (Graphics g, ChartLayout layout, Color surface)
+        private static void DrawMarks (Graphics g, ChartLayout layout, Color surface, Func<ChartMark, Color> shade)
         {
             var state = g.Save ();
 
-            // A fixed axis limit can put values outside the plot. The allowance keeps markers on its edge whole.
+            // A fixed axis limit or zooming in can put values outside the plot.
             if (!layout.IsPie)
-                g.SetClip (RectangleF.Inflate (layout.PlotArea, ChartLayout.PlotOverhang, ChartLayout.PlotOverhang));
+                g.SetClip (layout.Clip);
 
             // Behind everything else, as they cover the most.
             foreach (var area in layout.Areas)
@@ -134,10 +143,10 @@ namespace Majorsilence.Forms.Charting
 
             foreach (var mark in layout.Marks) {
                 if (mark is BarMark bar) {
-                    using var fill = new SolidBrush (bar.Color);
+                    using var fill = new SolidBrush (shade (bar));
                     g.FillRectangle (fill, RectangleF.Intersect (WithGap (bar, layout.Horizontal), layout.PlotArea));
                 } else if (mark is SliceMark slice) {
-                    DrawSlice (g, slice, surface, separate: layout.Marks.Count > 1);
+                    DrawSlice (g, slice, shade (slice), surface, separate: layout.Marks.Count > 1);
                 }
             }
 
@@ -151,8 +160,8 @@ namespace Majorsilence.Forms.Charting
             }
 
             foreach (var bubble in layout.Bubbles) {
-                using var fill = new SolidBrush (Color.FromArgb (150, bubble.Color));
-                using var edge = new Pen (bubble.Color, 1.5f);
+                using var fill = new SolidBrush (Color.FromArgb (150, shade (bubble)));
+                using var edge = new Pen (shade (bubble), 1.5f);
                 g.FillEllipse (fill, bubble.Bounds);
                 g.DrawEllipse (edge, bubble.Bounds);
             }
@@ -161,11 +170,7 @@ namespace Majorsilence.Forms.Charting
                 if (mark is not MarkerMark { Visible: true } marker || mark.Series.ChartType == ChartSeriesType.Bubble)
                     continue;
 
-                // A ring of background keeps markers apart where lines cross.
-                using var ring = new SolidBrush (surface);
-                g.FillEllipse (ring, RectangleF.Inflate (marker.Bounds, 1.5f, 1.5f));
-                using var fill = new SolidBrush (marker.Color);
-                g.FillEllipse (fill, marker.Center.X - marker.Radius, marker.Center.Y - marker.Radius, marker.Radius * 2, marker.Radius * 2);
+                DrawMarker (g, marker, marker.Radius, shade (marker), surface);
             }
 
             g.Restore (state);
@@ -218,28 +223,101 @@ namespace Majorsilence.Forms.Charting
                 : new RectangleF (r.X + side, r.Y + (positive ? 0 : end), r.Width - 2 * side, r.Height - end);
         }
 
-        // An outline with a ring of background inside it, so it shows against the shape as well as around it.
-        private static void DrawFocus (Graphics g, ChartMark mark, ChartColors colors)
+        private static void DrawOverlay (Graphics g, ChartLayout layout, ChartColors colors, ChartOverlay overlay, HashSet<ChartPoint>? selected)
         {
-            using var outer = new Pen (colors.Focus, 2) { LineJoin = LineJoin.Round };
-            using var inner = new Pen (colors.Surface, 5) { LineJoin = LineJoin.Round };
+            var state = g.Save ();
 
-            foreach (var pen in new[] { inner, outer }) {
-                if (mark is SliceMark slice) {
-                    using var path = SlicePath (slice);
-                    g.DrawPath (pen, path);
-                } else if (mark is MarkerMark) {
-                    g.DrawEllipse (pen, RectangleF.Inflate (mark.Bounds, 3, 3));
-                } else {
-                    g.DrawRectangle (pen, RectangleF.Inflate (mark.Bounds, 1, 1));
+            if (layout.IsZoomed)
+                g.SetClip (layout.Clip);
+
+            if (overlay.Crosshair.Count > 0)
+                DrawCrosshair (g, layout, colors, overlay.Crosshair);
+
+            if (selected is not null) {
+                using var pen = new Pen (colors.Text, 2) { LineJoin = LineJoin.Round };
+
+                foreach (var mark in layout.Marks) {
+                    if (!selected.Contains (mark.Point))
+                        continue;
+
+                    // It may be on a line that has no markers.
+                    if (mark is MarkerMark marker && mark.Series.ChartType != ChartSeriesType.Bubble)
+                        DrawMarker (g, marker, marker.Radius, marker.Color, colors.Surface);
+
+                    Outline (g, pen, mark, 1);
                 }
+            }
+
+            if (overlay.Focused is { } focused && layout.Marks.FirstOrDefault (m => ReferenceEquals (m.Point, focused)) is { } at) {
+                // With a ring of background inside it, so it shows against the shape as well as around it.
+                using var outer = new Pen (colors.Focus, 2) { LineJoin = LineJoin.Round };
+                using var inner = new Pen (colors.Surface, 5) { LineJoin = LineJoin.Round };
+                Outline (g, inner, at, 3);
+                Outline (g, outer, at, 3);
+            }
+
+            if (!overlay.Region.IsEmpty) {
+                using var fill = new SolidBrush (Color.FromArgb (40, colors.Crosshair));
+                using var edge = new Pen (colors.Crosshair);
+                g.FillRectangle (fill, overlay.Region);
+                g.DrawRectangle (edge, overlay.Region);
+            }
+
+            g.Restore (state);
+        }
+
+        private static void DrawCrosshair (Graphics g, ChartLayout layout, ChartColors colors, IReadOnlyList<ChartPoint> points)
+        {
+            var marks = layout.Marks.Where (m => points.Contains (m.Point)).ToList ();
+
+            if (marks.Count == 0)
+                return;
+
+            using var pen = new Pen (colors.Crosshair);
+            var plot = layout.PlotArea;
+            var place = Crisp (marks[0].Place);
+
+            if (layout.Horizontal)
+                g.DrawLine (pen, plot.Left, place, plot.Right, place);
+            else
+                g.DrawLine (pen, place, plot.Top, place, plot.Bottom);
+
+            if (layout.IsScatter) {
+                var across = Crisp (marks[0].Anchor.Y);
+                g.DrawLine (pen, plot.Left, across, plot.Right, across);
+            }
+
+            foreach (var mark in marks) {
+                if (mark is MarkerMark marker && mark.Series.ChartType != ChartSeriesType.Bubble)
+                    DrawMarker (g, marker, marker.Radius + 1.5f, marker.Color, colors.Surface);
             }
         }
 
-        private static void DrawSlice (Graphics g, SliceMark slice, Color backColor, bool separate)
+        // A ring of background keeps markers apart where lines cross.
+        private static void DrawMarker (Graphics g, MarkerMark marker, float radius, Color color, Color surface)
+        {
+            using var ring = new SolidBrush (surface);
+            using var fill = new SolidBrush (color);
+            g.FillEllipse (ring, Circle (marker.Center, radius + 1.5f));
+            g.FillEllipse (fill, Circle (marker.Center, radius));
+        }
+
+        private static void Outline (Graphics g, Pen pen, ChartMark mark, float distance)
+        {
+            if (mark is SliceMark slice) {
+                using var path = SlicePath (slice);
+                g.DrawPath (pen, path);
+            } else if (mark is MarkerMark) {
+                g.DrawEllipse (pen, RectangleF.Inflate (mark.Bounds, distance, distance));
+            } else {
+                g.DrawRectangle (pen, RectangleF.Inflate (mark.Bounds, distance / 3, distance / 3));
+            }
+        }
+
+        private static void DrawSlice (Graphics g, SliceMark slice, Color color, Color backColor, bool separate)
         {
             using var path = SlicePath (slice);
-            using var fill = new SolidBrush (slice.Color);
+            using var fill = new SolidBrush (color);
             g.FillPath (fill, path);
 
             if (!separate)
@@ -285,12 +363,21 @@ namespace Majorsilence.Forms.Charting
 
             if (!colors.LegendBack.IsEmpty) {
                 using var back = new SolidBrush (colors.LegendBack);
-                g.FillRectangle (back, RectangleF.Inflate (layout.Legend.Select (e => e.Swatch.IsEmpty ? e.TextBounds : RectangleF.Union (e.Swatch, e.TextBounds)).Aggregate (RectangleF.Union), 4, 0));
+                g.FillRectangle (back, RectangleF.Inflate (layout.Legend.Select (e => e.Bounds).Aggregate (RectangleF.Union), 4, 0));
             }
 
             using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
 
             foreach (var entry in layout.Legend) {
+                // Off: an empty box and fainter text.
+                if (entry.IsOff) {
+                    using var box = new Pen (entry.Color!.Value, 1.5f);
+                    using var faint = new SolidBrush (Blend (colors.Legend, colors.LegendBack.Or (colors.Back), 0.4f));
+                    g.DrawRectangle (box, RectangleF.Inflate (entry.Swatch, -0.75f, -0.75f));
+                    g.DrawString (entry.Text, font, faint, Roomy (entry.TextBounds), format);
+                    continue;
+                }
+
                 if (entry.Color is { } color) {
                     using var fill = new SolidBrush (color);
                     g.FillRectangle (fill, entry.Swatch);

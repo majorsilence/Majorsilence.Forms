@@ -89,8 +89,63 @@ A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`
 - `CategoryAxis` and `ValueAxis` have `Title`, `LabelFormat`, `Visible` and `ShowGridLines`. Category labels turn when they would overlap;
   `CategoryAxis.LabelAngle` fixes the angle.
 - `ValueAxis.Minimum` and `Maximum` fix the range. Otherwise it is chosen from the data. `IncludeZero` is on by default.
-- `Legend.Position` is `Bottom`, `Top`, `Left` or `Right`. `Legend.Visible` turns it off.
+- `Legend.Position` is `Bottom`, `Top`, `Left` or `Right`. `Legend.Visible` turns it off. `Legend.AllowToggle` makes each name a switch
+  that hides or shows its series.
 - `ShowLabels` on a series writes each value beside its point, and `LabelContent` chooses the value, its percentage or its category.
+
+## Zooming
+
+`ZoomMode` lets the user zoom the `Category` axis, the `Value` axes or `Both`. It is `None` until you set it.
+
+| To | Mouse or touch | Keyboard |
+|---|---|---|
+| Zoom in or out | Wheel, or pinch | `+`, `-` |
+| Zoom to a rectangle | Drag with Shift held | |
+| Move | Drag | Ctrl and an arrow key |
+| Show everything | Double-click away from the data | `0` |
+
+A chart in a scrolling panel keeps the wheel while it can zoom, and gives it back once everything is shown.
+
+Code can zoom whatever `ZoomMode` is:
+
+```csharp
+chart.CategoryAxis.Zoom (2, 5);        // the third to the fifth category
+chart.ValueAxis.Zoom (100, 200);
+chart.ResetZoom ();
+```
+
+On a number or date axis the limits are X values. `ViewMinimum` and `ViewMaximum` say what is shown, and `ZoomChanged` is raised when it
+changes. `Minimum` and `Maximum` are something else: the ends of the axis, which zooming does not go past. The view stays when the data
+changes, so call `ResetZoom` when showing something different, in a drill-down for example.
+
+## Crosshair
+
+With `ShowCrosshair` a line follows the pointer, or the arrow keys, from category to category, and one tooltip gives the value of every
+series there. In a scatter or bubble chart it crosses at the nearest point.
+
+## Selection
+
+`SelectionMode` is `None`, `One` or `Multiple`. A click or Enter selects a point and fades the others. In `Multiple`, Ctrl and a click, or
+Ctrl+Space, adds or removes one. A click on nothing clears the selection.
+
+```csharp
+chart.SelectionMode = ChartSelectionMode.Multiple;
+chart.SelectionChanged += (s, e) => Show (chart.SelectedPoints.Select (p => (Season) p.Tag!));
+```
+
+`SetSelected` and `ClearSelection` do it from code. When a bound chart reads its source again, a point stays selected if its item is still
+there.
+
+## Animation
+
+`AnimationDuration` makes a change to the data move to its new place in place of jumping:
+
+```csharp
+chart.AnimationDuration = TimeSpan.FromMilliseconds (300);
+```
+
+It does nothing on a system set to reduce motion. Clicks, keys and screen readers use the new data from the start. Zooming and resizing are
+not animated.
 
 ## Clicks, keys and drill-down
 
@@ -107,6 +162,7 @@ chart.PointClick += (s, e) => ShowMonths (((Season) e.Point.Tag!).Name);
 | Home, End | The first or last category |
 | Enter, Space | Raises `PointClick` for the outlined point |
 | Escape | Clears the outline |
+| 1 to 9 | Hides or shows a series, with `Legend.AllowToggle` |
 
 In a pie, all four arrows go round the slices. Until a point is outlined, Enter and Escape still reach the form's default and cancel
 buttons.
@@ -114,7 +170,8 @@ buttons.
 ## Accessibility
 
 `Title` is the chart's name to a screen reader, unless `AccessibleName` is set. Under the chart there is a group for each series and an
-element for each point with its value; a pie's slices are directly under the chart. The same elements are in the
+element for each point with its value; a pie's slices are directly under the chart. With `Legend.AllowToggle` there is a check box for each
+name in the legend. The same elements are in the
 [automation](automation.md) tree, so a UI test can find a point.
 
 ## Colours and themes
@@ -142,9 +199,9 @@ using var file = File.Create ("chart.png");
 chart.SavePng (file, new Size (800, 500), scale: 2);   // 1600 × 1000 pixels
 ```
 
-`ToBitmap` returns the same picture as a `Majorsilence.Forms.Drawing.Bitmap`. Neither needs the chart to be on screen.
+The picture is zoomed as the chart is, and leaves out the selection and the crosshair. `ToBitmap` returns the same picture as a `Majorsilence.Forms.Drawing.Bitmap`. Neither needs the chart to be on screen.
 
 ## Not there yet
 
-Zooming and panning, a crosshair, selection, animation and annotations. See
+Annotations, more than two value axes, and more chart types. See
 [issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

@@ -6,7 +6,8 @@ using Majorsilence.Forms.Charting.Layout;
 
 namespace Majorsilence.Forms.Charting
 {
-    // What a screen reader sees: the chart, its series, and their points. A pie's slices are directly under the chart.
+    // What a screen reader sees: the chart, its series, and their points. A pie's slices are directly under the chart. After
+    // the series are the switches of the legend, if it has them.
     internal sealed class ChartAccessibleObject : Control.ControlAccessibleObject
     {
         private readonly Chart chart;
@@ -39,6 +40,7 @@ namespace Majorsilence.Forms.Charting
             children = layout.IsPie
                 ? layout.Marks.Select (m => (AccessibleObject) new ChartPointAccessibleObject (chart, this, m)).ToList ()
                 : layout.Marks.GroupBy (m => m.Series).Select (g => (AccessibleObject) new ChartSeriesAccessibleObject (chart, this, g.Key, g)).ToList ();
+            children.AddRange (layout.Toggles.Select (s => new ChartLegendAccessibleObject (chart, this, s)));
 
             return children;
         }
@@ -98,10 +100,41 @@ namespace Majorsilence.Forms.Charting
         public override AccessibleRole Role => AccessibleRole.Graphic;
 
         public override AccessibleStates State
-            => AccessibleStates.Focusable | (chart.Focused && ReferenceEquals (chart.FocusedMark, Mark) ? AccessibleStates.Focused : AccessibleStates.None);
+            => AccessibleStates.Focusable
+                | (chart.Focused && ReferenceEquals (chart.FocusedMark, Mark) ? AccessibleStates.Focused : AccessibleStates.None)
+                | (chart.SelectionMode != ChartSelectionMode.None ? AccessibleStates.Selectable : AccessibleStates.None)
+                | (chart.IsSelected (Mark.Point) ? AccessibleStates.Selected : AccessibleStates.None)
+                | (chart.CurrentLayout () is { IsZoomed: true } layout && !layout.Clip.IntersectsWith (Mark.Bounds) ? AccessibleStates.Offscreen : AccessibleStates.None);
 
         public override Rectangle Bounds => chart.RectangleToScreen (Rectangle.Round (Mark.Bounds));
 
         public override void DoDefaultAction () => chart.ActivatePoint (Mark);
+    }
+
+    internal sealed class ChartLegendAccessibleObject : AccessibleObject
+    {
+        private readonly Chart chart;
+        private readonly ChartSeries series;
+
+        public ChartLegendAccessibleObject (Chart chart, AccessibleObject parent, ChartSeries series)
+        {
+            this.chart = chart;
+            this.series = series;
+            Parent = parent;
+        }
+
+        public override AccessibleObject Parent { get; }
+
+        public override string? Name { get => series.Name; set { } }
+
+        public override AccessibleRole Role => AccessibleRole.CheckButton;
+
+        public override AccessibleStates State => series.Visible ? AccessibleStates.Checked : AccessibleStates.None;
+
+        // Empty when the legend had no room for it.
+        public override Rectangle Bounds
+            => chart.CurrentLayout ().Legend.FirstOrDefault (e => ReferenceEquals (e.Series, series)) is { } entry ? chart.RectangleToScreen (Rectangle.Round (entry.Bounds)) : Rectangle.Empty;
+
+        public override void DoDefaultAction () => chart.Toggle (series);
     }
 }

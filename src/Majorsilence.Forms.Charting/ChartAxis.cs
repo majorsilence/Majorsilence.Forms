@@ -24,6 +24,44 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets whether lines cross the plot at each label.</summary>
         public bool ShowGridLines { get => show_grid_lines; set => Set (ref show_grid_lines, value); }
 
+        /// <summary>Gets the start of the part that is zoomed in on, or null when all of the axis is shown.</summary>
+        public double? ViewMinimum => View?.From;
+
+        /// <summary>Gets the end of the part that is zoomed in on, or null when all of the axis is shown.</summary>
+        public double? ViewMaximum => View?.To;
+
+        /// <summary>Shows only a part of the axis. A part that is not all within the axis is moved or shortened to fit when it is drawn.</summary>
+        /// <param name="from">Where it starts. On a category axis the first category is from 0 to 1, the second from 1 to 2 and so on;
+        /// for dates use <see cref="DateTime.ToOADate"/>; for percentages 1 is 100%.</param>
+        /// <param name="to">Where it ends.</param>
+        public void Zoom (double from, double to)
+        {
+            CheckLimit (from);
+            CheckLimit (to);
+
+            if (!(to > from))
+                throw new ArgumentOutOfRangeException (nameof (to), to, "The end must be after the start.");
+
+            SetView ((from, to));
+        }
+
+        /// <summary>Shows all of the axis again.</summary>
+        public void ResetZoom () => SetView (null);
+
+        internal (double From, double To)? View { get; private set; }
+
+        // Apart from Changed: moving the view is not a change to the chart, so it is not animated.
+        internal event Action? ViewChanged;
+
+        internal void SetView ((double From, double To)? view)
+        {
+            if (View == view)
+                return;
+
+            View = view;
+            ViewChanged?.Invoke ();
+        }
+
         private protected static double? CheckLimit (double? value)
             => value is { } v && !(Math.Abs (v) <= 1e300)
                 ? throw new ArgumentOutOfRangeException (nameof (value), value, "An axis limit must be a number.")
@@ -43,7 +81,16 @@ namespace Majorsilence.Forms.Charting
         }
 
         /// <summary>Gets or sets whether the axis holds names, numbers or dates.</summary>
-        public ChartAxisKind Kind { get => kind; set => Set (ref kind, value); }
+        public ChartAxisKind Kind {
+            get => kind;
+            set {
+                // A view of categories 2 to 5 means something else in dates.
+                if (kind != value)
+                    ResetZoom ();
+
+                Set (ref kind, value);
+            }
+        }
 
         /// <summary>Gets or sets the lowest X value shown on a number or date axis. Null chooses it from the data.
         /// For a date use <see cref="DateTime.ToOADate"/>.</summary>
@@ -100,6 +147,7 @@ namespace Majorsilence.Forms.Charting
     public sealed class ChartLegend : ChartElement
     {
         private bool visible = true;
+        private bool allow_toggle;
         private ChartLegendPosition position;
 
         internal ChartLegend ()
@@ -108,6 +156,10 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets whether the legend is shown.</summary>
         public bool Visible { get => visible; set => Set (ref visible, value); }
+
+        /// <summary>Gets or sets whether clicking a name hides or shows its series. Hidden series stay in the legend. Pies ignore it.</summary>
+        /// <remarks>From the keyboard, 1 to 9 do the same for the first nine.</remarks>
+        public bool AllowToggle { get => allow_toggle; set => Set (ref allow_toggle, value); }
 
         /// <summary>Gets or sets which side it is on.</summary>
         public ChartLegendPosition Position { get => position; set => Set (ref position, value); }

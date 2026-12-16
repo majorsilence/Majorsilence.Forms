@@ -14,6 +14,70 @@ namespace Majorsilence.Forms.Charting.Tests
             var directory = Environment.GetEnvironmentVariable ("MAJORSILENCE_CHART_RENDER_DIR");
             Assert.SkipWhen (string.IsNullOrEmpty (directory), "MAJORSILENCE_CHART_RENDER_DIR is not set.");
 
+            // With what only a chart on a form has: a selection, a crosshair, the keyboard's outline.
+            void Show (string name, Action<ChartOnForm> set)
+            {
+                using var on = new ChartOnForm ();
+                set (on);
+                using var image = on.Paint ();
+                using var file = File.Create (Path.Combine (directory!, name + ".png"));
+                image.Save (file, Drawing.Imaging.ImageFormat.Png);
+            }
+
+            void Fill (Chart chart, ChartSeriesType first, ChartSeriesType second)
+            {
+                chart.Title = "Visitors";
+                chart.AddSeries ("North gate", first, 120, 98, 143, 170, 210, 260, 310, 295);
+                chart.AddSeries ("South gate", second, 80, 110, 90, 130, 180, 170, 240, 260);
+                chart.Legend.AllowToggle = true;
+            }
+
+            foreach (var type in new[] { ChartSeriesType.Column, ChartSeriesType.Line, ChartSeriesType.Pie }) {
+                Show ("selected-" + type.ToString ().ToLowerInvariant (), on => {
+                    if (type == ChartSeriesType.Pie)
+                        on.Chart.AddSeries ("Share", type, 30, 20, 15, 10);
+                    else
+                        Fill (on.Chart, type, type);
+
+                    on.Chart.SelectionMode = ChartSelectionMode.Multiple;
+                    on.Chart.Series[0].ShowLabels = true;
+                    on.Show ();
+                    on.Chart.SetSelected (on.Chart.Series[0].Points[1], true);
+                    on.Chart.SetSelected (on.Chart.Series[^1].Points[3], true);
+                    on.Keys (Keys.Home);
+                });
+            }
+
+            Show ("crosshair", on => {
+                Fill (on.Chart, ChartSeriesType.Column, ChartSeriesType.Line);
+                on.Chart.ShowCrosshair = true;
+                on.Show ();
+                on.MoveTo (new PointF (on.Layout.Markers ()[4].Place + 5, on.Layout.PlotArea.Y + 30));
+            });
+
+            Show ("zoomed-and-hidden", on => {
+                Fill (on.Chart, ChartSeriesType.Column, ChartSeriesType.Spline);
+                on.Chart.AddSeries ("East gate", ChartSeriesType.Line, 20, 40, 60, 80, 100, 120, 140, 160);
+                on.Chart.CategoryAxis.Zoom (1.4, 5.2);
+                on.Chart.ValueAxis.Zoom (50, 250);
+                on.Chart.ZoomMode = ChartZoomMode.Both;
+                on.Chart.Series[2].Visible = false;
+                on.Show ();
+                var plot = on.Layout.PlotArea;
+                on.Chart.PressWith (new PointF (plot.X + 150, plot.Y + 60), Keys.Shift);
+                on.Chart.MoveWith (new PointF (plot.X + 300, plot.Y + 150), Keys.Shift);
+            });
+
+            Show ("halfway", on => {
+                Headless.HeadlessRenderer.AnimationClock.Reset ();
+                Fill (on.Chart, ChartSeriesType.SplineArea, ChartSeriesType.SplineArea);
+                on.Chart.Stacking = ChartStacking.Stacked;
+                on.Chart.AnimationDuration = TimeSpan.FromSeconds (1);
+                on.Show ();
+                Headless.HeadlessRenderer.AnimationClock.Step (1);
+                Headless.HeadlessRenderer.AnimationClock.Step (1, TimeSpan.FromMilliseconds (250));
+            });
+
             void Save (string name, Chart chart)
             {
                 using var file = File.Create (Path.Combine (directory!, name + ".png"));

@@ -34,6 +34,7 @@ namespace ChartsSample
             }
 
             HeadlessRenderer.Use ();
+            HeadlessRenderer.PrefersReducedMotion = true;   // or the picture would be of the first moment of an animation
             using var form = new MainForm ();
             form.Show ();
             form.ShowPage (page);

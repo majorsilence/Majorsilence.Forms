@@ -22,6 +22,9 @@ namespace Majorsilence.Forms.Charting.Layout
         // 0 at Minimum and 1 at Maximum; outside that for a value beyond a fixed limit.
         public virtual double Fraction (double value) => (value - Minimum) / (Maximum - Minimum);
 
+        // The other way round.
+        public virtual double ValueAt (double fraction) => Minimum + fraction * (Maximum - Minimum);
+
         public abstract string Format (double tick, string? format, bool percent);
     }
 }

@@ -22,14 +22,15 @@ namespace Majorsilence.Forms.Charting.Layout
         private readonly Func<string, Font, SizeF> measure;
         private readonly float line_height;
 
-        private readonly List<ChartMark> marks = [];
-        private readonly List<LineRun> lines = [];
-        private readonly List<AreaRun> areas = [];
-        private readonly List<MarkerMark> bubbles = [];
+        private List<ChartMark> marks = [];
+        private List<LineRun> lines = [];
+        private List<AreaRun> areas = [];
+        private List<MarkerMark> bubbles = [];
         private readonly List<ChartText> value_labels = [];
         private readonly List<ChartText> category_labels = [];
-        private readonly List<ChartText> data_labels = [];
+        private List<ChartText> data_labels = [];
         private readonly List<LegendEntry> legend = [];
+        private readonly List<AxisWindow> windows = [];
         private readonly List<float> value_ticks = [];
         private readonly List<float> secondary_ticks = [];
         private readonly List<float> category_lines = [];
@@ -63,6 +64,13 @@ namespace Majorsilence.Forms.Charting.Layout
         public IReadOnlyList<ChartText> CategoryLabels => category_labels;
         public IReadOnlyList<ChartText> DataLabels => data_labels;
         public IReadOnlyList<LegendEntry> Legend => legend;
+        public IReadOnlyList<ChartSeries> Toggles { get; private set; } = [];   // the series the legend can hide and show
+        public IReadOnlyList<AxisWindow> Windows => windows;
+        public bool IsZoomed => windows.Exists (w => w.IsZoomed);
+
+        // What marks are drawn in and can be pointed at. The allowance keeps markers on the plot's edge whole. Zoomed in, lines
+        // carry on past the edge, and are cut off there.
+        public RectangleF Clip => IsZoomed ? PlotArea : RectangleF.Inflate (PlotArea, PlotOverhang, PlotOverhang);
         public IReadOnlyList<float> ValueTicks => value_ticks;         // Y positions, or X for bars
         public IReadOnlyList<float> SecondaryTicks => secondary_ticks;
         public IReadOnlyList<float> CategoryLines => category_lines;   // X positions, or Y for bars
@@ -77,7 +85,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public ChartMark? HitTest (PointF location)
         {
             // What a fixed limit puts outside the plot is not drawn, so it cannot be pointed at.
-            if (!IsPie && !RectangleF.Inflate (PlotArea, PlotOverhang, PlotOverhang).Contains (location))
+            if (!IsPie && !Clip.Contains (location))
                 return null;
 
             // Markers first: they are drawn over the columns.
@@ -96,6 +104,53 @@ namespace Majorsilence.Forms.Charting.Layout
                 ?? marks.FirstOrDefault (m => m is BarMark && m.Contains (location, 3));
         }
 
+        // Contains leaves out the right and bottom edges, where the first and last points often are.
+        public bool IsInView (PointF location) => RectangleF.Inflate (PlotArea, 0.5f, 0.5f).Contains (location);
+
+        // What a crosshair at a location reads: every point at the nearest place along the axis, or in a scatter chart, where no two
+        // share one, the nearest point.
+        public IReadOnlyList<ChartMark> MarksAlong (PointF location)
+        {
+            if (IsPie || !PlotArea.Contains (location))
+                return [];
+
+            var seen = marks.Where (m => IsInView (m is BarMark ? Center (m) : m.Anchor)).ToList ();
+
+            if (seen.Count == 0)
+                return [];
+
+            if (IsScatter)
+                return [seen.MinBy (m => MarkerMark.Distance (location, m.Anchor))!];
+
+            var along = Horizontal ? location.Y : location.X;
+            var place = seen.MinBy (m => Math.Abs (m.Place - along))!.Place;
+            return seen.Where (m => Math.Abs (m.Place - place) < 0.01f).ToList ();
+
+            // The middle of a bar can be out of view while the rest is in it.
+            PointF Center (ChartMark bar)
+            {
+                var r = RectangleF.Intersect (bar.Bounds, PlotArea);
+                return new PointF (r.X + r.Width / 2, r.Y + r.Height / 2);
+            }
+        }
+
+        public bool IsScatter => marks.Count > 0 && marks.TrueForAll (m => m.Series.IsScatter);
+
+        public LegendEntry? LegendAt (PointF location)
+            => legend.Find (e => e.Series is not null && RectangleF.Inflate (e.Bounds, 4, 0).Contains (location));
+
+        // The same chart with its shapes somewhere else, for one moment of an animation. Labels would not be where they point.
+        public ChartLayout With (List<ChartMark> newMarks, List<LineRun> newLines, List<AreaRun> newAreas, List<MarkerMark> newBubbles)
+        {
+            var copy = (ChartLayout) MemberwiseClone ();
+            copy.marks = newMarks;
+            copy.lines = newLines;
+            copy.areas = newAreas;
+            copy.bubbles = newBubbles;
+            copy.data_labels = [];
+            return copy;
+        }
+
         private SizeF Measure (string text) => measure (text, font);
 
         private void Build (SizeF size, Font titleFont)
@@ -111,13 +166,16 @@ namespace Majorsilence.Forms.Charting.Layout
 
             var shown = chart.Series.Where (s => s.Visible).ToList ();
 
+            if (chart.Legend.AllowToggle && !shown.Any (s => s.IsPie))
+                Toggles = chart.Series.Where (s => !s.IsPie && s.Name.Length > 0).ToList ();
+
             Message = Conflict (shown);
 
             if (Message is null && !shown.Any (s => s.Points.Any (p => p.UsableValue is not null)))
                 Message = chart.EmptyText;
 
             if (Message is not null) {
-                PlotArea = area;
+                PlotArea = BuildToggles (area);
                 return;
             }
 
@@ -128,6 +186,12 @@ namespace Majorsilence.Forms.Charting.Layout
             else
                 BuildCartesian (shown, area);
         }
+
+        // With nothing to draw, the legend is still there to bring a series back with.
+        private RectangleF BuildToggles (RectangleF area) => Toggles.Count == 0 ? area : BuildLegend (area, LegendSeries (Toggles));
+
+        private List<(string Text, Color Color, ChartSeries? Series)> LegendSeries (IEnumerable<ChartSeries> series)
+            => series.Where (s => s.Name.Length > 0).Select (s => (s.Name, SeriesColor (s), Toggles.Count > 0 ? s : null)).ToList ();
 
         // Combinations that have no meaning are explained in the chart. Drawing only part of the data would look right and be wrong.
         private static string? Conflict (List<ChartSeries> shown)
@@ -211,7 +275,7 @@ namespace Majorsilence.Forms.Charting.Layout
                     center.Y = marker.Center.Y + marker.Radius + size.Height / 2 + 1;
             }
 
-            Place (text, center, size, color, placed);
+            Place (text, center, size, color, placed, color is null ? null : mark);
         }
 
         // Where a label fits wholly within its stacked area: under the marker, moved in from the ends. Null when it does not.
@@ -245,19 +309,19 @@ namespace Majorsilence.Forms.Charting.Layout
             }
         }
 
-        private void Place (string text, PointF center, SizeF size, Color? color, List<RectangleF> placed)
+        private void Place (string text, PointF center, SizeF size, Color? color, List<RectangleF> placed, ChartMark? on = null)
         {
             var bounds = Around (center, size);
 
             // A point that a fixed limit puts outside the plot is not drawn, so its label would belong to nothing.
-            if (!IsPie && (center.X < PlotArea.Left || center.X > PlotArea.Right))
+            if (!IsPie && (center.X < PlotArea.Left || center.X > PlotArea.Right || (IsZoomed && !PlotArea.Contains (center))))
                 return;
 
             if (placed.Any (p => p.IntersectsWith (bounds)))
                 return;
 
             placed.Add (bounds);
-            data_labels.Add (new ChartText (text, center, TextAnchor.Center, size, color));
+            data_labels.Add (new ChartText (text, center, TextAnchor.Center, size, color, On: on));
         }
 
         internal static string NameOf (ChartMark mark) => mark.Point.NameOf (null);
@@ -288,7 +352,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
             }
 
-            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => (s.Point.Category, s.Color)).ToList ());
+            area = BuildLegend (area, slices.Where (s => s.Point.Category.Length > 0).Select (s => (s.Point.Category, s.Color, (ChartSeries?) null)).ToList ());
             PlotArea = area;
 
             // Scaled first, so that adding very large values cannot overflow.
@@ -329,7 +393,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var size = Measure (text);
 
                 if (Fits (slice, size))
-                    Place (text, slice.Anchor, size, Contrast (slice.Color), placed);
+                    Place (text, slice.Anchor, size, Contrast (slice.Color), placed, slice);
                 else {
                     var edge = slice.At (radius + 3);
                     var direction = slice.At (radius + 4);
@@ -349,7 +413,7 @@ namespace Majorsilence.Forms.Charting.Layout
         // ── Legend ─────────────────────────────────────────────────────────────────────────────────
 
         // Places the legend and returns what is left for the plot.
-        private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color)> entries)
+        private RectangleF BuildLegend (RectangleF area, List<(string Text, Color Color, ChartSeries? Series)> entries)
         {
             if (!chart.Legend.Visible || entries.Count == 0) {
                 bottom_title_y = area.Bottom - line_height / 2;
@@ -401,7 +465,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 foreach (var i in indices) {
                     legend.Add (new LegendEntry (entries[i].Text, entries[i].Color,
                         new RectangleF (x, top + (row - swatch) / 2, swatch, swatch),
-                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row)));
+                        new RectangleF (x + swatch + 5, top, widths[i] - swatch - 5, row), entries[i].Series));
                     x += widths[i] + 14;
                 }
 
