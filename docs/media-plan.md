@@ -181,7 +181,7 @@ Each phase is one PR off `main`, per CONTRIBUTING.md.
 - Packable csproj copied from `src/Majorsilence.Forms.Essentials/`, including its TFM rows and
   per-platform `Compile Remove` groups.
 - Added to the `.slnx` in the matching folder, and to the right list in `build/build.cs`. With a
-  `net10.0-ios` row that is `macProjects`, not `crossPlatformProjects`.
+  `net10.0-ios` row that is `mobileProjects`, not `crossPlatformProjects`.
 - GirCore GStreamer packages added to `Directory.Packages.props`.
 - Tests in a new `tests/Majorsilence.Forms.Media.Tests` (parallelization off, as in the main suite).
   Engine contract tests run against the fake and every real engine available; a real engine that is
