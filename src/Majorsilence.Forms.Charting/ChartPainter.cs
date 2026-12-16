@@ -11,7 +11,7 @@ namespace Majorsilence.Forms.Charting
     // ordinary GDI+ style drawing code works. A wrong result here is to be fixed in the drawing layer.
     internal static class ChartPainter
     {
-        public static void Paint (Graphics g, ChartLayout layout, Font font, Font titleFont, ChartColors colors, ChartValueAxis valueAxis, ChartCategoryAxis categoryAxis, ChartMark? focused = null)
+        public static void Paint (Graphics g, ChartLayout layout, Font font, Font titleFont, ChartColors colors, Chart chart, ChartMark? focused = null)
         {
             var state = g.Save ();
 
@@ -37,7 +37,7 @@ namespace Majorsilence.Forms.Charting
                 }
 
                 if (!layout.IsPie)
-                    DrawGrid (g, layout, colors, valueAxis, categoryAxis);
+                    DrawGrid (g, layout, colors, chart);
 
                 DrawMarks (g, layout, colors.Surface);
 
@@ -56,6 +56,9 @@ namespace Majorsilence.Forms.Charting
                 if (layout.ValueTitle is { } value_title)
                     DrawText (g, value_title, font, axis_text);
 
+                if (layout.SecondaryTitle is { } secondary_title)
+                    DrawText (g, secondary_title, font, axis_text);
+
                 if (layout.CategoryTitle is { } category_title)
                     DrawText (g, category_title, font, axis_text);
 
@@ -65,11 +68,11 @@ namespace Majorsilence.Forms.Charting
             }
         }
 
-        private static void DrawGrid (Graphics g, ChartLayout layout, ChartColors colors, ChartValueAxis valueAxis, ChartCategoryAxis categoryAxis)
+        private static void DrawGrid (Graphics g, ChartLayout layout, ChartColors colors, Chart chart)
         {
             var plot = layout.PlotArea;
 
-            if (valueAxis.ShowStripes) {
+            if (chart.ValueAxis.ShowStripes) {
                 using var stripe = new SolidBrush (colors.Stripe);
 
                 for (var i = 0; i + 1 < layout.ValueTicks.Count; i += 2) {
@@ -99,12 +102,17 @@ namespace Majorsilence.Forms.Charting
             using var grid = new Pen (colors.Grid);
             using var axis = new Pen (colors.AxisLine);
 
-            if (valueAxis.ShowGridLines) {
+            if (chart.ValueAxis.ShowGridLines) {
                 foreach (var tick in layout.ValueTicks)
                     Line (grid, tick, layout.Horizontal);
             }
 
-            if (categoryAxis.ShowGridLines) {
+            if (chart.SecondaryValueAxis.ShowGridLines) {
+                foreach (var tick in layout.SecondaryTicks)
+                    Line (grid, tick, layout.Horizontal);
+            }
+
+            if (chart.CategoryAxis.ShowGridLines) {
                 foreach (var position in layout.CategoryLines)
                     Line (grid, position, !layout.Horizontal);
             }
@@ -118,7 +126,11 @@ namespace Majorsilence.Forms.Charting
 
             // A fixed axis limit can put values outside the plot. The allowance keeps markers on its edge whole.
             if (!layout.IsPie)
-                g.SetClip (RectangleF.Inflate (layout.PlotArea, 5, 5));
+                g.SetClip (RectangleF.Inflate (layout.PlotArea, ChartLayout.PlotOverhang, ChartLayout.PlotOverhang));
+
+            // Behind everything else, as they cover the most.
+            foreach (var area in layout.Areas)
+                DrawArea (g, area, surface);
 
             foreach (var mark in layout.Marks) {
                 if (mark is BarMark bar) {
@@ -138,8 +150,15 @@ namespace Majorsilence.Forms.Charting
                     g.DrawLines (pen, line.Points);
             }
 
+            foreach (var bubble in layout.Bubbles) {
+                using var fill = new SolidBrush (Color.FromArgb (150, bubble.Color));
+                using var edge = new Pen (bubble.Color, 1.5f);
+                g.FillEllipse (fill, bubble.Bounds);
+                g.DrawEllipse (edge, bubble.Bounds);
+            }
+
             foreach (var mark in layout.Marks) {
-                if (mark is not MarkerMark { Visible: true } marker)
+                if (mark is not MarkerMark { Visible: true } marker || mark.Series.ChartType == ChartSeriesType.Bubble)
                     continue;
 
                 // A ring of background keeps markers apart where lines cross.
@@ -150,6 +169,38 @@ namespace Majorsilence.Forms.Charting
             }
 
             g.Restore (state);
+        }
+
+        private static void DrawArea (Graphics g, AreaRun area, Color surface)
+        {
+            using var path = new GraphicsPath ();
+
+            if (area.UpperBeziers is { } upper)
+                path.AddBeziers (upper);
+            else
+                path.AddLines (area.Upper);
+
+            // Back along the lower edge, which makes one closed shape.
+            if (area.LowerBeziers is { } lower)
+                path.AddBeziers (lower.Reverse ().ToArray ());
+            else
+                path.AddLines (area.Lower.Reverse ().ToArray ());
+
+            path.CloseFigure ();
+
+            // Areas that each start at zero lie over one another, so they are see-through. Stacked ones never overlap.
+            using var fill = new SolidBrush (area.Stacked ? area.Color : Color.FromArgb (56, area.Color));
+            g.FillPath (fill, path);
+
+            if (!area.Stacked)
+                return;
+
+            using var gap = new Pen (surface, 1.5f) { LineJoin = LineJoin.Round };
+
+            if (area.UpperBeziers is not null)
+                g.DrawBeziers (gap, area.UpperBeziers);
+            else
+                g.DrawLines (gap, area.Upper);
         }
 
         // Bars that touch are separated by a strip of background, so telling them apart does not depend on colour.

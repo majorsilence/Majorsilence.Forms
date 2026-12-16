@@ -40,7 +40,7 @@ namespace Majorsilence.Forms.Charting
             var properties = (items as ITypedList)?.GetItemProperties (null);
             var typed = properties is { Count: > 0 };
             Type? item_type = null;
-            PropertyDescriptor? category = null, value = null;
+            PropertyDescriptor? category = null, value = null, size = null;
             var points = new List<ChartPoint> ();
 
             foreach (var item in items) {
@@ -52,9 +52,32 @@ namespace Majorsilence.Forms.Charting
                     var members = typed ? properties! : Properties (item);
                     value = Find (members, series.ValueMember!, item_type);
                     category = string.IsNullOrEmpty (series.CategoryMember) ? null : Find (members, series.CategoryMember, item_type);
+                    size = string.IsNullOrEmpty (series.SizeMember) ? null : Find (members, series.SizeMember, item_type);
                 }
 
-                points.Add (new ChartPoint (Category (category?.GetValue (item), categoryFormat), Number (value.GetValue (item), series.ValueMember!)) { Tag = item });
+                var name = category?.GetValue (item);
+                var point = new ChartPoint (Category (name, categoryFormat), Number (value.GetValue (item), series.ValueMember!)) { Tag = item };
+
+                if (size is not null)
+                    point.Size = Number (size.GetValue (item), series.SizeMember!);
+
+                // A number or date can also be placed on an axis of them.
+                switch (name) {
+                    case DateTime date:
+                        point.XDate = date;
+                        break;
+                    case DateTimeOffset date:
+                        point.XDate = date.DateTime;
+                        break;
+                    case DateOnly date:
+                        point.XDate = date.ToDateTime (TimeOnly.MinValue);
+                        break;
+                    case byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal:
+                        point.X = Convert.ToDouble (name, CultureInfo.InvariantCulture);
+                        break;
+                }
+
+                points.Add (point);
             }
 
             return points;

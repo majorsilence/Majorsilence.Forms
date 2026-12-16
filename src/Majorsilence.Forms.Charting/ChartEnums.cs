@@ -17,12 +17,33 @@ namespace Majorsilence.Forms.Charting
         Pie,
         /// <summary>A pie with a hole. Must be the only series.</summary>
         Doughnut,
+        /// <summary>Straight lines with the space down to zero filled.</summary>
+        Area,
+        /// <summary>A smooth line, as for <see cref="Spline"/>, with the space down to zero filled.</summary>
+        SplineArea,
+        /// <summary>A marker at each point, placed by its <see cref="ChartPoint.X"/> and value.</summary>
+        Scatter,
+        /// <summary>A circle at each point, whose area is in proportion to its <see cref="ChartPoint.Size"/>.</summary>
+        Bubble,
     }
 
-    /// <summary>How column and bar series that share a category are arranged.</summary>
+    /// <summary>What the axis along the bottom measures.</summary>
+    public enum ChartAxisKind
+    {
+        /// <summary>A number or date axis for a chart of only scatter and bubble series whose points have X values, and otherwise categories.</summary>
+        Auto,
+        /// <summary>Names, evenly spaced in the order they first appear.</summary>
+        Category,
+        /// <summary>Numbers, placed by <see cref="ChartPoint.X"/>.</summary>
+        Number,
+        /// <summary>Dates and times, placed by <see cref="ChartPoint.XDate"/>.</summary>
+        DateTime,
+    }
+
+    /// <summary>How column, bar and area series that share a category are arranged.</summary>
     public enum ChartStacking
     {
-        /// <summary>Side by side.</summary>
+        /// <summary>Columns and bars side by side; areas over each other, each from zero.</summary>
         None,
         /// <summary>On top of each other. Negative values stack below zero.</summary>
         Stacked,
@@ -35,7 +56,7 @@ namespace Majorsilence.Forms.Charting
     {
         /// <summary>The point's value.</summary>
         Value,
-        /// <summary>The point's share: of the whole pie, or of its category across the column or bar series.</summary>
+        /// <summary>The point's share: of the whole pie, or of its category across the column, bar or stacked area series.</summary>
         Percent,
         /// <summary>The point's category.</summary>
         Category,

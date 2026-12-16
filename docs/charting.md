@@ -1,6 +1,6 @@
 # Charts (`Majorsilence.Forms.Charting`)
 
-`Chart` draws column, bar, line, spline, step, pie and doughnut charts. It is a control like any other: dock it, theme it,
+`Chart` draws column, bar, line, area, scatter, bubble, pie and doughnut charts. It is a control like any other: dock it, theme it,
 and it works on every backend. It is in its own package, `Majorsilence.Forms.Charting`.
 
 ```csharp
@@ -24,12 +24,50 @@ form.Controls.Add (chart);
 | `Bar` | The same, with long category names or many categories |
 | `Line`, `Spline` | Change along an ordered axis. A spline never goes above or below the points it joins |
 | `StepLine` | A value that holds until it changes, such as a price |
+| `Area`, `SplineArea` | The same as a line, where the amount matters as well as the change. Best stacked, or alone |
+| `Scatter` | How two measurements relate |
+| `Bubble` | The same with a third measurement, shown as the area of each circle |
 | `Pie`, `Doughnut` | Shares of a whole, with few slices |
 
-Column, line, spline and step series can share a chart. Bar series cannot be mixed with the others, and a pie or doughnut must be the
+Every type except bar, pie and doughnut can share a chart. Bar series cannot be mixed with the others, and a pie or doughnut must be the
 only visible series. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
 
-`Stacking` puts column or bar series that share a category on top of each other: `Stacked` by value, `Percent` as shares of 100%.
+`Stacking` puts column, bar or area series that share a category on top of each other: `Stacked` by value, `Percent` as shares of
+100%. Columns and areas in one chart are stacked separately, and so are series on different value axes.
+
+## Numbers and dates along the bottom
+
+Give points an X value in place of a category, and a size for a bubble:
+
+```csharp
+var towns = chart.Series.Add ("Towns", ChartSeriesType.Bubble);
+towns.Points.Add (12.5, 40, 900);   // x, value, size
+```
+
+A chart of only scatter and bubble series uses a number or date axis by itself. For lines, areas, columns and bars set
+`CategoryAxis.Kind`, and points are then spaced by how far apart they are and not evenly:
+
+```csharp
+chart.CategoryAxis.Kind = ChartAxisKind.DateTime;
+series.Points.Add (new DateTime (2026, 6, 1), 23);
+```
+
+Ticks are on the calendar: the first of a month, or a Monday. `CategoryAxis.Minimum` and `Maximum` fix the range; for dates they take
+`DateTime.ToOADate ()`.
+
+## Two value axes, and logarithmic ones
+
+`UseSecondaryAxis` puts a series on `SecondaryValueAxis`, on the other side of the plot, for a second unit:
+
+```csharp
+chart.Series.Add (new ChartSeries ("Spend", ChartSeriesType.Line) { UseSecondaryAxis = true });
+chart.SecondaryValueAxis.Title = "Dollars per visit";
+```
+
+Where two lines on different scales cross means nothing, and readers often think it does. Title both axes, and consider two charts.
+
+`Logarithmic` on either value axis makes equal distances equal ratios, for values that differ by many times. It has no place for zero or
+less, so those points are left out, as missing values are. It cannot be combined with `Percent`.
 
 ## Data binding
 
@@ -40,6 +78,8 @@ chart.DataSource = seasons;
 chart.Series.Add (new ChartSeries ("Adults") { CategoryMember = "Name", ValueMember = "Adults" });
 chart.Series.Add (new ChartSeries ("Children") { CategoryMember = "Name", ValueMember = "Children" });
 ```
+
+A number or a date read by `CategoryMember` is also the point's X value, and `SizeMember` gives a bubble's size.
 
 A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`, `DataTable`) is followed. For a plain list, call
 `DataBind ()` after changing it. A series can have its own `DataSource`.
@@ -106,5 +146,5 @@ chart.SavePng (file, new Size (800, 500), scale: 2);   // 1600 × 1000 pixels
 
 ## Not there yet
 
-Area, scatter and bubble charts, a second value axis, date and logarithmic axes, zooming and annotations. See
+Zooming and panning, a crosshair, selection, animation and annotations. See
 [issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

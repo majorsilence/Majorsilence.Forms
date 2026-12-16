@@ -41,6 +41,16 @@ namespace Majorsilence.Forms.Charting.Tests
             return series;
         }
 
+        public static ChartSeries AddPoints (this Chart chart, string name, ChartSeriesType type, params (double X, double? Value)[] points)
+        {
+            var series = chart.Series.Add (name, type);
+
+            foreach (var (x, value) in points)
+                series.Points.Add (x, value);
+
+            return series;
+        }
+
         public static BarMark[] Bars (this ChartLayout layout) => layout.Marks.OfType<BarMark> ().ToArray ();
 
         public static MarkerMark[] Markers (this ChartLayout layout) => layout.Marks.OfType<MarkerMark> ().ToArray ();

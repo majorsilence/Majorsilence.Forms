@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Majorsilence.Forms.Charting.Layout;
@@ -12,7 +13,7 @@ using Majorsilence.Forms.Drawing.Imaging;
 
 namespace Majorsilence.Forms.Charting
 {
-    /// <summary>Draws column, bar, line, spline, step, pie and doughnut charts.</summary>
+    /// <summary>Draws column, bar, line, area, scatter, bubble, pie and doughnut charts.</summary>
     /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
     /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
     public class Chart : Control, Automation.IAutomationStateProvider
@@ -48,11 +49,13 @@ namespace Majorsilence.Forms.Charting
             binder = new ChartDataBinder (Rebind);
             Series = new ChartSeriesCollection (OnModelChanged, Rebind);
             CategoryAxis = new ChartCategoryAxis ();
-            ValueAxis = new ChartValueAxis ();
+            ValueAxis = new ChartValueAxis (showGridLines: true);
+            SecondaryValueAxis = new ChartValueAxis (showGridLines: false);
             Legend = new ChartLegend ();
             CategoryAxis.Changed += OnModelChanged;
             CategoryAxis.BindingChanged += Rebind;
             ValueAxis.Changed += OnModelChanged;
+            SecondaryValueAxis.Changed += OnModelChanged;
             Legend.Changed += OnModelChanged;
             SetControlBehavior (ControlBehaviors.Selectable);
             TabStop = true;
@@ -66,11 +69,16 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets the series. A pie or doughnut must be the only visible one.</summary>
         public ChartSeriesCollection Series { get; }
 
-        /// <summary>Gets the axis the categories are on.</summary>
+        /// <summary>Gets the axis the categories, X values or dates are on.</summary>
         public ChartCategoryAxis CategoryAxis { get; }
 
         /// <summary>Gets the axis the values are on.</summary>
         public ChartValueAxis ValueAxis { get; }
+
+        /// <summary>Gets the value axis on the other side, for series with <see cref="ChartSeries.UseSecondaryAxis"/> set. It is shown when one is.</summary>
+        /// <remarks>Its gridlines are off, because two sets that do not line up are hard to read. Two scales in one chart are easily
+        /// misread, so give both axes a title, and consider two charts instead.</remarks>
+        public ChartValueAxis SecondaryValueAxis { get; }
 
         /// <summary>Gets the legend.</summary>
         public ChartLegend Legend { get; }
@@ -94,7 +102,7 @@ namespace Majorsilence.Forms.Charting
         /// <summary>Gets or sets what is shown when there is nothing to draw.</summary>
         public string EmptyText { get => empty_text; set => Set (ref empty_text, value ?? string.Empty); }
 
-        /// <summary>Gets or sets how column and bar series that share a category are arranged.</summary>
+        /// <summary>Gets or sets how column, bar and area series that share a category are arranged. Series on different value axes are not stacked on each other.</summary>
         public ChartStacking Stacking { get => stacking; set => Set (ref stacking, value); }
 
         /// <summary>Gets or sets the colours given to series, or to the slices of a pie. They repeat when they run out.</summary>
@@ -412,11 +420,16 @@ namespace Majorsilence.Forms.Charting
                 value += $" ({share:P0})";
 
             var name = mark is SliceMark || mark.Series.Name.Length == 0 ? value : $"{mark.Series.Name}: {value}";
-            return mark.Point.Category.Length == 0 ? name : $"{mark.Point.Category}\n{name}";
+
+            if (mark.Series.ChartType == ChartSeriesType.Bubble)
+                name += $" ({mark.Point.Size!.Value.ToString ("#,0.##", CultureInfo.CurrentCulture)})";
+
+            var category = ChartLayout.NameOf (mark);
+            return category.Length == 0 ? name : $"{category}\n{name}";
         }
 
         private void PaintChart (Graphics g, ChartLayout chartLayout, ChartMark? focused = null)
-            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), ValueAxis, CategoryAxis, focused);
+            => ChartPainter.Paint (g, chartLayout, Font, TitleFont (), ChartColors.For (Opaque (BackColor), ForeColor), this, focused);
 
         private void OnThemeChanged (object? sender, EventArgs e) => OnModelChanged ();
 

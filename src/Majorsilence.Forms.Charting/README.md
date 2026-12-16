@@ -1,7 +1,7 @@
 # Majorsilence.Forms.Charting
 
 A `Chart` control for [Majorsilence.Forms](https://www.nuget.org/packages/Majorsilence.Forms): column, bar, line,
-spline, step, pie and doughnut charts. It draws only through `Majorsilence.Forms.Drawing` and has no
+area, scatter, bubble, pie and doughnut charts. It draws only through `Majorsilence.Forms.Drawing` and has no
 third-party charting dependency, so it works on every backend.
 
 ```csharp
@@ -23,7 +23,8 @@ chart.Series.Add (new ChartSeries ("2026") { CategoryMember = "Season", ValueMem
 chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 ```
 
-- `Stacking` stacks column and bar series, by value or as percentages.
+- `Stacking` stacks column, bar and area series, by value or as percentages.
+- Number, date and logarithmic axes, and a second value axis for another unit.
 - `CategoryAxis`, `ValueAxis` and `Legend` hold titles, formats, limits, gridlines and position.
 - `ShowLabels`, `LabelContent` and `LabelFormat` on a series control its data labels.
 - `SavePng` writes the chart as an image at any size.

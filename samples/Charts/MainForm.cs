@@ -23,6 +23,10 @@ namespace ChartsSample
         private readonly Chart drill_down = new () { Dock = DockStyle.Fill };
         private readonly Button back = new () { Text = "All seasons", Dock = DockStyle.Bottom, Height = 32 };
 
+        private readonly TabControl tabs = new () { Dock = DockStyle.Fill };
+
+        internal void ShowPage (int index) => tabs.SelectedIndex = index;
+
         public MainForm ()
         {
             Text = "Charts";
@@ -43,7 +47,24 @@ namespace ChartsSample
             grid.Controls.Add (Lines (), 1, 0);
             grid.Controls.Add (Shares (), 0, 1);
             grid.Controls.Add (Stacked (), 1, 1);
-            Controls.Add (grid);
+
+            var more = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+
+            for (var i = 0; i < 2; i++) {
+                more.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+                more.RowStyles.Add (new RowStyle (SizeType.Percent, 50));
+            }
+
+            more.Controls.Add (Areas (), 0, 0);
+            more.Controls.Add (TwoAxes (), 1, 0);
+            more.Controls.Add (Bubbles (), 0, 1);
+            more.Controls.Add (Growth (), 1, 1);
+
+            tabs.TabPages.Add (new TabPage ("Categories"));
+            tabs.TabPages.Add (new TabPage ("Numbers and dates"));
+            tabs.TabPages[0].Controls.Add (grid);
+            tabs.TabPages[1].Controls.Add (more);
+            Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
                 if (e.Point.Tag is Season season)
@@ -101,6 +122,60 @@ namespace ChartsSample
         {
             var chart = new Chart { Dock = DockStyle.Fill, Title = "Adults and children", DataSource = Seasons (), Stacking = ChartStacking.Percent };
             AddSeries (chart, ChartSeriesType.Bar);
+            return chart;
+        }
+
+        // ── Second page ──────────────────────────────────────────────────────────────────────────
+
+        private static Chart Areas ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors, stacked", DataSource = months, Stacking = ChartStacking.Stacked };
+            AddSeries (chart, ChartSeriesType.SplineArea);
+            return chart;
+        }
+
+        private static Chart TwoAxes ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Visitors and rainfall" };
+            var visitors = chart.Series.Add ("Adults", ChartSeriesType.Column);
+            var rain = chart.Series.Add ("Rain", ChartSeriesType.Line);
+            int[] millimetres = [88, 71, 62, 58, 64, 79, 92, 110, 121, 117, 109, 94];
+
+            for (var i = 0; i < months.Length; i++) {
+                visitors.Points.Add (months[i].Name, months[i].Adults);
+                rain.Points.Add (months[i].Name, millimetres[i]);
+            }
+
+            rain.UseSecondaryAxis = true;
+            chart.ValueAxis.Title = "Visitors";
+            chart.SecondaryValueAxis.Title = "Rain (mm)";
+            return chart;
+        }
+
+        private static Chart Bubbles ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Distance, spend and visits" };
+            var towns = chart.Series.Add ("Towns", ChartSeriesType.Bubble);
+            chart.CategoryAxis.Title = "Distance (km)";
+            chart.ValueAxis.Title = "Spend per visit";
+
+            foreach (var (distance, spend, visits) in new[] { (4, 11, 5200), (12, 14, 2900), (19, 22, 1400), (33, 19, 2100), (48, 31, 600), (61, 38, 900) })
+                towns.Points.Add (distance, spend, visits);
+
+            return chart;
+        }
+
+        private static Chart Growth ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Newsletter readers (logarithmic)" };
+            chart.CategoryAxis.Kind = ChartAxisKind.DateTime;
+            chart.ValueAxis.Logarithmic = true;
+            var readers = chart.Series.Add ("Readers", ChartSeriesType.Line);
+            readers.ShowMarkers = false;
+
+            for (var week = 0; week < 60; week++)
+                readers.Points.Add (new DateTime (2025, 3, 3).AddDays (7 * week), Math.Round (5 * Math.Pow (1.13, week) * (1 + 0.15 * Math.Sin (week))));
+
             return chart;
         }
 

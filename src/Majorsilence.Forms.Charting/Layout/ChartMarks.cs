@@ -19,7 +19,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public ChartSeries Series { get; }
         public ChartPoint Point { get; }
         public double Value { get; }
-        public double? Share { get; }   // 0 to 1; null for a line, which is not a part of anything
+        public double? Share { get; }   // 0 to 1; null for a line or marker, which is not a part of anything
         public Color Color { get; }
 
         // Where a tooltip points.
@@ -55,8 +55,8 @@ namespace Majorsilence.Forms.Charting.Layout
 
     internal sealed class MarkerMark : ChartMark
     {
-        public MarkerMark (ChartSeries series, ChartPoint point, double value, Color color, PointF center, float radius, bool visible)
-            : base (series, point, value, null, color)
+        public MarkerMark (ChartSeries series, ChartPoint point, double value, double? share, Color color, PointF center, float radius, bool visible)
+            : base (series, point, value, share, color)
         {
             Center = center;
             Radius = radius;
@@ -127,6 +127,9 @@ namespace Majorsilence.Forms.Charting.Layout
 
     // An unbroken run of a line series. Beziers is null unless it is a spline.
     internal sealed record LineRun (ChartSeries Series, Color Color, PointF[] Points, PointF[]? Beziers);
+
+    // An unbroken run of an area series: the edge along its values, and the one it stands on.
+    internal sealed record AreaRun (ChartSeries Series, Color Color, PointF[] Upper, PointF[]? UpperBeziers, PointF[] Lower, PointF[]? LowerBeziers, bool Stacked);
 
     internal enum TextAnchor { Center, MiddleLeft, MiddleRight, TopCenter }
 
