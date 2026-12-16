@@ -1558,7 +1558,13 @@ namespace Majorsilence.Forms.Drawing
 
         /// <inheritdoc cref="DrawArc(Majorsilence.Forms.Drawing.Pen, float, float, float, float, float, float)"/>
         public void DrawArc (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect, float startAngle, float sweepAngle)
-            => DrawArc (pen, rect.X, rect.Y, rect.Width, rect.Height, startAngle, sweepAngle);
+        {
+            if (_canvas is null) return;
+            using var paint = RentStrokePaint (pen);
+            using var path = new SKPath ();
+            path.AddArc (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), startAngle, sweepAngle);
+            _canvas.DrawPath (path, paint);
+        }
 
         /// <inheritdoc cref="DrawBezier(Majorsilence.Forms.Drawing.Pen, PointF, PointF, PointF, PointF)"/>
         public void DrawBezier (Majorsilence.Forms.Drawing.Pen pen, float x1, float y1, float x2, float y2,
@@ -2471,11 +2477,7 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws a rectangle outline using a Majorsilence.Forms.Drawing.Pen.</summary>
         public void DrawRectangle (Majorsilence.Forms.Drawing.Pen pen, Rectangle rect)
-        {
-            if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
-        }
+            => DrawRectangle (pen, (RectangleF)rect);
 
         /// <summary>Draws a rectangle outline using a Majorsilence.Forms.Drawing.Pen.</summary>
         public void DrawRectangle (Majorsilence.Forms.Drawing.Pen pen, int x, int y, int width, int height)
@@ -2516,11 +2518,15 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws a rectangle with float coordinates.</summary>
         public void DrawRectangle (Majorsilence.Forms.Drawing.Pen pen, float x, float y, float width, float height)
-            => DrawRectangle (pen, new Rectangle ((int)x, (int)y, (int)width, (int)height));
+            => DrawRectangle (pen, new RectangleF (x, y, width, height));
 
         /// <summary>Draws a rectangle with a RectangleF.</summary>
         public void DrawRectangle (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect)
-            => DrawRectangle (pen, new Rectangle ((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height));
+        {
+            if (_canvas is null) return;
+            using var paint = RentStrokePaint (pen);
+            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+        }
 
         // Rounded rectangles. WinForms and System.Drawing have no rounded-rectangle call (the idiom there is four
         // AddArc calls into a GraphicsPath), so there are no upstream names to follow; these are named after
@@ -2638,17 +2644,11 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws an arc.</summary>
         public void DrawArc (Majorsilence.Forms.Drawing.Pen pen, Rectangle rect, float startAngle, float sweepAngle)
-        {
-            if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            path.AddArc (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), startAngle, sweepAngle);
-            _canvas.DrawPath (path, paint);
-        }
+            => DrawArc (pen, (RectangleF)rect, startAngle, sweepAngle);
 
         /// <summary>Draws an arc with float coordinates.</summary>
         public void DrawArc (Majorsilence.Forms.Drawing.Pen pen, float x, float y, float width, float height, float startAngle, float sweepAngle)
-            => DrawArc (pen, new Rectangle ((int)x, (int)y, (int)width, (int)height), startAngle, sweepAngle);
+            => DrawArc (pen, new RectangleF (x, y, width, height), startAngle, sweepAngle);
 
         /// <summary>Draws a pie section.</summary>
         public void DrawPie (Majorsilence.Forms.Drawing.Pen pen, Rectangle rect, float startAngle, float sweepAngle)
@@ -2724,33 +2724,18 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws a cardinal spline curve through the specified points.</summary>
         public void DrawCurve (Majorsilence.Forms.Drawing.Pen pen, PointF[] points)
-        {
-            if (_canvas is null || points.Length < 2) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            _canvas.DrawPath (path, paint);
-        }
+            => DrawCurve (pen, points, 0.5f);
 
         /// <summary>Draws a cardinal spline curve using integer Point coordinates.</summary>
         public void DrawCurve (Majorsilence.Forms.Drawing.Pen pen, Point[] points)
-        {
-            if (_canvas is null || points.Length < 2) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            _canvas.DrawPath (path, paint);
-        }
+            => DrawCurve (pen, points, 0.5f);
 
         /// <summary>
         /// Draws a segment of a cardinal spline through <paramref name="points"/>, starting at
         /// <paramref name="offset"/> and spanning <paramref name="numberOfSegments"/> segments,
         /// with the curve's tightness controlled by <paramref name="tension"/> (0 = straight
         /// lines between points, matching System.Drawing.Graphics.DrawCurve's default of 0.5).
-        /// Unlike the plain (Pen, PointF[]) overload above (which just connects points with
-        /// straight lines), this is a real Catmull-Rom spline through the points.
+        /// A real Catmull-Rom spline through the points; every other overload ends up here.
         /// </summary>
         public void DrawCurve (Majorsilence.Forms.Drawing.Pen pen, PointF[] points, int offset, int numberOfSegments, float tension)
         {
@@ -2804,35 +2789,35 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Fills an ellipse using a Majorsilence.Forms.Drawing.Brush.</summary>
         public void FillEllipse (Majorsilence.Forms.Drawing.Brush brush, Rectangle rect)
-        {
-            if (_canvas is null) return;
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawOval (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
-        }
+            => FillEllipse (brush, (RectangleF)rect);
 
         /// <summary>Fills an ellipse using a Majorsilence.Forms.Drawing.Brush.</summary>
         public void FillEllipse (Majorsilence.Forms.Drawing.Brush brush, float x, float y, float width, float height)
-            => FillEllipse (brush, new Rectangle ((int)x, (int)y, (int)width, (int)height));
+            => FillEllipse (brush, new RectangleF (x, y, width, height));
 
         /// <summary>Draws an ellipse outline using a Majorsilence.Forms.Drawing.Pen.</summary>
         public void DrawEllipse (Majorsilence.Forms.Drawing.Pen pen, Rectangle rect)
+            => DrawEllipse (pen, (RectangleF)rect);
+
+        /// <summary>Draws an ellipse outline using a Majorsilence.Forms.Drawing.Pen (RectangleF overload).</summary>
+        public void DrawEllipse (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect)
         {
             if (_canvas is null) return;
             using var paint = RentStrokePaint (pen);
             _canvas.DrawOval (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
         }
 
-        /// <summary>Draws an ellipse outline using a Majorsilence.Forms.Drawing.Pen (RectangleF overload).</summary>
-        public void DrawEllipse (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect)
-            => DrawEllipse (pen, new Rectangle ((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height));
-
         /// <summary>Draws an ellipse outline using a Majorsilence.Forms.Drawing.Pen.</summary>
         public void DrawEllipse (Majorsilence.Forms.Drawing.Pen pen, float x, float y, float width, float height)
-            => DrawEllipse (pen, new Rectangle ((int)x, (int)y, (int)width, (int)height));
+            => DrawEllipse (pen, new RectangleF (x, y, width, height));
 
         /// <summary>Fills an ellipse using a Majorsilence.Forms.Drawing.Brush (RectangleF overload).</summary>
         public void FillEllipse (Majorsilence.Forms.Drawing.Brush brush, RectangleF rect)
-            => FillEllipse (brush, new Rectangle ((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height));
+        {
+            if (_canvas is null) return;
+            using var paint = RentFillPaint (brush);
+            _canvas.DrawOval (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+        }
 
         /// <summary>Fills a closed polygon.</summary>
         public void FillPolygon (Majorsilence.Forms.Drawing.Brush brush, Point[] points)
@@ -2914,7 +2899,7 @@ namespace Majorsilence.Forms.Drawing
         /// <summary>Draws a series of rectangles using floating-point coordinates.</summary>
         public void DrawRectangles (Majorsilence.Forms.Drawing.Pen pen, RectangleF[] rects)
         {
-            foreach (var r in rects) DrawRectangle (pen, new Rectangle ((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height));
+            foreach (var r in rects) DrawRectangle (pen, r);
         }
 
         /// <summary>Fills a series of rectangles.</summary>

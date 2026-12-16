@@ -3558,7 +3558,7 @@ namespace Majorsilence.Forms
         // accepts null to reset the font to inherited/theme -- matching WinForms' [AllowNull] Control.Font.
         [System.Diagnostics.CodeAnalysis.AllowNull]
         public virtual Majorsilence.Forms.Drawing.Font Font {
-            get => _font ?? Parent?.Font ?? Majorsilence.Forms.SystemFonts.DefaultFont;
+            get => _font ?? Parent?.Font ?? Majorsilence.Forms.SystemFonts.SharedDefaultFont;
             set {
                 // Only a real change notifies. Note this compares the explicitly-set font, not the
                 // resolved one: clearing an override (value null) on a control that never had one

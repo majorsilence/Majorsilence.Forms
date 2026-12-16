@@ -1,0 +1,196 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Drawing;
+
+namespace Majorsilence.Forms.Charting
+{
+    /// <summary>A named set of points and how to draw them.</summary>
+    public sealed class ChartSeries : ChartElement
+    {
+        private string name = string.Empty;
+        private ChartSeriesType chart_type;
+        private Color color;
+        private bool visible = true;
+        private bool show_labels;
+        private string? label_format;
+        private ChartLabelContent label_content;
+        private float line_width = 2f;
+        private bool show_markers = true;
+        private float inner_radius = 0.55f;
+        private float start_angle;
+        private object? data_source;
+        private string? category_member;
+        private string? value_member;
+
+        /// <summary>Initializes an unnamed column series.</summary>
+        public ChartSeries () => Points = new ChartPointCollection (RaiseChanged);
+
+        /// <summary>Initializes a series with a name and type.</summary>
+        public ChartSeries (string? name, ChartSeriesType chartType = ChartSeriesType.Column) : this ()
+        {
+            this.name = name ?? string.Empty;
+            chart_type = chartType;
+        }
+
+        /// <summary>Gets the points. For a bound series they are replaced each time the source is read.</summary>
+        public ChartPointCollection Points { get; }
+
+        /// <summary>Gets or sets the name shown in the legend and tooltips. An unnamed series has no legend entry.</summary>
+        public string Name { get => name; set => Set (ref name, value ?? string.Empty); }
+
+        /// <summary>Gets or sets how the series is drawn.</summary>
+        public ChartSeriesType ChartType { get => chart_type; set => Set (ref chart_type, value); }
+
+        /// <summary>Gets or sets the colour. <see cref="Color.Empty"/> takes the next palette colour.</summary>
+        public Color Color { get => color; set => Set (ref color, value); }
+
+        /// <summary>Gets or sets whether the series is drawn. A hidden series keeps its palette colour.</summary>
+        public bool Visible { get => visible; set => Set (ref visible, value); }
+
+        /// <summary>Gets or sets whether points have data labels. A label that would cover another one is left out.</summary>
+        public bool ShowLabels { get => show_labels; set => Set (ref show_labels, value); }
+
+        /// <summary>Gets or sets what data labels say.</summary>
+        public ChartLabelContent LabelContent { get => label_content; set => Set (ref label_content, value); }
+
+        /// <summary>Gets or sets the number format for labels and tooltips, such as <c>C0</c>. Null chooses one.</summary>
+        public string? LabelFormat { get => label_format; set => Set (ref label_format, value); }
+
+        /// <summary>Gets or sets the width of a line series.</summary>
+        public float LineWidth {
+            get => line_width;
+            set {
+                if (!(value > 0) || float.IsInfinity (value))
+                    throw new ArgumentOutOfRangeException (nameof (value), value, "The line width must be greater than zero.");
+
+                Set (ref line_width, value);
+            }
+        }
+
+        /// <summary>Gets or sets whether a line series has a marker at each point. A point with no neighbours always has one.</summary>
+        public bool ShowMarkers { get => show_markers; set => Set (ref show_markers, value); }
+
+        /// <summary>Gets or sets the size of a doughnut's hole, from 0 to 0.95 of the radius.</summary>
+        public float InnerRadius {
+            get => inner_radius;
+            set {
+                if (!(value >= 0 && value <= 0.95f))
+                    throw new ArgumentOutOfRangeException (nameof (value), value, "The inner radius must be from 0 to 0.95.");
+
+                Set (ref inner_radius, value);
+            }
+        }
+
+        /// <summary>Gets or sets where the first slice of a pie starts, in degrees clockwise from the top.</summary>
+        public float StartAngle {
+            get => start_angle;
+            set {
+                if (float.IsNaN (value) || float.IsInfinity (value))
+                    throw new ArgumentOutOfRangeException (nameof (value), value, "The start angle must be a number.");
+
+                Set (ref start_angle, value);
+            }
+        }
+
+        /// <summary>Gets or sets the list to read points from. Null uses <see cref="Chart.DataSource"/>.</summary>
+        public object? DataSource {
+            get => data_source;
+            set {
+                if (!ReferenceEquals (data_source, value))
+                    Set (ref data_source, value, rebind: true);
+            }
+        }
+
+        /// <summary>Gets or sets the property or column that holds the category.</summary>
+        public string? CategoryMember { get => category_member; set => Set (ref category_member, value, rebind: true); }
+
+        /// <summary>Gets or sets the property or column that holds the value. The series is bound once this and a source are set.</summary>
+        public string? ValueMember { get => value_member; set => Set (ref value_member, value, rebind: true); }
+
+        internal bool IsPie => chart_type is ChartSeriesType.Pie or ChartSeriesType.Doughnut;
+
+        internal bool IsBar => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar;
+    }
+
+    /// <summary>The series of a chart.</summary>
+    public sealed class ChartSeriesCollection : Collection<ChartSeries>
+    {
+        private readonly Action changed;
+        private readonly Action binding_changed;
+
+        internal ChartSeriesCollection (Action changed, Action bindingChanged)
+        {
+            this.changed = changed;
+            binding_changed = bindingChanged;
+        }
+
+        /// <summary>Adds a series with a name and type.</summary>
+        public ChartSeries Add (string? name, ChartSeriesType chartType = ChartSeriesType.Column)
+        {
+            var series = new ChartSeries (name, chartType);
+            Add (series);
+            return series;
+        }
+
+        /// <inheritdoc/>
+        protected override void InsertItem (int index, ChartSeries item)
+        {
+            ArgumentNullException.ThrowIfNull (item);
+
+            if (Contains (item))
+                throw new ArgumentException ("The series is already in this chart.", nameof (item));
+
+            base.InsertItem (index, item);
+            Attach (item);
+        }
+
+        /// <inheritdoc/>
+        protected override void SetItem (int index, ChartSeries item)
+        {
+            ArgumentNullException.ThrowIfNull (item);
+
+            var existing = IndexOf (item);
+
+            if (existing >= 0 && existing != index)
+                throw new ArgumentException ("The series is already in this chart.", nameof (item));
+
+            Detach (this[index]);
+            base.SetItem (index, item);
+            Attach (item);
+        }
+
+        /// <inheritdoc/>
+        protected override void RemoveItem (int index)
+        {
+            Detach (this[index]);
+            base.RemoveItem (index);
+            binding_changed ();
+            changed ();
+        }
+
+        /// <inheritdoc/>
+        protected override void ClearItems ()
+        {
+            foreach (var series in this)
+                Detach (series);
+
+            base.ClearItems ();
+            binding_changed ();
+            changed ();
+        }
+
+        private void Attach (ChartSeries series)
+        {
+            series.Changed += changed;
+            series.BindingChanged += binding_changed;
+            binding_changed ();
+            changed ();
+        }
+
+        private void Detach (ChartSeries series)
+        {
+            series.Changed -= changed;
+            series.BindingChanged -= binding_changed;
+        }
+    }
+}

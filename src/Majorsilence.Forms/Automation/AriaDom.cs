@@ -668,6 +668,7 @@ namespace Majorsilence.Forms.Automation
                 "picturebox" or "graphic" => e.Name.Length > 0 && e.Name != e.AutomationId ? "img" : null,
                 // An unnamed group is noise to a reader: every layout panel would be announced.
                 "group" or "grouping" or "groupbox" => e.Name.Length > 0 && e.Name != e.AutomationId ? "group" : null,
+                "chart" => "figure",
                 "dialog" => "dialog",
                 "alert" => "alert",
                 "tooltip" => "tooltip",

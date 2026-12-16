@@ -119,6 +119,15 @@ namespace Majorsilence.Forms
         internal static ThemeCssSelector Telerik (string name, string description, Func<Type?> resolve)
             => new ThemeCssSelector (name, description, () => TelerikStyle (name, resolve ())) { resolve_type = resolve, IsTelerik = true };
 
+        // The selector of a control in another add-on package. Its styles live here and the control reads them through
+        // Style and ThemeCssPart.Style, so applying a theme needs no reflection; the type is for the reference tables.
+        internal static ThemeCssSelector AddOn (string name, string description, Func<Type?> resolve)
+        {
+            // Made on first use: this table can be built while Control is still being initialized, when its DefaultStyle is null.
+            var style = new Lazy<ControlStyle> (() => new ControlStyle (Control.DefaultStyle));
+            return new ThemeCssSelector (name, description, () => style.Value) { resolve_type = resolve, IsAddOn = true };
+        }
+
         private static readonly Dictionary<string, ControlStyle> detached_styles = new (StringComparer.Ordinal);
 
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("Trimming", "IL2075", Justification = "The Telerik control types are named by literal strings, which the trimmer resolves and keeps; their public static DefaultStyle field is part of their public surface.")]
@@ -140,6 +149,9 @@ namespace Majorsilence.Forms
 
         /// <summary>Whether this is a <c>Majorsilence.Forms.Telerik</c> control's selector.</summary>
         public bool IsTelerik { get; private init; }
+
+        // A control in a package other than Majorsilence.Forms.Telerik that the core cannot reference either.
+        internal bool IsAddOn { get; private init; }
 
         // The control type the selector names: a core type by name, a Telerik type through its resolver.
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "Used to generate the theming reference; a trimmed application lists fewer derived types.")]
@@ -432,6 +444,11 @@ namespace Majorsilence.Forms
                     new ThemeCssPart ("selection", "The selected node's background and, when set, its text colour.",
                         () => TreeView.DefaultSelectionStyle, null, "background-color", "color")),
 
+            // Majorsilence.Forms.Charting. A part nobody styles takes its colour from the chart's own text and background.
+            ThemeCssSelector.AddOn ("Chart", "Charts (Majorsilence.Forms.Charting): background-color is behind the whole chart; color is the text, and the axis and grid lines are shades of it.",
+                () => Type.GetType ("Majorsilence.Forms.Charting.Chart, Majorsilence.Forms.Charting"))
+                .WithParts (ChartParts ()),
+
             // Telerik controls whose style is parented on Control's, so no core selector reaches them (#100).
             ThemeCssSelector.Telerik ("DockWindowBase", "Telerik dock windows (tool, document and plain dock windows): background-color is the window behind its content, which is --background-color by default rather than the form's.",
                 () => Type.GetType ("Majorsilence.Forms.Telerik.DockWindowBase, Majorsilence.Forms.Telerik")),
@@ -450,6 +467,28 @@ namespace Majorsilence.Forms
             ThemeCssSelector.Telerik ("RichTextEditorRibbonBar", "The Telerik rich text editor's ribbon bar.",
                 () => Type.GetType ("Majorsilence.Forms.Telerik.RichTextEditorRibbonBar, Majorsilence.Forms.Telerik")),
         };
+
+        private static ThemeCssPart[] ChartParts ()
+        {
+            static ThemeCssPart Part (string name, string description, params string[] properties)
+            {
+                var style = new ControlStyle (null, _ => { });
+                return new ThemeCssPart (name, description, () => style, null, properties);
+            }
+
+            return new[] {
+                Part ("title", "The heading's text colour.", "color"),
+                Part ("plot", "The area the data is drawn on. Unset by default (the chart's background).", "background-color"),
+                Part ("axis", "Axis labels and axis titles.", "color"),
+                Part ("axis-line", "The line the columns stand on.", "color"),
+                Part ("grid", "Gridlines (color), and every other interval when ChartValueAxis.ShowStripes is set (background-color).", "color", "background-color"),
+                Part ("legend", "The legend's text and optional background.", "color", "background-color"),
+                Part ("focus", "The outline of the data point the keyboard is on.", "color"),
+            }.Concat (Enumerable.Range (1, 8).Select (n =>
+                Part ("series-" + n.ToString (System.Globalization.CultureInfo.InvariantCulture),
+                    n == 1 ? "The first series, or the first slice of a pie. Unset by default (a colour chosen for a light or dark background). Chart.Palette overrides all eight." : $"Series or slice {n}.", "color")))
+                .ToArray ();
+        }
 
         /// <summary>The properties accepted inside a control rule.</summary>
         public static IReadOnlyList<ThemeCssProperty> Properties { get; } = new[] {
@@ -610,7 +649,7 @@ namespace Majorsilence.Forms
             return null;
         }
 
-        /// <summary>Every public, concrete control and window type in the core and, when it is loaded or loadable, the Telerik assembly.</summary>
+        /// <summary>Every public, concrete control and window type in the core and, when they are loaded or loadable, the Telerik and charting assemblies.</summary>
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "Used to generate the theming reference and its coverage check; a trimmed application lists fewer types.")]
         internal static IReadOnlyList<Type> PublicControlTypes ()
         {
@@ -618,6 +657,8 @@ namespace Majorsilence.Forms
 
             if (Selectors.FirstOrDefault (s => s.IsTelerik)?.ControlType?.Assembly is { } telerik)
                 assemblies.Add (telerik);
+
+            assemblies.AddRange (Selectors.Where (s => s.IsAddOn).Select (s => s.ControlType?.Assembly).OfType<System.Reflection.Assembly> ().Distinct ());
 
             return assemblies
                 .SelectMany (a => a.GetExportedTypes ())
