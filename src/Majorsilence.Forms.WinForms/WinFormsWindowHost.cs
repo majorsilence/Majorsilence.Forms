@@ -74,7 +74,7 @@ namespace Majorsilence.Forms.WinForms
             _form.Deactivate += (_, _) => _owner.OnBackendDeactivated ();
             _form.Move += (_, _) => _owner.OnBackendMoved ();
             _form.Resize += (_, _) => _skia.Invalidate ();
-            _form.DpiChanged += (_, _) => { ApplyClientSize (); _skia.Invalidate (); };
+            _form.DpiChanged += (_, _) => { ApplyClientSize (); _skia.Invalidate (); _owner.OnBackendScalingChanged (); };
 
             _form.FormClosing += (_, e) => {
                 if (_owner.OnBackendClosing ())   // true == cancel

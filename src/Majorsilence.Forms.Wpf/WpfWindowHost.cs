@@ -86,6 +86,7 @@ namespace Majorsilence.Forms.Wpf
             _window.Activated += (_, _) => _owner.OnBackendActivated ();
             _window.Deactivated += (_, _) => _owner.OnBackendDeactivated ();
             _window.LocationChanged += (_, _) => _owner.OnBackendMoved ();
+            _window.DpiChanged += (_, _) => _owner.OnBackendScalingChanged ();
             _window.StateChanged += (_, _) => _skia.RequestRender ();
 
             _window.SourceInitialized += (_, _) =>

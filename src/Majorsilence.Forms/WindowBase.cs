@@ -1612,8 +1612,22 @@ namespace Majorsilence.Forms
         internal void OnBackendMoved ()
         {
             OnGeometryChanged ();
+
+            // A drop-down is its own top-level window, placed once in screen coordinates; nothing else carries
+            // it along when its window is moved out from under it. That is what a laptop's lid does to an
+            // open menu on macOS: the desktop is rearranged, the window lands on the other display and the
+            // menu was left where it had been, well outside the window (#775).
+            PopupWindow.FollowMoved (this);
+
             OnMove (EventArgs.Empty);
         }
+
+        /// <summary>Called by the backend when the display factor of the window's screen changes.</summary>
+        /// <remarks>
+        /// Where the desktop is in device pixels (Windows, X11) a popup's distance from the window scales with
+        /// that factor, and the new one can arrive after the move that caused it, so the popups are placed again.
+        /// </remarks>
+        internal void OnBackendScalingChanged () => PopupWindow.FollowMoved (this);
 
         // The window's size or position changed, by the program or the platform. Form keeps its
         // RestoreBounds from it; internal so an override of OnResize/OnMove that skips base cannot
@@ -2785,8 +2799,16 @@ namespace Majorsilence.Forms
         /// does not zoom just because this app does. <c>Control.PointToScreen</c> converts control
         /// coordinates to desktop ones through <c>DesktopScaling / Scaling</c>, so keeping this
         /// unzoomed makes that ratio undo the zoom exactly.
+        /// <para>The desktop's own factor, which is not always the display's: macOS lays its desktop out in
+        /// points, so on a Retina display this is 1 while <see cref="Scaling"/> is 2. A backend says so
+        /// through <see cref="Backends.IDesktopScalingBackend"/>; one that does not has a desktop in device
+        /// pixels, and this is its display factor.</para>
         /// </remarks>
-        public double DesktopScaling => Backend.Scaling;
+        public double DesktopScaling => DesktopScalingOf (Backend);
+
+        // Read live, never cached: moving a window to a display of another scale changes it (#775).
+        internal static double DesktopScalingOf (Backends.IWindowBackend backend)
+            => backend is Backends.IDesktopScalingBackend { DesktopScaling: > 0 and var desktop } ? desktop : backend.Scaling;
 
         /// <summary>
         /// The window's rectangle on the desktop, in the desktop pixels <see cref="Location"/> and

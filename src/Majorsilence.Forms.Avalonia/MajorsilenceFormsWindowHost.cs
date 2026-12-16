@@ -32,7 +32,7 @@ namespace Majorsilence.Forms
     /// </summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage ("Design", "CA1001", Justification = "_framebuffer is disposed in OnClosed; Window lifecycle manages the call.")]
     internal class MajorsilenceFormsWindowHost : Window, Majorsilence.Forms.Backends.IWindowBackend, Majorsilence.Forms.Backends.IPickedFileBackend, Majorsilence.Forms.Backends.ISavedFileBackend, Majorsilence.Forms.Backends.INativeControlHostBackend,
-        Majorsilence.Forms.Backends.IAnimationFrameSource
+        Majorsilence.Forms.Backends.IAnimationFrameSource, Majorsilence.Forms.Backends.IDesktopScalingBackend
     {
         private readonly WindowBase _owner;
 
@@ -101,6 +101,7 @@ namespace Majorsilence.Forms
             };
             Closed += (_, _) => { StopRenderTimer (); _owner.OnBackendClosed (); };
             PositionChanged += (_, _) => _owner.OnBackendMoved ();
+            ScalingChanged += (_, _) => _owner.OnBackendScalingChanged ();
             Activated += (_, _) => _owner.OnBackendActivated ();
             Deactivated += (_, _) => _owner.OnBackendDeactivated ();
 
@@ -423,6 +424,12 @@ namespace Majorsilence.Forms
         }
 
         double Backends.IWindowBackend.Scaling => RenderScaling;
+
+        // The factor Position and PointToScreen are in, which is not RenderScaling everywhere: Avalonia's
+        // macOS backend answers 1 because the desktop there is in points, while RenderScaling is 2 on a
+        // Retina display. Scaling a menu's offset by RenderScaling put its drop-down twice as far from the
+        // window's client origin as the item it hangs off (#775). On Windows and X11 the two agree.
+        double Backends.IDesktopScalingBackend.DesktopScaling => DesktopScaling;
 
         // The native window handle (HWND on Windows) from Avalonia's TopLevel. Unqualified
         // TryGetPlatformHandle resolves to the inherited Avalonia Window method, not this explicit impl.

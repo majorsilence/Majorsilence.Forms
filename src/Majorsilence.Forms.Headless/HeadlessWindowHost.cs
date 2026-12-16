@@ -11,7 +11,7 @@ namespace Majorsilence.Forms.Headless
     /// offscreen SkiaSharp surface. Geometry/appearance are plain in-memory state; input and
     /// chrome operations are no-ops. Mirrors the structure a real (Uno/Avalonia) window host follows.
     /// </summary>
-    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend, IOverlayWindowBackend
+    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend, IOverlayWindowBackend, IDesktopScalingBackend
     {
         private readonly WindowBase _owner;
         private Size _size = new (800, 600);
@@ -28,6 +28,14 @@ namespace Majorsilence.Forms.Headless
         // Defaults to 1.0; set the MF_HEADLESS_SCALE env var to simulate a HiDPI display (e.g. "2").
         public double Scaling =>
             double.TryParse (Environment.GetEnvironmentVariable ("MF_HEADLESS_SCALE"), out var s) && s > 0 ? s : 1.0;
+
+        // Test seam: the desktop's own factor, when it is not the display's. Null (the default) is a desktop
+        // in device pixels, as on Windows and X11; 1 with MF_HEADLESS_SCALE=2 is a Retina display on macOS,
+        // whose desktop -- window positions, PointToScreen, screen bounds -- is in points (#775). Read live, so
+        // a test can move a shown window to a display of another scale.
+        internal static double? DesktopScalingOverride { get; set; }
+
+        public double DesktopScaling => DesktopScalingOverride is > 0 and var desktop ? desktop : Scaling;
 
         // ── Lifecycle ──
         // Rendering is on-demand (CapturePng), not on Show — Show only activates the window.
@@ -179,13 +187,14 @@ namespace Majorsilence.Forms.Headless
         // returns a PixelPoint, the WinForms host scales by Scaling before asking Win32), and what
         // Control.PointToScreen assumes when it scales a child's offset by DesktopScaling. Unscaled, the
         // two disagreed at any scale but 1: form.PointToClient (child.PointToScreen (p)) doubled p.
+        // In desktop units, as Avalonia's own PointToScreen is: points on macOS, device pixels elsewhere.
         public Point PointToClient (Point screen) =>
-            new ((int) Math.Round ((screen.X - _location.X - ChromeOffset.Width) / Scaling),
-                 (int) Math.Round ((screen.Y - _location.Y - ChromeOffset.Height) / Scaling));
+            new ((int) Math.Round ((screen.X - _location.X - ChromeOffset.Width) / DesktopScaling),
+                 (int) Math.Round ((screen.Y - _location.Y - ChromeOffset.Height) / DesktopScaling));
 
         public Point PointToScreen (Point client) =>
-            new ((int) Math.Round (client.X * Scaling) + _location.X + ChromeOffset.Width,
-                 (int) Math.Round (client.Y * Scaling) + _location.Y + ChromeOffset.Height);
+            new ((int) Math.Round (client.X * DesktopScaling) + _location.X + ChromeOffset.Width,
+                 (int) Math.Round (client.Y * DesktopScaling) + _location.Y + ChromeOffset.Height);
 
         // ── Drag (no chrome in headless) ──
         //

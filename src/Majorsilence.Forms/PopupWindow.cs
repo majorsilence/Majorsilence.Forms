@@ -122,10 +122,116 @@ namespace Majorsilence.Forms
                 style.BackgroundColor = Theme.ControlMidColor;
             });
 
+        // Where the popup was shown, as an offset from the client origin of the platform window it was opened
+        // for, with the desktop factor that offset was measured in. A popup is placed in screen coordinates and
+        // has no tie to that window afterwards; this is what puts it back when the window is moved (#775).
+        private System.Drawing.Point anchor_offset;
+        private double anchor_scale = 1;
+
+        // How many more times the popup is put back after the platform moves it by itself. Only armed by a move
+        // of its window: macOS relocates every window of a display that went away, in no promised order, so the
+        // popup can be moved after it was already placed for its window's new position. Bounded, so a window
+        // manager that insists on its own position wins after a couple of tries rather than being fought forever.
+        private int corrections_left;
+        private const int corrections_per_move = 2;
+
+        /// <summary>
+        /// The platform window the popup was opened for: out of a chain of drop-downs to the window that opened
+        /// the first, and out of a form drawn inside another (an MDI child, a form in a panel) to the one showing it.
+        /// </summary>
+        internal WindowBase OwnerWindow {
+            get {
+                WindowBase owner = parent_form;
+
+                // Bounded: as deep as the menus are nested, and must not spin on a cycle.
+                for (var hops = 0; owner is PopupWindow popup && hops < 64; hops++)
+                    owner = popup.parent_form;
+
+                return owner.PresentationWindow;
+            }
+        }
+
+        /// <summary>
+        /// Pulls a screen location the popup is wanted at back onto the screen; null shows it exactly where
+        /// asked. Set by whoever shows the popup and knows its size (a menu's drop-down).
+        /// </summary>
+        /// <remarks>
+        /// Applied each time the popup is placed, to the place it was asked for and not the place it ended up:
+        /// a menu pulled in from one screen's edge hangs straight off its item again once its window is
+        /// somewhere with room, and one opened with room is pulled in when its window lands by an edge.
+        /// </remarks>
+        internal System.Func<System.Drawing.Point, System.Drawing.Point>? KeepOnScreen { get; set; }
+
+        // The screen point the popup belongs at now: where it was asked for, carried along with its window.
+        private System.Drawing.Point AnchoredLocation {
+            get {
+                var owner = OwnerWindow;
+                var origin = owner.PointToScreen (System.Drawing.Point.Empty);
+
+                // The offset is in desktop units. Those are points on macOS whatever the display, and device
+                // pixels on Windows and X11, where it grows and shrinks with the display the window is on.
+                var ratio = anchor_scale > 0 ? owner.DesktopScaling / anchor_scale : 1;
+
+                var wanted = new System.Drawing.Point (
+                    origin.X + (int) System.Math.Round (anchor_offset.X * ratio),
+                    origin.Y + (int) System.Math.Round (anchor_offset.Y * ratio));
+
+                return KeepOnScreen?.Invoke (wanted) ?? wanted;
+            }
+        }
+
+        /// <summary>
+        /// The platform moved <paramref name="moved"/> (or changed its display factor): the popups shown for
+        /// it are put back where they were relative to it, so an open menu stays on its item.
+        /// </summary>
+        /// <remarks>
+        /// Every popup is placed from the window itself, not from the popup it opened from, so a submenu does
+        /// not depend on its parent drop-down having arrived first. Another window's popups are left alone.
+        /// </remarks>
+        internal static void FollowMoved (WindowBase moved)
+        {
+            if (moved is PopupWindow self) {
+                self.HoldPlace ();
+                return;
+            }
+
+            foreach (var popup in ShownPopups) {
+                if (!popup.Visible || !ReferenceEquals (popup.OwnerWindow, moved))
+                    continue;
+
+                popup.corrections_left = corrections_per_move;
+                popup.Backend.Location = popup.AnchoredLocation;
+            }
+        }
+
+        // The popup itself was moved. Its own placement reports here too, and so does a window manager that
+        // adjusts where a popup opens, which is left alone: only a popup whose window has just been moved is
+        // put back, and only while it is somewhere other than where it belongs.
+        private void HoldPlace ()
+        {
+            if (!Visible || corrections_left <= 0)
+                return;
+
+            var at = AnchoredLocation;
+
+            if (Backend.Location == at)
+                return;
+
+            corrections_left--;
+            Backend.Location = at;
+        }
+
         /// <summary>Show the PopupWindow at the specified screen coordinates.</summary>
         public void Show (int x, int y)
         {
-            Backend.Location = new System.Drawing.Point (x, y);
+            var owner = OwnerWindow;
+            var origin = owner.PointToScreen (System.Drawing.Point.Empty);
+            anchor_offset = new System.Drawing.Point (x - origin.X, y - origin.Y);
+            anchor_scale = owner.DesktopScaling;
+            corrections_left = 0;
+
+            var wanted = new System.Drawing.Point (x, y);
+            Backend.Location = KeepOnScreen?.Invoke (wanted) ?? wanted;
             Backend.Size = Size;
 
             if (activates)
