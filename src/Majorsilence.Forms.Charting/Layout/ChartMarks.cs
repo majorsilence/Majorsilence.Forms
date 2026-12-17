@@ -23,6 +23,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public Color Color { get; }
         public float Place { get; init; }   // along the axis, the same for every series; unused by slices
         public double? Low { get; init; }   // the other end, for a range
+        public bool Hidden { get; set; }   // not drawn, because others that are cover it; it can still be pointed at
         public (float Low, float High)? Error { get; init; }   // the ends of its error bar, along the value axis
 
         // Which way it goes from where it starts.
@@ -223,6 +224,23 @@ namespace Majorsilence.Forms.Charting.Layout
     // The unfilled arcs of a radial gauge, and where its scale is.
     internal sealed record GaugeParts (PointF Center, float Start, float Sweep, float Radius, float ZoneWidth, (float Outer, float Inner)[] Rings);
 
+    // The grid of a radar or polar chart. Angles are as GDI+ measures them. Sides is how many corners a ring has, or 0 for a circle.
+    internal sealed record RoundPlot (PointF Center, float Radius, int Sides, float[] Spokes, float[] Rings)
+    {
+        public PointF At (float angle, float distance)
+        {
+            var (sin, cos) = MathF.SinCos (angle * MathF.PI / 180);
+            return new PointF (Center.X + distance * cos, Center.Y + distance * sin);
+        }
+
+        // In degrees from the top, which is where the first category and an angle of zero are.
+        public float Turn (PointF location) => Normal (MathF.Atan2 (location.Y - Center.Y, location.X - Center.X) * 180 / MathF.PI + 90);
+
+        public static float Normal (float turn) => (turn % 360 + 360) % 360;
+
+        public static float Apart (float a, float b) => Math.Abs (Normal (a - b + 180) - 180);
+    }
+
     // A trend, and the values at its ends.
     internal sealed record TrendShape (ChartSeries Series, Color Color, PointF[] Points, double First, double Last);
 
@@ -236,8 +254,8 @@ namespace Majorsilence.Forms.Charting.Layout
     internal sealed record AreaRun (ChartSeries Series, Color Color, PointF[] Upper, PointF[]? UpperBeziers, PointF[] Lower, PointF[]? LowerBeziers, bool Stacked);
 
     // A reference line, or a band, in the plot. A line has no size in one direction.
-    // On a radial gauge it is an arc, which for a line has no length.
-    internal sealed record ReferenceShape (ChartReference Reference, RectangleF Bounds, bool Vertical, ChartText? Label, (float Start, float Sweep)? Arc = null);
+    // On a radial gauge it is an arc, which for a line has no length. On a radar or polar chart it is that between two distances from the centre.
+    internal sealed record ReferenceShape (ChartReference Reference, RectangleF Bounds, bool Vertical, ChartText? Label, (float Start, float Sweep)? Arc = null, (float Inner, float Outer)? Radii = null);
 
     internal enum TextAnchor { Center, MiddleLeft, MiddleRight, TopCenter }
 

@@ -25,6 +25,8 @@ namespace ChartsSample
 
         private readonly TabControl tabs = new () { Dock = DockStyle.Fill };
 
+        private readonly Majorsilence.Forms.Timer timer = new () { Interval = 1000 };
+
         internal void ShowPage (int index) => tabs.SelectedIndex = index;
 
         public MainForm ()
@@ -114,12 +116,15 @@ namespace ChartsSample
             tabs.TabPages.Add (new TabPage ("Parts, gauges and tiles"));
             tabs.TabPages.Add (new TabPage ("Spread and prices"));
             tabs.TabPages.Add (new TabPage ("Notes and printing"));
+            tabs.TabPages.Add (new TabPage ("Round, many and live"));
             tabs.TabPages[0].Controls.Add (grid);
             tabs.TabPages[1].Controls.Add (more);
             tabs.TabPages[2].Controls.Add (ranges);
             tabs.TabPages[3].Controls.Add (parts);
             tabs.TabPages[4].Controls.Add (spread);
             tabs.TabPages[5].Controls.Add (NotesPage ());
+            tabs.TabPages[6].Controls.Add (LastPage ());
+            tabs.SelectedIndexChanged += (_, _) => timer.Enabled = tabs.SelectedIndex == 6;
             Controls.Add (tabs);
 
             drill_down.PointClick += (_, e) => {
@@ -128,6 +133,14 @@ namespace ChartsSample
             };
             back.Click += (_, _) => ShowSeasons ();
             ShowSeasons ();
+        }
+
+        protected override void Dispose (bool disposing)
+        {
+            if (disposing)
+                timer.Dispose ();
+
+            base.Dispose (disposing);
         }
 
         // ── Drill-down: the clicked point carries the object it was read from ────────────────────
@@ -467,6 +480,92 @@ namespace ChartsSample
             foreach (var (name, count) in new[] { ("English", 412), ("French", 230), ("Spanish", 96), ("German", 14), ("Italian", 11), ("Portuguese", 9), ("Dutch", 8), ("Polish", 6), ("Swedish", 5), ("Czech", 4) })
                 series.Points.Add (name, count);
 
+            return chart;
+        }
+
+        // ── Radar and polar charts, very many points, and data that keeps coming ─────────────────
+
+        private TableLayoutPanel LastPage ()
+        {
+            var page = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+
+            for (var i = 0; i < 2; i++) {
+                page.ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+                page.RowStyles.Add (new RowStyle (SizeType.Percent, 50));
+            }
+
+            page.Controls.Add (Ratings (), 0, 0);
+            page.Controls.Add (Arrivals (), 1, 0);
+            page.Controls.Add (Sensor (), 0, 1);
+            page.Controls.Add (AtTheGate (), 1, 1);
+            return page;
+        }
+
+        private static Chart Ratings ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "What visitors rate, out of 10" };
+            chart.ValueAxis.Maximum = 10;
+            var names = new[] { "Gardens", "Café", "Guided tours", "Parking", "Accessibility", "Shop" };
+
+            foreach (var (season, ratings) in new[] { ("Spring", new[] { 9.0, 6, 7, 4, 8, 5 }), ("Autumn", [8, 7, 8, 6, 7, 6]) }) {
+                var series = chart.Series.Add (season, ChartSeriesType.RadarArea);
+
+                for (var i = 0; i < names.Length; i++)
+                    series.Points.Add (names[i], ratings[i]);
+            }
+
+            return chart;
+        }
+
+        private static Chart Arrivals ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "Deliveries round the clock, by weight (kg)" };
+            chart.CategoryAxis.Maximum = 24;   // one time round is a day
+            chart.CategoryAxis.References.AddBand (9, 17, "Open");
+
+            foreach (var (name, seed, hour) in new[] { ("Vans", 5, 7.0), ("Bicycles", 6, 15.0) }) {
+                var series = chart.Series.Add (name, ChartSeriesType.PolarPoint);
+
+                foreach (var (at, weight) in Minutes (seed, 30, hour, 2).Zip (Minutes (seed + 10, 30, 12, 4)))
+                    series.Points.Add (at, Math.Abs (weight));
+            }
+
+            return chart;
+        }
+
+        private static Chart Sensor ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "100,000 readings (scroll to zoom)", ZoomMode = ChartZoomMode.Category };
+            chart.Legend.Visible = false;
+            chart.CategoryAxis.Kind = ChartAxisKind.Number;
+            var random = new Random (11);
+            chart.Series.Add ("Level", ChartSeriesType.Line).Points.AddRange (
+                Enumerable.Range (0, 100_000).Select (i => new ChartPoint (i, Math.Sin (i / 9000.0) * 4 + random.NextDouble () + (i % 23_000 == 400 ? 5 : 0))));
+            return chart;
+        }
+
+        private Chart AtTheGate ()
+        {
+            var chart = new Chart { Dock = DockStyle.Fill, Title = "People at the gate, now" };
+            chart.Legend.Visible = false;
+            chart.CategoryAxis.Kind = ChartAxisKind.DateTime;
+            chart.CategoryAxis.LabelFormat = "T";
+            var series = chart.Series.Add ("People", ChartSeriesType.Area);
+            series.ShowMarkers = false;
+            series.Points.Limit = 60;   // the last minute
+            var random = new Random (12);
+            var people = 30.0;
+
+            void Next (DateTime at)
+            {
+                people = Math.Clamp (people + random.Next (-4, 5), 0, 80);
+                series.Points.Add (at, people);
+            }
+
+            for (var i = 60; i > 0; i--)
+                Next (DateTime.Now.AddSeconds (-i));
+
+            timer.Tick += (_, _) => Next (DateTime.Now);
             return chart;
         }
 

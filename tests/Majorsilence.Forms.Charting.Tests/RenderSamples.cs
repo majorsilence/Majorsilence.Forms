@@ -429,6 +429,83 @@ namespace Majorsilence.Forms.Charting.Tests
 
             Save ("trend-exponential", readership);
 
+            Chart Skills (ChartSeriesType type)
+            {
+                var chart = new Chart { Title = "What visitors rate, out of 10" };
+                string[] names = ["Gardens", "Café", "Guided tours", "Parking", "Accessibility", "Shop", "Playground"];
+                double?[] spring = [9, 6, 7, 4, 8, 5, 7], autumn = [8, 7, 8, 6, 7, 6, 4];
+
+                foreach (var (name, values) in new[] { ("Spring", spring), ("Autumn", autumn) }) {
+                    var series = chart.Series.Add (name, type);
+
+                    for (var i = 0; i < names.Length; i++)
+                        series.Points.Add (names[i], values[i]);
+                }
+
+                return chart;
+            }
+
+            Save ("radar", Skills (ChartSeriesType.Radar));
+
+            var filled = Skills (ChartSeriesType.RadarArea);
+            filled.Series[0].ShowLabels = true;
+            filled.ValueAxis.Maximum = 10;
+            filled.ValueAxis.References.AddLine (7, "Goal");
+            filled.Legend.Position = ChartLegendPosition.Right;
+            Dark (filled);
+            Save ("radar-area-dark", filled);
+
+            var gaps = Skills (ChartSeriesType.Radar);
+            gaps.Series[0].Points[0].Value = null;
+            gaps.Series[1].Points[3].Value = gaps.Series[1].Points[5].Value = null;
+            gaps.ValueAxis.ShowStripes = true;
+            gaps.ValueAxis.References.AddBand (6, 8, "Good").Color = Color.SeaGreen;
+            gaps.CategoryAxis.References.AddBand (1, 3, "Paid for");
+            gaps.Annotations.Add (gaps.Series[1].Points[4], "New ramps");
+            Save ("radar-gaps", gaps);
+
+            var signal = new Chart { Title = "Signal by direction (dB)" };
+            signal.ValueAxis.Minimum = -30;
+            var gain = signal.Series.Add ("Aerial", ChartSeriesType.PolarLine);
+            var back = signal.Series.Add ("Reflector", ChartSeriesType.PolarArea);
+            gain.ShowMarkers = back.ShowMarkers = false;
+
+            for (var angle = 0; angle <= 360; angle += 5) {
+                gain.Points.Add (angle, Math.Max (-30, 20 * Math.Log10 (Math.Abs (Math.Cos (angle * Math.PI / 180 * 1.5)) + 1e-9)));
+                back.Points.Add (angle, Math.Max (-30, 20 * Math.Log10 ((0.05 + Math.Max (0, Math.Cos (angle * Math.PI / 180))) / 1.05)));
+            }
+
+            Save ("polar", signal);
+
+            var clock = new Chart { Title = "Deliveries round the clock" };
+            clock.CategoryAxis.Maximum = 24;
+            clock.CategoryAxis.References.AddBand (9, 17, "Open");
+            var vans = clock.Series.Add ("Vans", ChartSeriesType.PolarPoint);
+            var bikes = clock.Series.Add ("Bicycles", ChartSeriesType.PolarPoint);
+
+            for (var i = 0; i < 30; i++) {
+                vans.Points.Add (Around (9, 5), (double?) Math.Abs (Around (12, 8)));
+                bikes.Points.Add (Around (17, 5), (double?) Math.Abs (Around (6, 5)));
+            }
+
+            Dark (clock);
+            Save ("polar-points-dark", clock);
+
+            var level = new Chart { Title = "A hundred thousand readings" };
+            level.CategoryAxis.Kind = ChartAxisKind.Number;
+            level.ValueAxis.IncludeZero = false;
+            var readings = level.Series.Add ("Level", ChartSeriesType.Line);
+            readings.Points.AddRange (Enumerable.Range (0, 100000).Select (i => new ChartPoint (i, Math.Sin (i / 9000.0) * 4 + noise.NextDouble () * (i % 20000 < 300 ? 6 : 1.5))));
+            Save ("many-line", level);
+
+            var cloud = new Chart { Title = "Fifty thousand measurements" };
+            cloud.ValueAxis.IncludeZero = false;
+
+            foreach (var (name, middle) in new[] { ("First", 0.0), ("Second", 2.5) })
+                cloud.Series.Add (name, ChartSeriesType.Scatter).Points.AddRange (Enumerable.Range (0, 25000).Select (_ => new ChartPoint (middle + Around (0, 2) + Around (0, 2), middle / 2 + Around (0, 2) + Around (0, 2))));
+
+            Save ("many-scatter", cloud);
+
             foreach (var dark in new[] { false, true }) {
                 using var form = new Form { ClientSize = new Size (650, 280) };
                 KpiTile[] tiles = [
