@@ -24,6 +24,8 @@ namespace Majorsilence.Forms
             SetStyle (ControlStyles.ContainerControl, true);
         }
 
+        internal override bool KeepsOwnBindingContext => true;
+
         // Upstream UserControl.OnMouseDown focuses the control only when focus is not already inside
         // it (`if (!FocusInside ()) Focus ();`), for any button. Clicking blank space in a UserControl
         // used to take focus from its own focused child and run that child's Leave/Validating (CTL-27).
@@ -172,6 +174,8 @@ namespace Majorsilence.Forms
             // See UserControl's constructor: this is what GetContainerControl () looks for.
             SetStyle (ControlStyles.ContainerControl, true);
         }
+
+        internal override bool KeepsOwnBindingContext => true;
 
         /// <summary>Gets or sets the active control inside this container.</summary>
         /// <remarks>

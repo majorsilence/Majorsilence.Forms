@@ -68,6 +68,9 @@ namespace Majorsilence.Forms
             {
                 this.owner = owner;
 
+                // A combo's limit defaults to 0, no limit, where a text box's is 32767.
+                MaxLength = 0;
+
                 // The combo paints the frame; a second border inside it reads as a box in a box.
                 Style.Border.Width = 0;
             }
@@ -601,7 +604,7 @@ namespace Majorsilence.Forms
             base.UpdateBindings ();
 
             if (HasInheritedOrOwnBindingContext)
-                source_tracker.Rebind (_dataSource, BindingContext);
+                source_tracker.Rebind (_dataSource, BindingContextForBindings);
         }
 
         /// <summary>Gets or sets the property to display from the data source.</summary>

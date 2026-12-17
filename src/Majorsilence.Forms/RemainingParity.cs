@@ -247,7 +247,7 @@ namespace Majorsilence.Forms
 
             var context = ContainerControl switch {
                 Form form => form.BindingContext,
-                Control control => control.BindingContext,
+                Control control => control.BindingContextForBindings,
                 _ => null,
             };
 

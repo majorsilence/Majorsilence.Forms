@@ -439,17 +439,33 @@ namespace Majorsilence.Forms
         // WinForms compatibility (DataGridViewCellStyle surface): System.Drawing.Color accessors.
         // BackColor/ForeColor bridge to the underlying SkiaSharp colors; the Selection* colors are
         // stored for compatibility (Majorsilence.Forms paints selection via the theme).
+        //
+        // An SKColor has no name, and Color's equality compares names, so the Color that was assigned is kept and
+        // handed back for as long as it is still the colour in effect: BackgroundColor may have been set since (#809).
+        private System.Drawing.Color assigned_back_color;
+        private System.Drawing.Color assigned_fore_color;
+
+        private static System.Drawing.Color ToColor (SKColor? color, System.Drawing.Color assigned)
+            => color is not { } c ? System.Drawing.Color.Empty
+             : !assigned.IsEmpty && assigned.ToSKColor () == c ? assigned
+             : System.Drawing.Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         /// <summary>Gets or sets the background color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
         public System.Drawing.Color BackColor {
-            get => BackgroundColor is { } c ? System.Drawing.Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue) : System.Drawing.Color.Empty;
-            set => BackgroundColor = value.IsEmpty ? null : value.ToSKColor ();
+            get => ToColor (BackgroundColor, assigned_back_color);
+            set {
+                assigned_back_color = value;
+                BackgroundColor = value.IsEmpty ? null : value.ToSKColor ();
+            }
         }
 
         /// <summary>Gets or sets the foreground color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
         public System.Drawing.Color ForeColor {
-            get => ForegroundColor is { } c ? System.Drawing.Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue) : System.Drawing.Color.Empty;
-            set => ForegroundColor = value.IsEmpty ? null : value.ToSKColor ();
+            get => ToColor (ForegroundColor, assigned_fore_color);
+            set {
+                assigned_fore_color = value;
+                ForegroundColor = value.IsEmpty ? null : value.ToSKColor ();
+            }
         }
 
         /// <summary>Gets or sets the selection background color. WinForms compatibility stub (stored, not rendered).</summary>

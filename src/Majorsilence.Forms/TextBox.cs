@@ -59,7 +59,9 @@ namespace Majorsilence.Forms
         {
             Cursor = Cursors.IBeam;
 
-            document = new TextBoxDocument (this);
+            // Upstream's default (TextBoxBase.cs). The document's own 0 means "no limit", and an application that
+            // reads MaxLength back as a limit then cut its text to nothing (#806).
+            document = new TextBoxDocument (this) { MaxLength = base.MaxLength };
 
             VerticalScrollBar.Enabled = false;
             VerticalScrollBar.ValueChanged += (o, e) => DoScroll (0, (o as VerticalScrollBar)!.Value - scroll_y);

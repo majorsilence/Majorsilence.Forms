@@ -16,6 +16,9 @@ namespace Majorsilence.Forms
             // WinForms RichTextBox is multi-line by default (unlike the base TextBox).
             Multiline = true;
 
+            // Upstream's RichTextBox has its own default, so TextBox's 32767 does not cut a long paste short.
+            base.MaxLength = int.MaxValue;
+
             // The property's default has always said Both; without this the BASE default (None) was
             // what the scrollbars actually followed, so a fresh control agreed with nothing.
             base.ScrollBars = Forms.ScrollBars.Both;
