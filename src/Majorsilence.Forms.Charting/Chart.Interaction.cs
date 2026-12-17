@@ -43,6 +43,9 @@ namespace Majorsilence.Forms.Charting
             CategoryAxis.ResetZoom ();
             ValueAxis.ResetZoom ();
             SecondaryValueAxis.ResetZoom ();
+
+            foreach (var axis in MoreValueAxes)
+                axis.ResetZoom ();
         });
 
         /// <summary>Raises the <see cref="ZoomChanged"/> event.</summary>

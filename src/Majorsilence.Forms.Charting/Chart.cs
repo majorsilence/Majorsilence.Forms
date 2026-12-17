@@ -56,8 +56,9 @@ namespace Majorsilence.Forms.Charting
             binder = new ChartDataBinder (Rebind, () => binding || IsDisposed);
             Series = new ChartSeriesCollection (OnModelChanged, Rebind);
             CategoryAxis = new ChartCategoryAxis ();
-            ValueAxis = new ChartValueAxis (showGridLines: true);
-            SecondaryValueAxis = new ChartValueAxis (showGridLines: false);
+            ValueAxis = new ChartValueAxis (ChartAxisSide.Near, showGridLines: true);
+            SecondaryValueAxis = new ChartValueAxis (ChartAxisSide.Far);
+            MoreValueAxes = new ChartValueAxisCollection (OnModelChanged, OnViewChanged);
             Legend = new ChartLegend ();
             Annotations = new ChartAnnotationCollection (OnModelChanged);
             ColorScale = new ChartColorScale ();
@@ -92,6 +93,10 @@ namespace Majorsilence.Forms.Charting
         /// <remarks>Its gridlines are off, because two sets that do not line up are hard to read. Two scales in one chart are easily
         /// misread, so give both axes a title, and consider two charts instead.</remarks>
         public ChartValueAxis SecondaryValueAxis { get; }
+
+        /// <summary>Gets the value axes beyond those two, for series in a third unit and more: see <see cref="ChartSeries.ValueAxis"/>.</summary>
+        /// <remarks>Each takes room from the plot and is one more scale to read, so several charts above each other are often clearer.</remarks>
+        public ChartValueAxisCollection MoreValueAxes { get; }
 
         /// <summary>Gets the legend.</summary>
         public ChartLegend Legend { get; }

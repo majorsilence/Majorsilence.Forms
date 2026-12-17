@@ -11,6 +11,7 @@ namespace Majorsilence.Forms.Charting
         private double x;
         private double y;
         private bool use_secondary_axis;
+        private ChartValueAxis? value_axis;
         private Color color;
         private Size offset;
 
@@ -49,6 +50,10 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets whether <see cref="Y"/> is on <see cref="Chart.SecondaryValueAxis"/>.</summary>
         public bool UseSecondaryAxis { get => use_secondary_axis; set => Set (ref use_secondary_axis, value); }
+
+        /// <summary>Gets or sets which axis of the chart <see cref="Y"/> is on, such as one from <see cref="Chart.MoreValueAxes"/>. Null, the default, leaves it to <see cref="UseSecondaryAxis"/>.</summary>
+        /// <remarks>As on any axis, the note is shown while a series is on it.</remarks>
+        public ChartValueAxis? ValueAxis { get => value_axis; set => Set (ref value_axis, value); }
 
         /// <summary>Gets or sets the colour of the border and the line. <see cref="Color.Empty"/> uses the theme's <c>Chart::annotation</c>, or a shade of the text.</summary>
         public Color Color { get => color; set => Set (ref color, value); }

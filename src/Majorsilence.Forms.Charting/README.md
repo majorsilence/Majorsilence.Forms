@@ -26,7 +26,7 @@ chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 ```
 
 - `Stacking` stacks column, bar and area series, by value or as percentages.
-- Number, date and logarithmic axes, and a second value axis for another unit.
+- Number, date and logarithmic axes, and as many value axes as there are units.
 - `References` on an axis adds lines and bands, such as a target or a normal range.
 - `Trend` and `SetError` add trend lines and error bars.
 - `CategoryAxis`, `ValueAxis` and `Legend` hold titles, formats, limits, gridlines and position.
