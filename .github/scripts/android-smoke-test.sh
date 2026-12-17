@@ -91,6 +91,9 @@ if grep -qE "FATAL EXCEPTION|E AndroidRuntime|ANR in $PKG|Force finishing activi
   fail "logcat shows a fatal exception / ANR for $PKG"
 fi
 
+# What the app had to wait for before its checks passed or failed (GalleryApplication.WaitUntil).
+grep -oE "[A-Z0-9_]+_SMOKE: WAITED .*" <<<"$LOG" || true
+
 # GalleryApplication.RunAudioSmokeTest (register item F8): plays a bundled .wav and a system sound
 # through IAudioBackend on a background thread and logs one PASS/FAIL line. A missing line means it
 # never even ran within the settle window, which is its own failure, not silently ignored.
