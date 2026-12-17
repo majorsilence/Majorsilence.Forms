@@ -254,6 +254,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 => !point.Color.IsEmpty ? point.Color : points.Count == 1 ? SeriesColor (series) : chart.PaletteColor (index);
 
             primary = new ValueSide (axis, chart.Sparkline);
+            sides = [primary];
             primary.Include (0);
 
             foreach (var (point, _) in points)

@@ -69,6 +69,29 @@ namespace Majorsilence.Forms.Charting.Tests
             Assert.Equal (layout.ZeroLine!.Value, layout.Bars ()[0].Bounds.Bottom, Close);
         }
 
+        [Theory]
+        [InlineData (ChartSeriesType.Line)]
+        [InlineData (ChartSeriesType.SplineArea)]
+        [InlineData (ChartSeriesType.StepLine)]
+        [InlineData (ChartSeriesType.Scatter)]
+        [InlineData (ChartSeriesType.Column)]
+        [InlineData (ChartSeriesType.BoxPlot)]
+        [InlineData (ChartSeriesType.Candlestick)]
+        public void A_series_with_nothing_to_show_can_have_an_axis_to_itself (ChartSeriesType type)
+        {
+            foreach (var values in new double?[][] { [], [null, null], [-1, 0] }) {
+                var chart = Charts.With (ChartSeriesType.Line, 10, 20);
+                var empty = chart.AddSeries ("Empty", type, values);
+                (empty.UseSecondaryAxis, chart.SecondaryValueAxis.Logarithmic) = (true, true);
+                empty.Trend = new ChartTrend (ChartTrendType.Linear, "Trend");
+                chart.SecondaryValueAxis.References.AddLine (5, "Goal");
+                var layout = chart.Arrange ();
+
+                if (layout.Message is null)
+                    Assert.Equal (2, layout.Marks.Count);
+            }
+        }
+
         [Fact]
         public void Stacks_on_different_axes_are_side_by_side ()
         {

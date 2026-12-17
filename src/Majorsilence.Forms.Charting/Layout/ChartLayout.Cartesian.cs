@@ -12,7 +12,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private const float MaximumBubble = 0.11f;   // radius of the largest, as a part of the plot's shorter side
         private const double SmallestView = 1e-4;    // how much of a value, number or date axis can fill the plot
 
-        // One of the two value axes, and the range of the series on it.
+        // One of the value axes, and the range of the series on it.
         private sealed class ValueSide
         {
             private readonly bool hidden;
@@ -25,6 +25,10 @@ namespace Majorsilence.Forms.Charting.Layout
 
             public ChartValueAxis Axis { get; }
             public AxisScale? Scale { get; set; }
+            public bool Far => Axis.Side == ChartAxisSide.Far;
+            public float Edge { get; set; }   // what its labels are beside: the plot, or for more than one on a side a line of its own
+            public float TitleAt { get; set; }
+            public List<float> Ticks { get; } = [];
             public bool Percent { get; set; }
             public double Low { get; private set; } = double.MaxValue;
             public double High { get; private set; } = double.MinValue;
@@ -81,9 +85,9 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         private ValueSide primary = null!;
-        private ValueSide secondary = null!;
+        private List<ValueSide> sides = [];   // the first is the primary one, and the second the secondary
         private readonly Dictionary<ChartSeries, int[]> slots = [];   // the place of each point along the axis, or -1
-        private readonly Dictionary<(bool Area, bool Secondary), Stack> stacks = [];
+        private readonly Dictionary<(bool Area, ValueSide Side), Stack> stacks = [];
         private readonly Dictionary<ChartSeries, (double From, double To)[]> waterfalls = [];   // where each change starts and ends
         private List<string> categories = [];
         private double[]? x_values;       // the X of each slot; null for categories
@@ -95,17 +99,31 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private int SlotCount => x_values?.Length ?? categories.Count;
 
-        private ValueSide SideOf (ChartSeries series) => series.UseSecondaryAxis ? secondary : primary;
+        private ChartValueAxis AxisOf (ChartSeries series) => series.ValueAxis ?? (series.UseSecondaryAxis ? chart.SecondaryValueAxis : chart.ValueAxis);
+
+        private ValueSide SideOf (ChartSeries series) => SideOf (AxisOf (series))!;
+
+        private ValueSide? SideOf (ChartAnnotation note) => SideOf (note.ValueAxis ?? (note.UseSecondaryAxis ? chart.SecondaryValueAxis : chart.ValueAxis));
+
+        private ValueSide? SideOf (ChartValueAxis axis)
+        {
+            foreach (var side in sides) {
+                if (side.Axis == axis)
+                    return side;
+            }
+
+            return null;
+        }
 
         private bool IsStacked (ChartSeries series) => chart.Stacking != ChartStacking.None && series.CanStack;
 
-        private Stack StackOf (ChartSeries series) => stacks[(series.IsArea, series.UseSecondaryAxis)];
+        private Stack StackOf (ChartSeries series) => stacks[(series.IsArea, SideOf (series))];
 
         private void BuildCartesian (List<ChartSeries> shown, RectangleF area)
         {
             Horizontal = shown[0].IsHorizontal;
-            primary = new ValueSide (chart.ValueAxis, chart.Sparkline);
-            secondary = new ValueSide (chart.SecondaryValueAxis, chart.Sparkline);
+            sides = chart.MoreValueAxes.Prepend (chart.SecondaryValueAxis).Prepend (chart.ValueAxis).Select (a => new ValueSide (a, chart.Sparkline)).ToList ();
+            primary = sides[0];
 
             PlacePoints (shown);
 
@@ -132,13 +150,16 @@ namespace Majorsilence.Forms.Charting.Layout
             if (PlotArea.Width < 1 || PlotArea.Height < 1)
                 return;
 
-            BuildBars (shown.Where (s => s.IsBar).ToList ());
+            // A series without a value to show, on an axis of its own, has no scale to be drawn with.
+            var drawn = shown.Where (s => SideOf (s).Scale is not null).ToList ();
+
+            BuildBars (drawn.Where (s => s.IsBar).ToList ());
             HideCoveredBars ();
 
-            foreach (var series in shown.Where (s => s.ChartType == ChartSeriesType.Histogram))
+            foreach (var series in drawn.Where (s => s.ChartType == ChartSeriesType.Histogram))
                 BuildHistogram (series);
 
-            foreach (var series in shown.Where (s => !s.IsBar && s.ChartType != ChartSeriesType.Histogram))
+            foreach (var series in drawn.Where (s => !s.IsBar && s.ChartType != ChartSeriesType.Histogram))
                 BuildLine (series, shown);
 
             HideCoveredMarkers ();
@@ -168,12 +189,12 @@ namespace Majorsilence.Forms.Charting.Layout
             if (shown.Exists (s => s.ChartType == ChartSeriesType.Waterfall && SideOf (s).Axis.Logarithmic))
                 return "A waterfall cannot be on a logarithmic axis.";
 
-            foreach (var side in new[] { primary, secondary }) {
+            foreach (var side in sides) {
                 if (side.Axis.Logarithmic && side.Percent)
                     return "A logarithmic axis cannot show percentages.";
             }
 
-            if (!primary.Used && !secondary.Used) {
+            if (!sides.Exists (s => s.Used)) {
                 return shown.Any (s => SideOf (s).Axis.Logarithmic)
                     ? "A logarithmic axis needs values greater than zero."
                     : chart.EmptyText;
@@ -309,7 +330,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private void MeasureRanges (List<ChartSeries> shown)
         {
             foreach (var series in shown.Where (s => s.CanStack)) {
-                var key = (series.IsArea, series.UseSecondaryAxis);
+                var key = (series.IsArea, SideOf (series));
 
                 if (!stacks.TryGetValue (key, out var stack))
                     stacks[key] = stack = new Stack (SlotCount);
@@ -362,14 +383,14 @@ namespace Majorsilence.Forms.Charting.Layout
             }
 
             // A target above all of the data should still be seen.
-            foreach (var side in new[] { primary, secondary }) {
+            foreach (var side in sides) {
                 if (!side.Used)
                     continue;
 
                 foreach (var line in side.Axis.References.OfType<ChartReferenceLine> ().Where (l => l.Value > 0 || !side.Axis.Logarithmic))
                     side.Include (line.Value);
 
-                foreach (var note in PlacedNotes ().Where (n => n.UseSecondaryAxis == (side == secondary) && (n.Y > 0 || !side.Axis.Logarithmic)))
+                foreach (var note in PlacedNotes ().Where (n => SideOf (n) == side && (n.Y > 0 || !side.Axis.Logarithmic)))
                     side.Include (note.Y);
             }
         }
@@ -500,12 +521,22 @@ namespace Majorsilence.Forms.Charting.Layout
         private void BuildAxes (RectangleF area, List<ChartSeries> shown)
         {
             var names = chart.CategoryAxis;
+            var whole = area;
             var outer = area;
             var names_shown = names.Visible && !chart.Sparkline;
             var name_title = names_shown && names.Title.Length > 0;
             var left_title = Horizontal ? name_title : primary.Titled;
             var bottom_title = Horizontal ? primary.Titled : name_title;
             var title_size = line_height + Gap;
+            var secondary = sides[1];
+            var more = sides.Skip (2).Where (s => s.Shown).ToList ();
+
+            // Those of bars are above and below each other, so how much room they need does not depend on their labels.
+            if (Horizontal) {
+                var bottom = outer.Bottom;
+                (area, outer) = PlaceMore (more, area, outer);
+                bottom_title_y -= bottom - outer.Bottom;
+            }
 
             if (left_title)
                 area = CutLeft (area, title_size);
@@ -520,7 +551,7 @@ namespace Majorsilence.Forms.Charting.Layout
             // Room for half of the label at the end of an axis.
             area = CutTop (area, Horizontal || chart.Sparkline ? 0 : line_height / 2);
 
-            foreach (var side in new[] { primary, secondary })
+            foreach (var side in sides)
                 CreateScale (side, Horizontal ? area.Width : area.Height);
 
             if (x_values is null)
@@ -556,8 +587,10 @@ namespace Majorsilence.Forms.Charting.Layout
                 if (secondary.Shown)
                     area = CutTop (area, line_height + Gap);
 
-                area = CutRight (area, Math.Max (primary.Shown ? primary.Widest : 0, secondary.Shown ? secondary.Widest : 0) / 2);
+                area = CutRight (area, sides.Max (s => s.Shown ? s.Widest : 0) / 2);
             } else {
+                (area, outer) = PlaceMore (more, area, outer);
+
                 if (primary.Shown)
                     area = CutLeft (area, primary.Widest + Gap);
 
@@ -586,8 +619,8 @@ namespace Majorsilence.Forms.Charting.Layout
                     // on its tick, which on a number or date axis can be at either end of the plot.
                     var half_band = x_scale is null ? area.Width / shown_categories / 2 : 0;
                     var reach = angle > 0 ? widest * cos : x_scale is null ? 0 : widest / 2;
-                    var left = reach - half_band - (area.X - outer.X - (left_title ? title_size : 0));
-                    var right = angle > 0 ? 0 : reach - (outer.Right - area.Right - (secondary.Titled ? title_size : 0));
+                    var left = reach - half_band - (area.X - whole.X - (left_title ? title_size : 0));
+                    var right = angle > 0 ? 0 : reach - (whole.Right - area.Right - (secondary.Titled ? title_size : 0));
 
                     if (left > 0)
                         area = CutLeft (area, Math.Min (left, area.Width * 0.3f));
@@ -602,11 +635,14 @@ namespace Majorsilence.Forms.Charting.Layout
             if (area.Width < 1 || area.Height < 1)
                 return;
 
-            AddValueLabels (primary, value_ticks, far: false);
-            AddValueLabels (secondary, secondary_ticks, far: true);
+            primary.Edge = Horizontal ? area.Bottom : area.Left;
+            secondary.Edge = Horizontal ? area.Top : area.Right;
 
-            var zero = primary.Scale is not null ? primary : secondary;
-            ZeroLine = zero.Scale is { Minimum: <= 0, Maximum: >= 0 } ? ValuePosition (zero, 0) : null;
+            foreach (var side in sides)
+                AddValueLabels (side);
+
+            // A heatmap has no value axis.
+            ZeroLine = sides.Find (s => s.Scale is not null) is { Scale: { Minimum: <= 0, Maximum: >= 0 } } zero ? ValuePosition (zero, 0) : null;
 
             BuildNameLabels (texts, sizes, widest, angle);
 
@@ -625,25 +661,66 @@ namespace Majorsilence.Forms.Charting.Layout
                     ? new ChartText (secondary.Axis.Title, new PointF (middle.X, outer.Y + line_height / 2), TextAnchor.Center, across)
                     : new ChartText (secondary.Axis.Title, new PointF (outer.Right - line_height / 2, middle.Y), TextAnchor.Center, down, Angle: 90);
             }
+
+            foreach (var side in more) {
+                more_axes.Add (Horizontal
+                    ? (new PointF (area.Left, side.Edge), new PointF (area.Right, side.Edge))
+                    : (new PointF (side.Edge, area.Top), new PointF (side.Edge, area.Bottom)));
+
+                if (side.Titled) {
+                    more_titles.Add (Horizontal
+                        ? new ChartText (side.Axis.Title, new PointF (middle.X, side.TitleAt), TextAnchor.Center, across)
+                        : new ChartText (side.Axis.Title, new PointF (side.TitleAt, middle.Y), TextAnchor.Center, down, Angle: side.Far ? 90 : -90));
+                }
+            }
         }
 
-        private void AddValueLabels (ValueSide side, List<float> ticks, bool far)
+        // Cuts a strip from each side for the axes after the first two, the last one outermost. From the outside each has its title, its labels and a
+        // line, as it is not beside the plot.
+        private (RectangleF Area, RectangleF Outer) PlaceMore (List<ValueSide> more, RectangleF area, RectangleF outer)
+        {
+            foreach (var side in Enumerable.Reverse (more)) {
+                var labels = Horizontal ? line_height : side.Widest;
+                var title = side.Titled ? line_height + Gap : 0;
+                var size = title + labels + 2 * Gap;
+                var from = (Horizontal, side.Far) switch {
+                    (true, true) => outer.Top,
+                    (true, false) => outer.Bottom,
+                    (false, true) => outer.Right,
+                    _ => outer.Left,
+                };
+                var inwards = Horizontal == side.Far ? 1 : -1;
+                side.Edge = from + inwards * (title + labels + Gap);
+                side.TitleAt = from + inwards * line_height / 2;
+
+                (area, outer) = (Horizontal, side.Far) switch {
+                    (true, true) => (CutTop (area, size), CutTop (outer, size)),
+                    (true, false) => (CutBottom (area, size), CutBottom (outer, size)),
+                    (false, true) => (CutRight (area, size), CutRight (outer, size)),
+                    _ => (CutLeft (area, size), CutLeft (outer, size)),
+                };
+            }
+
+            return (area, outer);
+        }
+
+        private void AddValueLabels (ValueSide side)
         {
             if (side.Scale is null)
                 return;
 
             for (var i = 0; i < side.Scale.Ticks.Count; i++) {
                 var position = ValuePosition (side, side.Scale.Ticks[i]);
-                ticks.Add (position);
+                side.Ticks.Add (position);
 
                 if (!side.Shown)
                     continue;
 
-                var (location, anchor) = (Horizontal, far) switch {
-                    (true, false) => (new PointF (position, PlotArea.Bottom + Gap), TextAnchor.TopCenter),
-                    (true, true) => (new PointF (position, PlotArea.Top - Gap - line_height), TextAnchor.TopCenter),
-                    (false, false) => (new PointF (PlotArea.X - Gap, position), TextAnchor.MiddleRight),
-                    _ => (new PointF (PlotArea.Right + Gap, position), TextAnchor.MiddleLeft),
+                var (location, anchor) = (Horizontal, side.Far) switch {
+                    (true, false) => (new PointF (position, side.Edge + Gap), TextAnchor.TopCenter),
+                    (true, true) => (new PointF (position, side.Edge - Gap - line_height), TextAnchor.TopCenter),
+                    (false, false) => (new PointF (side.Edge - Gap, position), TextAnchor.MiddleRight),
+                    _ => (new PointF (side.Edge + Gap, position), TextAnchor.MiddleLeft),
                 };
 
                 value_labels.Add (new ChartText (side.Texts[i], location, anchor, side.Sizes[i]));
@@ -736,7 +813,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 : (float) Math.Min (AxisLength, SmallestGap (bars) / (x_scale!.Maximum - x_scale.Minimum) * AxisLength);
 
             // Side by side: one stack for each value axis, then each series that is not stacked.
-            var shared = bars.Where (IsStacked).Select (s => s.UseSecondaryAxis).Distinct ().Order ().ToList ();
+            var shared = sides.Where (side => bars.Exists (s => IsStacked (s) && SideOf (s) == side)).ToList ();
             var alone = bars.Where (s => !IsStacked (s)).ToList ();
             var columns = shared.Count + alone.Count;
             var thickness = Math.Max (1, Math.Min (MaximumThickness, band * 0.72f / columns));
@@ -746,7 +823,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 var stack = IsStacked (series) ? StackOf (series) : null;
                 var totals = series.CanStack ? StackOf (series).Totals : null;
                 var sums = waterfalls.GetValueOrDefault (series);
-                var column = stack is null ? shared.Count + alone.IndexOf (series) : shared.IndexOf (series.UseSecondaryAxis);
+                var column = stack is null ? shared.Count + alone.IndexOf (series) : shared.IndexOf (side);
 
                 // A thinner shape than a bar, in the middle of the same space.
                 var width = series.ChartType switch {
@@ -834,7 +911,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
         private void BuildReferences (List<RectangleF> placed)
         {
-            foreach (var side in new[] { primary, secondary }) {
+            foreach (var side in sides) {
                 if (side.Scale is not null)
                     AddReferences (side.Axis, vertical: Horizontal, v => v > 0 || side.Scale is not LogScale ? ValuePosition (side, v) : null, placed);
             }
@@ -853,13 +930,13 @@ namespace Majorsilence.Forms.Charting.Layout
         public string DescribePlace (ReferenceShape shape, double value)
         {
             if (shape.Vertical == Horizontal)
-                return DescribeValue (primary.Axis.References.Contains (shape.Reference) ? primary : secondary, value);
+                return DescribeValue (sides.Find (s => s.Axis.References.Contains (shape.Reference))!, value);
 
             return DescribeCategory (value);
         }
 
         // Where a note that is not about a point is.
-        public string DescribePlace (ChartAnnotation note) => $"{DescribeCategory (note.X)}, {DescribeValue (note.UseSecondaryAxis ? secondary : primary, note.Y)}";
+        public string DescribePlace (ChartAnnotation note) => $"{DescribeCategory (note.X)}, {DescribeValue (SideOf (note)!, note.Y)}";
 
         private static string DescribeValue (ValueSide side, double value) => Number (side.Axis, side.Percent, value);
 

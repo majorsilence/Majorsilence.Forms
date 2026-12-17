@@ -37,8 +37,8 @@ namespace Majorsilence.Forms.Charting.Layout
         private readonly List<LegendEntry> legend = [];
         private readonly List<AxisWindow> windows = [];
         private readonly List<ChartText> center_texts = [];
-        private readonly List<float> value_ticks = [];
-        private readonly List<float> secondary_ticks = [];
+        private readonly List<(PointF From, PointF To)> more_axes = [];
+        private readonly List<ChartText> more_titles = [];
         private readonly List<float> category_lines = [];
 
         private ChartLayout (Chart chart, Font font, Func<string, Font, SizeF> measure)
@@ -56,7 +56,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public RoundPlot? Round { get; private set; }
         public IReadOnlyList<ChartText> CenterTexts => center_texts;   // what a gauge says in its middle
         public AxisScale? Scale => primary?.Scale;
-        public AxisScale? SecondaryScale => secondary?.Scale;
+        public AxisScale? SecondaryScale => sides.Count > 1 ? sides[1].Scale : null;
         public AxisScale? XScale => x_scale;   // null for categories
         public float? ZeroLine { get; private set; }
         public string? Message { get; private set; }   // shown in place of a plot
@@ -64,6 +64,8 @@ namespace Majorsilence.Forms.Charting.Layout
         public ChartText? ValueTitle { get; private set; }
         public ChartText? SecondaryTitle { get; private set; }
         public ChartText? CategoryTitle { get; private set; }
+        public IReadOnlyList<ChartText> MoreTitles => more_titles;   // of the value axes after the first two
+        public IReadOnlyList<(PointF From, PointF To)> MoreAxes => more_axes;   // and their lines
 
         public IReadOnlyList<ChartMark> Marks => marks;
         public IReadOnlyList<LineRun> Lines => lines;
@@ -86,8 +88,8 @@ namespace Majorsilence.Forms.Charting.Layout
         // What marks are drawn in and can be pointed at. The allowance keeps markers on the plot's edge whole. Zoomed in, lines
         // carry on past the edge, and are cut off there.
         public RectangleF Clip => IsZoomed ? PlotArea : RectangleF.Inflate (PlotArea, PlotOverhang, PlotOverhang);
-        public IReadOnlyList<float> ValueTicks => value_ticks;         // Y positions, or X for bars
-        public IReadOnlyList<float> SecondaryTicks => secondary_ticks;
+        public IReadOnlyList<float> ValueTicks => primary?.Ticks ?? [];         // Y positions, or X for bars
+        public IEnumerable<float> GridLines => sides.Where (s => s.Axis.ShowGridLines).SelectMany (s => s.Ticks);
         public IReadOnlyList<float> CategoryLines => category_lines;   // X positions, or Y for bars
 
         public static ChartLayout Create (Chart chart, SizeF size, Font font, Font titleFont, Func<string, Font, SizeF> measure)
@@ -265,18 +267,21 @@ namespace Majorsilence.Forms.Charting.Layout
         private Color TrendColor (ChartSeries series) => series.Trend!.Color.Or (SeriesColor (series));
 
         // Combinations that have no meaning are explained in the chart. Drawing only part of the data would look right and be wrong.
-        private static string? Conflict (List<ChartSeries> shown)
+        private string? Conflict (List<ChartSeries> shown)
         {
             if (shown.Count > 1 && shown.Any (s => s.IsAlone))
                 return shown.Any (s => s.IsPie)
                     ? "A pie or doughnut series must be the only visible series."
                     : "A funnel, pyramid, treemap or radial gauge must be the only visible series.";
 
+            if (shown.Any (s => !s.IsAlone && !IsInChart (AxisOf (s))))
+                return "A series is on a value axis that is not in this chart.";
+
             if (shown.Any (s => s.IsRound)) {
                 if (shown.Any (s => !s.IsRadar) && shown.Any (s => !s.IsPolar))
                     return shown.Any (s => s.IsRadar) ? "Radar series cannot be combined with other types." : "Polar series cannot be combined with other types.";
 
-                if (shown.Any (s => s.UseSecondaryAxis))
+                if (shown.Any (s => AxisOf (s) != chart.ValueAxis))
                     return "A radar or polar chart has only one value axis.";
 
                 return Lacks (ChartSeriesType.PolarLine, p => p.UsableX is not null) || Lacks (ChartSeriesType.PolarArea, p => p.UsableX is not null) || Lacks (ChartSeriesType.PolarPoint, p => p.UsableX is not null)
@@ -310,6 +315,8 @@ namespace Majorsilence.Forms.Charting.Layout
 
             return null;
         }
+
+        private bool IsInChart (ChartValueAxis axis) => axis == chart.ValueAxis || axis == chart.SecondaryValueAxis || chart.MoreValueAxes.Contains (axis);
 
         private Color SeriesColor (ChartSeries series)
             => series.Color.IsEmpty ? chart.PaletteColor (chart.Series.IndexOf (series)) : series.Color;

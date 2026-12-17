@@ -287,7 +287,7 @@ series.Points.Add (new DateTime (2026, 6, 1), 23);
 Ticks are on the calendar: the first of a month, or a Monday. `CategoryAxis.Minimum` and `Maximum` fix the range; for dates they take
 `DateTime.ToOADate ()`.
 
-## Two value axes, and logarithmic ones
+## More value axes, and logarithmic ones
 
 `UseSecondaryAxis` puts a series on `SecondaryValueAxis`, on the other side of the plot, for a second unit:
 
@@ -295,6 +295,18 @@ Ticks are on the calendar: the first of a month, or a Monday. `CategoryAxis.Mini
 chart.Series.Add (new ChartSeries ("Spend", ChartSeriesType.Line) { UseSecondaryAxis = true });
 chart.SecondaryValueAxis.Title = "Dollars per visit";
 ```
+
+For a third unit and more, add axes to `MoreValueAxes` and name one as the `ValueAxis` of a series:
+
+```csharp
+var rain = chart.MoreValueAxes.Add ("Rain (mm)");                       // on the right, or above bars
+var wind = chart.MoreValueAxes.Add ("Wind (km/h)", ChartAxisSide.Near);  // on the left, or below them
+chart.Series.Add (new ChartSeries ("Rain", ChartSeriesType.Line) { ValueAxis = rain });
+```
+
+Each goes outside those already on its side, and is shown while a visible series is on it. It has the settings of any value axis, with its gridlines off.
+`ValueAxis` on an annotation works in the same way. Each axis takes room from the plot and is one more scale to read, so three or four measures are often clearer as
+charts above each other.
 
 Where two lines on different scales cross means nothing, and readers often think it does. Title both axes, and consider two charts.
 
@@ -503,8 +515,3 @@ report.PrintPage += (s, e) => chart.DrawForPrint (e.Graphics, new RectangleF (10
 
 Both leave out the background, and print a dark chart in the colours of a light one. Series colours set in code are kept. `Draw` is the same for
 other drawings, with the colours the chart has on the form.
-
-## Not there yet
-
-More than two value axes. See
-[issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

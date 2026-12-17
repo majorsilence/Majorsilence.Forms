@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 
 namespace Majorsilence.Forms.Charting
 {
@@ -130,9 +132,10 @@ namespace Majorsilence.Forms.Charting
         private bool show_stripes;
         private bool logarithmic;
 
-        internal ChartValueAxis (bool showGridLines) : base (showGridLines)
-        {
-        }
+        internal ChartValueAxis (ChartAxisSide side, bool showGridLines = false) : base (showGridLines) => Side = side;
+
+        /// <summary>Gets which side of the plot it is on.</summary>
+        public ChartAxisSide Side { get; }
 
         /// <summary>Gets or sets the lowest value shown. Null chooses it from the data.</summary>
         public double? Minimum { get => minimum; set => Set (ref minimum, CheckLimit (value)); }
@@ -150,6 +153,54 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets whether every other interval has a tinted background.</summary>
         public bool ShowStripes { get => show_stripes; set => Set (ref show_stripes, value); }
+    }
+
+    /// <summary>The value axes of a chart beyond the first two.</summary>
+    public sealed class ChartValueAxisCollection : IReadOnlyList<ChartValueAxis>
+    {
+        private readonly List<ChartValueAxis> axes = [];
+        private readonly Action changed;
+        private readonly Action view_changed;
+
+        internal ChartValueAxisCollection (Action changed, Action viewChanged)
+        {
+            this.changed = changed;
+            view_changed = viewChanged;
+        }
+
+        /// <inheritdoc/>
+        public int Count => axes.Count;
+
+        /// <inheritdoc/>
+        public ChartValueAxis this[int index] => axes[index];
+
+        /// <summary>Adds an axis, outside those that are already on that side. It is shown once a series has it as its <see cref="ChartSeries.ValueAxis"/>.</summary>
+        public ChartValueAxis Add (string title, ChartAxisSide side = ChartAxisSide.Far)
+        {
+            var axis = new ChartValueAxis (side) { Title = title };
+            axis.Changed += changed;
+            axis.ViewChanged += view_changed;
+            axes.Add (axis);
+            changed ();
+            return axis;
+        }
+
+        /// <summary>Takes an axis off the chart, and returns whether it was on it. Series that are still on the axis have to be moved to another.</summary>
+        public bool Remove (ChartValueAxis axis)
+        {
+            if (!axes.Remove (axis))
+                return false;
+
+            axis.Changed -= changed;
+            axis.ViewChanged -= view_changed;
+            changed ();
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public IEnumerator<ChartValueAxis> GetEnumerator () => axes.GetEnumerator ();
+
+        IEnumerator IEnumerable.GetEnumerator () => GetEnumerator ();
     }
 
     /// <summary>The key to the colours.</summary>

@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Charting.Layout
             var axis = chart.ValueAxis;
             var around = chart.CategoryAxis;
             primary = new ValueSide (axis, chart.Sparkline);
-            secondary = new ValueSide (chart.SecondaryValueAxis, hidden: true);
+            sides = [primary];
 
             if (polar) {
                 var from = around.Minimum ?? 0;

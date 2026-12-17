@@ -97,6 +97,9 @@ namespace Majorsilence.Forms.Charting
                 if (layout.SecondaryTitle is { } secondary_title)
                     DrawText (g, secondary_title, font, axis_text);
 
+                foreach (var more_title in layout.MoreTitles)
+                    DrawText (g, more_title, font, axis_text);
+
                 if (layout.CategoryTitle is { } category_title)
                     DrawText (g, category_title, font, axis_text);
 
@@ -141,15 +144,11 @@ namespace Majorsilence.Forms.Charting
             using var grid = new Pen (colors.Grid);
             using var axis = new Pen (colors.AxisLine);
 
-            if (chart.ValueAxis.ShowGridLines) {
-                foreach (var tick in layout.ValueTicks)
-                    Line (grid, tick, layout.Horizontal);
-            }
+            foreach (var tick in layout.GridLines)
+                Line (grid, tick, layout.Horizontal);
 
-            if (chart.SecondaryValueAxis.ShowGridLines) {
-                foreach (var tick in layout.SecondaryTicks)
-                    Line (grid, tick, layout.Horizontal);
-            }
+            foreach (var (from, to) in layout.MoreAxes)
+                g.DrawLine (axis, Crisp (from.X), Crisp (from.Y), Crisp (to.X), Crisp (to.Y));
 
             if (chart.CategoryAxis.ShowGridLines) {
                 foreach (var position in layout.CategoryLines)

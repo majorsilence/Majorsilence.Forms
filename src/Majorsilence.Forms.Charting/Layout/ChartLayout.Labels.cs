@@ -335,9 +335,9 @@ namespace Majorsilence.Forms.Charting.Layout
                     target.Y = label.Location.Y + label.Size.Height / 2 + 4;
             }
             else {
-                var side = annotation.UseSecondaryAxis ? secondary : primary;
+                var side = SideOf (annotation);
 
-                if (annotation.Point is not null || NoAxes || side.Scale is null || (side.Axis.Logarithmic && annotation.Y <= 0))
+                if (annotation.Point is not null || NoAxes || side?.Scale is null || (side.Axis.Logarithmic && annotation.Y <= 0))
                     return null;
 
                 if (Round is { } round)

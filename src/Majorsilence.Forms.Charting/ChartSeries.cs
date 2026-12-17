@@ -24,6 +24,7 @@ namespace Majorsilence.Forms.Charting
         private string? value_member;
         private string? size_member;
         private bool use_secondary_axis;
+        private ChartValueAxis? value_axis;
         private string? low_member;
         private string? target_member;
         private string? total_member;
@@ -175,6 +176,10 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets whether the values are on <see cref="Chart.SecondaryValueAxis"/>, for a series in another unit.</summary>
         public bool UseSecondaryAxis { get => use_secondary_axis; set => Set (ref use_secondary_axis, value); }
+
+        /// <summary>Gets or sets which axis of the chart the values are on, such as one from <see cref="Chart.MoreValueAxes"/>. Null, the default, leaves it to <see cref="UseSecondaryAxis"/>.</summary>
+        /// <remarks>A radar, polar chart or radial gauge has only <see cref="Chart.ValueAxis"/>, and a pie or another type without axes has none.</remarks>
+        public ChartValueAxis? ValueAxis { get => value_axis; set => Set (ref value_axis, value); }
 
         internal bool IsPie => chart_type is ChartSeriesType.Pie or ChartSeriesType.Doughnut;
 

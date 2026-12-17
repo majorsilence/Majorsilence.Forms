@@ -214,6 +214,25 @@ namespace Majorsilence.Forms.Charting.Tests
             sideways.SecondaryValueAxis.Title = "South gate";
             Save ("bars-two-axes", sideways);
 
+            foreach (var (name, type, third) in new[] { ("four-axes", ChartSeriesType.Line, ChartAxisSide.Far), ("four-axes-bars", ChartSeriesType.Bar, ChartAxisSide.Near) }) {
+                var weather = new Chart { Title = "Visitors and the weather" };
+                weather.ValueAxis.Title = "Visitors";
+                weather.SecondaryValueAxis.Title = "Temperature (°C)";
+                var rain = weather.MoreValueAxes.Add ("Rain (mm)", third);
+                var wind = weather.MoreValueAxes.Add ("Wind (km/h)");
+                (string Name, ChartValueAxis Axis, double[] Values)[] measured = [("Visitors", weather.ValueAxis, [1200, 1900, 2600, 2400]), ("Temperature", weather.SecondaryValueAxis, [12, 18, 23, 21]), ("Rain", rain, [80, 62, 41, 55]), ("Wind", wind, [22, 17, 12, 14])];
+
+                foreach (var (what, axis, values) in measured) {
+                    var line = weather.Series.Add (what, type);
+                    line.ValueAxis = axis;
+
+                    for (var i = 0; i < values.Length; i++)
+                        line.Points.Add (new[] { "May", "June", "July", "August" }[i], values[i]);
+                }
+
+                Save (name, weather);
+            }
+
             var temperatures = new Chart { Title = "Temperature by month" };
             temperatures.ValueAxis.References.AddBand (18, 24, "Comfortable");
             var range = temperatures.Series.Add ("Range", ChartSeriesType.RangeColumn);

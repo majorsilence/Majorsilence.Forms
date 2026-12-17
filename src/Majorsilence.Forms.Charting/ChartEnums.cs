@@ -74,6 +74,15 @@ namespace Majorsilence.Forms.Charting
         PolarPoint,
     }
 
+    /// <summary>Which side of the plot a value axis is on.</summary>
+    public enum ChartAxisSide
+    {
+        /// <summary>The side of <see cref="Chart.ValueAxis"/>: on the left, or below bars.</summary>
+        Near,
+        /// <summary>The side of <see cref="Chart.SecondaryValueAxis"/>: on the right, or above bars.</summary>
+        Far,
+    }
+
     /// <summary>How a <see cref="ChartTrend"/> follows its series.</summary>
     public enum ChartTrendType
     {
