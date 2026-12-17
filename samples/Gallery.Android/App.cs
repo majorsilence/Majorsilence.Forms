@@ -20,6 +20,8 @@ namespace Gallery.Android
     [Application]
     public class GalleryApplication : AvaloniaAndroidApplication<GalleryAvaloniaApp>
     {
+        private static readonly object smoke_test_sound = new ();
+
         public GalleryApplication (IntPtr handle, JniHandleOwnership transfer) : base (handle, transfer)
         {
         }
@@ -44,6 +46,46 @@ namespace Gallery.Android
             MSForms.Application.Resumed += (_, _) => Log.Info (Tag, "Resumed");
         }
 
+        // For what Android does in its own time. Well inside the settle time of android-smoke-test.sh, which
+        // prints the WAITED line, so that a check that starts to need longer is seen before it fails.
+        private static bool WaitUntil (string tag, string what, Func<bool> check)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew ();
+
+            for (var tries = 1; ; tries++) {
+                if (check ()) {
+                    if (tries > 1)
+                        Log.Info (tag, $"WAITED {clock.ElapsedMilliseconds} ms for {what}");
+
+                    return true;
+                }
+
+                if (clock.Elapsed > TimeSpan.FromSeconds (10))
+                    return false;
+
+                Thread.Sleep (250);
+            }
+        }
+
+        // Two of the tests play it, each on its own thread, and neither may find it half written.
+        private string? ExtractSmokeTestSound ()
+        {
+            if (FilesDir?.AbsolutePath is not { } directory)
+                return null;
+
+            lock (smoke_test_sound) {
+                var path = System.IO.Path.Combine (directory, "audio-smoke-test.wav");
+
+                if (!System.IO.File.Exists (path)) {
+                    using var source = Assets!.Open ("audio-smoke-test.wav");
+                    using var destination = System.IO.File.Create (path);
+                    source.CopyTo (destination);
+                }
+
+                return path;
+            }
+        }
+
         // Not a xunit test -- there is no test runner on the emulator android-smoke boots. This exercises
         // register item F8's IAudioBackend seam for real on a device/emulator and logs a single line
         // android-smoke-test.sh greps for, so "SoundPlayer and SystemSounds play on an Android emulator"
@@ -54,17 +96,10 @@ namespace Gallery.Android
         {
             const string Tag = "F8_AUDIO_SMOKE";
             try {
-                var filesDir = FilesDir?.AbsolutePath;
-                if (filesDir is null) {
+                var path = ExtractSmokeTestSound ();
+                if (path is null) {
                     Log.Warn (Tag, "SKIP: FilesDir unavailable");
                     return;
-                }
-
-                var path = System.IO.Path.Combine (filesDir, "audio-smoke-test.wav");
-                if (!System.IO.File.Exists (path)) {
-                    using var src = Assets!.Open ("audio-smoke-test.wav");
-                    using var dest = System.IO.File.Create (path);
-                    src.CopyTo (dest);
                 }
 
                 if (MSForms.Backends.Platform.Backend is not MSForms.Backends.IAudioBackend audio) {
@@ -80,13 +115,18 @@ namespace Gallery.Android
                     file.Wait ();
                 }
 
-                using (var system = audio.PlaySystemSound (nameof (MSForms.Media.SystemSounds.Hand))) {
-                    if (system is null) {
-                        Log.Error (Tag, "FAIL: PlaySystemSound returned null");
-                        return;
-                    }
-                    system.Wait ();
+                // This has returned null in CI and then worked on the same code. The likely reason is that on a first
+                // boot, which is every boot there, Android sets its default notification sound only once it has
+                // scanned its media. The backend hides the exception, so a failure says whether one was set.
+                MSForms.Media.IPlayingSound? system = null;
+                if (!WaitUntil (Tag, "PlaySystemSound", () => (system = audio.PlaySystemSound (nameof (MSForms.Media.SystemSounds.Hand))) is not null)) {
+                    var chosen = global::Android.Media.RingtoneManager.GetActualDefaultRingtoneUri (this, global::Android.Media.RingtoneType.Notification);
+                    Log.Error (Tag, $"FAIL: PlaySystemSound returned null (the default notification sound is {chosen?.ToString () ?? "not set"})");
+                    return;
                 }
+
+                using (system)
+                    system!.Wait ();
 
                 Log.Info (Tag, "PASS: PlayFile and PlaySystemSound both completed with no exception");
             } catch (Exception ex) {
@@ -108,17 +148,10 @@ namespace Gallery.Android
                     return;
                 }
 
-                var filesDir = FilesDir?.AbsolutePath;
-                if (filesDir is null) {
+                var path = ExtractSmokeTestSound ();
+                if (path is null) {
                     Log.Warn (Tag, "SKIP: FilesDir unavailable");
                     return;
-                }
-
-                var path = System.IO.Path.Combine (filesDir, "audio-smoke-test.wav");
-                if (!System.IO.File.Exists (path)) {
-                    using var src = Assets!.Open ("audio-smoke-test.wav");
-                    using var dest = System.IO.File.Create (path);
-                    src.CopyTo (dest);
                 }
 
                 using var player = new MSForms.Media.AudioPlayer (path) {
@@ -215,19 +248,17 @@ namespace Gallery.Android
 
                 // Show() itself never throws -- Android 13+'s own contract for a missing POST_NOTIFICATIONS
                 // grant is to silently no-op, not raise -- so "no exception" alone does not prove anything
-                // posted. ActiveNotifications is this process's own, immediate way to check for real,
-                // instead of only trusting android-smoke-test.sh's later, external dumpsys check.
-                var posted = AndroidX.Core.App.NotificationManagerCompat.From (this)?.ActiveNotifications;
-                var found = false;
-                if (posted is not null) {
-                    foreach (var n in posted) {
-                        if (n?.Id == 1001) {
-                            found = true;
-                            break;
-                        }
+                // posted. ActiveNotifications is this process's own way to check for real, instead of only
+                // trusting android-smoke-test.sh's later, external dumpsys check. The system posts a
+                // notification after Show() has returned, so it is not always there straight away.
+                if (!WaitUntil (Tag, "ActiveNotifications", () => {
+                    foreach (var n in AndroidX.Core.App.NotificationManagerCompat.From (this)?.ActiveNotifications ?? []) {
+                        if (n?.Id == 1001)
+                            return true;
                     }
-                }
-                if (!found) {
+
+                    return false;
+                })) {
                     Log.Error (Tag, "FAIL: Show() did not throw, but notification 1001 is not in ActiveNotifications");
                     return;
                 }
