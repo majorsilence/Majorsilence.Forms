@@ -101,10 +101,12 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets the lowest X value shown on a number or date axis. Null chooses it from the data.
         /// For a date use <see cref="DateTime.ToOADate"/>.</summary>
+        /// <remarks>In a polar chart it is the angle at the top, and null is 0.</remarks>
         public double? Minimum { get => minimum; set => Set (ref minimum, CheckLimit (value)); }
 
         /// <summary>Gets or sets the highest X value shown on a number or date axis. Null chooses it from the data,
         /// as does one that is not above <see cref="Minimum"/>. For a date use <see cref="DateTime.ToOADate"/>.</summary>
+        /// <remarks>In a polar chart it is where one time round ends, and null is 360 above <see cref="Minimum"/>. 24 makes a clock.</remarks>
         public double? Maximum { get => maximum; set => Set (ref maximum, CheckLimit (value)); }
 
         /// <summary>Gets or sets the slope of the labels, from 0 (level) to 90 degrees. Null slopes them only when they do not fit. Bar charts ignore it.</summary>

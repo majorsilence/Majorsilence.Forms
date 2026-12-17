@@ -461,7 +461,7 @@ namespace Majorsilence.Forms.Charting
 
         /// <summary>Gets or sets how long a change to the data takes to show. Zero, the default, shows it at once, and so does a
         /// system that is set to reduce motion.</summary>
-        /// <remarks>Zooming and resizing are never animated. Clicks, keys and screen readers work with the new data from the start.</remarks>
+        /// <remarks>Zooming and resizing are never animated, nor is a chart of more than 5,000 points. Clicks, keys and screen readers work with the new data from the start.</remarks>
         public TimeSpan AnimationDuration {
             get => animation_duration;
             set {

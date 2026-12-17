@@ -340,8 +340,12 @@ namespace Majorsilence.Forms.Charting.Layout
                 if (annotation.Point is not null || NoAxes || side.Scale is null || (side.Axis.Logarithmic && annotation.Y <= 0))
                     return null;
 
-                var (along, value) = (PlaceOnCategoryAxis (annotation.X), ValuePosition (side, annotation.Y));
-                target = Horizontal ? new PointF (value, along) : new PointF (along, value);
+                if (Round is { } round)
+                    target = round.At (AngleAt (annotation.X), DistanceOf (annotation.Y));
+                else {
+                    var (along, value) = (PlaceOnCategoryAxis (annotation.X), ValuePosition (side, annotation.Y));
+                    target = Horizontal ? new PointF (value, along) : new PointF (along, value);
+                }
             }
 
             return NoAxes || IsInView (target) ? target : null;

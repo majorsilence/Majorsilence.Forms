@@ -210,6 +210,7 @@ namespace Majorsilence.Forms.Charting
     {
         private readonly Action changed;
         private bool suspended;
+        private int? limit;
 
         internal ChartPointCollection (Action changed) => this.changed = changed;
 
@@ -306,21 +307,72 @@ namespace Majorsilence.Forms.Charting
             return point;
         }
 
-        // Replaces the contents with one notification, so binding a long list does not notify once per row.
-        internal void ReplaceWith (IEnumerable<ChartPoint> points)
+        /// <summary>Gets or sets how many points are kept, for data that keeps coming. Adding one more takes out the first. Null, the default, keeps all.</summary>
+        public int? Limit {
+            get => limit;
+            set {
+                if (value < 1)
+                    throw new ArgumentOutOfRangeException (nameof (value), value, "The limit must be at least 1.");
+
+                limit = value;
+
+                if (Trim ())
+                    Notify ();
+            }
+        }
+
+        /// <summary>Adds several points with one change to the chart, where adding each would make one for every point.</summary>
+        public void AddRange (IEnumerable<ChartPoint> points)
+        {
+            ArgumentNullException.ThrowIfNull (points);
+            Together (() => {
+                foreach (var point in points)
+                    Add (point);
+            });
+        }
+
+        internal void InsertRange (int index, List<ChartPoint> points) => Together (() => {
+            for (var i = 0; i < points.Count; i++)
+                Insert (index + i, points[i]);
+        });
+
+        internal void RemoveRange (int index, int count) => Together (() => {
+            for (var i = 0; i < count; i++)
+                RemoveAt (index);
+        });
+
+        // Binding a long list does not notify once per row.
+        internal void ReplaceWith (IEnumerable<ChartPoint> points) => Together (() => {
+            Clear ();
+
+            foreach (var point in points)
+                Add (point);
+        });
+
+        // Also when it fails halfway, as what was added before that is there.
+        private void Together (Action change)
         {
             suspended = true;
 
             try {
-                Clear ();
-
-                foreach (var point in points)
-                    Add (point);
+                change ();
             } finally {
                 suspended = false;
+                Trim ();
+                changed ();
             }
+        }
 
-            changed ();
+        private bool Trim ()
+        {
+            if (Count - limit is not { } over || over <= 0)
+                return false;
+
+            for (var i = 0; i < over; i++)
+                this[i].Changed -= changed;
+
+            ((List<ChartPoint>) Items).RemoveRange (0, over);
+            return true;
         }
 
         /// <inheritdoc/>
@@ -362,8 +414,11 @@ namespace Majorsilence.Forms.Charting
 
         private void Notify ()
         {
-            if (!suspended)
-                changed ();
+            if (suspended)
+                return;
+
+            Trim ();
+            changed ();
         }
     }
 }

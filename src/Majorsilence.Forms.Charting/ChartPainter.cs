@@ -43,7 +43,9 @@ namespace Majorsilence.Forms.Charting
                     g.FillRectangle (plot, layout.PlotArea);
                 }
 
-                if (!layout.NoAxes) {
+                if (layout.Round is { } round) {
+                    DrawRound (g, layout, round, colors, chart);
+                } else if (!layout.NoAxes) {
                     DrawBands (g, layout, colors);
 
                     if (!chart.Sparkline)
@@ -83,7 +85,7 @@ namespace Majorsilence.Forms.Charting
 
                 foreach (var label in layout.DataLabels) {
                     // Not struck through by a reference line.
-                    if (label.On is null && layout.IsCrossed (label))
+                    if (label.On is null && layout.Round is null && layout.IsCrossed (label))
                         DrawBacking (g, label, colors.Surface);
 
                     DrawText (g, label.On is { } on ? label with { Color = ChartLayout.Contrast (Shade (on)) } : label, font, text);
@@ -165,7 +167,11 @@ namespace Majorsilence.Forms.Charting
             var state = g.Save ();
 
             // A fixed axis limit or zooming in can put values outside the plot.
-            if (!layout.NoAxes)
+            if (layout.Round is { } round) {
+                using var plot = new GraphicsPath ();
+                plot.AddEllipse (Circle (round.Center, round.Radius + ChartLayout.PlotOverhang));
+                g.SetClip (plot);
+            } else if (!layout.NoAxes)
                 g.SetClip (layout.Clip);
 
             // Behind everything else, as they cover the most.
@@ -175,6 +181,9 @@ namespace Majorsilence.Forms.Charting
             var several_histograms = layout.Marks.Where (m => m.Series.ChartType == ChartSeriesType.Histogram).Select (m => m.Series).Distinct ().Skip (1).Any ();
 
             foreach (var mark in layout.Marks) {
+                if (mark.Hidden)
+                    continue;
+
                 if (mark is BarMark { Series.ChartType: ChartSeriesType.Dumbbell } dumbbell) {
                     DrawDumbbell (g, dumbbell, shade (dumbbell), surface);
                 } else if (mark is BarMark { Box: { } box } boxed) {
@@ -230,7 +239,7 @@ namespace Majorsilence.Forms.Charting
             }
 
             foreach (var mark in layout.Marks) {
-                if (mark is not MarkerMark { Visible: true } marker || mark.Series.ChartType == ChartSeriesType.Bubble)
+                if (mark is not MarkerMark { Visible: true, Hidden: false } marker || mark.Series.ChartType == ChartSeriesType.Bubble)
                     continue;
 
                 DrawMarker (g, marker, marker.Radius, shade (marker), surface);
@@ -381,7 +390,7 @@ namespace Majorsilence.Forms.Charting
         private static void DrawReferenceLines (Graphics g, ChartLayout layout, ChartColors colors)
         {
             foreach (var shape in layout.References) {
-                if (shape.Reference is not ChartReferenceLine line || shape.Arc is not null)
+                if (shape.Reference is not ChartReferenceLine line || (shape.Arc is not null && shape.Radii is null))
                     continue;
 
                 using var pen = new Pen (line.Color.Or (colors.Reference), line.LineWidth);
@@ -389,8 +398,91 @@ namespace Majorsilence.Forms.Charting
                 if (line.Dashed)
                     pen.DashPattern = [4, 3];
 
+                if (shape is { Arc: { } arc, Radii: { } radii }) {
+                    var round = layout.Round!;
+
+                    if (arc.Sweep == 0) {
+                        g.DrawLine (pen, round.Center, round.At (arc.Start, radii.Outer));
+                    } else {
+                        using var ring = RingPath (round, radii.Outer);
+                        g.DrawPath (pen, ring);
+                    }
+
+                    continue;
+                }
+
                 g.DrawLine (pen, shape.Bounds.Left, shape.Bounds.Top, shape.Bounds.Right, shape.Bounds.Bottom);
             }
+        }
+
+        // What is behind the data of a radar or polar chart: bands, and a grid of rings and spokes.
+        private static void DrawRound (Graphics g, ChartLayout layout, RoundPlot round, ChartColors colors, Chart chart)
+        {
+            if (chart.ValueAxis.ShowStripes && !chart.Sparkline) {
+                using var stripe = new SolidBrush (colors.Stripe);
+
+                for (var i = 0; i + 1 < round.Rings.Length; i += 2) {
+                    using var between = RingPath (round, round.Rings[i + 1], round.Rings[i]);
+                    g.FillPath (stripe, between);
+                }
+            }
+
+            foreach (var shape in layout.References) {
+                if (shape is not { Reference: ChartReferenceBand, Arc: { } arc, Radii: { } radii })
+                    continue;
+
+                using var fill = new SolidBrush (Color.FromArgb (BandTint, shape.Reference.Color.Or (colors.Reference)));
+
+                if (!shape.Vertical) {
+                    using var band = RingPath (round, radii.Outer, radii.Inner);
+                    g.FillPath (fill, band);
+                    continue;
+                }
+
+                // A slice of the whole, which has the corners of the rings.
+                var state = g.Save ();
+                using var whole = RingPath (round, round.Radius);
+                using var slice = ArcPath (round.Center, round.Radius, 0, arc.Start, arc.Sweep);
+                g.SetClip (whole);
+                g.FillPath (fill, slice);
+                g.Restore (state);
+            }
+
+            using var grid = new Pen (colors.Grid);
+            using var edge = new Pen (colors.AxisLine);
+
+            if (chart.ValueAxis.ShowGridLines && !chart.Sparkline) {
+                foreach (var ring in round.Rings) {
+                    if (ring < 0.5f || ring > round.Radius - 0.5f)
+                        continue;
+
+                    using var path = RingPath (round, ring);
+                    g.DrawPath (grid, path);
+                }
+            }
+
+            if (!chart.Sparkline) {
+                foreach (var spoke in round.Spokes)
+                    g.DrawLine (grid, round.Center, round.At (spoke, round.Radius));
+            }
+
+            using var rim = RingPath (round, round.Radius);
+            g.DrawPath (edge, rim);
+        }
+
+        // All the way round at one distance from the centre, with a hole if there is a second.
+        private static GraphicsPath RingPath (RoundPlot round, float outer, float inner = 0)
+        {
+            if (round.Sides == 0)
+                return ArcPath (round.Center, outer, inner, 0, 360);
+
+            var path = new GraphicsPath ();
+            path.AddPolygon (Array.ConvertAll (round.Spokes, s => round.At (s, outer)));
+
+            if (inner > 0)
+                path.AddPolygon (Array.ConvertAll (round.Spokes, s => round.At (s, inner)));
+
+            return path;
         }
 
         // What is behind the values of a radial gauge: the rest of each arc, and the bands of the axis around them.
@@ -491,7 +583,9 @@ namespace Majorsilence.Forms.Charting
             // Back along the lower edge, which makes one closed shape.
             if (area.LowerBeziers is { } lower)
                 path.AddBeziers (lower.Reverse ().ToArray ());
-            else
+            else if (area.Lower.Length == 1)
+                path.AddLine (area.Upper[^1], area.Lower[0]);   // the centre of a radar or polar chart
+            else if (area.Lower.Length > 1)
                 path.AddLines (area.Lower.Reverse ().ToArray ());
 
             path.CloseFigure ();
@@ -586,7 +680,9 @@ namespace Majorsilence.Forms.Charting
             var plot = layout.PlotArea;
             var place = Crisp (marks[0].Place);
 
-            if (layout.Horizontal)
+            if (layout.Round is { } round)
+                g.DrawLine (pen, round.Center, round.At (marks[0].Place - 90, round.Radius));
+            else if (layout.Horizontal)
                 g.DrawLine (pen, plot.Left, place, plot.Right, place);
             else
                 g.DrawLine (pen, place, plot.Top, place, plot.Bottom);
@@ -607,11 +703,11 @@ namespace Majorsilence.Forms.Charting
         {
             using var ring = new SolidBrush (surface);
             using var fill = new SolidBrush (color);
-            g.FillEllipse (ring, Circle (marker.Center, radius + 1.5f));
+            g.FillEllipse (ring, Circle (marker.Center, radius + ChartLayout.MarkerRing));
             g.FillEllipse (fill, Circle (marker.Center, radius));
 
             if (marker.Low is not null) {
-                g.FillEllipse (ring, Circle (marker.LowCenter, radius + 1.5f));
+                g.FillEllipse (ring, Circle (marker.LowCenter, radius + ChartLayout.MarkerRing));
                 g.FillEllipse (fill, Circle (marker.LowCenter, radius));
             }
         }

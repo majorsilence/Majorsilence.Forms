@@ -13,7 +13,7 @@ using Majorsilence.Forms.Drawing.Imaging;
 
 namespace Majorsilence.Forms.Charting
 {
-    /// <summary>Draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie, doughnut, funnel and pyramid charts, treemaps and gauges.</summary>
+    /// <summary>Draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie, doughnut, funnel, pyramid, radar and polar charts, treemaps and gauges.</summary>
     /// <remarks>Add a <see cref="ChartSeries"/> to <see cref="Series"/>, then add points to it or bind it with
     /// <see cref="DataSource"/> and <see cref="ChartSeries.ValueMember"/>. Use it from the UI thread.</remarks>
     public partial class Chart : Control, Automation.IAutomationStateProvider
@@ -46,11 +46,14 @@ namespace Majorsilence.Forms.Charting
         private bool show_tool_tips = true;
         private bool show_crosshair;
         private bool binding;
+        private Point? pointer;            // where the mouse is, when it is over the chart and not dragging
+        private bool pointing_again;       // about to look again at what is there, as the data has changed
+        private (string Text, Point At)? shown_tip;
 
         /// <summary>Initializes a new instance of the <see cref="Chart"/> class.</summary>
         public Chart ()
         {
-            binder = new ChartDataBinder (Rebind);
+            binder = new ChartDataBinder (Rebind, () => binding || IsDisposed);
             Series = new ChartSeriesCollection (OnModelChanged, Rebind);
             CategoryAxis = new ChartCategoryAxis ();
             ValueAxis = new ChartValueAxis (showGridLines: true);
@@ -134,7 +137,7 @@ namespace Majorsilence.Forms.Charting
             }
         }
 
-        /// <summary>Gets or sets whether pointing at a data point shows its value.</summary>
+        /// <summary>Gets or sets whether pointing at a data point shows its value. While it does, changes to the data show in it too.</summary>
         public bool ShowToolTips {
             get => show_tool_tips;
             set {
@@ -146,7 +149,7 @@ namespace Majorsilence.Forms.Charting
         }
 
         /// <summary>Gets or sets whether a line follows the pointer from category to category, with one tooltip for every series there.</summary>
-        /// <remarks>It also follows the arrow keys. In a scatter or bubble chart it crosses at the nearest point. Pies do not have one.</remarks>
+        /// <remarks>It also follows the arrow keys. In a scatter or bubble chart it crosses at the nearest point, and in a radar or polar chart it is a spoke. Pies do not have one.</remarks>
         public bool ShowCrosshair {
             get => show_crosshair;
             set {
@@ -294,7 +297,9 @@ namespace Majorsilence.Forms.Charting
             ArgumentNullException.ThrowIfNull (e);
             base.OnMouseMove (e);
 
-            if (!MoveDrag (e.Location))
+            pointer = MoveDrag (e.Location) ? null : e.Location;
+
+            if (pointer is not null)
                 SetPointed (PointedAt (e.Location));
         }
 
@@ -312,6 +317,7 @@ namespace Majorsilence.Forms.Charting
         protected override void OnMouseLeave (EventArgs e)
         {
             base.OnMouseLeave (e);
+            pointer = null;
             SetPointed ([]);
         }
 
@@ -414,9 +420,12 @@ namespace Majorsilence.Forms.Charting
 
             var series = current.NoAxes
                 ? [current.Marks.ToList ()]
-                : current.Marks.GroupBy (m => m.Series).OrderBy (g => Series.IndexOf (g.Key)).Select (g => g.OrderBy (Along).ToList ()).ToList ();
+                : current.Marks.GroupBy (m => m.Series).OrderBy (g => Series.IndexOf (g.Key)).Select (g => (current.Round is null ? g.OrderBy (Along) : g.AsEnumerable ()).ToList ()).ToList ();
+            var endless = current.NoAxes || current.Round is not null;   // the first comes after the last
 
             float Along (ChartMark mark) => current.Horizontal ? mark.Anchor.Y : mark.Anchor.X;
+
+            float Apart (ChartMark a, ChartMark b) => current.Round is null ? Math.Abs (Along (a) - Along (b)) : RoundPlot.Apart (a.Place, b.Place);
 
             var focused = FocusedMark;
 
@@ -434,13 +443,12 @@ namespace Majorsilence.Forms.Charting
             else if (key == Keys.End)
                 column = series[row].Count - 1;
             else if (key == back || (current.NoAxes && key == Keys.Up))
-                column = current.NoAxes && column == 0 ? series[row].Count - 1 : Math.Max (0, column - 1);
+                column = endless && column == 0 ? series[row].Count - 1 : Math.Max (0, column - 1);
             else if (key == forward || (current.NoAxes && key == Keys.Down))
-                column = current.NoAxes && column == series[row].Count - 1 ? 0 : Math.Min (series[row].Count - 1, column + 1);
+                column = endless && column == series[row].Count - 1 ? 0 : Math.Min (series[row].Count - 1, column + 1);
             else {
                 row = Math.Clamp (row + (key is Keys.Down or Keys.Right ? 1 : -1), 0, series.Count - 1);
-                var target = Along (focused);
-                column = Enumerable.Range (0, series[row].Count).MinBy (i => Math.Abs (Along (series[row][i]) - target));
+                column = Enumerable.Range (0, series[row].Count).MinBy (i => Apart (series[row][i], focused));
             }
 
             FocusPoint (series[row][column]);
@@ -452,7 +460,8 @@ namespace Majorsilence.Forms.Charting
             keyboard_used = true;
             focused_point = mark?.Point;
             mark = mark is null ? null : Reveal (mark);
-            SetPointed (mark is null ? [] : show_crosshair && CurrentLayout ().MarksAlong (mark.Anchor) is { Count: > 0 } along ? along : show_tool_tips ? [mark] : []);
+            pointer = null;   // until it moves again
+            SetPointed (mark is null ? [] : PointedBy (mark));
             Invalidate ();
 
             if (mark is null)
@@ -461,6 +470,9 @@ namespace Majorsilence.Forms.Charting
             AccessibilityNotifyClients (AccessibleEvents.ValueChange, -1);
             AccessibilityObject.RaiseAutomationNotification (AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, Describe (mark));
         }
+
+        private IReadOnlyList<ChartMark> PointedBy (ChartMark focused)
+            => show_crosshair && CurrentLayout ().MarksAlong (focused.Anchor) is { Count: > 0 } along ? along : show_tool_tips ? [focused] : [];
 
         internal void ActivatePoint (ChartMark mark)
         {
@@ -581,6 +593,8 @@ namespace Majorsilence.Forms.Charting
 
         internal static Color Opaque (Color color) => color.A == 255 ? color : color.A == 0 ? Color.White : Color.FromArgb (255, color);
 
+        internal string? ShownTip => shown_tip?.Text;
+
         private void SetPointed (IReadOnlyList<ChartMark> marks)
         {
             if (pointed.SequenceEqual (marks))
@@ -592,6 +606,7 @@ namespace Majorsilence.Forms.Charting
                 Invalidate ();
 
             if (marks.Count == 0 || !show_tool_tips) {
+                shown_tip = null;
                 tool_tip.Hide (this);
                 return;
             }
@@ -603,7 +618,37 @@ namespace Majorsilence.Forms.Charting
             if (!current.NoAxes)
                 at = new PointF (Math.Clamp (at.X, current.PlotArea.Left, current.PlotArea.Right), Math.Clamp (at.Y, current.PlotArea.Top, current.PlotArea.Bottom));
 
-            tool_tip.Show (ToolTipText (marks), this, (int) at.X + 12, (int) at.Y + 12);
+            var tip = (ToolTipText (marks), new Point ((int) at.X + 12, (int) at.Y + 12));
+
+            if (shown_tip == tip)
+                return;
+
+            shown_tip = tip;
+            tool_tip.Show (tip.Item1, this, tip.Item2);
+        }
+
+        // With data that keeps coming, a tooltip that went away at each change could not be read. It is looked at again once for any number of
+        // changes, and not while painting, as the tooltip is a window.
+        private void PointAgain ()
+        {
+            if (pointed.Count == 0 && pointer is null)
+                return;
+
+            if (!IsHandleCreated) {
+                SetPointed ([]);
+                return;
+            }
+
+            if (pointing_again)
+                return;
+
+            pointing_again = true;
+            BeginInvoke (() => {
+                pointing_again = false;
+
+                if (!IsDisposed)
+                    SetPointed (pointer is { } at ? PointedAt (at) : Focused && keyboard_used && FocusedMark is { } mark ? PointedBy (mark) : []);
+            });
         }
 
         private void Set<T> (ref T field, T value)
@@ -621,7 +666,7 @@ namespace Majorsilence.Forms.Charting
             data_changed = true;
             layout = null;
             theme_palette = null;
-            SetPointed ([]);
+            PointAgain ();
 
             if (!binding)
                 PruneSelection ();

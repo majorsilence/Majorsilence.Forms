@@ -1,6 +1,6 @@
 # Charts (`Majorsilence.Forms.Charting`)
 
-`Chart` draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts, histograms, box plots, heatmaps, candlesticks and more. It is a control like any other: dock it, theme it,
+`Chart` draws column, bar, line, area, range, waterfall, dumbbell, bullet, scatter, bubble, pie and doughnut charts, histograms, box plots, heatmaps, candlesticks, radar and polar charts and more. It is a control like any other: dock it, theme it,
 and it works on every backend. It is in its own package, `Majorsilence.Forms.Charting`.
 
 ```csharp
@@ -40,9 +40,11 @@ form.Controls.Add (chart);
 | `BoxPlot` | How the spread of values differs between categories |
 | `Heatmap` | A value for every pair of two sets of categories, such as days and hours |
 | `Candlestick`, `Ohlc` | The first, highest, lowest and last price of each period |
+| `Radar`, `RadarArea` | How a few things compare on several measures with the same scale |
+| `PolarLine`, `PolarArea`, `PolarPoint` | Values by angle: a direction, or a time of day |
 
 Bars, range bars, dumbbells, bullets and linear gauges are horizontal. They can share a chart with each other but not with the other types.
-A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series. The rest can all share one. Heatmap series can only share a chart with each other. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
+A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series. The rest can all share one. Heatmap series can only share a chart with each other, and so can radar series, and polar series. A chart that breaks these rules shows a message saying so in place of the plot, and does not throw.
 
 `Stacking` puts column, bar or area series that share a category on top of each other: `Stacked` by value, `Percent` as shares of
 100%. Columns and areas in one chart are stacked separately, and so are series on different value axes.
@@ -222,6 +224,35 @@ With a name it is in the legend. On a category axis the categories count as even
 trend also leaves out zero and less. Column, bar, line, spline, step, area and scatter series have both, bubbles, candlesticks and OHLC only
 trends, and stacked series neither.
 
+## Radar and polar charts
+
+A radar has a spoke for each category, clockwise from the top, and the value is how far out a point is:
+
+```csharp
+var spring = chart.Series.Add ("Spring", ChartSeriesType.RadarArea);
+spring.Points.Add ("Gardens", 9);
+spring.Points.Add ("Café", 6);
+spring.Points.Add ("Parking", 4);
+chart.ValueAxis.Maximum = 10;
+```
+
+The line closes unless a value is missing. The shape depends on the order of the categories, so compare distances from the centre and not areas.
+
+A polar chart takes an angle in place of a category. Angles are in degrees, clockwise from the top:
+
+```csharp
+var signal = chart.Series.Add ("Signal", ChartSeriesType.PolarLine);
+signal.Points.Add (0, 12);    // angle, value
+signal.Points.Add (45, 9);
+```
+
+Points are joined in the order they were added, and the line does not close by itself: for that, add the first point again at the end. An area
+that is not closed is filled to the centre. `CategoryAxis.Minimum` and `Maximum` are one time round, so `Maximum = 24` makes a clock.
+
+In both, the filled types start at zero. The others do too unless `ValueAxis.IncludeZero` is off. There is one value axis, its reference
+lines and bands are rings, and those of the category axis are spokes and slices. Their names are in the legend. Axis titles are not shown, and
+these charts do not zoom.
+
 ## Reference lines and bands
 
 `References` on any axis marks values on it:
@@ -287,6 +318,32 @@ prices of a candlestick, whose close is `ValueMember`, and `ErrorMember` an erro
 A source that announces its changes (`BindingList<T>`, `ObservableCollection<T>`, `DataTable`) is followed. For a plain list, call
 `DataBind ()` after changing it. A series can have its own `DataSource`.
 
+When an item is added to or removed from such a list, only that item is read. Other changes read the whole list again.
+
+## Data that keeps coming
+
+Add points as they arrive, and set `Limit` to keep only the latest:
+
+```csharp
+series.Points.Limit = 600;
+timer.Tick += (s, e) => series.Points.Add (DateTime.Now, sensor.Read ());
+```
+
+The chart draws once for any number of changes. `Points.AddRange` adds many at once, which is faster than one at a time. A tooltip stays open
+and shows the new values. Like any control, a chart can only be changed on the UI thread: from another, use `BeginInvoke`.
+
+`Limit` is for points added in code. On a bound series, take items out of the list instead: once it is longer than the `Limit`, every change reads all of it again.
+
+## Very many points
+
+A line or area of a hundred thousand points is quick enough to zoom and to update. Where several points fall in the same column of pixels,
+only the first, last, highest and lowest are drawn, so no peak is lost. Zooming in shows the rest. Columns thinner than a pixel and scatter markers that others
+cover are left out in the same way. Nothing has to be turned on, and every point still has its tooltip and can be reached by the keyboard and screen readers.
+
+- Markers on a line are hidden while they are less than about 4 units apart, whatever `ShowMarkers` is, and come back when there is room.
+- A chart of more than 5,000 points is not animated.
+- Set `CategoryAxis.Kind` to `Number` or `DateTime` for long series. Thousands of category names cost memory and only a few fit.
+
 ## Annotations
 
 `Annotations` puts notes on the chart, each with a line to what it is about:
@@ -344,7 +401,7 @@ changes, so call `ResetZoom` when showing something different, in a drill-down f
 ## Crosshair
 
 With `ShowCrosshair` a line follows the pointer, or the arrow keys, from category to category, and one tooltip gives the value of every
-series there. In a scatter or bubble chart it crosses at the nearest point.
+series there. In a scatter or bubble chart it crosses at the nearest point, and in a radar or polar chart it is a spoke.
 
 ## Selection
 
@@ -367,7 +424,7 @@ there.
 chart.AnimationDuration = TimeSpan.FromMilliseconds (300);
 ```
 
-It does nothing on a system set to reduce motion. Clicks, keys and screen readers use the new data from the start. Zooming and resizing are
+It does nothing on a system set to reduce motion, or for a chart of more than 5,000 points. Clicks, keys and screen readers use the new data from the start. Zooming and resizing are
 not animated.
 
 ## Clicks, keys and drill-down
@@ -387,7 +444,7 @@ chart.PointClick += (s, e) => ShowMonths (((Season) e.Point.Tag!).Name);
 | Escape | Clears the outline |
 | 1 to 9 | Hides or shows a series, with `Legend.AllowToggle` |
 
-In a pie, all four arrows go round the slices. Until a point is outlined, Enter and Escape still reach the form's default and cancel
+In a pie, all four arrows go round the slices. In a radar or polar chart Left and Right go round, and Up and Down change series. Until a point is outlined, Enter and Escape still reach the form's default and cancel
 buttons.
 
 ## Accessibility
@@ -449,5 +506,5 @@ other drawings, with the colours the chart has on the form.
 
 ## Not there yet
 
-More than two value axes, radar and polar charts, and thinning out very many points. See
+More than two value axes. See
 [issue #784](https://github.com/majorsilence/Majorsilence.Forms/issues/784).

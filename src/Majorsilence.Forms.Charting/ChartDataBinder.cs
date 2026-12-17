@@ -12,13 +12,20 @@ namespace Majorsilence.Forms.Charting
     internal sealed class ChartDataBinder : IDisposable
     {
         private readonly Action source_changed;
+        private readonly Func<bool> source_is_read;   // whether it is being read now, or never will be again
         private readonly List<object> watched = [];
+        private readonly List<(ChartSeries Series, object List, Reader Reader)> bindings = [];
 
-        public ChartDataBinder (Action sourceChanged) => source_changed = sourceChanged;
+        public ChartDataBinder (Action sourceChanged, Func<bool> sourceIsRead)
+        {
+            source_changed = sourceChanged;
+            source_is_read = sourceIsRead;
+        }
 
         public void Bind (Chart chart)
         {
             Unwatch ();
+            bindings.Clear ();
 
             foreach (var series in chart.Series) {
                 if (string.IsNullOrEmpty (series.ValueMember) || ListBindingHelper.GetList (series.DataSource ?? chart.DataSource) is not { } list)
@@ -28,25 +35,48 @@ namespace Majorsilence.Forms.Charting
                     throw new InvalidOperationException ("The chart's data source is not a list.");
 
                 Watch (list);
-                series.Points.ReplaceWith (Read (items, series, chart.CategoryAxis.LabelFormat));
+                var reader = new Reader (items, series, chart.CategoryAxis.LabelFormat);
+                series.Points.ReplaceWith (reader.ReadAll (items));
+                bindings.Add ((series, list, reader));
             }
         }
 
         public void Dispose () => Unwatch ();
 
-        private static List<ChartPoint> Read (IEnumerable items, ChartSeries series, string? categoryFormat)
+        // Makes points from the items of one list for one series. It finds the members once, for as long as the items are of one type.
+        private sealed class Reader
         {
-            // A typed list (a DataView or BindingSource) describes its columns itself, even with no rows.
-            var properties = (items as ITypedList)?.GetItemProperties (null);
-            var typed = properties is { Count: > 0 };
-            Type? item_type = null;
-            PropertyDescriptor? category = null, value = null, size = null, low = null, target = null, total = null, open = null, high = null, error = null;
-            var points = new List<ChartPoint> ();
+            private readonly ChartSeries series;
+            private readonly string? category_format;
+            private readonly PropertyDescriptorCollection? properties;
+            private readonly bool typed;
+            private Type? item_type;
+            private PropertyDescriptor? category, value, size, low, target, total, open, high, error;
 
-            foreach (var item in items) {
-                if (item is null)
-                    continue;
+            public Reader (IEnumerable items, ChartSeries series, string? categoryFormat)
+            {
+                this.series = series;
+                category_format = categoryFormat;
 
+                // A typed list (a DataView or BindingSource) describes its columns itself, even with no rows.
+                properties = (items as ITypedList)?.GetItemProperties (null);
+                typed = properties is { Count: > 0 };
+            }
+
+            public List<ChartPoint> ReadAll (IEnumerable items)
+            {
+                var points = new List<ChartPoint> ();
+
+                foreach (var item in items) {
+                    if (item is not null)
+                        points.Add (Read (item));
+                }
+
+                return points;
+            }
+
+            public ChartPoint Read (object item)
+            {
                 if (value is null || (!typed && item.GetType () != item_type)) {
                     item_type = item.GetType ();
                     var members = typed ? properties! : Properties (item);
@@ -62,7 +92,7 @@ namespace Majorsilence.Forms.Charting
                 }
 
                 var name = category?.GetValue (item);
-                var point = new ChartPoint (Category (name, categoryFormat), Number (value.GetValue (item), series.ValueMember!)) { Tag = item };
+                var point = new ChartPoint (Category (name, category_format), Number (value.GetValue (item), series.ValueMember!)) { Tag = item };
 
                 if (size is not null)
                     point.Size = Number (size.GetValue (item), series.SizeMember!);
@@ -101,10 +131,8 @@ namespace Majorsilence.Forms.Charting
                         break;
                 }
 
-                points.Add (point);
+                return point;
             }
-
-            return points;
         }
 
         [UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "As for every bound control, a trimmed application must keep the public properties of the types it binds.")]
@@ -176,8 +204,89 @@ namespace Majorsilence.Forms.Charting
             watched.Clear ();
         }
 
-        private void OnListChanged (object? sender, ListChangedEventArgs e) => source_changed ();
+        private void OnListChanged (object? sender, ListChangedEventArgs e)
+        {
+            if (!(e.ListChangedType switch {
+                ListChangedType.ItemAdded => Insert (sender, e.NewIndex, 1),
+                ListChangedType.ItemDeleted => Remove (sender, e.NewIndex, 1),
+                _ => false,
+            }))
+                source_changed ();
+        }
 
-        private void OnCollectionChanged (object? sender, NotifyCollectionChangedEventArgs e) => source_changed ();
+        private void OnCollectionChanged (object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (!(e.Action switch {
+                NotifyCollectionChangedAction.Add => Insert (sender, e.NewStartingIndex, e.NewItems!.Count),
+                NotifyCollectionChangedAction.Remove => Remove (sender, e.OldStartingIndex, e.OldItems!.Count),
+                _ => false,
+            }))
+                source_changed ();
+        }
+
+        // Reads only the new items. Returns false when the points are not one for each of the others, in order, and then everything has to be read again.
+        private bool Insert (object? sender, int index, int count)
+        {
+            if (Bound (sender, index, -count) is not { } list)
+                return false;
+
+            var added = new List<(ChartSeries Series, List<ChartPoint> Points)> ();
+
+            foreach (var (series, _, reader) in bindings.FindAll (b => ReferenceEquals (b.List, sender))) {
+                var points = new List<ChartPoint> ();
+
+                for (var i = index; i < index + count; i++) {
+                    if (list[i] is not { } item)
+                        return false;
+
+                    points.Add (reader.Read (item));
+                }
+
+                added.Add ((series, points));
+            }
+
+            foreach (var (series, points) in added)
+                series.Points.InsertRange (index, points);
+
+            return true;
+        }
+
+        private bool Remove (object? sender, int index, int count)
+        {
+            if (Bound (sender, index, count) is null)
+                return false;
+
+            foreach (var (series, _, _) in bindings.FindAll (b => ReferenceEquals (b.List, sender)))
+                series.Points.RemoveRange (index, count);
+
+            return true;
+        }
+
+        // The list, if every series on it has a point for each item, less or more by what changed. A list can have changed again before it says so,
+        // so the items beside the change have to be those that are expected.
+        private IList? Bound (object? sender, int index, int difference)
+        {
+            if (sender is not IList list || index < 0 || source_is_read () || !bindings.Exists (b => ReferenceEquals (b.List, sender)))
+                return null;
+
+            foreach (var (series, source, _) in bindings) {
+                if (!ReferenceEquals (source, sender))
+                    continue;
+
+                var points = series.Points;
+
+                if (points.Count != list.Count + difference || index > Math.Min (points.Count, list.Count))
+                    return null;
+
+                var (after, after_now) = difference < 0 ? (index, index - difference) : (index + difference, index);
+
+                if ((index > 0 && !Same (points[index - 1], list[index - 1])) || (after < points.Count && !Same (points[after], list[after_now])) || (after < points.Count && !Same (points[^1], list[^1])))
+                    return null;
+            }
+
+            return list;
+
+            static bool Same (ChartPoint point, object? item) => ReferenceEquals (point.Tag, item) || Equals (point.Tag, item);
+        }
     }
 }

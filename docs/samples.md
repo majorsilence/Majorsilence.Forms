@@ -37,7 +37,7 @@ runner that has only one of the two workloads — pass `-p:EnableAndroidTarget=t
 | [`PointOfSale`](#pointofsale) | A full client/server LOB app | Windows, macOS, Linux |
 | [`ThemeStudio`](#themestudio) | Live CSS theme editor and preview | Windows, macOS, Linux |
 | [`MediaPlayer`](#mediaplayer) | A video player: `MediaPlayerControl`, through the system's own player or LibVLC | Windows, macOS, Linux (needs GStreamer or libvlc) |
-| [`Charts`](#charts) | Column, line, area, bubble, doughnut, stacked bar, range, waterfall, dumbbell, bullet, funnel and treemap charts, histograms, box plots, heatmaps, candlesticks, gauges and number tiles, with a drill-down, two value axes, reference lines, notes, printing, zooming and selection | Windows, macOS, Linux |
+| [`Charts`](#charts) | Column, line, area, bubble, doughnut, stacked bar, range, waterfall, dumbbell, bullet, funnel and treemap charts, histograms, box plots, heatmaps, candlesticks, radar and polar charts, gauges and number tiles, with a drill-down, live data, 100,000 points, two value axes, reference lines, notes, printing, zooming and selection | Windows, macOS, Linux |
 | [`CssShowcase`](#cssshowcase) | One small window styled by the newer theme CSS: transitions, gradients, shadows, focus rings, `@media`, `@keyframes` | Windows, macOS, Linux |
 | [`EmbeddingAvalonia` / `EmbeddingUno` / `EmbeddingWinForms` / `EmbeddingGtk4`](#embeddingavalonia--embeddinguno--embeddingwinforms--embeddinggtk4) | Majorsilence.Forms hosted *inside* a native app | Desktop (WinForms: Windows only; Gtk4: needs GTK 4) |
 | [`WinFormsInterop`](#winformsinterop-windows-only) | Bi-directional `System.Windows.Forms` interop | Windows |
@@ -481,7 +481,7 @@ dotnet run --project samples/WinFormsCompatDemoVb    # Visual Basic
 
 ### Charts
 
-Twenty-two [`Chart`](charting.md) controls on six pages, the fourth with a row of `KpiTile`s, the fifth with a histogram, a box plot, a heatmap and prices with their average, and the last with notes, printing and a pie of many small slices. On the first, click a season, or move to it with the arrow keys and press
+Twenty-six [`Chart`](charting.md) controls on seven pages, the fourth with a row of `KpiTile`s, the fifth with a histogram, a box plot, a heatmap and prices with their average, the sixth with notes, printing and a pie of many small slices, and the last with a radar, a clock, a line of 100,000 points and a chart that gets a new point every second. On the first, click a season, or move to it with the arrow keys and press
 Enter, to see its months. The second has stacked areas, two value axes, bubbles, and a logarithmic axis over dates. Between them they
 also show a crosshair, selection, animation, zooming and a legend that hides series.
 

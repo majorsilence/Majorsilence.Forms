@@ -14,6 +14,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private const float Margin = 8;
         private const float Gap = 6;
         internal const float PlotOverhang = 5;   // how far a marker on the plot's edge is drawn past it
+        internal const float MarkerRing = 1.5f;   // of background round a marker, which keeps markers apart where lines cross
         private const float MarkerRadius = 3.5f;
         private const float MaximumThickness = 56;   // two columns across a wide chart would otherwise be slabs
 
@@ -52,6 +53,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public bool Horizontal { get; private set; }
         public bool NoAxes { get; private set; }
         public GaugeParts? Gauge { get; private set; }
+        public RoundPlot? Round { get; private set; }
         public IReadOnlyList<ChartText> CenterTexts => center_texts;   // what a gauge says in its middle
         public AxisScale? Scale => primary?.Scale;
         public AxisScale? SecondaryScale => secondary?.Scale;
@@ -98,7 +100,7 @@ namespace Majorsilence.Forms.Charting.Layout
         public ChartMark? HitTest (PointF location)
         {
             // What a fixed limit puts outside the plot is not drawn, so it cannot be pointed at.
-            if (!NoAxes && !Clip.Contains (location))
+            if (!NoAxes && !(Round is null ? Clip.Contains (location) : IsWithin (location, PlotOverhang)))
                 return null;
 
             // Markers first: they are drawn over the columns.
@@ -118,7 +120,9 @@ namespace Majorsilence.Forms.Charting.Layout
         }
 
         // Contains leaves out the right and bottom edges, where the first and last points often are.
-        public bool IsInView (PointF location) => RectangleF.Inflate (PlotArea, 0.5f, 0.5f).Contains (location);
+        public bool IsInView (PointF location) => Round is null ? RectangleF.Inflate (PlotArea, 0.5f, 0.5f).Contains (location) : IsWithin (location, 0.5f);
+
+        private bool IsWithin (PointF location, float tolerance) => MarkerMark.Distance (location, Round!.Center) <= Round.Radius + tolerance;
 
         // What a crosshair at a location reads: every point at the nearest place along the axis, or in a scatter chart, where no two
         // share one, the nearest point.
@@ -131,6 +135,19 @@ namespace Majorsilence.Forms.Charting.Layout
 
             if (seen.Count == 0)
                 return [];
+
+            if (Round is { } round) {
+                if (!IsWithin (location, PlotOverhang))
+                    return [];
+
+                // Points that are not joined do not line up with those of another series.
+                if (marks.TrueForAll (m => m.Series.ChartType == ChartSeriesType.PolarPoint))
+                    return [seen.MinBy (m => MarkerMark.Distance (location, m.Anchor))!];
+
+                var turn = round.Turn (location);
+                var nearest = seen.MinBy (m => RoundPlot.Apart (m.Place, turn))!.Place;
+                return seen.Where (m => RoundPlot.Apart (m.Place, nearest) < 0.01f).ToList ();
+            }
 
             if (IsScatter)
                 return [seen.MinBy (m => MarkerMark.Distance (location, m.Anchor))!];
@@ -216,7 +233,11 @@ namespace Majorsilence.Forms.Charting.Layout
                     BuildGauge (shown[0], area);
                     break;
                 default:
-                    BuildCartesian (shown, area);
+                    if (shown[0].IsRound)
+                        BuildRound (shown, area);
+                    else
+                        BuildCartesian (shown, area);
+
                     break;
             }
 
@@ -250,6 +271,18 @@ namespace Majorsilence.Forms.Charting.Layout
                 return shown.Any (s => s.IsPie)
                     ? "A pie or doughnut series must be the only visible series."
                     : "A funnel, pyramid, treemap or radial gauge must be the only visible series.";
+
+            if (shown.Any (s => s.IsRound)) {
+                if (shown.Any (s => !s.IsRadar) && shown.Any (s => !s.IsPolar))
+                    return shown.Any (s => s.IsRadar) ? "Radar series cannot be combined with other types." : "Polar series cannot be combined with other types.";
+
+                if (shown.Any (s => s.UseSecondaryAxis))
+                    return "A radar or polar chart has only one value axis.";
+
+                return Lacks (ChartSeriesType.PolarLine, p => p.UsableX is not null) || Lacks (ChartSeriesType.PolarArea, p => p.UsableX is not null) || Lacks (ChartSeriesType.PolarPoint, p => p.UsableX is not null)
+                    ? "A polar series needs points with an X, which is their angle."
+                    : null;
+            }
 
             if (shown.Any (s => s.IsHorizontal) && shown.Any (s => !s.IsHorizontal)) {
                 return shown.Any (s => s.ChartType == ChartSeriesType.Bar)
@@ -351,6 +384,11 @@ namespace Majorsilence.Forms.Charting.Layout
                 // In a bubble that is big enough for it.
                 if (mark.Series.ChartType == ChartSeriesType.Bubble && Math.Max (size.Width, size.Height) < marker.Radius * 1.7f) {
                     Place (text, marker.Center, size, null, placed);
+                    return;
+                }
+
+                if (Round is not null) {
+                    LabelOutwards (marker, text, size, placed);
                     return;
                 }
 

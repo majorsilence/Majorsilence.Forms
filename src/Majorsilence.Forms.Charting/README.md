@@ -2,7 +2,7 @@
 
 A `Chart` control for [Majorsilence.Forms](https://www.nuget.org/packages/Majorsilence.Forms): column, bar, line,
 area, range, waterfall, dumbbell, bullet, scatter, bubble, pie, doughnut, funnel and pyramid charts, histograms, box plots, heatmaps,
-candlesticks, treemaps, gauges and sparklines. A `KpiTile`
+candlesticks, treemaps, gauges, radar and polar charts and sparklines. A `KpiTile`
 shows one number and how it has changed. Both draw only through `Majorsilence.Forms.Drawing` and have no third-party charting dependency, so they
 work on every backend.
 
@@ -34,6 +34,7 @@ chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 - `ZoomMode`, `ShowCrosshair`, `SelectionMode`, `Legend.AllowToggle` and `AnimationDuration` turn on zooming, a crosshair,
   selection, hiding series from the legend and animated changes.
 - `Annotations` adds notes with a line to a point or a place on the axes.
+- `Points.Limit` keeps the latest points of live data, and lines of 100,000 points draw without losing a peak.
 - `SavePng` writes the chart as an image at any size, and `CreatePrintDocument` prints it, previews it or makes a PDF.
 - The arrow keys move between points and Enter clicks one. Screen readers are given every point.
 - `Chart { … }` and `Chart::series-1 { … }` rules in a CSS theme set its colours.
@@ -41,5 +42,5 @@ chart.PointClick += (s, e) => ShowDetails (e.Point.Tag);   // the bound item
 [Full guide](https://github.com/majorsilence/Majorsilence.Forms/blob/main/docs/charting.md)
 
 A pie, doughnut, funnel, pyramid, treemap or radial gauge must be the only visible series, and horizontal series (bar, range bar, dumbbell, bullet,
-linear gauge) and heatmaps cannot be mixed with the others. The chart
+linear gauge), heatmaps, radar series and polar series cannot be mixed with the others. The chart
 says so in place of the plot when they are.

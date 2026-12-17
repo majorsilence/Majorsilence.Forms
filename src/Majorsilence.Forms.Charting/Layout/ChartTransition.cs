@@ -22,6 +22,10 @@ namespace Majorsilence.Forms.Charting.Layout
         // Null when nothing moves. Without a layout to come from, everything grows from its axis.
         public static ChartTransition? Create (ChartLayout? from, ChartLayout to)
         {
+            // Each moment has every shape of its own, so with very many the picture would fall behind.
+            if (to.Marks.Count > ChartLayout.Many || from?.Marks.Count > ChartLayout.Many)
+                return null;
+
             var transition = new ChartTransition (from, to, out var moves);
             return moves ? transition : null;
         }
@@ -32,7 +36,7 @@ namespace Majorsilence.Forms.Charting.Layout
             starts = new Start[to.Marks.Count];
 
             // Points are matched by name and not by object, because binding makes new ones each time.
-            var before = from is null || from.NoAxes != to.NoAxes || from.Horizontal != to.Horizontal ? [] : Named (from).ToDictionary (n => n.Key, n => n.Mark);
+            var before = from is null || from.NoAxes != to.NoAxes || from.Round is null != to.Round is null || from.Horizontal != to.Horizontal ? [] : Named (from).ToDictionary (n => n.Key, n => n.Mark);
             var joints = new Dictionary<(ChartSeries, PointF), Start> ();
             var index = new Dictionary<ChartMark, int> ();
             var angle = to.Marks.Count > 0 && to.Marks[0] is SliceMark first ? first.StartAngle : 0;
@@ -52,7 +56,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
                 if (before.TryGetValue (key, out var old) && old.GetType () == mark.GetType ())
                     previous = starts[i] = Of (old);
-                else if (mark is MarkerMark && !series.IsScatter && previous is { } last)
+                else if (mark is MarkerMark && !series.IsScatter && series.ChartType != ChartSeriesType.PolarPoint && previous is { } last)
                     starts[i] = last with { Radius = end.Radius };   // a line gets longer from the end it had
                 else
                     starts[i] = New (mark, end, to, all: before.Count == 0, angle);
@@ -73,7 +77,7 @@ namespace Majorsilence.Forms.Charting.Layout
 
             foreach (var area in to.Areas) {
                 var points = Starts (area.Series, area.Upper);
-                var lower = area.Upper.Select ((p, i) => new PointF (points[i].X, joints[(area.Series, p)].Floor)).ToArray ();
+                var lower = to.Round is not null ? area.Lower : area.Upper.Select ((p, i) => new PointF (points[i].X, joints[(area.Series, p)].Floor)).ToArray ();
                 areas.Add (new (area, points, area.UpperBeziers is null ? null : Curve (points), lower, area.LowerBeziers is null ? null : Curve (lower)));
             }
 
@@ -138,8 +142,10 @@ namespace Majorsilence.Forms.Charting.Layout
                     return end with { Bounds = new RectangleF (r.X, all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : mark.Rises ? r.Bottom : r.Y, r.Width, 0) };
                 case TrapezoidMark:
                     return end with { Floor = 0, Radius = 0 };
-                case MarkerMark when mark.Series.IsScatter:
+                case MarkerMark when mark.Series.IsScatter || mark.Series.ChartType == ChartSeriesType.PolarPoint:
                     return end with { Radius = 0 };
+                case MarkerMark when to.Round is { } round:
+                    return end with { Center = round.Center };
                 case MarkerMark:
                     var floor = all && !mark.Series.IsFloating ? to.BaseOf (mark.Series) : end.Floor;
                     return end with { Center = new PointF (end.Center.X, floor), Floor = floor };

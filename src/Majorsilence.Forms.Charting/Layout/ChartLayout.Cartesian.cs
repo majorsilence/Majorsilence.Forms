@@ -133,6 +133,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 return;
 
             BuildBars (shown.Where (s => s.IsBar).ToList ());
+            HideCoveredBars ();
 
             foreach (var series in shown.Where (s => s.ChartType == ChartSeriesType.Histogram))
                 BuildHistogram (series);
@@ -140,6 +141,7 @@ namespace Majorsilence.Forms.Charting.Layout
             foreach (var series in shown.Where (s => !s.IsBar && s.ChartType != ChartSeriesType.Histogram))
                 BuildLine (series, shown);
 
+            HideCoveredMarkers ();
             BuildTrends ();
 
             bubbles.AddRange (marks.OfType<MarkerMark> ().Where (m => m.Series.ChartType == ChartSeriesType.Bubble).OrderByDescending (m => m.Radius));
@@ -238,21 +240,22 @@ namespace Majorsilence.Forms.Charting.Layout
         {
             var side = SideOf (series);
             var sums = waterfalls.GetValueOrDefault (series);
+            var places = slots[series];
 
-            for (var i = 0; i < series.Points.Count; i++) {
+            for (var i = 0; i < places.Length; i++) {
                 var point = series.Points[i];
 
-                if (slots[series][i] < 0)
+                if (places[i] < 0)
                     continue;
 
                 if (sums is not null && point.IsTotal)
-                    yield return (i, slots[series][i], sums[i].To);
+                    yield return (i, places[i], sums[i].To);
                 else if (side.Usable (point) is { } value && (series.ChartType != ChartSeriesType.Bubble || point.UsableSize is not null)
                     && (!series.IsRange || (point.UsableLow is { } low && (low > 0 || !side.Axis.Logarithmic)))
                     && (series.ChartType != ChartSeriesType.Histogram || point.UsableXEnd is not null)
                     && (series.ChartType != ChartSeriesType.BoxPlot || (point.Box is { } box && (box.Lower > 0 || !side.Axis.Logarithmic)))
                     && (!series.IsPrice || (point.Prices is { } prices && (LowestOf (prices) > 0 || !side.Axis.Logarithmic))))
-                    yield return (i, slots[series][i], value);
+                    yield return (i, places[i], value);
             }
         }
 
@@ -263,7 +266,23 @@ namespace Majorsilence.Forms.Charting.Layout
 
         // The order the axis shows them in, which can differ from the order of the points.
         private IEnumerable<int> AlongAxis (ChartSeries series)
-            => Enumerable.Range (0, series.Points.Count).Where (i => slots[series][i] >= 0).OrderBy (i => slots[series][i]);
+        {
+            var places = slots[series];
+            var indices = Enumerable.Range (0, places.Length).Where (i => places[i] >= 0);
+
+            // They nearly always are in order already.
+            for (var (i, last) = (0, -1); i < places.Length; i++) {
+                if (places[i] < 0)
+                    continue;
+
+                if (places[i] < last)
+                    return indices.OrderBy (i => places[i]);
+
+                last = places[i];
+            }
+
+            return indices;
+        }
 
         private (double From, double To)[] AddUp (ChartSeries series)
         {
@@ -517,7 +536,7 @@ namespace Majorsilence.Forms.Charting.Layout
                 if (x_scale is not null)
                     texts = x_scale.Ticks.Select (t => x_scale.Format (t, names.LabelFormat, percent: false)).ToList ();
 
-                sizes = texts.Select (Measure).ToList ();
+                sizes = x_scale is null ? MeasureCategories (Horizontal ? area.Height : area.Width) : texts.Select (Measure).ToList ();
                 widest = sizes.Count == 0 ? 0 : sizes.Max (s => s.Width);
             }
 
@@ -654,12 +673,13 @@ namespace Majorsilence.Forms.Charting.Layout
             // Labels that still would not fit are thinned out evenly.
             var needed = Horizontal ? line_height : angle == 0 ? widest + Gap : line_height / MathF.Sin (angle * MathF.PI / 180);
             var every = Math.Max (1, (int) Math.Ceiling (needed / band - 0.001f));
+            every = (every + measured_every - 1) / measured_every * measured_every;
 
             for (var i = 0; i < positions.Length; i++) {
                 // Between categories, but at a number or date.
                 if (x_scale is not null)
                     category_lines.Add (positions[i]);
-                else if (i > first_category && i < first_category + shown_categories)
+                else if (i > first_category && i < first_category + shown_categories && (band >= 3 || i % every == 0))
                     category_lines.Add (AxisStart + (i - first_category) * band);
 
                 if (!chart.CategoryAxis.Visible || chart.Sparkline || i % every != 0 || texts[i].Length == 0 || positions[i] < AxisStart - 0.5f || positions[i] > AxisStart + AxisLength + 0.5f)
@@ -851,7 +871,7 @@ namespace Majorsilence.Forms.Charting.Layout
             if (x_scale is not null)
                 return x_dates ? ChartPoint.DateText (DateTime.FromOADate (Math.Clamp (value, DateScale.Earliest, DateScale.Latest)), chart.CategoryAxis.LabelFormat) : Number (chart.CategoryAxis, percent: false, value);
 
-            return categories[(int) Math.Clamp (value, 0, categories.Count - 1)];
+            return categories.Count == 0 ? Number (chart.CategoryAxis, percent: false, value) : categories[(int) Math.Clamp (value, 0, categories.Count - 1)];
         }
 
         // Whether a line, which goes from left to right, passes through a rectangle.
@@ -967,6 +987,7 @@ namespace Majorsilence.Forms.Charting.Layout
         private void BuildLine (ChartSeries series, List<ChartSeries> shown)
         {
             var side = SideOf (series);
+            var places = slots[series];
             var color = SeriesColor (series);
             var stack = IsStacked (series) ? StackOf (series) : null;
             var floor = BaseOf (series);
@@ -985,16 +1006,22 @@ namespace Majorsilence.Forms.Charting.Layout
 
             void Finish ()
             {
+                // Markers that run into each other say nothing, and hide the line.
+                var dense = run.Count > 1 && (run[^1].Location.X - run[0].Location.X) / (run.Count - 1) < Closest;
+
                 foreach (var (location, bottom, index, share) in run) {
                     var point = series.Points[index];
                     marks.Add (new MarkerMark (series, point, point.UsableValue!.Value, share, point.Color.IsEmpty ? color : point.Color, location, Radius (point),
-                        series.IsScatter || run.Count == 1 || (series.ShowMarkers && (!chart.Sparkline || index == last))) {
+                        series.IsScatter || run.Count == 1 || (series.ShowMarkers && (chart.Sparkline ? index == last : !dense))) {
                         Place = Horizontal ? location.Y : location.X, Floor = bottom, Low = series.IsRange ? point.UsableLow : null,
                         Error = ErrorEnds (series, point, point.UsableValue!.Value),
                     });
                 }
 
                 if (run.Count > 1 && !series.IsScatter) {
+                    if (Thin (run.Select (r => r.Location).ToArray (), series.IsRange || stack is not null ? run.Select (r => r.Floor).ToArray () : null, PlotArea.Left, PlotArea.Right) is { } kept)
+                        run = kept.Select (i => run[i]).ToList ();
+
                     var points = run.Select (r => r.Location).ToArray ();
                     var smooth = series.ChartType is ChartSeriesType.Spline or ChartSeriesType.SplineArea;
                     var beziers = smooth ? Smooth (points) : null;
@@ -1002,12 +1029,12 @@ namespace Majorsilence.Forms.Charting.Layout
                     if (series.IsArea || series.IsRange) {
                         var below = run.Select (r => new PointF (r.Location.X, r.Floor)).ToArray ();
 
-                        var places = run.Select (r => slots[series][r.Index]).ToArray ();
+                        var joined = run.Select (r => places[r.Index]).ToArray ();
 
-                        areas.Add (new AreaRun (series, color, points, beziers, below, stack is null ? null : LowerEdge (stack, below, places), stack is not null));
+                        areas.Add (new AreaRun (series, color, points, beziers, below, stack is null ? null : LowerEdge (stack, below, joined), stack is not null));
 
                         if (stack is not null)
-                            KeepUpperEdge (stack, beziers, places);
+                            KeepUpperEdge (stack, beziers, joined);
                     }
 
                     // A stacked area is told apart by its fill; its edge is drawn with it.
@@ -1019,16 +1046,19 @@ namespace Majorsilence.Forms.Charting.Layout
             }
 
             // In axis order, which differs from the order of the points when another series introduced the categories.
-            var usable = UsablePoints (series).ToDictionary (p => p.Index, p => p.Value);
+            var usable = new double?[series.Points.Count];
             var previous = -1;
 
+            foreach (var (index, _, value) in UsablePoints (series))
+                usable[index] = value;
+
             foreach (var i in AlongAxis (series)) {
-                if (!usable.TryGetValue (i, out var value)) {
+                if (usable[i] is not { } value) {
                     Finish ();
                     continue;
                 }
 
-                var slot = slots[series][i];
+                var slot = places[i];
 
                 if (stack is null) {
                     run.Add ((new PointF (SlotPosition (slot), ValuePosition (side, value)), series.IsRange ? ValuePosition (side, series.Points[i].UsableLow!.Value) : floor, i, null));

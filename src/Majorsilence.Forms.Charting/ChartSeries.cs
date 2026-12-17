@@ -82,6 +82,7 @@ namespace Majorsilence.Forms.Charting
         }
 
         /// <summary>Gets or sets whether a line or area series has a marker at each point. A point with no neighbours always has one.</summary>
+        /// <remarks>They are hidden while the points are so close that they would run into each other, and come back when the chart is zoomed in.</remarks>
         public bool ShowMarkers { get => show_markers; set => Set (ref show_markers, value); }
 
         /// <summary>Gets or sets the size of a doughnut's hole, from 0 to 0.95 of the radius.</summary>
@@ -205,6 +206,13 @@ namespace Majorsilence.Forms.Charting
         internal bool CanStack => chart_type is ChartSeriesType.Column or ChartSeriesType.Bar || IsArea;
 
         internal bool IsArea => chart_type is ChartSeriesType.Area or ChartSeriesType.SplineArea;
+
+        internal bool IsRadar => chart_type is ChartSeriesType.Radar or ChartSeriesType.RadarArea;
+
+        internal bool IsPolar => chart_type is ChartSeriesType.PolarLine or ChartSeriesType.PolarArea or ChartSeriesType.PolarPoint;
+
+        // Round a centre, whose value axis goes outwards.
+        internal bool IsRound => IsRadar || IsPolar;
 
         internal bool IsScatter => chart_type is ChartSeriesType.Scatter or ChartSeriesType.Bubble;
     }

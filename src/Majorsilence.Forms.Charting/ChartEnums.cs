@@ -61,6 +61,17 @@ namespace Majorsilence.Forms.Charting
         Candlestick,
         /// <summary>The same prices as a line, with a tick on the left at the open and one on the right at the close.</summary>
         Ohlc,
+        /// <summary>A closed line round a centre, with a spoke for each category. The distance from the centre is the value. Cannot share a chart with types that are not radar.</summary>
+        Radar,
+        /// <summary>The same as <see cref="Radar"/> with the space inside the line filled.</summary>
+        RadarArea,
+        /// <summary>Straight lines between points placed by an angle, their <see cref="ChartPoint.X"/> in degrees clockwise from the top, and their distance from the centre, the value.
+        /// They are joined in the order they are in. Cannot share a chart with types that are not polar.</summary>
+        PolarLine,
+        /// <summary>The same as <see cref="PolarLine"/> with the space between the line and the centre filled.</summary>
+        PolarArea,
+        /// <summary>A marker at each angle and distance.</summary>
+        PolarPoint,
     }
 
     /// <summary>How a <see cref="ChartTrend"/> follows its series.</summary>
