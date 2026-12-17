@@ -618,5 +618,94 @@ namespace Majorsilence.Forms.Tests
         // the exact thresholds are not doing any delicate work.
         private const double Filled = 0.5;
         private const double Unfilled = 0.05;
+
+        // ---------------- #807: CurrentCell in the header modes
+
+        private static DataGridView HeaderModeGrid (DataGridViewSelectionMode mode)
+        {
+            var grid = new DataGridView { AllowUserToAddRows = false };
+            grid.Columns.Add ("a", "a");
+            grid.Columns.Add ("b", "b");
+            grid.Rows.Add ("1", "2");
+            grid.Rows.Add ("3", "4");
+            grid.Rows.Add ("5", "6");
+
+            foreach (DataGridViewColumn column in grid.Columns)
+                column.SortMode = DataGridViewColumnSortMode.NotSortable;
+
+            grid.SelectionMode = mode;
+            grid.ClearSelection ();
+            return grid;
+        }
+
+        [Fact]
+        public void Setting_CurrentCell_keeps_the_selected_row_it_is_in_and_drops_the_others ()
+        {
+            using var grid = HeaderModeGrid (DataGridViewSelectionMode.RowHeaderSelect);
+            grid.Rows[1].Selected = true;
+            grid.Rows[2].Selected = true;
+            var changes = 0;
+            grid.SelectionChanged += (_, _) => changes++;
+
+            grid.CurrentCell = grid.Rows[1].Cells[1];
+
+            Assert.Same (grid.Rows[1], Assert.Single (grid.SelectedRows));
+            Assert.Equal (2, grid.SelectedCells.Count);
+            Assert.Equal (1, changes);
+
+            // Along the same row nothing is selected or deselected, so nothing is announced.
+            grid.CurrentCell = grid.Rows[1].Cells[0];
+
+            Assert.True (grid.Rows[1].Selected);
+            Assert.Equal (1, changes);
+        }
+
+        [Fact]
+        public void Setting_CurrentCell_outside_the_selected_row_selects_only_the_cell ()
+        {
+            using var grid = HeaderModeGrid (DataGridViewSelectionMode.RowHeaderSelect);
+            grid.Rows[1].Selected = true;
+
+            grid.CurrentCell = grid.Rows[2].Cells[0];
+
+            Assert.Empty (grid.SelectedRows);
+            Assert.Same (grid.Rows[2].Cells[0], Assert.Single (grid.SelectedCells));
+        }
+
+        [Fact]
+        public void Setting_CurrentCell_keeps_the_selected_column_it_is_in ()
+        {
+            using var grid = HeaderModeGrid (DataGridViewSelectionMode.ColumnHeaderSelect);
+            grid.Columns[1].Selected = true;
+
+            grid.CurrentCell = grid.Rows[2].Cells[1];
+
+            Assert.True (grid.Columns[1].Selected);
+            Assert.Equal (3, grid.SelectedCells.Count);
+        }
+
+        // ---------------- #809: the default cell styles keep a colour's name
+
+        [Fact]
+        public void Default_cell_styles_return_the_named_colour_they_were_given ()
+        {
+            using var grid = new DataGridView ();
+
+            foreach (var style in new[] { grid.DefaultCellStyle, grid.AlternatingRowsDefaultCellStyle }) {
+                style.BackColor = System.Drawing.Color.White;
+                style.ForeColor = System.Drawing.Color.Navy;
+
+                Assert.Equal (System.Drawing.Color.White, style.BackColor);
+                Assert.Equal (System.Drawing.Color.Navy, style.ForeColor);
+                Assert.Equal (System.Drawing.Color.White, style.Clone ().BackColor);
+
+                // The colour in effect wins over the name once something else has set it.
+                style.BackgroundColor = SkiaSharp.SKColors.Red;
+                Assert.Equal (System.Drawing.Color.Red.ToArgb (), style.BackColor.ToArgb ());
+
+                style.BackColor = System.Drawing.Color.Empty;
+                Assert.True (style.BackColor.IsEmpty);
+            }
+        }
     }
 }

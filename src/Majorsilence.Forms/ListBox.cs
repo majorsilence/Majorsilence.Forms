@@ -375,7 +375,7 @@ namespace Majorsilence.Forms
             base.UpdateBindings ();
 
             if (HasInheritedOrOwnBindingContext)
-                source_tracker.Rebind (_dataSource, BindingContext);
+                source_tracker.Rebind (_dataSource, BindingContextForBindings);
         }
 
         /// <summary>Gets or sets the property to display from the data source.</summary>

@@ -276,5 +276,83 @@ namespace Majorsilence.Forms.Tests
             Assert.Same (culture, binding.FormatInfo);
             Assert.Equal (DataSourceUpdateMode.OnPropertyChanged, binding.DataSourceUpdateMode);
         }
+
+        // ── #808 ─────────────────────────────────────────────────────────────────
+
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void A_list_bound_inside_a_container_keeps_no_selection_when_the_container_is_parented (bool userControl)
+        {
+            HeadlessRenderer.Use ();
+
+            using var form = new Form ();
+            Control host = userControl ? new UserControl () : new ContainerControl ();
+            var combo = new ComboBox ();
+            var list = new ListBox ();
+            host.Controls.Add (combo);
+            host.Controls.Add (list);
+            combo.DataSource = People ();
+            list.DataSource = People ();
+            combo.SelectedIndex = -1;
+            list.SelectedIndex = -1;
+
+            form.Controls.Add (host);
+
+            Assert.Equal (-1, combo.SelectedIndex);
+            Assert.Equal (-1, list.SelectedIndex);
+
+            form.Show ();
+
+            Assert.Equal (-1, combo.SelectedIndex);
+            Assert.Equal (-1, list.SelectedIndex);
+            Assert.NotSame (form.BindingContext, host.BindingContext);
+        }
+
+        [Fact]
+        public void A_UserControl_whose_fields_the_designer_bound_still_follows_the_form ()
+        {
+            HeadlessRenderer.Use ();
+
+            // Upstream resolves a field's binding only once it is created, so binding one before the UserControl
+            // has a parent does not give the UserControl a context of its own -- in either order.
+            var people = People ();
+            using var form = new Form ();
+            var host = new UserControl ();
+            var before = new TextBox ();
+            var after = new TextBox ();
+            before.DataBindings.Add ("Text", people, "Name");
+            host.Controls.Add (before);
+            host.Controls.Add (after);
+            after.DataBindings.Add ("Text", people, "Name");
+            form.Controls.Add (host);
+
+            form.BindingContext[people].Position = 1;
+
+            Assert.Equal ("Grace", before.Text);
+            Assert.Equal ("Grace", after.Text);
+            Assert.Same (form.BindingContext, host.BindingContext);
+        }
+
+        [Fact]
+        public void A_field_and_a_list_bound_inside_an_unparented_UserControl_share_its_context ()
+        {
+            HeadlessRenderer.Use ();
+
+            var people = People ();
+            using var form = new Form ();
+            var host = new UserControl ();
+            var box = new TextBox ();
+            var combo = new ComboBox ();
+            host.Controls.Add (box);
+            host.Controls.Add (combo);
+            box.DataBindings.Add ("Text", people, "Name");
+            combo.DataSource = people;
+            form.Controls.Add (host);
+
+            combo.SelectedIndex = 2;
+
+            Assert.Equal ("Linus", box.Text);
+        }
     }
 }

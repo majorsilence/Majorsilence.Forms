@@ -121,12 +121,13 @@ namespace Majorsilence.Forms
 
         // Drops every selected row, cell and column without announcing anything. Returns whether it
         // changed something, so a caller that must raise exactly once can tell whether to raise at all.
-        internal bool ClearSelectionCore ()
+        // A row or column passed in is left selected.
+        internal bool ClearSelectionCore (DataGridViewRow? keepRow = null, DataGridViewColumn? keepColumn = null)
         {
             var changed = false;
 
             foreach (var row in Rows) {
-                if (row.Selected) {
+                if (row.Selected && !ReferenceEquals (row, keepRow)) {
                     row.SetSelectedCore (false, 0);
                     changed = true;
                 }
@@ -140,7 +141,7 @@ namespace Majorsilence.Forms
             }
 
             foreach (var column in Columns) {
-                if (column.Selected) {
+                if (column.Selected && !ReferenceEquals (column, keepColumn)) {
                     column.SetSelectedCore (false, 0);
                     changed = true;
                 }
@@ -213,6 +214,35 @@ namespace Majorsilence.Forms
             });
 
             selection_anchor_column = columnIndex;
+        }
+
+        /// <summary>
+        /// Collapses the selection onto a cell that code made current. In the header modes a row (column)
+        /// selected as a whole that contains the cell stays selected, and only the rest is dropped: the cell
+        /// is already selected through it.
+        /// </summary>
+        /// <remarks>Upstream's CurrentCell setter calls ClearSelection (column, row, selectExceptionElement: true)
+        /// (DataGridView.Methods.cs), which skips that band. Its keyboard and mouse paths clear everything first,
+        /// so they keep using <see cref="SelectSingleCell"/>.</remarks>
+        private void CollapseSelectionOntoCurrentCell ()
+        {
+            var row = selection_mode == DataGridViewSelectionMode.RowHeaderSelect
+                && selected_row_index >= 0 && selected_row_index < Rows.Count
+                && Rows[selected_row_index].Selected ? Rows[selected_row_index] : null;
+            var column = selection_mode == DataGridViewSelectionMode.ColumnHeaderSelect
+                && selected_column_index >= 0 && selected_column_index < Columns.Count
+                && Columns[selected_column_index].Selected ? Columns[selected_column_index] : null;
+
+            if (row is null && column is null) {
+                ReplaceSelectionWithCurrentCell ();
+                return;
+            }
+
+            if (ClearSelectionCore (row, column))
+                NotifySelectionChanged ();
+
+            selection_anchor_row = selected_row_index;
+            selection_anchor_column = selected_column_index;
         }
 
         private bool IsCellAddress (int rowIndex, int columnIndex)

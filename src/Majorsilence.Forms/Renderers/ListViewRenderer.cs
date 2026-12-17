@@ -77,7 +77,7 @@ namespace Majorsilence.Forms.Renderers
             var height = control.ScaledHeaderHeight;
             var area = control.ItemArea;
             var band = new Rectangle (area.Left, area.Top - height, area.Width, height);
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+            var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             e.Canvas.FillRectangle (band, Theme.ControlMidColor);
             e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
@@ -94,7 +94,7 @@ namespace Majorsilence.Forms.Renderers
                 if (control.OwnerDraw && !control.RaiseDrawColumnHeader (column, cell, e))
                     continue;
 
-                e.Canvas.DrawText (column.Text ?? string.Empty, Theme.UIFont, font_size,
+                e.Canvas.DrawText (column.Text ?? string.Empty, control.ItemTypeface, font_size,
                     Padded (cell, e), Theme.ForegroundColor, Align (column.TextAlign), maxLines: 1);
 
                 var divider = control.MirrorsColumns ? cell.Left : cell.Right - 1;
@@ -114,7 +114,7 @@ namespace Majorsilence.Forms.Renderers
         /// </remarks>
         protected virtual void RenderGroupHeader (ListView control, ListViewGroup group, Rectangle bounds, PaintEventArgs e)
         {
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+            var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
@@ -142,7 +142,7 @@ namespace Majorsilence.Forms.Renderers
             if (!string.IsNullOrEmpty (group.TaskLink)) {
                 var link = control.GroupTaskLinkBounds (group, bounds);
 
-                e.Canvas.DrawText (group.TaskLink, Theme.UIFont, font_size, link,
+                e.Canvas.DrawText (group.TaskLink, control.ItemTypeface, font_size, link,
                     Theme.AccentColor, ContentAlignment.MiddleRight, maxLines: 1);
 
                 text = new Rectangle (text.Left, text.Top, Math.Max (0, link.Left - text.Left - inset), text.Height);
@@ -152,7 +152,7 @@ namespace Majorsilence.Forms.Renderers
                 ? group.Header
                 : $"{group.Header}  {group.Subtitle}";
 
-            e.Canvas.DrawText (caption, Theme.UIFontBold, font_size, text,
+            e.Canvas.DrawText (caption, control.GroupHeaderTypeface, font_size, text,
                 Theme.ForegroundColor, HeaderAlign (group.HeaderAlignment), maxLines: 1);
 
             // The rule under the caption is what separates a band from a row at a glance; without it a
@@ -172,14 +172,14 @@ namespace Majorsilence.Forms.Renderers
         /// </remarks>
         protected virtual void RenderGroupFooter (ListView control, ListViewGroup group, Rectangle bounds, PaintEventArgs e)
         {
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+            var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
             e.Canvas.Save ();
             e.Canvas.Clip (bounds);
 
-            e.Canvas.DrawText (group.Footer, Theme.UIFont, font_size, text,
+            e.Canvas.DrawText (group.Footer, control.ItemTypeface, font_size, text,
                 Theme.ForegroundColor, HeaderAlign (group.FooterAlignment), maxLines: 1);
 
             e.Canvas.Restore ();
@@ -189,7 +189,7 @@ namespace Majorsilence.Forms.Renderers
         /// <remarks>Lives here rather than on the control because the font and size are the renderer's
         /// to choose; <see cref="ListView.GroupTaskLinkBounds"/> is the only caller.</remarks>
         internal static float MeasureLinkWidth (ListView control, string text)
-            => TextMeasurer.MeasureText (text, Theme.UIFont, control.LogicalToDeviceUnits (Theme.ItemFontSize)).Width;
+            => TextMeasurer.MeasureText (text, control.ItemTypeface, control.LogicalToDeviceUnits (control.ItemFontSize)).Width;
 
         // The group header's image: by key first, then by index, which is the order every other image
         // pair in this renderer resolves in.
@@ -231,8 +231,6 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>Renders one Details row: the selection band, the check box, then a cell per column.</summary>
         protected virtual void RenderDetailsRow (ListView control, ListViewItem item, PaintEventArgs e)
         {
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
-
             var display = control.DisplayColumns;
 
             // FullRowSelect highlights the whole row; without it, only the first displayed column, as upstream.
@@ -265,7 +263,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>Renders one Details cell: the column's text for the item, and its grid line.</summary>
         protected virtual void RenderDetailsCell (ListView control, ListViewItem item, ColumnHeader column, Rectangle cell, PaintEventArgs e)
         {
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+            var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
             var i = column.Index;
 
             // Column 0 is the item's own Text; the rest are its subitems -- which is why every
@@ -288,7 +286,7 @@ namespace Majorsilence.Forms.Renderers
 
                 e.Canvas.Save ();
                 e.Canvas.Clip (cell);
-                e.Canvas.DrawText (text, Theme.UIFont, font_size, text_cell,
+                e.Canvas.DrawText (text, control.ItemTypeface, font_size, text_cell,
                     ItemForeColour (control, item, Foreground (item, i, ShowsSelection (control, item))), Align (column.TextAlign), maxLines: 1);
                 e.Canvas.Restore ();
             }
@@ -314,7 +312,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>Renders a single-line row for the List and SmallIcon views.</summary>
         protected virtual void RenderTextRow (ListView control, ListViewItem item, PaintEventArgs e)
         {
-            var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+            var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             if (item.Selected)
                 e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
@@ -337,7 +335,7 @@ namespace Majorsilence.Forms.Renderers
 
             e.Canvas.Save ();
             e.Canvas.Clip (item.DeviceBounds);
-            e.Canvas.DrawText (item.Text, Theme.UIFont, font_size, Padded (text_bounds, e),
+            e.Canvas.DrawText (item.Text, control.ItemTypeface, font_size, Padded (text_bounds, e),
                 Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleLeft, maxLines: 1);
             e.Canvas.Restore ();
         }
@@ -359,7 +357,7 @@ namespace Majorsilence.Forms.Renderers
                 e.Canvas.DrawBitmap (item.ImageSK, image_bounds);
 
             if (!string.IsNullOrWhiteSpace (item.Text)) {
-                var font_size = e.LogicalToDeviceUnits (Theme.ItemFontSize);
+                var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
                 e.Canvas.Save ();
                 e.Canvas.Clip (item.DeviceBounds);
@@ -370,7 +368,7 @@ namespace Majorsilence.Forms.Renderers
                 // property's whole purpose is to stop it, and a list of long file names looked the
                 // same either way (LST-64). Null means "as many lines as fit", which is what wrapping
                 // is here; 1 caps it.
-                e.Canvas.DrawText (item.Text, Theme.UIFont, font_size, text_bounds,
+                e.Canvas.DrawText (item.Text, control.ItemTypeface, font_size, text_bounds,
                     Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleCenter,
                     maxLines: control.LabelWrap ? null : 1);
 

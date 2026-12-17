@@ -155,11 +155,46 @@ namespace Majorsilence.Forms
         /// <summary>The height of one row in the row-shaped views, in device pixels.</summary>
         internal int ScaledRowHeight => LogicalToDeviceUnits (RowHeight);
 
-        // Measured from the font the renderer will actually draw with, so a themed or scaled font
-        // gets rows that fit its text rather than a constant that used to.
+        // The font the list draws with (#805): one the application chose -- the list's own, an ambient one, a
+        // theme rule's or the application default -- else the theme's. The renderer used the theme's outright,
+        // while the rows and columns were sized for the list's own, so setting Font moved the text without
+        // changing it.
+        internal SkiaSharp.SKTypeface ItemTypeface
+            => TryGetEffectiveFont () ?? (SystemFonts.HasDefaultFontOverride ? SystemFonts.DefaultTypeface : Theme.UIFont);
+
+        // Group headers are drawn in the bold of that font, as upstream's are (ListView.cs, CustomDraw).
+        internal SkiaSharp.SKTypeface GroupHeaderTypeface {
+            get {
+                var font = ItemTypeface;
+
+                if (ReferenceEquals (font, Theme.UIFont))
+                    return Theme.UIFontBold;
+
+                if (font.FontWeight >= (int) SkiaSharp.SKFontStyleWeight.Bold)
+                    return font;
+
+                var bold = TypefaceCache.Get (font.FamilyName, SkiaSharp.SKFontStyleWeight.Bold,
+                    (SkiaSharp.SKFontStyleWidth) font.FontWidth, font.FontSlant);
+
+                // A family the font manager does not know (one loaded privately) comes back as another family.
+                return bold is not null && bold.FamilyName == font.FamilyName ? bold : font;
+            }
+        }
+
+        // Logical pixels, like Theme.ItemFontSize.
+        internal int ItemFontSize => ChosenFontSize ?? Theme.ItemFontSize;
+
+        private int? ChosenFontSize
+            => TryGetEffectiveFontSize ()
+                ?? (SystemFonts.HasDefaultFontOverride ? GetEffectiveFontSize () : null);
+
+        // Measures in logical pixels with the font the renderer draws with. With no font chosen it measures at the
+        // theme's general size, a little larger than the item size drawn, which is the spacing lists have always had.
+        private SkiaSharp.SKSize MeasureItemText (string text)
+            => TextMeasurer.MeasureText (text, ItemTypeface, ChosenFontSize ?? Theme.FontSize);
+
         private int RowHeight
-            => Math.Max ((int)TextMeasurer.MeasureText ("The quick brown Fox", this).Height + 4,
-                         Theme.ItemFontSize + 6);
+            => Math.Max ((int)MeasureItemText ("The quick brown Fox").Height + 4, ItemFontSize + 6);
 
         /// <summary>The height of the Details header band, in device pixels; zero when it is hidden.</summary>
         internal int ScaledHeaderHeight
@@ -235,7 +270,7 @@ namespace Majorsilence.Forms
         private int MeasuredColumnWidth (ColumnHeader column, bool includeItems)
         {
             var padding = 12;
-            var width = (int)TextMeasurer.MeasureText (column.Text ?? string.Empty, this).Width + padding;
+            var width = (int)MeasureItemText (column.Text ?? string.Empty).Width + padding;
 
             if (!includeItems)
                 return width;
@@ -247,7 +282,7 @@ namespace Majorsilence.Forms
                     ? item.Text
                     : index < item.SubItems.Count ? item.SubItems[index].Text : string.Empty;
 
-                width = Math.Max (width, (int)TextMeasurer.MeasureText (text ?? string.Empty, this).Width + padding);
+                width = Math.Max (width, (int)MeasureItemText (text ?? string.Empty).Width + padding);
             }
 
             return width;

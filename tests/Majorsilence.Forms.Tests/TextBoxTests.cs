@@ -47,11 +47,18 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
-        public void MaxLength_DefaultsToZero ()
+        public void MaxLength_DefaultsToUpstreams32767 ()
         {
-            // WinForms convention: 0 means "no limit".
+            // Code that reads MaxLength as a limit cut its text to nothing while this was 0 (#806).
             using var control = new TextBox ();
-            Assert.Equal (0, control.MaxLength);
+            Assert.Equal (32767, control.MaxLength);
+        }
+
+        [Fact]
+        public void MaxLength_of_a_RichTextBox_defaults_to_int_MaxValue ()
+        {
+            using var control = new RichTextBox ();
+            Assert.Equal (int.MaxValue, control.MaxLength);
         }
 
         [Theory]

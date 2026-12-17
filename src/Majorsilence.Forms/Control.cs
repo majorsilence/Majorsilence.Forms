@@ -2149,17 +2149,21 @@ namespace Majorsilence.Forms
         /// form's 8.25pt font in GDI) hold instead of clipping at the larger theme font.
         /// </summary>
         internal SKTypeface GetEffectiveFont ()
+            => TryGetEffectiveFont () ?? Majorsilence.Forms.SystemFonts.DefaultTypeface;
+
+        /// <summary>The typeface this control or its ambient chain chose, or null when nothing did and
+        /// <see cref="GetEffectiveFont"/> would fall back to the default font.</summary>
+        internal SKTypeface? TryGetEffectiveFont ()
             => StateStyle?.Font
                 ?? Style.Font
                 ?? CurrentStyle.TryGetFont ()
-                ?? Parent?.GetEffectiveFont ()
+                ?? Parent?.TryGetEffectiveFont ()
                 // A hosted form (MDI child, panel-hosted) with no font of its own continues into its host.
-                ?? (FindWindow () as Form)?.AmbientFontHost?.GetEffectiveFont ()
+                ?? (FindWindow () as Form)?.AmbientFontHost?.TryGetEffectiveFont ()
                 // The window is not a Control, so the parent walk stops at its adapter; ask the window's
                 // own style chain before the default, as the colour resolutions above do. This is what
                 // lets a `Form { font-family: ... }` theme rule set the app-wide text font.
-                ?? FindWindow ()?.CurrentStyle.TryGetFont ()
-                ?? Majorsilence.Forms.SystemFonts.DefaultTypeface;
+                ?? FindWindow ()?.CurrentStyle.TryGetFont ();
 
         /// <summary>Companion to <see cref="GetEffectiveFont"/> for the font size (logical PIXELS).</summary>
         /// <remarks>

@@ -816,10 +816,22 @@ namespace Majorsilence.Forms
         /// A control with neither a context of its own nor a parent answers with a provisional context
         /// rather than upstream's null, so a binding added before the control is parented works at
         /// once. The provisional context is not the control's own: parenting the control moves its
-        /// bindings into the parent's context, as upstream's <c>UpdateBindings</c> does.
+        /// bindings into the parent's context, as upstream's <c>UpdateBindings</c> does. A
+        /// <see cref="UserControl"/> or <see cref="ContainerControl"/> is the exception: asked for its context
+        /// while it has no parent, it keeps the one it answers with, as upstream's does.
         /// </remarks>
         public virtual BindingContext BindingContext {
-            get => binding_context ?? Parent?.BindingContext ?? (implicit_binding_context ??= new BindingContext ());
+            get {
+                if ((binding_context ?? Parent?.BindingContext) is { } context)
+                    return context;
+
+                implicit_binding_context ??= new BindingContext ();
+
+                if (KeepsOwnBindingContext)
+                    binding_context = implicit_binding_context;
+
+                return implicit_binding_context;
+            }
             set {
                 if (ReferenceEquals (binding_context, value))
                     return;
@@ -837,6 +849,31 @@ namespace Majorsilence.Forms
             set => BindingContext = value ?? new BindingContext ();
         }
 
+        // Whether reading BindingContext with no parent makes the answer this control's own. Upstream's
+        // ContainerControl.BindingContext does (ContainerControl.cs), so a list bound inside a UserControl keeps
+        // its manager, and its selection, when the UserControl is added to a form (#808).
+        internal virtual bool KeepsOwnBindingContext => false;
+
+        // BindingContext, read on behalf of a binding, which must not make a container keep a context. Upstream
+        // resolves a binding's context only once the control is created, by when the container has its parent.
+        // Bindings here are live as soon as they are added, so reading the property instead would cut every
+        // UserControl with a designer-made binding off from its form's managers.
+        internal BindingContext BindingContextForBindings {
+            get {
+                var root = this;
+
+                while (root.binding_context is null && root.Parent is { } up)
+                    root = up;
+
+                var own = root.binding_context;
+                var context = BindingContext;
+
+                root.binding_context = own;
+
+                return context;
+            }
+        }
+
         // Whether BindingContext answers with a real context rather than the provisional one.
         internal bool HasInheritedOrOwnBindingContext => binding_context is not null || Parent is not null;
 
@@ -852,7 +889,7 @@ namespace Majorsilence.Forms
             if (_dataBindings is not { Count: > 0 } bindings)
                 return;
 
-            var context = BindingContext;
+            var context = BindingContextForBindings;
 
             foreach (var binding in bindings.ToArray ())
                 BindingContext.UpdateBinding (context, binding);

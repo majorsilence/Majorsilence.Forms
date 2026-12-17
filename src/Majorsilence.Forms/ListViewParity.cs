@@ -452,7 +452,7 @@ namespace Majorsilence.Forms
         protected virtual void OnRightToLeftLayoutChanged (EventArgs e) => RightToLeftLayoutChanged?.Invoke (this, e);
 
         private int MeasureWidth (string text)
-            => (int)Math.Ceiling (TextMeasurer.MeasureText (text ?? string.Empty, this).Width) + 12;
+            => (int)Math.Ceiling (MeasureItemText (text ?? string.Empty).Width) + 12;
 
         private int WidestCellIn (int columnIndex)
         {

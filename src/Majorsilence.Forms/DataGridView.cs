@@ -2054,7 +2054,7 @@ namespace Majorsilence.Forms
                 if (!MoveCurrentCell (value.RowIndex, value.ColumnIndex))
                     return;
 
-                ReplaceSelectionWithCurrentCell ();
+                CollapseSelectionOntoCurrentCell ();
             }
         }
 

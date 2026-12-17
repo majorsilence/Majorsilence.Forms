@@ -116,7 +116,8 @@ namespace Majorsilence.Forms
                 throw new ArgumentException (
                     $"'{PropertyName}' is not a settable public property of {component.GetType ().Name}.");
 
-            BindingManagerBase = component.BindingContext?[DataSource, BindingMemberInfo.BindingPath];
+            var context = component is Control control ? control.BindingContextForBindings : component.BindingContext;
+            BindingManagerBase = context?[DataSource, BindingMemberInfo.BindingPath];
 
             // Membership, not just a reference (BND-16): Bindings is what the manager pulls and pushes
             // through, so a binding that never joins it is invisible to EndCurrentEdit, ResetBindings
