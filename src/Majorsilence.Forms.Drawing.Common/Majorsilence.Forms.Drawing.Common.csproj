@@ -58,6 +58,8 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Benchmarks" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Drawing.Common.Tests" />
+    <!-- Skia-isolation spike (#686): the AOT smoke drives the internal render seam in a native image. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.AotSmoke" />
   </ItemGroup>
 
 </Project>

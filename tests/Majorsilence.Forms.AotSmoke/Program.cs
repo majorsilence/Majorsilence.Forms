@@ -47,6 +47,9 @@ try
     if (problems.Count > 0)
         return Fail ("Binding: " + string.Join ("; ", problems) + ".");
 
+    if (RenderSeamProblem () is { } seamProblem)
+        return Fail ("Render seam: " + seamProblem);
+
     var png = HeadlessRenderer.CapturePng (form, 240, 260);
 
     if (png.Length < 200)
@@ -61,12 +64,44 @@ try
     if (png.Length < 1500)
         return Fail ($"PNG is only {png.Length} bytes -- looks blank, the controls probably did not paint.");
 
-    Console.WriteLine ($"AOT smoke OK: rendered a {png.Length}-byte PNG with a Label, Button and TreeView, and a view model bound in both directions.");
+    Console.WriteLine ($"AOT smoke OK: rendered a {png.Length}-byte PNG with a Label, Button and TreeView, and a view model bound in both directions, and drew through the render seam.");
     return 0;
 }
 catch (Exception ex)
 {
     return Fail (ex.ToString ());
+}
+
+// Skia-isolation spike (#686): the internal Skia-free render seam, drawn into host-owned memory as a backend would
+// hand it a framebuffer, with a solid fill, a gradient (a shader built per call) and text. Null when all three drew.
+static string? RenderSeamProblem ()
+{
+    const int Width = 64, Height = 32, RowBytes = Width * 4;
+    var pixels = System.Runtime.InteropServices.Marshal.AllocHGlobal (RowBytes * Height);
+    try {
+        using (var surface = new Majorsilence.Forms.Drawing.Rendering.RenderSurface (pixels, Width, Height, RowBytes)) {
+            surface.Canvas.Clear (Color.White);
+            surface.Canvas.FillRectangle (Color.Red, 0, 0, 8, 8);
+            surface.Canvas.FillLinearGradient (new RectangleF (8, 0, 56, 8), new PointF (8, 0), new PointF (64, 0), Color.Black, Color.Blue);
+            using var font = new Majorsilence.Forms.Drawing.Font ("Arial", 12);
+            surface.Canvas.DrawText ("Ag", font, Color.Black, 2, 28);
+        }
+
+        uint At (int x, int y) => (uint)System.Runtime.InteropServices.Marshal.ReadInt32 (pixels, y * RowBytes + x * 4);
+
+        if (At (4, 4) != 0xFFFF0000u)
+            return $"the solid fill drew 0x{At (4, 4):X8}, expected red";
+        if ((At (10, 4) & 0xFF) >= (At (60, 4) & 0xFF))
+            return "the gradient did not run from black to blue";
+        var ink = 0;
+        for (var y = 10; y < Height; y++)
+            for (var x = 0; x < 30; x++)
+                if (At (x, y) != 0xFFFFFFFFu)
+                    ink++;
+        return ink > 10 ? null : "the text drew no ink";
+    } finally {
+        System.Runtime.InteropServices.Marshal.FreeHGlobal (pixels);
+    }
 }
 
 static int Fail (string message)
