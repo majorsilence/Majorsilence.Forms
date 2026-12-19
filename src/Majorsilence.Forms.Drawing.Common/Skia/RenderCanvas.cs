@@ -49,7 +49,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             var paint = t_fill ??= new SKPaint { Style = SKPaintStyle.Fill };
             paint.Color = SystemColorPalette.ToSKColor (color);
             paint.IsAntialias = antialias;
-            paint.BlendMode = (SKBlendMode)blend;
+            paint.BlendMode = blend.ToSkia ();
             return paint;
         }
 
@@ -60,7 +60,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             paint.StrokeWidth = width;
             paint.StrokeMiter = miter;
             paint.IsAntialias = antialias;
-            paint.BlendMode = (SKBlendMode)blend;
+            paint.BlendMode = blend.ToSkia ();
             return paint;
         }
 
@@ -75,7 +75,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
         public void Scale (float sx, float sy) => canvas.Scale (sx, sy);
 
         public void ClipRect (RectangleF rect, RenderClipOp op = RenderClipOp.Intersect, bool antialias = false)
-            => canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), (SKClipOperation)op, antialias);
+            => canvas.ClipRect (rect.ToSkia (), op.ToSkia (), antialias);
 
         // --- Drawing ---
 
@@ -145,7 +145,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             colors[1] = SystemColorPalette.ToSKColor (to);
 
             using var shader = SKShader.CreateLinearGradient (new SKPoint (start.X, start.Y), new SKPoint (end.X, end.Y),
-                colors, two_stops, (SKShaderTileMode)tile);
+                colors, two_stops, tile.ToSkia ());
 
             // Opaque black, because the paint's alpha multiplies the shader's.
             var paint = Fill (Color.Black, antialias, RenderBlendMode.SrcOver);

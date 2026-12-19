@@ -1,4 +1,5 @@
-# The SK* types each project's source names, comments excluded (issue #686). Format:
+# The SK* types each project's source names, comments excluded (issue #686). Drawing.Common and its
+# tests, where Skia is meant to live, are left out. Format:
 #   <project folder>: <type>
 # Each stage of the epic should remove lines here, never add them.
 # Regenerate with MAJORSILENCE_WRITE_SKIA_BASELINE=1.
@@ -55,58 +56,6 @@ src/Majorsilence.Forms.Avalonia: SKPictureRecorder
 src/Majorsilence.Forms.Avalonia: SKPictures
 src/Majorsilence.Forms.Avalonia: SKRect
 src/Majorsilence.Forms.Avalonia: SKSurface
-src/Majorsilence.Forms.Drawing.Common: SKAlphaType
-src/Majorsilence.Forms.Drawing.Common: SKBitmap
-src/Majorsilence.Forms.Drawing.Common: SKBlendMode
-src/Majorsilence.Forms.Drawing.Common: SKCanvas
-src/Majorsilence.Forms.Drawing.Common: SKClipOperation
-src/Majorsilence.Forms.Drawing.Common: SKCodec
-src/Majorsilence.Forms.Drawing.Common: SKCodecOptions
-src/Majorsilence.Forms.Drawing.Common: SKCodecResult
-src/Majorsilence.Forms.Drawing.Common: SKColor
-src/Majorsilence.Forms.Drawing.Common: SKColorFilter
-src/Majorsilence.Forms.Drawing.Common: SKColorType
-src/Majorsilence.Forms.Drawing.Common: SKColors
-src/Majorsilence.Forms.Drawing.Common: SKCubicResampler
-src/Majorsilence.Forms.Drawing.Common: SKData
-src/Majorsilence.Forms.Drawing.Common: SKEncodedImageFormat
-src/Majorsilence.Forms.Drawing.Common: SKFont
-src/Majorsilence.Forms.Drawing.Common: SKFontEdging
-src/Majorsilence.Forms.Drawing.Common: SKFontHinting
-src/Majorsilence.Forms.Drawing.Common: SKFontManager
-src/Majorsilence.Forms.Drawing.Common: SKFontMetrics
-src/Majorsilence.Forms.Drawing.Common: SKFontStyle
-src/Majorsilence.Forms.Drawing.Common: SKFontStyleSlant
-src/Majorsilence.Forms.Drawing.Common: SKFontStyleWeight
-src/Majorsilence.Forms.Drawing.Common: SKFontStyleWidth
-src/Majorsilence.Forms.Drawing.Common: SKFormat
-src/Majorsilence.Forms.Drawing.Common: SKImage
-src/Majorsilence.Forms.Drawing.Common: SKImageInfo
-src/Majorsilence.Forms.Drawing.Common: SKMatrix
-src/Majorsilence.Forms.Drawing.Common: SKMemoryStream
-src/Majorsilence.Forms.Drawing.Common: SKPaint
-src/Majorsilence.Forms.Drawing.Common: SKPaintStyle
-src/Majorsilence.Forms.Drawing.Common: SKPath
-src/Majorsilence.Forms.Drawing.Common: SKPathAddMode
-src/Majorsilence.Forms.Drawing.Common: SKPathEffect
-src/Majorsilence.Forms.Drawing.Common: SKPathFillType
-src/Majorsilence.Forms.Drawing.Common: SKPathOp
-src/Majorsilence.Forms.Drawing.Common: SKPathVerb
-src/Majorsilence.Forms.Drawing.Common: SKPoint
-src/Majorsilence.Forms.Drawing.Common: SKRect
-src/Majorsilence.Forms.Drawing.Common: SKRectI
-src/Majorsilence.Forms.Drawing.Common: SKRegion
-src/Majorsilence.Forms.Drawing.Common: SKRegionOperation
-src/Majorsilence.Forms.Drawing.Common: SKRoundRect
-src/Majorsilence.Forms.Drawing.Common: SKSamplingOptions
-src/Majorsilence.Forms.Drawing.Common: SKShader
-src/Majorsilence.Forms.Drawing.Common: SKShaderTileMode
-src/Majorsilence.Forms.Drawing.Common: SKSize
-src/Majorsilence.Forms.Drawing.Common: SKSizeI
-src/Majorsilence.Forms.Drawing.Common: SKStrokeCap
-src/Majorsilence.Forms.Drawing.Common: SKStrokeJoin
-src/Majorsilence.Forms.Drawing.Common: SKTextAlign
-src/Majorsilence.Forms.Drawing.Common: SKTypeface
 src/Majorsilence.Forms.Gtk4: SKAlphaType
 src/Majorsilence.Forms.Gtk4: SKBitmap
 src/Majorsilence.Forms.Gtk4: SKColorType
@@ -237,29 +186,6 @@ src/Majorsilence.Forms: SKSurfaceProperties
 src/Majorsilence.Forms: SKTextAlign
 src/Majorsilence.Forms: SKTypeface
 tests/Majorsilence.Forms.Charting.Tests: SKBitmap
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKAlphaType
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKBitmap
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKBlendMode
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKCanvas
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKClipOperation
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKColor
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKColorType
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKColors
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKEncodedImageFormat
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKFont
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKFontStyle
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKFontStyleSlant
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKFontStyleWeight
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKFontStyleWidth
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKImage
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKImageInfo
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKPaint
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKPaintStyle
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKPoint
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKRect
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKShaderTileMode
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKStrokeCap
-tests/Majorsilence.Forms.Drawing.Common.Tests: SKTypeface
 tests/Majorsilence.Forms.Media.Tests: SKBitmap
 tests/Majorsilence.Forms.Media.Tests: SKColor
 tests/Majorsilence.Forms.Media.Tests: SKEncodedImageFormat

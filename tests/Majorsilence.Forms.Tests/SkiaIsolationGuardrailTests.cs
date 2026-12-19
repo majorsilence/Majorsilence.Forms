@@ -44,7 +44,8 @@ public class SkiaIsolationGuardrailTests
     public void SkiaTypeUsageMatchesTheInventory ()
     {
         Check (UsageInventoryFileName, SkiaSourceScanner.TypeUsage (SkiaSourceScanner.RepoRoot ()), [
-            "# The SK* types each project's source names, comments excluded (issue #686). Format:",
+            "# The SK* types each project's source names, comments excluded (issue #686). Drawing.Common and its",
+            "# tests, where Skia is meant to live, are left out. Format:",
             "#   <project folder>: <type>",
             "# Each stage of the epic should remove lines here, never add them.",
             $"# Regenerate with {WriteVariable}=1.",
@@ -83,6 +84,12 @@ internal static class SkiaSourceScanner
     // Folders that hold copies of the real source (CompatSync output, agent worktrees) or build output.
     private static readonly HashSet<string> skipped_folders = new (StringComparer.OrdinalIgnoreCase) {
         ".git", ".claude", ".vs", "bin", "obj", "generated", "node_modules", "artifacts", "nupkg", "sample-out",
+    };
+
+    // Where SkiaSharp is meant to live once the epic is done; their SK* use is the point, not coupling.
+    private static readonly HashSet<string> skia_homes = new (StringComparer.Ordinal) {
+        "src/Majorsilence.Forms.Drawing.Common",
+        "tests/Majorsilence.Forms.Drawing.Common.Tests",
     };
 
     private static readonly Regex skia_package = new (@"skia|harfbuzz|richtextkit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -143,7 +150,7 @@ internal static class SkiaSourceScanner
                 continue;
 
             var owner = projects.FirstOrDefault (d => file.StartsWith (d, StringComparison.Ordinal));
-            if (owner is null)
+            if (owner is null || skia_homes.Contains (Relative (root, owner.TrimEnd (Path.DirectorySeparatorChar))))
                 continue;
 
             var text = (vb ? vb_comment : cs_comment).Replace (File.ReadAllText (file), "");
