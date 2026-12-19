@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using Majorsilence.Forms.Printing;
 using Xunit;
 
+using Majorsilence.Forms.Drawing;
 using SkiaSharp;
 
 using Point = System.Drawing.Point;
+using Rectangle = System.Drawing.Rectangle;
 using RectangleF = System.Drawing.RectangleF;
 using Size = System.Drawing.Size;
 
@@ -17,7 +19,7 @@ namespace Majorsilence.Forms.Tests
     /// </summary>
     public class PrintingSurfaceTests : IDisposable
     {
-        // The SKCanvas handed to SkiaGraphics does not own its SKBitmap, so both have to stay rooted for
+        // The SKCanvas handed to Graphics.FromCanvas does not own its SKBitmap, so both have to stay rooted for
         // as long as the canvas is used -- otherwise the bitmap is collected out from under native code
         // and the test process aborts rather than failing.
         private readonly List<IDisposable> _surfaces = [];
@@ -42,7 +44,9 @@ namespace Majorsilence.Forms.Tests
             _surfaces.Add (canvas);
             _surfaces.Add (bitmap);
 
-            return new PrintPageEventArgs (new Majorsilence.Forms.Drawing.SkiaGraphics (canvas), bounds, bounds, settings);
+            var graphics = Graphics.FromCanvas (canvas);
+            _surfaces.Add (graphics);
+            return new PrintPageEventArgs (graphics, Rectangle.Round (bounds), Rectangle.Round (bounds), settings);
         }
 
         // ---- PrinterUnitConvert: real arithmetic ----

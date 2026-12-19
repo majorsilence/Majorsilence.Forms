@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using SkiaSharp;
 using Xunit;
+using Majorsilence.Forms.Drawing;
 using MFD = Majorsilence.Forms.Drawing;
 
 namespace Majorsilence.Forms.Tests;

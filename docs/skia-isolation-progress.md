@@ -181,3 +181,43 @@ Checks: the main suite shows only the 7 known failures. Removing the `OriginAtMa
 `OriginAtMargins_moves_the_page_origin_to_the_margin_corner`. Skipping the recorded page's playback into
 the PDF fails nothing on Linux: that path (`PrintToPdf` with `pageOut`) runs only when spooling to a
 Windows printer. `WindowsPrintJobTests` covers it there, behind `MAJORSILENCE_PRINT_TO_PDF_PRINTER=1`.
+
+## Stage 4: the public break
+
+### Step 1: `Majorsilence.Forms.Skia`
+
+A new package, `src/Majorsilence.Forms.Skia`, holds the SkiaSharp-facing API that has no Skia-free
+equivalent: `SKControl`, `SKGLControl` and their event args, `SkiaGraphics`, `Graphics.FromCanvas`, the
+`SKTypeface`/`SKColor` overloads of `Graphics`, and `PrintPageEventArgs.SkiaGraphics`. The types keep
+their names and namespaces. The members that used to be on `Graphics` and `PrintPageEventArgs` are C# 14
+extension members, so a call reads the same on C# 14. `docs/skia-isolation-migration.md` lists the
+changes for applications.
+
+Other changes in this step:
+
+- **Registration.** The package is in the solution and in `crossPlatformProjects` in `build/build.cs`.
+  `Majorsilence.Forms.Telerik` references it (its print exports draw through `SkiaGraphics`). The core
+  and Drawing.Common have `InternalsVisibleTo` entries for it.
+- **Compat build.** `Majorsilence.Forms.WinFormsShims.Compat.Skia` is its generated copy: a `skia` entry
+  in `compat-rules.json` and a `ProjectDriftTests` pair.
+- **Migrator.** It adds `Majorsilence.Forms.Skia`, or the Compat one under `--shims`, to a project whose
+  source mentions `SkiaSharp`. `SkiaPackageTests` covers it, and disabling the rule fails 2 of its 3 tests.
+- **`PrintPageEventArgs`.** Its public constructor is upstream's
+  `(Graphics, Rectangle, Rectangle, PageSettings)`, in place of the one that took a `SkiaGraphics`.
+- **Stored-only gate.** `StoredOnlyPropertyBaselineTests` now scans the new assembly too.
+  `SkiaGraphics.DpiY` is new in its baseline, with a note: `PrintPageEventArgs` read it, and the print
+  page now takes its DPI from `Graphics`.
+
+Checks: the solution builds in Release (including netstandard2.0, where the extension members compile
+too). The main suite shows only the 7 known failures, and the Compat suite passes. `ApiDiff --check`
+reports no new gaps: the moved members are not upstream's, and `PrintPageEventArgs`' constructor now is.
+
+Decisions:
+
+- **Extension members, not a source break.** C# 14 extension members let `Graphics.FromCanvas` and
+  `e.SkiaGraphics` keep compiling unchanged once the package is referenced. The static classes are
+  public, so older language versions can still call them.
+- **`SKControl` keeps the `SkiaSharp.Views.Desktop` namespace.** That is what code written against
+  SkiaSharp.Views uses, and the migrator now adds the package such code needs.
+- **The Compat build gets its own copy** rather than going without `SKControl`. A Compat application
+  cannot reference `Majorsilence.Forms.Skia`, because that would bring in a second `Control`.

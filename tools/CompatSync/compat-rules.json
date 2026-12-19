@@ -78,7 +78,7 @@
       "sourceAssembly": "Majorsilence.Forms.Drawing.Common",
       "assembly": "Majorsilence.Forms.WinFormsShims.Compat.Drawing",
       "output": "src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/generated",
-      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
+      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat", "Majorsilence.Forms.WinFormsShims.Compat.Skia", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
     },
     "core": {
       "source": "src/Majorsilence.Forms",
@@ -86,7 +86,7 @@
       "assembly": "Majorsilence.Forms.WinFormsShims.Compat",
       "output": "src/Majorsilence.Forms.WinFormsShims.Compat/generated",
       "references": [ "drawing" ],
-      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat.Avalonia", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ],
+      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat.Avalonia", "Majorsilence.Forms.WinFormsShims.Compat.Skia", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ],
       "copy": [
         { "from": "ILLink.Descriptors.xml", "kind": "linker-descriptor" }
       ]
@@ -96,6 +96,14 @@
       "sourceAssembly": "Majorsilence.Forms.Avalonia",
       "assembly": "Majorsilence.Forms.WinFormsShims.Compat.Avalonia",
       "output": "src/Majorsilence.Forms.WinFormsShims.Compat.Avalonia/generated",
+      "references": [ "core", "drawing" ],
+      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
+    },
+    "skia": {
+      "source": "src/Majorsilence.Forms.Skia",
+      "sourceAssembly": "Majorsilence.Forms.Skia",
+      "assembly": "Majorsilence.Forms.WinFormsShims.Compat.Skia",
+      "output": "src/Majorsilence.Forms.WinFormsShims.Compat.Skia/generated",
       "references": [ "core", "drawing" ],
       "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
     }

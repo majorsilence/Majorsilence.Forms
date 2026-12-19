@@ -9,7 +9,7 @@ namespace Majorsilence.Forms.Printing
     /// <summary>
     /// Defines a reusable object that renders a document one page at a time. Cross-platform analogue
     /// of System.Drawing.Printing.PrintDocument: the <see cref="PrintPage"/> handler draws each page
-    /// onto a Skia-backed <see cref="SkiaGraphics"/>, and the document is produced as a PDF (which is
+    /// onto <see cref="PrintPageEventArgs.Graphics"/>, and the document is produced as a PDF (which is
     /// portable across Windows, macOS, and Linux).
     /// </summary>
     public class PrintDocument : IDisposable

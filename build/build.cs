@@ -82,6 +82,7 @@ string[] crossPlatformProjects = [
     "src/Majorsilence.Forms.Gtk4/Majorsilence.Forms.Gtk4.csproj",
     "src/Majorsilence.Forms.Telerik/Majorsilence.Forms.Telerik.csproj",
     "src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj",
+    "src/Majorsilence.Forms.Skia/Majorsilence.Forms.Skia.csproj",
     "src/Majorsilence.Forms.WebDriver/Majorsilence.Forms.WebDriver.csproj",
     "src/Majorsilence.Forms.Wpf/Majorsilence.Forms.Wpf.csproj",
     "tools/Majorsilence.Forms.Templates/Majorsilence.Forms.Templates.csproj",
@@ -92,6 +93,7 @@ string[] crossPlatformProjects = [
     "src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj",
     "src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj",
     "src/Majorsilence.Forms.WinFormsShims.Compat.Avalonia/Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj",
+    "src/Majorsilence.Forms.WinFormsShims.Compat.Skia/Majorsilence.Forms.WinFormsShims.Compat.Skia.csproj",
 ];
 string[] windowsProjects = [
     "src/Majorsilence.Forms.WinForms/Majorsilence.Forms.WinForms.csproj",

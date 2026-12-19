@@ -82,7 +82,13 @@ public class StoredOnlyPropertyBaselineTests
     [Fact]
     public void NoNewStoredOnlyProperties ()
     {
-        var actual = StubSurfaceScanner.ScanStoredOnlyProperties (typeof (Control).Assembly.Location, out var examined);
+        // Majorsilence.Forms.Skia too: SKGLControl and SkiaGraphics moved there from the core (#686 stage 4) and
+        // their properties are no less public.
+        var actual = StubSurfaceScanner.ScanStoredOnlyProperties (typeof (Control).Assembly.Location, out var examined)
+            .Concat (StubSurfaceScanner.ScanStoredOnlyProperties (typeof (SkiaSharp.Views.Desktop.SKControl).Assembly.Location, out var examinedSkia))
+            .OrderBy (x => x, StringComparer.Ordinal)
+            .ToList ();
+        examined += examinedSkia;
         var baselinePath = StubSurfaceScanner.LocateBaseline (StubSurfaceScanner.StoredOnlyPropertyBaselineFileName);
 
         if (Environment.GetEnvironmentVariable ("MAJORSILENCE_WRITE_STORED_ONLY_BASELINE") == "1") {

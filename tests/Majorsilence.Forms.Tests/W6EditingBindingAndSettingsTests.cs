@@ -378,7 +378,8 @@ public class W6EditingBindingAndSettingsTests
         var controller = new PreviewPrintController ();
         using var scratch = new SKBitmap (4, 4);
         using var scratch_canvas = new SKCanvas (scratch);
-        var page = new PrintPageEventArgs (new Majorsilence.Forms.Drawing.SkiaGraphics (scratch_canvas), new RectangleF (0, 0, 100, 100), new RectangleF (0, 0, 120, 120), document.DefaultPageSettings);
+        using var scratch_graphics = Majorsilence.Forms.Drawing.GraphicsSkiaExtensions.FromCanvas (scratch_canvas);
+        var page = new PrintPageEventArgs (scratch_graphics, new Rectangle (0, 0, 100, 100), new Rectangle (0, 0, 120, 120), document.DefaultPageSettings);
 
         controller.OnStartPrint (document, new PrintEventArgs ());
         var graphics = controller.OnStartPage (document, page);

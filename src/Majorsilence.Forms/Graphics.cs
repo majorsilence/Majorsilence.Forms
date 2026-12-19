@@ -65,7 +65,7 @@ namespace Majorsilence.Forms.Drawing
         }
 
         // ownsCanvas: disposing this Graphics disposes render (and the canvas it was made owning).
-        private Graphics (Majorsilence.Forms.Drawing.Rendering.RenderCanvas render, bool ownsCanvas, Majorsilence.Forms.Drawing.Image? sourceImage = null)
+        internal Graphics (Majorsilence.Forms.Drawing.Rendering.RenderCanvas render, bool ownsCanvas, Majorsilence.Forms.Drawing.Image? sourceImage = null)
         {
             _render = render;
             _ownsCanvas = ownsCanvas;
@@ -93,31 +93,6 @@ namespace Majorsilence.Forms.Drawing
             };
         }
 
-        /// <summary>
-        /// Creates a Graphics object that draws onto an existing SkiaSharp canvas, such as an
-        /// <c>SKSvgCanvas</c>, an <c>SKDocument</c> page or an <c>SKPictureRecorder</c>'s canvas.
-        /// A Majorsilence.Forms extension; System.Drawing has no equivalent.
-        /// </summary>
-        /// <param name="canvas">The canvas to draw onto. The caller keeps ownership: disposing the
-        /// Graphics does not dispose the canvas. Disposing it undoes the clip it set, but not a
-        /// <see cref="Transform"/> or <see cref="PageUnit"/> it applied, so wrap the drawing in
-        /// <c>canvas.Save ()</c>/<c>canvas.RestoreToCount ()</c> if the canvas is used again afterwards.</param>
-        /// <param name="dpi">How many canvas units make an inch. It sets <see cref="DpiX"/> and
-        /// <see cref="DpiY"/>, the size fonts are drawn at, and the scale <see cref="PageUnit"/> applies.
-        /// The default, 96, is the figure a screen and <see cref="Majorsilence.Forms.Drawing.Font.PixelSize"/> use.</param>
-        /// <remarks>The canvas's current matrix is taken as the device origin, as a control's client
-        /// origin is: <see cref="Transform"/> starts as identity relative to it.</remarks>
-        /// <exception cref="ArgumentNullException"><paramref name="canvas"/> is null.</exception>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="dpi"/> is not a positive, finite number.</exception>
-        public static Graphics FromCanvas (SKCanvas canvas, float dpi = 96f)
-        {
-            Guard.ThrowIfNull (canvas);
-            if (!(dpi > 0f) || float.IsInfinity (dpi))
-                throw new ArgumentOutOfRangeException (nameof (dpi), dpi, "The resolution must be a positive, finite number.");
-
-            return new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), ownsCanvas: false) { UnitsPerInch = dpi };
-        }
-
         /// <summary>Creates a Graphics object for the specified window handle. Returns a no-op instance in Majorsilence.Forms.</summary>
         public static Graphics FromHwnd (IntPtr hwnd) => new Graphics ();
 
@@ -125,35 +100,6 @@ namespace Majorsilence.Forms.Drawing
         public static Graphics FromHdc (IntPtr hdc) => new Graphics ();
 
         // --- Text measurement ---
-
-        /// <summary>Measures the size of the specified string using the given font and size.</summary>
-        public SizeF MeasureString (string text, SKTypeface font, int fontSize = -1)
-        {
-            if (string.IsNullOrEmpty (text)) return SizeF.Empty;
-            var sz = fontSize <= 0
-                ? TextMeasurer.MeasureText (text, font, Theme.FontSize)
-                : TextMeasurer.MeasureText (text, font, fontSize);
-            return new SizeF (sz.Width, sz.Height);
-        }
-
-        /// <summary>Measures the string constrained to a maximum width.</summary>
-        /// <remarks>
-        /// A <paramref name="maxWidth"/> of zero or less means UNBOUNDED, not "wrap at zero". That is
-        /// GDI+'s convention, and callers rely on it: <c>Graphics.MeasureString (text, font)</c> is
-        /// itself specified as passing a layout area of <c>SizeF (0, 0)</c>, so any library that
-        /// funnels its measurement through one constrained overload passes 0 to mean "no limit".
-        /// Taking the 0 literally wrapped every string to one grapheme per line, which turned
-        /// auto-sized controls into tall narrow slivers rather than merely mis-measuring them.
-        /// </remarks>
-        public SizeF MeasureString (string text, SKTypeface font, int maxWidth, int fontSize = -1)
-        {
-            if (string.IsNullOrEmpty (text)) return SizeF.Empty;
-            var proposed = new System.Drawing.Size (maxWidth > 0 ? maxWidth : int.MaxValue, int.MaxValue);
-            var sz = fontSize <= 0
-                ? TextMeasurer.MeasureText (text, font, Theme.FontSize, proposed)
-                : TextMeasurer.MeasureText (text, font, fontSize, proposed);
-            return new SizeF (sz.Width, sz.Height);
-        }
 
         /// <summary>Measures the string using the control's own font.</summary>
         public SizeF MeasureString (string text, Control control)
@@ -184,9 +130,15 @@ namespace Majorsilence.Forms.Drawing
         {
             if (string.IsNullOrEmpty (text) || font is null) return SizeF.Empty;
             var face = TypefaceCache.Resolve (font);
-            return layoutWidth > 0
-                ? MeasureString (text, face, (int)layoutWidth, (int)Math.Round (FontUnits (font)))
-                : MeasureString (text, face, (int)Math.Round (FontUnits (font)));
+            var size = (int)Math.Round (FontUnits (font));
+            if (size <= 0)
+                size = Theme.FontSize;      // as the SKTypeface overloads this used to call did
+
+            // A width of zero or less is unbounded, as in GDI+.
+            var sz = layoutWidth > 0
+                ? TextMeasurer.MeasureText (text, face, size, new System.Drawing.Size ((int)layoutWidth, int.MaxValue))
+                : TextMeasurer.MeasureText (text, face, size);
+            return new SizeF (sz.Width, sz.Height);
         }
 
         /// <summary>Measures the string with a Majorsilence.Forms.Drawing.Font and StringFormat.</summary>
@@ -3107,25 +3059,6 @@ namespace Majorsilence.Forms.Drawing
             paint.Color = color;
             paint.Style = style;
             return paint;
-        }
-
-        /// <summary>Draws a string with the given SKColor.</summary>
-        public void DrawString (string text, SKTypeface font, SKColor color, float x, float y)
-        {
-            if (_render is null || string.IsNullOrEmpty (text)) return;
-            using var skFont = new SKFont (font, Theme.FontSize);
-            using var paint = new SKPaint { Color = color };
-            _canvas!.DrawText (text, x, y + Theme.FontSize, SKTextAlign.Left, skFont, paint);
-        }
-
-        /// <summary>Draws a string within bounds with the given SKColor.</summary>
-        public void DrawString (string text, SKTypeface font, SKColor color, RectangleF bounds)
-        {
-            if (_render is null || string.IsNullOrEmpty (text)) return;
-            _render!.Save ();
-            _render!.ClipRect (bounds);
-            DrawString (text, font, color, bounds.Left, bounds.Top);
-            _render!.Restore ();
         }
 
         /// <summary>Draws an SKBitmap at its original size at the given position.</summary>

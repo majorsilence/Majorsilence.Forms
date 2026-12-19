@@ -158,6 +158,8 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Theming.Avalonia.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Telerik" />
+    <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
   </ItemGroup>
 
   <ItemGroup>

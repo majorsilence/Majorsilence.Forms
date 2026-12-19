@@ -507,6 +507,12 @@ internal static class ProjectConverter
             ? new[] { "Majorsilence.Forms.WinFormsShims.Compat", "Majorsilence.Forms.WinFormsShims.Compat.Avalonia" }
             : new[] { "Majorsilence.Forms", backendCore };
 
+        // Code that draws with SkiaSharp itself -- an SKControl from SkiaSharp.Views (whose package was just removed),
+        // Graphics.FromCanvas, any SKCanvas -- needs the package that holds the SkiaSharp surface: the core exposes no
+        // SkiaSharp type (#686), and once that work is finished it will not bring SkiaSharp in either.
+        if (ProjectSourceUsesNamespace(projectDirectory, "SkiaSharp"))
+            packages = [.. packages, options.Shims ? "Majorsilence.Forms.WinFormsShims.Compat.Skia" : "Majorsilence.Forms.Skia"];
+
         var itemGroup = new XElement(ns + "ItemGroup");
 
         foreach (var pkg in packages)

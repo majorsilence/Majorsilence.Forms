@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The SkiaSharp-facing API of Majorsilence.Forms (#686 stage 4): SKControl / SKGLControl and their paint-surface
+       event args, SkiaGraphics, Graphics.FromCanvas and the SKTypeface/SKColor members of Graphics, and the Skia view of
+       a print page. The core no longer exposes a SkiaSharp type, so an application that draws with SkiaSharp itself
+       references this package, which brings SkiaSharp with it. Same target frameworks as the core. -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0;netstandard2.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnableNet11Target)' == 'true'">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsTrimmable Condition=" '$(TargetFramework)' != 'netstandard2.0' ">true</IsTrimmable>
+    <IsAotCompatible Condition=" '$(TargetFramework)' != 'netstandard2.0' ">true</IsAotCompatible>
+    <!-- C# 14 extension members: Graphics.FromCanvas and PrintPageEventArgs.SkiaGraphics keep their spelling from
+         outside the core. The netstandard2.0 row would otherwise default to C# 7.3. -->
+    <LangVersion>latest</LangVersion>
+    <PackageId>Majorsilence.Forms.Skia</PackageId>
+    <Description>The SkiaSharp surface of Majorsilence.Forms: SKControl and SKGLControl (a control that hands its paint surface to SkiaSharp code), SkiaGraphics, Graphics.FromCanvas, and the Skia view of a print page. Reference it when your application draws with SkiaSharp directly; the core Majorsilence.Forms package exposes no SkiaSharp types.</Description>
+    <PackageTags>winforms;windows-forms;skiasharp;skia;majorsilence-forms;cross-platform</PackageTags>
+    <PackageOutputPath>../../nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <PackageReference Include="PolySharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <!-- As in the core: netstandard2.0's reference assembly lacks the BCL's nullable-flow annotations. -->
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8767</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <ProjectReference Include="..\Majorsilence.Forms.Drawing.Common\Majorsilence.Forms.Drawing.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
+  </ItemGroup>
+
+</Project>

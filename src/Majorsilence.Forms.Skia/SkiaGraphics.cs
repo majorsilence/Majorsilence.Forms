@@ -1,7 +1,6 @@
-// Stays in Majorsilence.Forms rather than moving to Majorsilence.Forms.Drawing.Common with the rest of
-// the GDI+ layer: SkiaGraphics binds to Majorsilence.Forms.ContentAlignment and to TextMeasurer, and
-// TextMeasurer in turn takes Control. Moving this file would require moving those too, which would make
-// Majorsilence.Forms.Drawing.Common depend on Majorsilence.Forms -- a circular project reference.
+// In Majorsilence.Forms.Skia, the package for code that draws with SkiaSharp directly (#686 stage 4): SkiaGraphics is
+// a GDI+-style surface over an SKCanvas, so its whole contract is Skia. It binds to Majorsilence.Forms.ContentAlignment
+// and TextMeasurer, which is why it is not in Drawing.Common either.
 using System;
 using System.Drawing;
 using System.Runtime.CompilerServices;
@@ -336,9 +335,8 @@ namespace Majorsilence.Forms.Drawing
     /// </summary>
     /// <remarks>
     /// <see cref="Font"/> itself lives in Majorsilence.Forms.Drawing.Common, which cannot reference
-    /// <see cref="SkiaGraphics"/> (it stays in Majorsilence.Forms because of its ContentAlignment and
-    /// TextMeasurer dependencies). Exposing the overload as an extension keeps <c>font.GetHeight (g)</c>
-    /// source-compatible for migrated WinForms code without creating a circular project reference.
+    /// <see cref="SkiaGraphics"/> (it is in Majorsilence.Forms.Skia). Exposing the overload as an extension keeps
+    /// <c>font.GetHeight (g)</c> source-compatible for migrated WinForms code.
     /// </remarks>
     public static class FontGraphicsExtensions
     {

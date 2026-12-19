@@ -40,6 +40,7 @@
     <Project Path="src/Majorsilence.Forms.Analyzers/Majorsilence.Forms.Analyzers.csproj" />
     <Project Path="src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj" />
     <Project Path="src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj" />
+    <Project Path="src/Majorsilence.Forms.Skia/Majorsilence.Forms.Skia.csproj" />
     <Project Path="src/Majorsilence.Forms.Essentials/Majorsilence.Forms.Essentials.csproj" />
     <Project Path="src/Majorsilence.Forms.Gtk4/Majorsilence.Forms.Gtk4.csproj" />
     <Project Path="src/Majorsilence.Forms.DrawingShims/Majorsilence.Forms.DrawingShims.csproj" />
@@ -59,6 +60,7 @@
     <Project Path="src/Majorsilence.Forms.WinFormsEnumShims/Majorsilence.Forms.WinFormsEnumShims.csproj" />
     <Project Path="src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj" />
     <Project Path="src/Majorsilence.Forms.WinFormsShims.Compat.Avalonia/Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj" />
+    <Project Path="src/Majorsilence.Forms.WinFormsShims.Compat.Skia/Majorsilence.Forms.WinFormsShims.Compat.Skia.csproj" />
     <Project Path="src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj" />
     <Project Path="src/Majorsilence.Forms.Wpf/Majorsilence.Forms.Wpf.csproj" />
     <Project Path="src/Majorsilence.Forms.WindowsFormsInterop/Majorsilence.Forms.WindowsFormsInterop.csproj" />
