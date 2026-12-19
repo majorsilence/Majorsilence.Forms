@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 
 namespace Majorsilence.Forms
 {
@@ -3625,14 +3625,14 @@ namespace Majorsilence.Forms
         /// <see cref="ControlStyle.BackgroundColor"/>, mirroring <see cref="Control.BackColor"/>.
         /// </summary>
         public virtual System.Drawing.Color BackColor {
-            get => Style.BackgroundColor?.ToDrawingColor () ?? Style.GetBackgroundColor ().ToDrawingColor ();
+            get => Style.BackgroundColorSK?.ToDrawingColor () ?? Style.GetBackgroundColorSK ().ToDrawingColor ();
             set {
                 // Compare the stored SKColor, not the System.Drawing.Color: Color.Red and the same ARGB read
                 // back from the style are not Equal (named vs. unnamed), so the Color compare never matched.
-                if (Style.BackgroundColor == value.ToSKColor ())
+                if (Style.BackgroundColorSK == value.ToSKColor ())
                     return;
 
-                Style.BackgroundColor = value.ToSKColor ();
+                Style.BackgroundColorSK = value.ToSKColor ();
                 Invalidate ();
                 back_color_changed?.Invoke (this, EventArgs.Empty);
             }
@@ -3643,12 +3643,12 @@ namespace Majorsilence.Forms
         /// <see cref="ControlStyle.ForegroundColor"/>, mirroring <see cref="Control.ForeColor"/>.
         /// </summary>
         public virtual System.Drawing.Color ForeColor {
-            get => Style.ForegroundColor?.ToDrawingColor () ?? Style.GetForegroundColor ().ToDrawingColor ();
+            get => Style.ForegroundColorSK?.ToDrawingColor () ?? Style.GetForegroundColorSK ().ToDrawingColor ();
             set {
-                if (Style.ForegroundColor == value.ToSKColor ())
+                if (Style.ForegroundColorSK == value.ToSKColor ())
                     return;
 
-                Style.ForegroundColor = value.ToSKColor ();
+                Style.ForegroundColorSK = value.ToSKColor ();
                 Invalidate ();
                 fore_color_changed?.Invoke (this, EventArgs.Empty);
             }

@@ -160,7 +160,9 @@ namespace Majorsilence.Forms
 #pragma warning restore CA1416
 
         /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-        public SKBitmap? ImageSK => Properties.GetObject<SKBitmap> (s_propImageSK);
+        internal SKBitmap? ImageSK => Properties.GetObject<SKBitmap> (s_propImageSK);
+
+        SKBitmap? IHaveTextAndImageAlign.ImageSK => ImageSK;
 
         /// <summary>
         /// Gets or sets the alignment of the image on the <see cref='Button'/>. Defaults to

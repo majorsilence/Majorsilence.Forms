@@ -121,15 +121,15 @@ namespace Majorsilence.Forms.VisualStyles
     internal static class StyleColors
     {
         public static Color Surface (bool hot, bool pressed) =>
-            pressed ? Theme.ControlLowColor.ToDrawingColor ()
-            : hot ? Theme.ControlHighColor.ToDrawingColor ()
-            : Theme.ControlMidColor.ToDrawingColor ();
+            pressed ? Theme.ControlLowColor
+            : hot ? Theme.ControlHighColor
+            : Theme.ControlMidColor;
 
-        public static Color Border => Theme.BorderLowColor.ToDrawingColor ();
-        public static Color Glyph => Theme.ForegroundColor.ToDrawingColor ();
-        public static Color GlyphDisabled => Theme.ForegroundDisabledColor.ToDrawingColor ();
-        public static Color Field => Theme.ControlLowColor.ToDrawingColor ();
-        public static Color Accent => Theme.AccentColor.ToDrawingColor ();
+        public static Color Border => Theme.BorderLowColor;
+        public static Color Glyph => Theme.ForegroundColor;
+        public static Color GlyphDisabled => Theme.ForegroundDisabledColor;
+        public static Color Field => Theme.ControlLowColor;
+        public static Color Accent => Theme.AccentColor;
     }
 
     /// <summary>Draws the pieces of a scroll bar.</summary>

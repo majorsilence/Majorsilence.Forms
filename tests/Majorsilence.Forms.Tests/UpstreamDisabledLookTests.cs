@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Headless;
 using SkiaSharp;
 using Xunit;
@@ -149,7 +149,7 @@ namespace Majorsilence.Forms.Tests
                 var label = Make ("Label");
                 form.Controls.Add (label);
 
-                Assert.Equal (Theme.ForegroundDisabledColor, Darkest (form, label));
+                Assert.Equal (Theme.ForegroundDisabledColorSK, Darkest (form, label));
                 return 0;
             });
 

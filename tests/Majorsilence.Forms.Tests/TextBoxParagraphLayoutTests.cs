@@ -130,9 +130,9 @@ namespace Majorsilence.Forms.Tests
 
             // A span that crosses paragraphs, one that is bold (so it is wider) and one at the very end.
             box.Colorizer = text => new[] {
-                new TextSpanStyle (3, 80, SKColors.Red),
-                new TextSpanStyle (120, 30, SKColors.Blue, Bold: true),
-                new TextSpanStyle (text.Length - 4, 4, SKColors.Green, Bold: true),
+                new TextSpanStyle (3, 80, SKColors.Red.ToDrawingColor ()),
+                new TextSpanStyle (120, 30, SKColors.Blue.ToDrawingColor (), Bold: true),
+                new TextSpanStyle (text.Length - 4, 4, SKColors.Green.ToDrawingColor (), Bold: true),
             };
 
             AssertSameAsOneBlock (box);
@@ -217,7 +217,7 @@ namespace Majorsilence.Forms.Tests
             box.Colorizer = text => {
                 var start = text.IndexOf ("/*", StringComparison.Ordinal);
 
-                return start < 0 ? Array.Empty<TextSpanStyle> () : new[] { new TextSpanStyle (start, text.Length - start, SKColors.Green) };
+                return start < 0 ? Array.Empty<TextSpanStyle> () : new[] { new TextSpanStyle (start, text.Length - start, SKColors.Green.ToDrawingColor ()) };
             };
             box.GetPositionFromCharIndex (0);
 
@@ -242,7 +242,7 @@ namespace Majorsilence.Forms.Tests
                 var spans = new System.Collections.Generic.List<TextSpanStyle> ();
 
                 for (var at = text.IndexOf ("some", StringComparison.Ordinal); at >= 0; at = text.IndexOf ("some", at + 4, StringComparison.Ordinal))
-                    spans.Add (new TextSpanStyle (at, 4, SKColors.Red));
+                    spans.Add (new TextSpanStyle (at, 4, SKColors.Red.ToDrawingColor ()));
 
                 return spans;
             };
@@ -298,7 +298,7 @@ namespace Majorsilence.Forms.Tests
             using var box = Box (Lines (12), 250, 160);
 
             if (colorized)
-                box.Colorizer = text => new[] { new TextSpanStyle (5, 60, SKColors.Red, Bold: true), new TextSpanStyle (100, 20, SKColors.Blue) };
+                box.Colorizer = text => new[] { new TextSpanStyle (5, 60, SKColors.Red.ToDrawingColor (), Bold: true), new TextSpanStyle (100, 20, SKColors.Blue.ToDrawingColor ()) };
 
             if (from != to)
                 box.document.Select (Math.Min (from, to), Math.Abs (to - from));

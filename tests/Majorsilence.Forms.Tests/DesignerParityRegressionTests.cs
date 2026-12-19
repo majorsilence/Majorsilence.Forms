@@ -163,7 +163,7 @@ namespace Majorsilence.Forms.Tests
             bitmap.Erase (SkiaSharp.SKColors.Red);
             var box = new PictureBox { Bounds = new Rectangle (0, 0, 34, 34), SizeMode = PictureBoxSizeMode.Zoom, Padding = new Padding (9) };
             box.SetSKImage (bitmap.Copy ());
-            box.Style.BackgroundColor = SkiaSharp.SKColors.White;
+            box.Style.BackgroundColorSK = SkiaSharp.SKColors.White;
             form.Controls.Add (box);
             form.Show ();
             HeadlessRenderer.CapturePng (form);
@@ -230,12 +230,12 @@ namespace Majorsilence.Forms.Tests
             using var form = new Form { ClientSize = new Size (600, 320), ForeColor = Color.White };
             var view = DesignerPageView (form);
 
-            Assert.Equal (Theme.ForegroundColor, view.TabStrip.GetEffectiveForegroundColor ());
+            Assert.Equal (Theme.ForegroundColorSK, view.TabStrip.GetEffectiveForegroundColor ());
 
             // ... and so do the controls on its pages, which inherit the page view's colour.
             var label = new Label { Text = "Select Server:" };
             view.TabPages[0].Controls.Add (label);
-            Assert.Equal (Theme.ForegroundColor, label.GetEffectiveForegroundColor ());
+            Assert.Equal (Theme.ForegroundColorSK, label.GetEffectiveForegroundColor ());
 
             view.ForeColor = Color.DarkBlue;
             Assert.Equal (Color.DarkBlue.ToArgb (), view.TabStrip.GetEffectiveForegroundColor ().ToDrawingColor ().ToArgb ());

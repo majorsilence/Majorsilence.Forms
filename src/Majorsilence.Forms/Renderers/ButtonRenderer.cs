@@ -1,4 +1,4 @@
-﻿using Majorsilence.Forms.Layout;
+using Majorsilence.Forms.Layout;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Renderers
             // white for the accent-filled face, which the upstream face (Button.PaintsUpstreamLook) is not.
             if (control.PaintsUpstreamLook) {
                 var colour = !control.Enabled ? control.DisabledForeColor
-                    : control.Style.ForegroundColor ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColor;
+                    : control.Style.ForegroundColorSK ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColorSK;
 
                 e.Canvas.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
                 return;

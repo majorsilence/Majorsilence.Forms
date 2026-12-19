@@ -1,4 +1,4 @@
-﻿namespace Majorsilence.Forms
+namespace Majorsilence.Forms
 {
     /// <summary>
     /// Represents a TabPage control.
@@ -108,7 +108,7 @@
         // default (unset, or SystemColors.Control), so the labels, check boxes and group boxes that inherit it show the
         // body through. Here they inherited Control and stood on the body in grey boxes.
         private bool BodyIsAmbient
-            => PaintsThemedBody && (Style.BackgroundColor is not { } own || own == SystemColors.Control.ToSKColor ());
+            => PaintsThemedBody && (Style.BackgroundColorSK is not { } own || own == SystemColors.Control.ToSKColor ());
 
         /// <inheritdoc/>
         /// <remarks>Color.Transparent while the page paints the themed tab body over a default BackColor, as upstream's;

@@ -561,6 +561,6 @@ namespace Majorsilence.Forms
         /// sheet extending Light or Dark picks the right colour of each pair.
         /// </summary>
         internal static bool IsDarkTheme ()
-            => ThemeCssColorSpaces.FromSKColor (Theme.BackgroundColor, CssColorSpace.Oklab).C0 < 0.5;
+            => ThemeCssColorSpaces.FromSKColor (Theme.BackgroundColorSK, CssColorSpace.Oklab).C0 < 0.5;
     }
 }

@@ -557,8 +557,8 @@ namespace Majorsilence.Forms
                     text = ToolTipTitle + Environment.NewLine + text;
 
                 popup_label.Text = text;
-                popup_label.Style.BackgroundColor = BackColor.ToSKColor ();
-                popup_label.Style.ForegroundColor = ForeColor.ToSKColor ();
+                popup_label.Style.BackgroundColorSK = BackColor.ToSKColor ();
+                popup_label.Style.ForegroundColorSK = ForeColor.ToSKColor ();
 
                 // ToolTipIcon (W6 mechanisms): the glyph takes a band at the leading edge.
                 popup_label.Icon = ToolTipIcon;

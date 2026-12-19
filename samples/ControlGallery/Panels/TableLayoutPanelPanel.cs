@@ -1,21 +1,20 @@
-﻿using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms;
 
 namespace ControlGallery.Panels;
 
 public class TableLayoutPanelPanel : TableLayoutPanel
 {
-    private readonly SKColor[] colors = [
-        SKColors.CornflowerBlue,
-        SKColors.LightPink,
-        SKColors.LightSeaGreen,
-        SKColors.LightYellow,
-        SKColors.LightCoral,
-        SKColors.LightGray,
-        SKColors.LightGreen,
-        SKColors.LightGoldenrodYellow,
-        SKColors.Violet,
-        SKColors.Orange
+    private readonly System.Drawing.Color[] colors = [
+        System.Drawing.Color.CornflowerBlue,
+        System.Drawing.Color.LightPink,
+        System.Drawing.Color.LightSeaGreen,
+        System.Drawing.Color.LightYellow,
+        System.Drawing.Color.LightCoral,
+        System.Drawing.Color.LightGray,
+        System.Drawing.Color.LightGreen,
+        System.Drawing.Color.LightGoldenrodYellow,
+        System.Drawing.Color.Violet,
+        System.Drawing.Color.Orange
     ];
 
     public TableLayoutPanelPanel ()
@@ -37,7 +36,7 @@ public class TableLayoutPanelPanel : TableLayoutPanel
                 Controls.Add (CreatePanel (colors[(row * ColumnCount) + col], row, col));
     }
 
-    private Panel CreatePanel (SKColor color, int row, int col)
+    private Panel CreatePanel (System.Drawing.Color color, int row, int col)
     {
         var panel = new Panel { Height = 100, Width = 100 };
         panel.Style.BackgroundColor = color;

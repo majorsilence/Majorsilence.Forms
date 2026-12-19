@@ -31,7 +31,7 @@ namespace Majorsilence.Forms.Tests
         {
             var style = new ControlStyle (null, _ => { });
             style.Border.Radius = 6;
-            style.Border.Color = SKColors.Red;
+            style.Border.ColorSK = SKColors.Red;
             if (width is not null)
                 style.Border.Width = width;
             return style;

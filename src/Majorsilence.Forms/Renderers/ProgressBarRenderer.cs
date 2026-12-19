@@ -25,8 +25,8 @@ namespace Majorsilence.Forms.Renderers
             // counts: ForeColor is ambient here, and inheriting a parent's black text colour would turn
             // every bar black. BackColor needs nothing -- the trough is the control's background.
             var fill = control.Enabled
-                ? control.CurrentStyle.TryGetForegroundColor () ?? Theme.AccentColor2
-                : Theme.ForegroundDisabledColor;
+                ? control.CurrentStyle.TryGetForegroundColor () ?? Theme.AccentColor2SK
+                : Theme.ForegroundDisabledColorSK;
 
             // SMP-26: Marquee is indeterminate -- it says "working", not "this far through", so it is
             // driven by the animation phase and not by Value. Drawn from Value like everything else, a

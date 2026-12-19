@@ -102,7 +102,7 @@ namespace Majorsilence.Forms.Tests
             var body_pixel = bitmap.GetPixel (column0 / 2, header_height + view.ScaledRowHeight * 3);
 
             Assert.NotEqual (body_pixel, header_pixel);
-            Assert.Equal (Theme.ControlMidColor, header_pixel);
+            Assert.Equal (Theme.ControlMidColorSK, header_pixel);
 
             // Subitem text, in the second column, beside the first row -- past where any tile reaches.
             var subitem_ink = 0;

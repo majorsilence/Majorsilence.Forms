@@ -1,10 +1,8 @@
-﻿using SkiaSharp;
-
 namespace Outlaw
 {
     internal static class CustomTheme
     {
-        public static SKColor GrayFont = new SKColor (70, 70, 70);
-        public static SKColor LighterGrayFont = new SKColor (90, 90, 90);
+        public static readonly System.Drawing.Color GrayFont = System.Drawing.Color.FromArgb (70, 70, 70);
+        public static readonly System.Drawing.Color LighterGrayFont = System.Drawing.Color.FromArgb (90, 90, 90);
     }
 }

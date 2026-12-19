@@ -16,7 +16,7 @@ public class TableLayoutCellPaintEventArgs : PaintEventArgs
     /// <summary>
     /// Initializes a new instance of the TableLayoutCellPaintEventArgs class.
     /// </summary>
-    public TableLayoutCellPaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling, Rectangle clipRectangle, Rectangle cellBounds, int column, int row)
+    internal TableLayoutCellPaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling, Rectangle clipRectangle, Rectangle cellBounds, int column, int row)
         : base (info, canvas, scaling)
     {
         CellBounds = cellBounds;

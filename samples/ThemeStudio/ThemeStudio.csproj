@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <!-- The editor pane picks an installed monospace typeface, which only the SkiaSharp surface sets (#686). -->
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Skia\Majorsilence.Forms.Skia.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Avalonia\Majorsilence.Forms.Avalonia.csproj" />
     <!-- For the render-headless switch: renders the preview to a PNG with no display, so CI (or a coding
          assistant) can look at a theme. -->

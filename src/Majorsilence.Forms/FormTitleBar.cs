@@ -78,7 +78,7 @@ namespace Majorsilence.Forms
             });
 
             // It's ok to hardcode SKColors.Transparent here.
-            form_image.Style.BackgroundColor = SKColors.Transparent;
+            form_image.Style.BackgroundColorSK = SKColors.Transparent;
             form_image.SetControlBehavior (ControlBehaviors.ReceivesMouseEvents, false);
         }
 
@@ -115,7 +115,7 @@ namespace Majorsilence.Forms
 
             if (native_overlay && overlay_spacer is null) {
                 overlay_spacer = Controls.AddImplicitControl (new Control { Dock = DockStyle.Left, Width = MAC_TRAFFIC_LIGHT_INSET });
-                overlay_spacer.Style.BackgroundColor = SKColors.Transparent;
+                overlay_spacer.Style.BackgroundColorSK = SKColors.Transparent;
                 overlay_spacer.SetControlBehavior (ControlBehaviors.ReceivesMouseEvents, false);
             }
 
@@ -382,7 +382,7 @@ namespace Majorsilence.Forms
                 // its own chrome (everywhere except macOS, which uses system decorations).
                 TabStop = false;
 
-                Style.BackgroundColor = SKColors.Transparent;
+                Style.BackgroundColorSK = SKColors.Transparent;
 
                 // Borderless through the flat-appearance route rather than by writing Style.Border.Width:
                 // ButtonBase.ApplyFlatAppearance re-derives the border width from FlatStyle before every
@@ -398,7 +398,7 @@ namespace Majorsilence.Forms
                 using var device = e.DeviceSpace ();   // laid out in device pixels (EVT-37)
 
                 if (IsHovering && Enabled)
-                    e.Canvas.Clear (glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor);
+                    e.Canvas.Clear (glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColorSK : Theme.AccentColorSK);
 
                 // A disabled caption button (MaximizeBox = false beside a live MinimizeBox, as upstream
                 // draws it) keeps its slot but greys its glyph.
@@ -426,7 +426,7 @@ namespace Majorsilence.Forms
                         break;
                     case TitleBarButtonGlyph.Help:
                         e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
-                            Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
+                            Theme.ForegroundColorOnAccentSK, ContentAlignment.MiddleCenter);
                         break;
                 }
 

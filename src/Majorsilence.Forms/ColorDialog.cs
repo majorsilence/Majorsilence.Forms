@@ -137,7 +137,7 @@ namespace Majorsilence.Forms
         private Panel AddSwatch (int left, int top, Color fill)
         {
             var swatch = Controls.Add (new Panel { Left = left, Top = top, Width = Swatch, Height = Swatch });
-            swatch.Style.BackgroundColor = fill.ToSKColor ();
+            swatch.Style.BackgroundColorSK = fill.ToSKColor ();
             swatch.Style.Border.Width = 1;
             return swatch;
         }
@@ -221,7 +221,7 @@ namespace Majorsilence.Forms
         private void SetPending (Color value)
         {
             pending_color = value;
-            preview.Style.BackgroundColor = value.ToSKColor ();
+            preview.Style.BackgroundColorSK = value.ToSKColor ();
 
             // The boxes show the colour as painted: a system colour's own channels are the runtime's.
             value = Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (value);
@@ -242,14 +242,14 @@ namespace Majorsilence.Forms
 
         private static bool SameRgb (Panel swatch, Color value)
         {
-            var fill = swatch.Style.BackgroundColor;
+            var fill = swatch.Style.BackgroundColorSK;
             return fill.HasValue && fill.Value.Red == value.R && fill.Value.Green == value.G && fill.Value.Blue == value.B;
         }
 
         private void ShowCustomSwatches ()
         {
             for (var i = 0; i < CustomSlots; i++)
-                custom_swatches[i].Style.BackgroundColor = FromColorRef (pending_custom[i]).ToSKColor ();
+                custom_swatches[i].Style.BackgroundColorSK = FromColorRef (pending_custom[i]).ToSKColor ();
         }
 
         private static Color FromColorRef (int colorRef)

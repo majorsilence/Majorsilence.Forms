@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -21,7 +21,7 @@ namespace Majorsilence.Forms.Renderers
                 var focus_bounds = control.DeviceClientRectangle;
                 focus_bounds.Width -= 1;
                 focus_bounds.Height -= 1;
-                e.Canvas.DrawRectangle (focus_bounds, Theme.AccentColor2);
+                e.Canvas.DrawRectangle (focus_bounds, Theme.AccentColor2SK);
             }
         }
 
@@ -93,8 +93,8 @@ namespace Majorsilence.Forms.Renderers
             draw_bounds.Height -= 1;
 
             var radius = e.LogicalToDeviceUnits (2);
-            e.Canvas.FillRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, fill_color, radius, radius);
-            e.Canvas.DrawRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, border_color, radius, radius);
+            e.Canvas.FillRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, fill_color.ToSKColor (), radius, radius);
+            e.Canvas.DrawRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, border_color.ToSKColor (), radius, radius);
         }
 
         private void DrawTicks (TrackBar control, PaintEventArgs e, Rectangle track_bounds)
@@ -103,7 +103,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             var tick_length = e.LogicalToDeviceUnits (4);
-            var tick_color = control.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
+            var tick_color = control.Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
 
             foreach (var position in GetTickPositions (control, e, track_bounds)) {
                 if (control.Orientation == Orientation.Horizontal) {
@@ -129,8 +129,8 @@ namespace Majorsilence.Forms.Renderers
             var track_color = control.Enabled ? Theme.ControlLowColor : Theme.ControlMidColor;
             var border_color = control.Enabled ? Theme.BorderHighColor : Theme.BorderLowColor;
 
-            e.Canvas.FillRectangle (track_bounds, track_color);
-            e.Canvas.DrawRectangle (track_bounds, border_color);
+            e.Canvas.FillRectangle (track_bounds, track_color.ToSKColor ());
+            e.Canvas.DrawRectangle (track_bounds, border_color.ToSKColor ());
         }
 
         private Rectangle GetTrackBounds (TrackBar control, PaintEventArgs? e)

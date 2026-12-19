@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
 using Topten.RichTextKit;
 
@@ -1158,7 +1158,7 @@ namespace Majorsilence.Forms
         /// <remarks>A read-only box with no colour of its own answers the theme's control background
         /// (upstream's <c>SystemColors.Control</c>) instead of the editable one (TXT-25).</remarks>
         public override Color BackColor {
-            get => PaintsReadOnlyBackground ? Theme.BackgroundColor.ToDrawingColor () : base.BackColor;
+            get => PaintsReadOnlyBackground ? Theme.BackgroundColor : base.BackColor;
             set => base.BackColor = value;
         }
 
@@ -1183,7 +1183,7 @@ namespace Majorsilence.Forms
 
             using var device = e.DeviceSpace ();
 
-            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColor);
+            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColorSK);
             e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
         }
 

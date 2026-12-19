@@ -49,7 +49,7 @@ public class W6TelerikGridSettingsTests
             Assert.Equal (36, grid.TableElement.TableHeaderHeight);
 
             grid.TableElement.AlternatingRowColor = Color.Red;
-            Assert.Equal (new SKColor (255, 0, 0), ((DataGridView) grid).AlternatingRowsDefaultCellStyle.BackgroundColor);
+            Assert.Equal (new SKColor (255, 0, 0), ((DataGridView) grid).AlternatingRowsDefaultCellStyle.BackgroundColorSK);
 
             grid.TableElement.AlternatingRowColor = Color.Empty;
             Assert.Null (((DataGridView) grid).AlternatingRowsDefaultCellStyle.BackgroundColor);

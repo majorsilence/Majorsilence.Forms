@@ -125,7 +125,7 @@ namespace Majorsilence.Forms
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. The bitmap belongs to the
         /// collection: do not dispose or modify it, and do not keep it past a change to the image list.</remarks>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not an image's index.</exception>
-        public SKBitmap GetBitmap (int index)
+        internal SKBitmap GetBitmap (int index)
         {
             ThrowIfBadIndex (index);
             return images[index].Bitmap;
@@ -135,7 +135,7 @@ namespace Majorsilence.Forms
         /// when no image has the key.</summary>
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. The bitmap belongs to the
         /// collection: do not dispose or modify it, and do not keep it past a change to the image list.</remarks>
-        public SKBitmap? GetBitmap (string key)
+        internal SKBitmap? GetBitmap (string key)
         {
             var index = IndexOfKey (key);
             return index >= 0 ? images[index].Bitmap : null;
@@ -199,7 +199,7 @@ namespace Majorsilence.Forms
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. A resized copy is stored; the
         /// caller still owns <paramref name="value"/>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
-        public void Add (string key, SKBitmap value)
+        internal void Add (string key, SKBitmap value)
         {
             Guard.ThrowIfNull (value);
             Store (key, value, Transform);
@@ -209,7 +209,7 @@ namespace Majorsilence.Forms
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. A resized copy is stored; the
         /// caller still owns <paramref name="value"/>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
-        public void Add (SKBitmap value)
+        internal void Add (SKBitmap value)
         {
             Guard.ThrowIfNull (value);
             Store (null, value, Transform);

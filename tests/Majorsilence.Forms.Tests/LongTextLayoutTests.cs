@@ -33,7 +33,7 @@ namespace Majorsilence.Forms.Tests
                 if (end < 0)
                     yield break;
 
-                yield return new TextSpanStyle (i, end - i + 1, SKColors.Blue);
+                yield return new TextSpanStyle (i, end - i + 1, SKColors.Blue.ToDrawingColor ());
                 i = end;
             }
         }

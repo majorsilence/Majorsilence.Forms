@@ -138,8 +138,8 @@ namespace ThemeStudio
         // white, say) never takes the editor down with it.
         private void PinEditorStyle ()
         {
-            editor.Style.BackgroundColor = new SKColor (0x1e, 0x1e, 0x1e);
-            editor.Style.ForegroundColor = new SKColor (0xd4, 0xd4, 0xd4);
+            editor.Style.BackgroundColor = System.Drawing.Color.FromArgb (0x1e, 0x1e, 0x1e);
+            editor.Style.ForegroundColor = System.Drawing.Color.FromArgb (0xd4, 0xd4, 0xd4);
             editor.Style.Border.Width = 0;
             editor.Style.FontSize = 13;
             editor.Style.Font = FirstInstalled ("Cascadia Code", "Menlo", "Consolas", "DejaVu Sans Mono", "monospace");
@@ -203,7 +203,7 @@ namespace ThemeStudio
             status.Text = errors == 0 && warnings == 0
                 ? $"{name}Applied: {sheet.TokenCount} tokens, {sheet.RuleCount} control rules."
                 : $"{name}Applied with {errors} error(s), {warnings} warning(s): {sheet.TokenCount} tokens, {sheet.RuleCount} control rules.";
-            status.Style.ForegroundColor = errors > 0 ? Theme.WarningHighlightColor : (SKColor?) null;
+            status.Style.ForegroundColor = errors > 0 ? Theme.WarningHighlightColor : null;
 
             preview.RefreshTokens ();
             Text = file_path is null ? "Theme Studio" : $"Theme Studio — {Path.GetFileName (file_path)}";

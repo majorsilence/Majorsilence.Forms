@@ -293,7 +293,7 @@ namespace Majorsilence.Forms.Tests
 
             using var bitmap = PaintSurface.Render (bar, 1f);
 
-            Assert.Equal (Theme.AccentColor2, bitmap.GetPixel (25, 11));
+            Assert.Equal (Theme.AccentColor2SK, bitmap.GetPixel (25, 11));
         }
 
         [Fact]

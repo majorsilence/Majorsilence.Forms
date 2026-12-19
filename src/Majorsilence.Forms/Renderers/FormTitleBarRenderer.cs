@@ -1,4 +1,4 @@
-﻿namespace Majorsilence.Forms.Renderers
+namespace Majorsilence.Forms.Renderers
 {
     /// <summary>
     /// Represents a class that can render a FormTitleBar.
@@ -16,7 +16,7 @@
             // the normal foreground color; the accent-colored custom title bar uses the on-accent color.
             // The caption text is the bar's foreground, so a FormTitleBar { color: ... } rule sets it; the
             // native overlay sits on the window background and keeps the window's text colour (#100).
-            var color = control.NativeOverlay ? Theme.ForegroundColor : control.Style.TryGetForegroundColor () ?? Theme.ForegroundColorOnAccent;
+            var color = control.NativeOverlay ? Theme.ForegroundColorSK : control.Style.TryGetForegroundColor () ?? Theme.ForegroundColorOnAccentSK;
 
             var text = control.Text.Trim ();
             var font_size = e.LogicalToDeviceUnits (Theme.FontSize);

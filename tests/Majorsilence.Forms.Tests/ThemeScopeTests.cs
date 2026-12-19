@@ -48,7 +48,7 @@ namespace Majorsilence.Forms.Tests
             form.Controls.Add (outside);
             form.Controls.Add (panel);
 
-            panel.ThemeScope = new ThemeScope { BackgroundColor = Magenta };
+            panel.ThemeScope = new ThemeScope { BackgroundColorSK = Magenta };
 
             Assert.True (Coverage (RenderBackBuffer (inside, form), Magenta) > 0.9, "the scoped panel's child takes the scope's background");
             Assert.Equal (0, Coverage (RenderBackBuffer (outside, form), Magenta));
@@ -57,49 +57,49 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void Tokens_the_scope_does_not_set_follow_the_application_theme ()
         {
-            var scope = new ThemeScope { AccentColor = Magenta };
-            Theme.ForegroundColor = SKColors.Lime;
+            var scope = new ThemeScope { AccentColorSK = Magenta };
+            Theme.ForegroundColorSK = SKColors.Lime;
 
             using (scope.Enter ()) {
-                Assert.Equal (Magenta, Theme.AccentColor);
-                Assert.Equal (SKColors.Lime, Theme.ForegroundColor);
+                Assert.Equal (Magenta, Theme.AccentColorSK);
+                Assert.Equal (SKColors.Lime, Theme.ForegroundColorSK);
             }
 
-            Theme.AccentColor = SKColors.Blue;
+            Theme.AccentColorSK = SKColors.Blue;
 
             using (scope.Enter ())
-                Assert.Equal (Magenta, Theme.AccentColor);
-            Assert.Equal (SKColors.Blue, Theme.AccentColor);
+                Assert.Equal (Magenta, Theme.AccentColorSK);
+            Assert.Equal (SKColors.Blue, Theme.AccentColorSK);
             Assert.Null (ThemeScope.Current);
         }
 
         [Fact]
         public void Type_level_styles_read_the_scope_and_follow_later_application_changes ()
         {
-            var scope = new ThemeScope { AccentColor = Magenta };
+            var scope = new ThemeScope { AccentColorSK = Magenta };
 
             using (scope.Enter ()) {
-                Assert.Equal (Magenta, Button.DefaultStyleHover.GetBackgroundColor ());
-                Assert.Equal (Magenta, new Button ().StyleHover.GetBackgroundColor ());     // an instance style's chain
+                Assert.Equal (Magenta, Button.DefaultStyleHover.GetBackgroundColorSK ());
+                Assert.Equal (Magenta, new Button ().StyleHover.GetBackgroundColorSK ());     // an instance style's chain
             }
-            Assert.NotEqual (Magenta, Button.DefaultStyleHover.GetBackgroundColor ());
+            Assert.NotEqual (Magenta, Button.DefaultStyleHover.GetBackgroundColorSK ());
 
-            Theme.ForegroundColorOnAccent = SKColors.Lime;                               // a token the scope does not set
+            Theme.ForegroundColorOnAccentSK = SKColors.Lime;                               // a token the scope does not set
 
             using (scope.Enter ())
-                Assert.Equal (SKColors.Lime, Button.DefaultStyleHover.GetForegroundColor ());
+                Assert.Equal (SKColors.Lime, Button.DefaultStyleHover.GetForegroundColorSK ());
         }
 
         [Fact]
         public void Scoped_borders_follow_the_scope ()
         {
-            var scope = new ThemeScope { AccentColor2 = Magenta };
+            var scope = new ThemeScope { AccentColor2SK = Magenta };
 
             using (scope.Enter ()) {
-                Assert.Equal (Magenta, Button.DefaultStyleHover.Border.GetColor ());
-                Assert.Equal (Magenta, new Button ().StyleHover.Border.Left.GetColor ());
+                Assert.Equal (Magenta, Button.DefaultStyleHover.Border.GetColorSK ());
+                Assert.Equal (Magenta, new Button ().StyleHover.Border.Left.GetColorSK ());
             }
-            Assert.NotEqual (Magenta, Button.DefaultStyleHover.Border.GetColor ());
+            Assert.NotEqual (Magenta, Button.DefaultStyleHover.Border.GetColorSK ());
         }
 
         [Fact]
@@ -109,10 +109,10 @@ namespace Majorsilence.Forms.Tests
             scope.LoadFromCss ("Button { background-color: #ff00ff; border-radius: 6px; }");
 
             using (scope.Enter ()) {
-                Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColor ());
+                Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColorSK ());
                 Assert.Equal (6, Button.DefaultStyle.Border.GetRadius ());
             }
-            Assert.NotEqual (Magenta, Button.DefaultStyle.GetBackgroundColor ());
+            Assert.NotEqual (Magenta, Button.DefaultStyle.GetBackgroundColorSK ());
             Assert.Equal (0, Button.DefaultStyle.Border.GetRadius ());
         }
 
@@ -120,16 +120,16 @@ namespace Majorsilence.Forms.Tests
         public void Application_rules_apply_in_a_scope_until_it_has_a_theme_of_its_own ()
         {
             Theme.LoadFromCss ("Button { background-color: #ff00ff; }");
-            var scope = new ThemeScope { AccentColor = SKColors.Lime };
+            var scope = new ThemeScope { AccentColorSK = SKColors.Lime };
 
             using (scope.Enter ())
-                Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColor ());
+                Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColorSK ());
 
             scope.SetBuiltInTheme (BuiltInTheme.Dark);
 
             using (scope.Enter ())
-                Assert.NotEqual (Magenta, Button.DefaultStyle.GetBackgroundColor ());
-            Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColor ());
+                Assert.NotEqual (Magenta, Button.DefaultStyle.GetBackgroundColorSK ());
+            Assert.Equal (Magenta, Button.DefaultStyle.GetBackgroundColorSK ());
         }
 
         [Fact]
@@ -141,9 +141,9 @@ namespace Majorsilence.Forms.Tests
             var dark = new ThemeScope ();
             dark.SetBuiltInTheme (BuiltInTheme.Dark);
 
-            Assert.Equal (Magenta, scope.AccentColor);
-            Assert.Equal (dark.BackgroundColor, scope.BackgroundColor);
-            Assert.NotEqual (Theme.BackgroundColor, scope.BackgroundColor);
+            Assert.Equal (Magenta, scope.AccentColorSK);
+            Assert.Equal (dark.BackgroundColorSK, scope.BackgroundColorSK);
+            Assert.NotEqual (Theme.BackgroundColorSK, scope.BackgroundColorSK);
             Assert.Single (scope.CurrentStyleSheets);
         }
 
@@ -157,7 +157,7 @@ namespace Majorsilence.Forms.Tests
                 var scope = new ThemeScope ();
                 scope.SetBuiltInTheme (BuiltInTheme.Dark);
                 scope.LoadFromCss ("Button { background-color: #ff00ff; }");
-                scope.AccentColor = Magenta;
+                scope.AccentColorSK = Magenta;
 
                 Assert.Equal (0, raised);
                 Assert.Empty (Theme.CurrentStyleSheets);
@@ -174,8 +174,8 @@ namespace Majorsilence.Forms.Tests
             scope.Changed += (_, _) => raised++;
 
             scope.BeginUpdate ();
-            scope.AccentColor = Magenta;
-            scope.BackgroundColor = Magenta;
+            scope.AccentColorSK = Magenta;
+            scope.BackgroundColorSK = Magenta;
             scope.EndUpdate ();
             scope.Reset (nameof (Theme.AccentColor));
 
@@ -298,7 +298,7 @@ namespace Majorsilence.Forms.Tests
         [MethodImpl (MethodImplOptions.NoInlining)]
         private static WeakReference<ThemeScope> AttachAndDrop ()
         {
-            var scope = new ThemeScope { AccentColor = Magenta };
+            var scope = new ThemeScope { AccentColorSK = Magenta };
             using (var form = new Form ()) {
                 form.ThemeScope = scope;
                 using (scope.Enter ())

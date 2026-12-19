@@ -261,11 +261,11 @@ namespace Majorsilence.Forms
             switch (index) {
                 case ChannelBackground: value.Color = EffectiveBackgroundColorFor (style); break;
                 case ChannelForeground: value.Color = EffectiveForegroundColorFor (style); break;
-                case < ChannelRadius: value.Color = SideOf (style.Border, index - ChannelBorderColor).GetColor (); break;
+                case < ChannelRadius: value.Color = SideOf (style.Border, index - ChannelBorderColor).GetColor ().ToSKColor (); break;
                 case < ChannelShadow: value.Length = CornerOf (style.Border, index - ChannelRadius); break;
                 case ChannelShadow: value.Shadows = style.GetBoxShadows ().ToArray (); break;
                 case ChannelOpacity: value.Number = style.GetOpacity (); break;
-                case ChannelOutlineColor: value.Color = style.GetOutlineColor (); break;
+                case ChannelOutlineColor: value.Color = style.GetOutlineColorSK (); break;
                 case ChannelOutlineWidth: value.Length = style.GetOutlineWidth (); break;
                 default: value.Length = style.GetOutlineOffset (); break;
             }
@@ -301,8 +301,8 @@ namespace Majorsilence.Forms
 
             for (var i = 0; i < count; i++) {
                 var inset = i < from.Count ? from[i].Inset : to[i].Inset;
-                a[i] = i < from.Count ? from[i] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent, inset);
-                b[i] = i < to.Count ? to[i] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent, a[i].Inset);
+                a[i] = i < from.Count ? from[i] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent.ToDrawingColor (), inset);
+                b[i] = i < to.Count ? to[i] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent.ToDrawingColor (), a[i].Inset);
 
                 if (a[i].Inset != b[i].Inset)
                     return false;
@@ -386,7 +386,7 @@ namespace Majorsilence.Forms
                 var padded = new ControlBoxShadow[count];
 
                 for (var k = 0; k < count; k++) {
-                    padded[k] = k < list.Length ? list[k] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent, template[k].Inset);
+                    padded[k] = k < list.Length ? list[k] : new ControlBoxShadow (0, 0, 0, 0, SKColors.Transparent.ToDrawingColor (), template[k].Inset);
                     if (padded[k].Inset != template[k].Inset)
                         return false;
                 }
@@ -408,17 +408,17 @@ namespace Majorsilence.Forms
                 case ChannelBackground:
                     if (style.BackgroundColor is not { } background)
                         return false;
-                    value.Color = background;
+                    value.Color = background.ToSKColor ();
                     return true;
                 case ChannelForeground:
                     if (style.ForegroundColor is not { } foreground)
                         return false;
-                    value.Color = foreground;
+                    value.Color = foreground.ToSKColor ();
                     return true;
                 case < ChannelRadius:
                     if (SideOf (style.Border, index - ChannelBorderColor).Color is not { } side)
                         return false;
-                    value.Color = side;
+                    value.Color = side.ToSKColor ();
                     return true;
                 case < ChannelShadow:
                     var corner = index - ChannelRadius;
@@ -440,7 +440,7 @@ namespace Majorsilence.Forms
                 case ChannelOutlineColor:
                     if (style.OutlineColor is not { } outline)
                         return false;
-                    value.Color = outline;
+                    value.Color = outline.ToSKColor ();
                     return true;
                 case ChannelOutlineWidth:
                     if (style.OutlineWidth is not { } width)
@@ -629,7 +629,7 @@ namespace Majorsilence.Forms
                             InterpolateLength (a.OffsetY, b.OffsetY, progress),
                             Math.Max (0, InterpolateLength (a.Blur, b.Blur, progress)),
                             InterpolateLength (a.Spread, b.Spread, progress),
-                            InterpolateColor (a.Color, b.Color, progress),
+                            InterpolateColor (a.Color.ToSKColor (), b.Color.ToSKColor (), progress).ToDrawingColor (),
                             a.Inset);
                     }
                     value.Shadows = shadows;
@@ -647,13 +647,13 @@ namespace Majorsilence.Forms
             var border = blend.Border;
 
             switch (index) {
-                case ChannelBackground: blend.BackgroundColor = value.Color; break;
-                case ChannelForeground: blend.ForegroundColor = value.Color; break;
-                case < ChannelRadius: SideOf (border, index - ChannelBorderColor).Color = value.Color; break;
+                case ChannelBackground: blend.BackgroundColorSK = value.Color; break;
+                case ChannelForeground: blend.ForegroundColorSK = value.Color; break;
+                case < ChannelRadius: SideOf (border, index - ChannelBorderColor).ColorSK = value.Color; break;
                 case < ChannelShadow: SetCorner (border, index - ChannelRadius, Math.Max (0, value.Length)); break;
                 case ChannelShadow: blend.BoxShadows = value.Shadows; break;
                 case ChannelOpacity: blend.Opacity = value.Number; break;
-                case ChannelOutlineColor: blend.OutlineColor = value.Color; break;
+                case ChannelOutlineColor: blend.OutlineColorSK = value.Color; break;
                 case ChannelOutlineWidth: blend.OutlineWidth = Math.Max (0, value.Length); break;
                 default: blend.OutlineOffset = value.Length; break;
             }

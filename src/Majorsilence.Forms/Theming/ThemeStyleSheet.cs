@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using SkiaSharp;
 
@@ -1577,14 +1577,14 @@ namespace Majorsilence.Forms
                     switch (name) {
                         case "background-color":
                             if (ThemeCssValues.TryParseColor (value, out var background, out error))
-                                Add (() => ThemeCssValue.Color ((uint) background ()), s => s.BackgroundColor = background ());
+                                Add (() => ThemeCssValue.Color ((uint) background ()), s => s.BackgroundColorSK = background ());
                             else
                                 Error (declaration.Line, declaration.Column, $"'{name}': {error}");
                             break;
 
                         case "color":
                             if (ThemeCssValues.TryParseColor (value, out var foreground, out error))
-                                Add (() => ThemeCssValue.Color ((uint) foreground ()), s => s.ForegroundColor = foreground ());
+                                Add (() => ThemeCssValue.Color ((uint) foreground ()), s => s.ForegroundColorSK = foreground ());
                             else
                                 Error (declaration.Line, declaration.Column, $"'{name}': {error}");
                             break;
@@ -1715,7 +1715,7 @@ namespace Majorsilence.Forms
 
                         case "outline-color":
                             if (ThemeCssValues.TryParseColor (value, out var outlineColor, out error))
-                                Add (() => ThemeCssValue.Color ((uint) outlineColor ()), s => s.OutlineColor = outlineColor ());
+                                Add (() => ThemeCssValue.Color ((uint) outlineColor ()), s => s.OutlineColorSK = outlineColor ());
                             else
                                 Error (declaration.Line, declaration.Column, $"'{name}': {error}");
                             break;
@@ -1852,7 +1852,7 @@ namespace Majorsilence.Forms
                 Add ("outline-style", () => ThemeCssValue.KeywordOf (OutlineKeyword (resolvedStyle)), s => s.OutlineStyle = resolvedStyle);
 
                 if (color is { } c)
-                    Add ("outline-color", () => ThemeCssValue.Color ((uint) c ()), s => s.OutlineColor = c ());
+                    Add ("outline-color", () => ThemeCssValue.Color ((uint) c ()), s => s.OutlineColorSK = c ());
             }
 
             // ---- transitions ---------------------------------------------------------------------
@@ -2398,11 +2398,11 @@ namespace Majorsilence.Forms
             }
 
             private static Action<ControlStyle> BorderColorSetter (string property, Func<SKColor> color) => property switch {
-                "border-top-color" => s => s.Border.Top.Color = color (),
-                "border-right-color" => s => s.Border.Right.Color = color (),
-                "border-bottom-color" => s => s.Border.Bottom.Color = color (),
-                "border-left-color" => s => s.Border.Left.Color = color (),
-                _ => s => s.Border.Color = color (),
+                "border-top-color" => s => s.Border.Top.ColorSK = color (),
+                "border-right-color" => s => s.Border.Right.ColorSK = color (),
+                "border-bottom-color" => s => s.Border.Bottom.ColorSK = color (),
+                "border-left-color" => s => s.Border.Left.ColorSK = color (),
+                _ => s => s.Border.ColorSK = color (),
             };
 
             private static Action<ControlStyle> BorderWidthSetter (string property, Func<int> width) => property switch {
@@ -2588,7 +2588,7 @@ namespace Majorsilence.Forms
                 if (color is not null) {
                     var c = color;
                     compiled.Items.Add (new CompiledDeclaration (new ThemeCssDeclaration ("border-color", () => ThemeCssValue.Color ((uint) c ()), colorReference, declaration.Line, declaration.Column)) {
-                        Action = s => s.Border.Color = c ()
+                        Action = s => s.Border.ColorSK = c ()
                     });
                 }
             }

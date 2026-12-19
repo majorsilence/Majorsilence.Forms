@@ -66,7 +66,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The primary color uses for accents.
         /// </summary>
-        public static SKColor AccentColor {
+        public static System.Drawing.Color AccentColor {
+            get => AccentColorSK.ToDrawingColor ();
+            set => AccentColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor AccentColorSK {
             get => GetValue<SKColor> (nameof (AccentColor));
             set => SetValue (nameof (AccentColor), value);
         }
@@ -74,7 +80,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The secondary color uses for accents.
         /// </summary>
-        public static SKColor AccentColor2 {
+        public static System.Drawing.Color AccentColor2 {
+            get => AccentColor2SK.ToDrawingColor ();
+            set => AccentColor2SK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor AccentColor2SK {
             get => GetValue<SKColor> (nameof (AccentColor2));
             set => SetValue (nameof (AccentColor2), value);
         }
@@ -82,7 +94,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The default background color of a Form and Control.
         /// </summary>
-        public static SKColor BackgroundColor {
+        public static System.Drawing.Color BackgroundColor {
+            get => BackgroundColorSK.ToDrawingColor ();
+            set => BackgroundColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor BackgroundColorSK {
             get => GetValue<SKColor> (nameof (BackgroundColor));
             set => SetValue (nameof (BackgroundColor), value);
         }
@@ -101,7 +119,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The low color used for Control borders.
         /// </summary>
-        public static SKColor BorderLowColor {
+        public static System.Drawing.Color BorderLowColor {
+            get => BorderLowColorSK.ToDrawingColor ();
+            set => BorderLowColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor BorderLowColorSK {
             get => GetValue<SKColor> (nameof (BorderLowColor));
             set => SetValue (nameof (BorderLowColor), value);
         }
@@ -109,7 +133,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The mid color used for Control borders.
         /// </summary>
-        public static SKColor BorderMidColor {
+        public static System.Drawing.Color BorderMidColor {
+            get => BorderMidColorSK.ToDrawingColor ();
+            set => BorderMidColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor BorderMidColorSK {
             get => GetValue<SKColor> (nameof (BorderMidColor));
             set => SetValue (nameof (BorderMidColor), value);
         }
@@ -117,7 +147,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The high color used for Control borders.
         /// </summary>
-        public static SKColor BorderHighColor {
+        public static System.Drawing.Color BorderHighColor {
+            get => BorderHighColorSK.ToDrawingColor ();
+            set => BorderHighColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor BorderHighColorSK {
             get => GetValue<SKColor> (nameof (BorderHighColor));
             set => SetValue (nameof (BorderHighColor), value);
         }
@@ -125,7 +161,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The low color used for Controls.
         /// </summary>
-        public static SKColor ControlLowColor {
+        public static System.Drawing.Color ControlLowColor {
+            get => ControlLowColorSK.ToDrawingColor ();
+            set => ControlLowColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlLowColorSK {
             get => GetValue<SKColor> (nameof (ControlLowColor));
             set => SetValue (nameof (ControlLowColor), value);
         }
@@ -133,7 +175,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The mid color used for Controls.
         /// </summary>
-        public static SKColor ControlMidColor {
+        public static System.Drawing.Color ControlMidColor {
+            get => ControlMidColorSK.ToDrawingColor ();
+            set => ControlMidColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlMidColorSK {
             get => GetValue<SKColor> (nameof (ControlMidColor));
             set => SetValue (nameof (ControlMidColor), value);
         }
@@ -141,7 +189,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The mid-high color used for Controls.
         /// </summary>
-        public static SKColor ControlMidHighColor {
+        public static System.Drawing.Color ControlMidHighColor {
+            get => ControlMidHighColorSK.ToDrawingColor ();
+            set => ControlMidHighColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlMidHighColorSK {
             get => GetValue<SKColor> (nameof (ControlMidHighColor));
             set => SetValue (nameof (ControlMidHighColor), value);
         }
@@ -149,7 +203,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The high color used for Controls.
         /// </summary>
-        public static SKColor ControlHighColor {
+        public static System.Drawing.Color ControlHighColor {
+            get => ControlHighColorSK.ToDrawingColor ();
+            set => ControlHighColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlHighColorSK {
             get => GetValue<SKColor> (nameof (ControlHighColor));
             set => SetValue (nameof (ControlHighColor), value);
         }
@@ -157,7 +217,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The very high color used for Controls.
         /// </summary>
-        public static SKColor ControlVeryHighColor {
+        public static System.Drawing.Color ControlVeryHighColor {
+            get => ControlVeryHighColorSK.ToDrawingColor ();
+            set => ControlVeryHighColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlVeryHighColorSK {
             get => GetValue<SKColor> (nameof (ControlVeryHighColor));
             set => SetValue (nameof (ControlVeryHighColor), value);
         }
@@ -165,7 +231,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The low color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
-        public static SKColor ControlHighlightLowColor {
+        public static System.Drawing.Color ControlHighlightLowColor {
+            get => ControlHighlightLowColorSK.ToDrawingColor ();
+            set => ControlHighlightLowColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlHighlightLowColorSK {
             get => GetValue<SKColor> (nameof (ControlHighlightLowColor));
             set => SetValue (nameof (ControlHighlightLowColor), value);
         }
@@ -173,7 +245,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The mid color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
-        public static SKColor ControlHighlightMidColor {
+        public static System.Drawing.Color ControlHighlightMidColor {
+            get => ControlHighlightMidColorSK.ToDrawingColor ();
+            set => ControlHighlightMidColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlHighlightMidColorSK {
             get => GetValue<SKColor> (nameof (ControlHighlightMidColor));
             set => SetValue (nameof (ControlHighlightMidColor), value);
         }
@@ -181,7 +259,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The high color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
-        public static SKColor ControlHighlightHighColor {
+        public static System.Drawing.Color ControlHighlightHighColor {
+            get => ControlHighlightHighColorSK.ToDrawingColor ();
+            set => ControlHighlightHighColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ControlHighlightHighColorSK {
             get => GetValue<SKColor> (nameof (ControlHighlightHighColor));
             set => SetValue (nameof (ControlHighlightHighColor), value);
         }
@@ -219,7 +303,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The foreground color used for text.
         /// </summary>
-        public static SKColor ForegroundColor {
+        public static System.Drawing.Color ForegroundColor {
+            get => ForegroundColorSK.ToDrawingColor ();
+            set => ForegroundColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ForegroundColorSK {
             get => GetValue<SKColor> (nameof (ForegroundColor));
             set => SetValue (nameof (ForegroundColor), value);
         }
@@ -227,7 +317,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// A text color that is visible on an AccentColor background.
         /// </summary>
-        public static SKColor ForegroundColorOnAccent {
+        public static System.Drawing.Color ForegroundColorOnAccent {
+            get => ForegroundColorOnAccentSK.ToDrawingColor ();
+            set => ForegroundColorOnAccentSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ForegroundColorOnAccentSK {
             get => GetValue<SKColor> (nameof (ForegroundColorOnAccent));
             set => SetValue (nameof (ForegroundColorOnAccent), value);
         }
@@ -235,7 +331,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The color used for disabled text.
         /// </summary>
-        public static SKColor ForegroundDisabledColor {
+        public static System.Drawing.Color ForegroundDisabledColor {
+            get => ForegroundDisabledColorSK.ToDrawingColor ();
+            set => ForegroundDisabledColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor ForegroundDisabledColorSK {
             get => GetValue<SKColor> (nameof (ForegroundDisabledColor));
             set => SetValue (nameof (ForegroundDisabledColor), value);
         }
@@ -268,7 +370,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The color used as the background for selected text.
         /// </summary>
-        public static SKColor TextSelectionBackgroundColor {
+        public static System.Drawing.Color TextSelectionBackgroundColor {
+            get => TextSelectionBackgroundColorSK.ToDrawingColor ();
+            set => TextSelectionBackgroundColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor TextSelectionBackgroundColorSK {
             get => GetValue<SKColor> (nameof (TextSelectionBackgroundColor));
             set => SetValue (nameof (TextSelectionBackgroundColor), value);
         }
@@ -276,7 +384,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The color used to highlight a potentially destructive action.
         /// </summary>
-        public static SKColor WarningHighlightColor {
+        public static System.Drawing.Color WarningHighlightColor {
+            get => WarningHighlightColorSK.ToDrawingColor ();
+            set => WarningHighlightColorSK = value.ToSKColor ();
+        }
+
+        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
+        internal static SKColor WarningHighlightColorSK {
             get => GetValue<SKColor> (nameof (WarningHighlightColor));
             set => SetValue (nameof (WarningHighlightColor), value);
         }
@@ -496,7 +610,7 @@ namespace Majorsilence.Forms
         /// <remarks>A typeface the system font manager cannot find by its family name -- one created from
         /// a file, stream or bytes the app bundles -- is registered privately, as
         /// <c>PrivateFontCollection</c> would, so text laid out by family name uses it.</remarks>
-        public static SKTypeface UIFont {
+        internal static SKTypeface UIFont {
             get => GetValue<SKTypeface> (nameof (UIFont));
             set => SetValue (nameof (UIFont), Register (value, ref registered_ui_font));
         }
@@ -505,7 +619,7 @@ namespace Majorsilence.Forms
         /// The default bold font used by controls.
         /// </summary>
         /// <remarks>Registered privately when the system cannot find it, as <see cref="UIFont"/>.</remarks>
-        public static SKTypeface UIFontBold {
+        internal static SKTypeface UIFontBold {
             get => GetValue<SKTypeface> (nameof (UIFontBold));
             set => SetValue (nameof (UIFontBold), Register (value, ref registered_ui_font_bold));
         }

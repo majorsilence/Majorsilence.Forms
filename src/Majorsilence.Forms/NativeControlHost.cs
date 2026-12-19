@@ -38,12 +38,12 @@ namespace Majorsilence.Forms
         {
             // The native element renders on top, so the placeholder itself paints nothing — let the host
             // background show through underneath.
-            Style.BackgroundColor = SkiaSharp.SKColors.Transparent;
+            Style.BackgroundColorSK = SkiaSharp.SKColors.Transparent;
         }
 
         /// <summary>Gets the default style for all native-control hosts.</summary>
         public new static ControlStyle DefaultStyle = new ControlStyle (Control.DefaultStyle,
-            (style) => { style.BackgroundColor = SkiaSharp.SKColors.Transparent; });
+            (style) => { style.BackgroundColorSK = SkiaSharp.SKColors.Transparent; });
 
         /// <summary>Gets the ControlStyle properties for this instance.</summary>
         public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);

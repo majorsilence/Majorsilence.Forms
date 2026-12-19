@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
@@ -8,7 +8,7 @@ namespace Majorsilence.Forms
     /// <summary>
     /// A collection of extension methods to facilitate text drawing operations.
     /// </summary>
-    public static class SkiaTextExtensions
+    internal static class SkiaTextExtensions
     {
         private static readonly TextPaintOptions _defaultPaintOptions = TextPainter.DefaultOptions;
 
@@ -77,7 +77,7 @@ namespace Majorsilence.Forms
         {
             // The theme's selection colour only when there is a selection to paint (TextPainter.DrawBox).
             var selection = selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd
-                ? selectionColor ?? Theme.TextSelectionBackgroundColor
+                ? selectionColor ?? Theme.TextSelectionBackgroundColorSK
                 : default;
 
             TextPainter.DrawBox (canvas, text, font, fontSize, bounds, color, TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
@@ -148,7 +148,7 @@ namespace Majorsilence.Forms
             TextPaintOptions options;
 
             if (!selection.IsEmpty ()) {
-                options = TextPainter.SelectionOptions (selection.Start, selection.End, selection.Color);
+                options = TextPainter.SelectionOptions (selection.Start, selection.End, selection.Color.ToSKColor ());
             } else {
                 options = _defaultPaintOptions;
             }
@@ -156,7 +156,7 @@ namespace Majorsilence.Forms
             block.Paint (canvas, location, options);
 
             if (!selection.IsEmpty () && selection.TextColor is { } text_colour)
-                TextPainter.RepaintSelected (canvas, block, location, selection.Start, selection.End, text_colour);
+                TextPainter.RepaintSelected (canvas, block, location, selection.Start, selection.End, text_colour.ToSKColor ());
         }
 
         /// <summary>

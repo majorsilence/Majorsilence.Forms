@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -86,13 +86,13 @@ namespace Majorsilence.Forms.Renderers
             var foreground_color = upstream_disabled
                 ? (item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor : SystemColors.GrayText).ToSKColor ()
                 : !control.Enabled
-                ? Theme.ForegroundDisabledColor
+                ? Theme.ForegroundDisabledColorSK
                 : item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor.ToSKColor ()
                 : upstream_selection ? (control.Focused ? SystemColors.HighlightText : SystemColors.ControlText).ToSKColor ()
-                : is_selected && TreeView.DefaultSelectionStyle.ForegroundColor is { } selection_fg ? selection_fg
+                : is_selected && TreeView.DefaultSelectionStyle.ForegroundColorSK is { } selection_fg ? selection_fg
                 : control.HotTracking && ReferenceEquals (control.HotNode, item) ? SystemColors.HotTrack.ToSKColor () // W6
                 : control.NodeLayout is { } own_layout ? own_layout.ForeColor
-                : Theme.ForegroundColor;
+                : Theme.ForegroundColorSK;
 
             // A ported app's tree draws a node's own BackColor, its disabled fill and its highlight as upstream
             // does: behind the label only, or across the whole row with FullRowSelect -- which upstream ignores
@@ -117,9 +117,9 @@ namespace Majorsilence.Forms.Renderers
 #if NETSTANDARD2_0
                 // Style's static return type is the base ControlStyle here (no covariant returns on
                 // netstandard2.0); the instance is a TreeViewControlStyle.
-                e.Canvas.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColor ());
+                e.Canvas.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColorSK ());
 #else
-                e.Canvas.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColor ());
+                e.Canvas.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColorSK ());
 #endif
             }
 
@@ -251,7 +251,7 @@ namespace Majorsilence.Forms.Renderers
         /// plus per-node <c>ImageIndex</c> -- showed no icons at all, and the compatibility matrix
         /// claimed index-based images worked.
         /// </remarks>
-        protected virtual SkiaSharp.SKBitmap? ResolveImage (TreeView control, TreeNode item, bool isSelected)
+        internal virtual SkiaSharp.SKBitmap? ResolveImage (TreeView control, TreeNode item, bool isSelected)
         {
             if (item.ImageSK is { } own)
                 return own;
@@ -319,7 +319,7 @@ namespace Majorsilence.Forms.Renderers
 
             var colour = control.LineColor != System.Drawing.Color.Empty
                 ? control.LineColor.ToSKColor ()
-                : Theme.BorderMidColor;
+                : Theme.BorderMidColorSK;
 
             var thickness = System.Math.Max (1, (int) System.Math.Round (e.LogicalToDeviceUnits (1) * control.LineThickness));
             var step = control.LogicalToDeviceUnits (control.Indent > 0 ? control.Indent : INDENT_SIZE);

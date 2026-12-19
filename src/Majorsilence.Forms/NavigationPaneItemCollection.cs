@@ -32,7 +32,7 @@ public class NavigationPaneItemCollection : Collection<NavigationPaneItem>
     /// <summary>
     /// Adds a new NavigationPaneItem to the collection with the specified SKBitmap image.
     /// </summary>
-    public NavigationPaneItem Add (SKBitmap image) => Add (new NavigationPaneItem (image));
+    internal NavigationPaneItem Add (SKBitmap image) => Add (new NavigationPaneItem (image));
 
     /// <summary>
     /// Adds a new NavigationPaneItem to the collection with the specified Majorsilence.Forms.Drawing.Image.

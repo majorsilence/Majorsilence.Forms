@@ -47,7 +47,7 @@ namespace Majorsilence.Forms.Renderers
                         SKRect.Create (bounds.Left, bounds.Top, bounds.Width, bounds.Height), sampling, paint);
                 }
 
-                e.Canvas.DrawRectangle (bounds, Theme.BorderMidColor);
+                e.Canvas.DrawRectangle (bounds, Theme.BorderMidColorSK);
             }
 
             e.Canvas.Restore ();

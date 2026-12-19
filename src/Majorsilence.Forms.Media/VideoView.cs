@@ -176,10 +176,12 @@ namespace Majorsilence.Forms.Media
             if (bitmap is null || width <= 0 || height <= 0)
                 return;
 
-            e.Canvas.Save ();
-            e.Canvas.ClipRect (new SKRect (0, 0, Width, Height));
-            e.Canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch), VideoFrameStore.SwapRedAndBlue);
-            e.Canvas.Restore ();
+            // The static form: this package builds as C# 12 on net8.0, which has no extension properties.
+            var canvas = PaintEventArgsSkiaExtensions.GetCanvas (e);
+            canvas.Save ();
+            canvas.ClipRect (new SKRect (0, 0, Width, Height));
+            canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch), VideoFrameStore.SwapRedAndBlue);
+            canvas.Restore ();
         }
 
         // Where a frame of the given size lands in a control of the given size.

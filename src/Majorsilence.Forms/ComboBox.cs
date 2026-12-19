@@ -205,7 +205,7 @@ namespace Majorsilence.Forms
             // The combo's colours: its own BackColor, white unless set (not the near-white face of a DropDownList's
             // field), and its ForeColor, which the list shows even where a DropDownList's field draws WindowText.
             internal override SkiaSharp.SKColor? UpstreamDefaultBackColor
-                => PaintsUpstreamDropDown ? owner.Style.BackgroundColor ?? FieldUpstreamLook.Window : base.UpstreamDefaultBackColor;
+                => PaintsUpstreamDropDown ? owner.Style.BackgroundColorSK ?? FieldUpstreamLook.Window : base.UpstreamDefaultBackColor;
 
             internal override SkiaSharp.SKColor UpstreamDropDownForeColor => owner.GetEffectiveForegroundColor ();
 

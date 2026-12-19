@@ -31,7 +31,7 @@ namespace Majorsilence.Forms.Tests
 
             // ...while the tab itself keeps a face of its own, so its caption is not drawn on the panel.
             var on_tab = bitmap.GetPixel ((int) ((tabs.Left + row.Left + 3) * scale), (int) ((tabs.Top + row.Top + 3) * scale));
-            Assert.Equal (Theme.BackgroundColor, on_tab);
+            Assert.Equal (Theme.BackgroundColorSK, on_tab);
         }
 
         [Theory]

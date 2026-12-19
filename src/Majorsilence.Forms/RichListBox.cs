@@ -223,9 +223,9 @@ namespace Majorsilence.Forms
             var radius = LogicalToDeviceUnits (corner_radius);
             var rect = new SKRect (card.Left, card.Top, card.Right, card.Bottom);
 
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = fill })
+            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = fill.ToSKColor () })
                 canvas.DrawRoundRect (rect, radius, radius, paint);
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1)), Color = edge }) {
+            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1)), Color = edge.ToSKColor () }) {
                 rect.Inflate (-0.5f, -0.5f);
                 canvas.DrawRoundRect (rect, radius, radius, paint);
             }
@@ -238,7 +238,7 @@ namespace Majorsilence.Forms
 
             foreach (var row in LayoutRow (e.Index, TextWidth ())) {
                 var height = LogicalToDeviceUnits (row.Height);
-                var color = row.Line.Muted ? SoftForeground () : Theme.ForegroundColor;
+                var color = row.Line.Muted ? SoftForeground () : Theme.ForegroundColorSK;
                 canvas.DrawText (row.Line.Text, row.Typeface, LogicalToDeviceUnits (row.FontSize), new Rectangle (x, y, width, height), color,
                                  ContentAlignment.TopLeft, maxLines: row.Line.MaxLines > 0 ? row.Line.MaxLines : null, ellipsis: row.Line.MaxLines > 0);
                 y += height + LogicalToDeviceUnits (LineGap);
@@ -248,7 +248,7 @@ namespace Majorsilence.Forms
         private static SKColor SoftForeground ()
         {
             var c = Theme.ForegroundColor;
-            return c.WithAlpha ((byte) (c.Alpha * 0.62));
+            return c.ToSKColor ().WithAlpha ((byte) (c.ToSKColor ().Alpha * 0.62));
         }
     }
 }

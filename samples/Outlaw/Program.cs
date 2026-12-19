@@ -1,5 +1,4 @@
-﻿using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms;
 
 namespace Outlaw
 {
@@ -8,7 +7,7 @@ namespace Outlaw
         [STAThread]
         public static void Main (string[] args)
         {
-            Theme.BorderLowColor = new SKColor (237, 235, 233);
+            Theme.BorderLowColor = System.Drawing.Color.FromArgb (237, 235, 233);
 
             var form = new MainForm ();
 

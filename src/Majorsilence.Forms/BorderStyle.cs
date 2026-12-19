@@ -1,4 +1,4 @@
-﻿using SkiaSharp;
+using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -60,16 +60,18 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the color of all sides of the border.
         /// </summary>
-        public SKColor? Color {
+        public System.Drawing.Color? Color { get => ColorSK?.ToDrawingColor (); set => ColorSK = value?.ToSKColor (); }
+
+        internal SKColor? ColorSK {
             get => Active.color;
             set {
                 if (color != value)
                     edit_version++;
                 color = value;
-                left.Color = value;
-                right.Color = value;
-                top.Color = value;
-                bottom.Color = value;
+                left.ColorSK = value;
+                right.ColorSK = value;
+                top.ColorSK = value;
+                bottom.ColorSK = value;
             }
         }
 
@@ -120,7 +122,9 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of all sides of the border.
         /// </summary>
-        public SKColor GetColor () => Color ?? _parent?.GetColor () ?? SKColor.Empty;
+        public System.Drawing.Color GetColor () => GetColorSK ().ToDrawingColor ();
+
+        internal SKColor GetColorSK () => ColorSK ?? _parent?.GetColorSK () ?? SKColor.Empty;
 
         /// <summary>
         /// Gets the computed radius for all border corners.
@@ -261,7 +265,9 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the color of this side of the border.
         /// </summary>
-        public SKColor? Color { get => Active.color; set { if (color != value) { color = value; OwnerBorder?.Edited (); } } }
+        public System.Drawing.Color? Color { get => ColorSK?.ToDrawingColor (); set => ColorSK = value?.ToSKColor (); }
+
+        internal SKColor? ColorSK { get => Active.color; set { if (color != value) { color = value; OwnerBorder?.Edited (); } } }
 
         internal void CopyOwnValuesTo (BorderSideStyle target)
         {
@@ -274,7 +280,9 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of this side of the border.
         /// </summary>
-        public SKColor GetColor () => Color ?? _parent?.GetColor () ?? Theme.BorderLowColor;
+        public System.Drawing.Color GetColor () => GetColorSK ().ToDrawingColor ();
+
+        internal SKColor GetColorSK () => ColorSK ?? _parent?.GetColorSK () ?? Theme.BorderLowColorSK;
 
         /// <summary>
         /// Gets or sets the width of this side of the border.

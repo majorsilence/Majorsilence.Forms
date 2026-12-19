@@ -102,7 +102,7 @@ namespace Majorsilence.Forms
 
             e.Canvas.DrawText (base.Text, font, font_size, TextBounds, foreground, ContentAlignment.MiddleLeft, maxLines: 1);
 
-            var glyph = Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
+            var glyph = Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
 
             // Upstream's Windows 11 picker: the field drawn like an editable combo's, with its thin chevron
             // and no button face (see OnPaintBackground).
@@ -123,7 +123,7 @@ namespace Majorsilence.Forms
                 var spin = Rectangle.FromLTRB (rect.Left, rect.Top + px, rect.Right - 2 * px, rect.Bottom - px);
                 var upper = new Rectangle (spin.X, spin.Y, spin.Width, spin.Height / 2);
                 var lower = Rectangle.FromLTRB (spin.Left, upper.Bottom, spin.Right, spin.Bottom);
-                var arrow = Enabled ? FieldUpstreamLook.Chevron : Theme.ForegroundDisabledColor;
+                var arrow = Enabled ? FieldUpstreamLook.Chevron : Theme.ForegroundDisabledColorSK;
 
                 foreach (var (button, direction) in new[] { (upper, ArrowDirection.Up), (lower, ArrowDirection.Down) }) {
                     e.Canvas.FillRectangle (button.X, button.Y, button.Width, button.Height, FieldUpstreamLook.SpinFace);
@@ -134,7 +134,7 @@ namespace Majorsilence.Forms
                 return;
             }
 
-            e.Canvas.FillRectangle (rect.X, rect.Y, rect.Width, rect.Height, Theme.ControlMidColor);
+            e.Canvas.FillRectangle (rect.X, rect.Y, rect.Width, rect.Height, Theme.ControlMidColorSK);
 
             if (ShowUpDown) {
                 // ShowUpDown replaces the drop-down button with a spin control, as upstream does. It was
@@ -179,8 +179,8 @@ namespace Majorsilence.Forms
         {
             var box = CheckBoxBounds;
 
-            e.Canvas.FillRectangle (box.X, box.Y, box.Width, box.Height, Enabled ? Theme.BackgroundColor : Theme.ControlMidColor);
-            e.Canvas.DrawRectangle (box, Theme.BorderLowColor);
+            e.Canvas.FillRectangle (box.X, box.Y, box.Width, box.Height, Enabled ? Theme.BackgroundColorSK : Theme.ControlMidColorSK);
+            e.Canvas.DrawRectangle (box, Theme.BorderLowColorSK);
 
             if (!Checked)
                 return;
@@ -190,7 +190,7 @@ namespace Majorsilence.Forms
             if (tick.Width <= 0 || tick.Height <= 0)
                 return;
 
-            var ink = Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
+            var ink = Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
             var mid_x = tick.Left + tick.Width / 3;
             var mid_y = tick.Bottom - 1 - tick.Height / 4;
 

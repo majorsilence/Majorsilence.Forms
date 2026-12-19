@@ -22,11 +22,11 @@ namespace Majorsilence.Forms.Renderers
 
             var on = control.Checked;
             var enabled = control.Enabled;
-            var track_color = on && enabled ? Theme.AccentColor : Theme.ControlMidColor;
+            var track_color = on && enabled ? Theme.AccentColorSK : Theme.ControlMidColorSK;
             var radius = track.Height / 2;
 
             e.Canvas.FillRoundedRectangle (track.X, track.Y, track.Width, track.Height, track_color, radius, radius);
-            e.Canvas.FillRoundedRectangle (thumb.X, thumb.Y, thumb.Width, thumb.Height, Theme.ControlHighColor, thumb.Height / 2, thumb.Height / 2);
+            e.Canvas.FillRoundedRectangle (thumb.X, thumb.Y, thumb.Width, thumb.Height, Theme.ControlHighColorSK, thumb.Height / 2, thumb.Height / 2);
 
             // The caption sits in the half of the track the thumb is not in.
             var text = on ? control.OnText : control.OffText;
@@ -38,7 +38,7 @@ namespace Majorsilence.Forms.Renderers
                 ? new Rectangle (track.X, track.Y, Math.Max (0, thumb.Left - track.X), track.Height)
                 : new Rectangle (thumb.Right, track.Y, Math.Max (0, track.Right - thumb.Right), track.Height);
 
-            var fore = !enabled ? Theme.ForegroundDisabledColor : on ? Theme.ForegroundColorOnAccent : Theme.ForegroundColor;
+            var fore = !enabled ? Theme.ForegroundDisabledColorSK : on ? Theme.ForegroundColorOnAccentSK : Theme.ForegroundColorSK;
 
             e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()),
                 free, fore, ContentAlignment.MiddleCenter, maxLines: 1);

@@ -100,7 +100,7 @@ namespace Majorsilence.Forms
         public void SetImage (Majorsilence.Forms.Drawing.Bitmap bitmap) => Image = bitmap;
 
         /// <summary>Sets the image from a SKBitmap for Majorsilence.Forms usage.</summary>
-        public void SetSKImage (SKBitmap? bitmap)
+        internal void SetSKImage (SKBitmap? bitmap)
         {
             StopAnimate ();
             _systemImage = null;

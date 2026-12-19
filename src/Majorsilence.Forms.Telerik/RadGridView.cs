@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
@@ -3662,13 +3662,13 @@ namespace Majorsilence.Forms.Telerik
             if (element.BackColor != Color.Empty) {
                 var sk = ToSK (element.BackColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.BackgroundColor = sk;
+                    cell.Style.BackgroundColorSK = sk;
             }
 
             if (element.ForeColor != Color.Empty) {
                 var sk = ToSK (element.ForeColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.ForegroundColor = sk;
+                    cell.Style.ForegroundColorSK = sk;
             }
         }
 
@@ -3721,9 +3721,9 @@ namespace Majorsilence.Forms.Telerik
 
                 // Cell formatting overrides any row-level color for this specific cell.
                 if (element.BackColor != Color.Empty)
-                    cell.Style.BackgroundColor = ToSK (element.BackColor);
+                    cell.Style.BackgroundColorSK = ToSK (element.BackColor);
                 if (element.ForeColor != Color.Empty)
-                    cell.Style.ForegroundColor = ToSK (element.ForeColor);
+                    cell.Style.ForegroundColorSK = ToSK (element.ForeColor);
 
                 // Alignment and wrapping reach the cell too (W6 mechanisms, #176). The element starts at
                 // MiddleLeft and no wrap, so only a change a handler made is applied -- otherwise every
@@ -3780,12 +3780,12 @@ namespace Majorsilence.Forms.Telerik
         private static void SetRuleColors (DataGridViewCell cell, ConditionalFormattingObject rule, Color back, Color fore)
         {
             if (back != Color.Empty) {
-                cell.Style.BackgroundColor = ToSK (back);
+                cell.Style.BackgroundColorSK = ToSK (back);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionBackColor = back;
             }
             if (fore != Color.Empty) {
-                cell.Style.ForegroundColor = ToSK (fore);
+                cell.Style.ForegroundColorSK = ToSK (fore);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionForeColor = fore;
             }

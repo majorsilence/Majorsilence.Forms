@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
 
@@ -129,7 +129,7 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color ActiveLinkColor {
-            get => (active_link_color == SKColor.Empty ? Theme.AccentColor2 : active_link_color).ToDrawingColor ();
+            get => (active_link_color == SKColor.Empty ? Theme.AccentColor2SK : active_link_color).ToDrawingColor ();
             set {
                 var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
                 if (active_link_color != sk) {
@@ -143,7 +143,7 @@ namespace Majorsilence.Forms
         /// Gets or sets the color used to display disabled links.
         /// </summary>
         public System.Drawing.Color DisabledLinkColor {
-            get => (disabled_link_color == SKColor.Empty ? Theme.ForegroundDisabledColor : disabled_link_color).ToDrawingColor ();
+            get => (disabled_link_color == SKColor.Empty ? Theme.ForegroundDisabledColorSK : disabled_link_color).ToDrawingColor ();
             set {
                 var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
                 if (disabled_link_color != sk) {
@@ -210,7 +210,7 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color LinkColor {
-            get => (link_color == SKColor.Empty ? Theme.AccentColor : link_color).ToDrawingColor ();
+            get => (link_color == SKColor.Empty ? Theme.AccentColorSK : link_color).ToDrawingColor ();
             set {
                 var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
                 if (link_color != sk) {
@@ -283,7 +283,7 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color HoverLinkColor {
-            get => (hover_link_color == SKColor.Empty ? Theme.AccentColor2 : hover_link_color).ToDrawingColor ();
+            get => (hover_link_color == SKColor.Empty ? Theme.AccentColor2SK : hover_link_color).ToDrawingColor ();
             set {
                 var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
                 if (hover_link_color != sk) {

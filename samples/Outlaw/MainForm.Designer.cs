@@ -1,5 +1,4 @@
-﻿using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms;
 
 namespace Outlaw
 {
@@ -20,14 +19,14 @@ namespace Outlaw
 
             // Message Pane
             message_pane = Controls.Add (new MessagePanePlaceholder { Dock = DockStyle.Fill });
-            message_pane.Style.BackgroundColor = SKColors.White;
+            message_pane.Style.BackgroundColor = System.Drawing.Color.White;
 
             // Email list
             email_list = Controls.Add (new TreeView { Dock = DockStyle.Left, Width = 325, DrawMode = TreeViewDrawMode.OwnerDrawText });
             email_list.Style.Border.Left.Width = 0;
             email_list.Style.Border.Top.Width = 0;
             email_list.Style.Border.Bottom.Width = 0;
-            email_list.Style.BackgroundColor = SKColors.White;
+            email_list.Style.BackgroundColor = System.Drawing.Color.White;
 
             // Email folder list
             nav_tree_view = Controls.Add (new TreeView { Dock = DockStyle.Left, Width = 225 });

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -40,14 +40,14 @@ namespace Majorsilence.Forms.Renderers
             var arrow = ScrollBar.DefaultArrowStyle;
 
             // Top Arrow
-            e.Canvas.FillRectangle (top_arrow_area, arrow.GetBackgroundColor ());
-            e.Canvas.DrawRectangle (top_arrow_area, arrow.Border.GetColor ());
-            ControlPaint.DrawArrowGlyph (e, top_arrow_area, arrow.GetForegroundColor (), GetDecrementArrowDirection (control));
+            e.Canvas.FillRectangle (top_arrow_area, arrow.GetBackgroundColorSK ());
+            e.Canvas.DrawRectangle (top_arrow_area, arrow.Border.GetColorSK ());
+            ControlPaint.DrawArrowGlyph (e, top_arrow_area, arrow.GetForegroundColorSK (), GetDecrementArrowDirection (control));
 
             // Bottom Arrow
-            e.Canvas.FillRectangle (bottom_arrow_area, arrow.GetBackgroundColor ());
-            e.Canvas.DrawRectangle (bottom_arrow_area, arrow.Border.GetColor ());
-            ControlPaint.DrawArrowGlyph (e, bottom_arrow_area, arrow.GetForegroundColor (), GetIncrementArrowDirection (control));
+            e.Canvas.FillRectangle (bottom_arrow_area, arrow.GetBackgroundColorSK ());
+            e.Canvas.DrawRectangle (bottom_arrow_area, arrow.Border.GetColorSK ());
+            ControlPaint.DrawArrowGlyph (e, bottom_arrow_area, arrow.GetForegroundColorSK (), GetIncrementArrowDirection (control));
 
             if (!control.Enabled)
                 return;
@@ -61,13 +61,13 @@ namespace Majorsilence.Forms.Renderers
                 var stroke = thumb.Border.GetWidth ();
 
                 if (radius > 0) {
-                    e.Canvas.FillRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.GetBackgroundColor (), radius, radius);
+                    e.Canvas.FillRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.GetBackgroundColorSK (), radius, radius);
                     if (stroke > 0)
-                        e.Canvas.DrawRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.Border.GetColor (), radius, radius, stroke);
+                        e.Canvas.DrawRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.Border.GetColorSK (), radius, radius, stroke);
                 } else {
-                    e.Canvas.FillRectangle (thumb_bounds, thumb.GetBackgroundColor ());
+                    e.Canvas.FillRectangle (thumb_bounds, thumb.GetBackgroundColorSK ());
                     if (stroke > 0)
-                        e.Canvas.DrawRectangle (thumb_bounds, thumb.Border.GetColor (), stroke);
+                        e.Canvas.DrawRectangle (thumb_bounds, thumb.Border.GetColorSK (), stroke);
                 }
             }
         }
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms.Renderers
             var track = vertical ? new Rectangle (client.Left + edge, client.Top, client.Width - edge, client.Height)
                                  : new Rectangle (client.Left, client.Top + edge, client.Width, client.Height - edge);
             var hovered = control.IsHovering && control.Enabled;
-            var colour = control.Enabled ? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColor;
+            var colour = control.Enabled ? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColorSK;
 
             // A disabled bar -- a text box's, with nothing to scroll -- shows its arrows greyed and no thumb,
             // as Windows 11 draws it; it used to show an empty track.

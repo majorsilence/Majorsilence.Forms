@@ -158,6 +158,10 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Theming.Avalonia.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Telerik" />
+    <!-- The two theming hosts read the theme's typeface, which is internal since #686, and Theming.WinForms renders
+         gradient layers through it. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Theming.Avalonia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Theming.WinForms" />
     <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
     <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
   </ItemGroup>

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
 
@@ -228,8 +228,8 @@ namespace Majorsilence.Forms
         /// Gets or sets the color of the splitter.
         /// </summary>
         public System.Drawing.Color SplitterColor {
-            get => splitter.Style.GetBackgroundColor ().ToDrawingColor ();
-            set => splitter.Style.BackgroundColor = value.ToSKColor ();
+            get => splitter.Style.GetBackgroundColorSK ().ToDrawingColor ();
+            set => splitter.Style.BackgroundColorSK = value.ToSKColor ();
         }
 
         /// <summary>

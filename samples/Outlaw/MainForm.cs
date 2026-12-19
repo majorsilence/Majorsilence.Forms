@@ -16,19 +16,17 @@ namespace Outlaw
 
         }
 
-        // TreeView.DrawNode carries WinForms' DrawTreeNodeEventArgs. The Skia canvas and the scale
-        // come off the same args (they are not upstream members) so owner-draw code still paints
-        // through this library's own text and shape helpers rather than through Graphics.
+        // TreeView.DrawNode carries WinForms' DrawTreeNodeEventArgs, and this draws on its Graphics the way a WinForms
+        // owner-draw handler would. Bounds are device pixels on this surface, hence LogicalToDeviceUnits throughout.
         private void EmailListDrawNode (object? sender, DrawTreeNodeEventArgs e)
         {
-            if (e.Canvas is not { } canvas)
-                return;
-
             var item = (EmailListItem)e.Node;
+            var g = e.Graphics;
 
             if (item.Unread) {
                 var bounds = new Rectangle (item.Bounds.Left, item.Bounds.Top + e.LogicalToDeviceUnits (1), e.LogicalToDeviceUnits (3), item.Bounds.Height - e.LogicalToDeviceUnits (2));
-                canvas.FillRectangle (bounds, Theme.AccentColor2);
+                using var accent = new SolidBrush (Theme.AccentColor2);
+                g.FillRectangle (accent, bounds);
             }
 
             var line1_bounds = new Rectangle (item.Bounds.Left + e.LogicalToDeviceUnits (12), item.Bounds.Top + e.LogicalToDeviceUnits (3), item.Bounds.Width - e.LogicalToDeviceUnits (80), e.LogicalToDeviceUnits (23));
@@ -36,12 +34,26 @@ namespace Outlaw
             var line3_bounds = new Rectangle (item.Bounds.Left + e.LogicalToDeviceUnits (12), line2_bounds.Bottom - e.LogicalToDeviceUnits (3), item.Bounds.Width - e.LogicalToDeviceUnits (16), e.LogicalToDeviceUnits (20));
             var date_bounds = new Rectangle (item.Bounds.Width - e.LogicalToDeviceUnits (80), item.Bounds.Top + e.LogicalToDeviceUnits (3), e.LogicalToDeviceUnits (74), e.LogicalToDeviceUnits (23));
 
-            canvas.DrawText (item.Text, Theme.UIFont, e.LogicalToDeviceUnits (16), line1_bounds, Theme.ForegroundColor, Majorsilence.Forms.ContentAlignment.MiddleLeft, maxLines: e.LogicalToDeviceUnits (1));
-            canvas.DrawText (item.Subject, Theme.UIFont, e.LogicalToDeviceUnits (12), line2_bounds, CustomTheme.LighterGrayFont, Majorsilence.Forms.ContentAlignment.MiddleLeft, maxLines: e.LogicalToDeviceUnits (1));
-            canvas.DrawText (item.Body, Theme.UIFont, e.LogicalToDeviceUnits (12), line3_bounds, CustomTheme.LighterGrayFont, Majorsilence.Forms.ContentAlignment.MiddleLeft, maxLines: e.LogicalToDeviceUnits (1));
-            canvas.DrawText (FormatDateTime (item.ReceiveDate), Theme.UIFont, e.LogicalToDeviceUnits (11), date_bounds, CustomTheme.LighterGrayFont, Majorsilence.Forms.ContentAlignment.MiddleRight, maxLines: e.LogicalToDeviceUnits (1));
+            const TextFormatFlags left = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            const TextFormatFlags right = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
 
-            canvas.DrawLine (item.Bounds.Left, item.Bounds.Bottom - e.LogicalToDeviceUnits (1), item.Bounds.Right, item.Bounds.Bottom - e.LogicalToDeviceUnits (1), Theme.ControlMidColor, e.LogicalToDeviceUnits (1));
+            TextRenderer.DrawText (g, item.Text, FontOfSize (e.LogicalToDeviceUnits (16)), line1_bounds, Theme.ForegroundColor, left);
+            TextRenderer.DrawText (g, item.Subject, FontOfSize (e.LogicalToDeviceUnits (12)), line2_bounds, CustomTheme.LighterGrayFont, left);
+            TextRenderer.DrawText (g, item.Body, FontOfSize (e.LogicalToDeviceUnits (12)), line3_bounds, CustomTheme.LighterGrayFont, left);
+            TextRenderer.DrawText (g, FormatDateTime (item.ReceiveDate), FontOfSize (e.LogicalToDeviceUnits (11)), date_bounds, CustomTheme.LighterGrayFont, right);
+
+            using var divider = new Pen (Theme.ControlMidColor, e.LogicalToDeviceUnits (1));
+            g.DrawLine (divider, item.Bounds.Left, item.Bounds.Bottom - e.LogicalToDeviceUnits (1), item.Bounds.Right, item.Bounds.Bottom - e.LogicalToDeviceUnits (1));
+        }
+
+        // One font per pixel size, in the list's own family, rather than one per node per paint.
+        private readonly Dictionary<int, Font> fonts = [];
+
+        private Font FontOfSize (int pixels)
+        {
+            if (!fonts.TryGetValue (pixels, out var font))
+                fonts[pixels] = font = new Font (email_list.Font.FontFamily, pixels, FontStyle.Regular, GraphicsUnit.Pixel);
+            return font;
         }
 
         private static string FormatDateTime (DateTime date)

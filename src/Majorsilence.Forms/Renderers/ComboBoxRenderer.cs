@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
                 // Nothing selected: the empty text, dimmed (W6 mechanisms, #176). The editable region
                 // shows it itself, as its placeholder.
                 e.Canvas.DrawText (control.EmptyText, control.GetEffectiveFont (), e.LogicalToDeviceUnits (control.GetEffectiveFontSize ()),
-                    text_area, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1);
+                    text_area, Theme.ForegroundDisabledColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
             }
 
             // A Simple combo has nothing to drop down: its list is the child under the edit region.
@@ -61,7 +61,7 @@ namespace Majorsilence.Forms.Renderers
             // Draw the drop down glyph
             var button_bounds = GetDropDownButtonArea (control, e);
 
-            ControlPaint.DrawArrowGlyph (e, button_bounds, control.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor, ArrowDirection.Down);
+            ControlPaint.DrawArrowGlyph (e, button_bounds, control.Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK, ArrowDirection.Down);
         }
 
         /// <summary>

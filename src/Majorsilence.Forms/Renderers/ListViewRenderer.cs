@@ -79,8 +79,8 @@ namespace Majorsilence.Forms.Renderers
             var band = new Rectangle (area.Left, area.Top - height, area.Width, height);
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
-            e.Canvas.FillRectangle (band, Theme.ControlMidColor);
-            e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
+            e.Canvas.FillRectangle (band, Theme.ControlMidColorSK);
+            e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColorSK);
 
             e.Canvas.Save ();
             e.Canvas.Clip (band);
@@ -95,11 +95,11 @@ namespace Majorsilence.Forms.Renderers
                     continue;
 
                 e.Canvas.DrawText (column.Text ?? string.Empty, control.ItemTypeface, font_size,
-                    Padded (cell, e), Theme.ForegroundColor, Align (column.TextAlign), maxLines: 1);
+                    Padded (cell, e), Theme.ForegroundColorSK, Align (column.TextAlign), maxLines: 1);
 
                 var divider = control.MirrorsColumns ? cell.Left : cell.Right - 1;
                 e.Canvas.DrawLine (divider, cell.Top + e.LogicalToDeviceUnits (2),
-                    divider, cell.Bottom - e.LogicalToDeviceUnits (2), Theme.BorderLowColor);
+                    divider, cell.Bottom - e.LogicalToDeviceUnits (2), Theme.BorderLowColorSK);
             }
 
             e.Canvas.Restore ();
@@ -143,7 +143,7 @@ namespace Majorsilence.Forms.Renderers
                 var link = control.GroupTaskLinkBounds (group, bounds);
 
                 e.Canvas.DrawText (group.TaskLink, control.ItemTypeface, font_size, link,
-                    Theme.AccentColor, ContentAlignment.MiddleRight, maxLines: 1);
+                    Theme.AccentColorSK, ContentAlignment.MiddleRight, maxLines: 1);
 
                 text = new Rectangle (text.Left, text.Top, Math.Max (0, link.Left - text.Left - inset), text.Height);
             }
@@ -153,12 +153,12 @@ namespace Majorsilence.Forms.Renderers
                 : $"{group.Header}  {group.Subtitle}";
 
             e.Canvas.DrawText (caption, control.GroupHeaderTypeface, font_size, text,
-                Theme.ForegroundColor, HeaderAlign (group.HeaderAlignment), maxLines: 1);
+                Theme.ForegroundColorSK, HeaderAlign (group.HeaderAlignment), maxLines: 1);
 
             // The rule under the caption is what separates a band from a row at a glance; without it a
             // header reads as just another item in bold.
             e.Canvas.DrawLine (bounds.Left + inset, bounds.Bottom - 1, bounds.Right - inset, bounds.Bottom - 1,
-                Theme.BorderLowColor);
+                Theme.BorderLowColorSK);
 
             e.Canvas.Restore ();
         }
@@ -180,7 +180,7 @@ namespace Majorsilence.Forms.Renderers
             e.Canvas.Clip (bounds);
 
             e.Canvas.DrawText (group.Footer, control.ItemTypeface, font_size, text,
-                Theme.ForegroundColor, HeaderAlign (group.FooterAlignment), maxLines: 1);
+                Theme.ForegroundColorSK, HeaderAlign (group.FooterAlignment), maxLines: 1);
 
             e.Canvas.Restore ();
         }
@@ -243,7 +243,7 @@ namespace Majorsilence.Forms.Renderers
                         : new Rectangle (item.DeviceBounds.Left, item.DeviceBounds.Top,
                             control.ScaledCheckWidth + control.ScaledColumnWidth (display[0]), item.DeviceBounds.Height);
 
-                e.Canvas.FillRectangle (highlight, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Canvas.FillRectangle (highlight, ListView.DefaultSelectionStyle.GetBackgroundColorSK ());
             }
 
             RenderCheckBox (control, item, e);
@@ -257,7 +257,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.GridLines)
                 e.Canvas.DrawLine (item.DeviceBounds.Left, item.DeviceBounds.Bottom - 1,
-                    item.DeviceBounds.Right, item.DeviceBounds.Bottom - 1, Theme.BorderLowColor);
+                    item.DeviceBounds.Right, item.DeviceBounds.Bottom - 1, Theme.BorderLowColorSK);
         }
 
         /// <summary>Renders one Details cell: the column's text for the item, and its grid line.</summary>
@@ -293,7 +293,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.GridLines) {
                 var divider = control.MirrorsColumns ? cell.Left : cell.Right - 1;
-                e.Canvas.DrawLine (divider, cell.Top, divider, cell.Bottom, Theme.BorderLowColor);
+                e.Canvas.DrawLine (divider, cell.Top, divider, cell.Bottom, Theme.BorderLowColorSK);
             }
         }
 
@@ -315,7 +315,7 @@ namespace Majorsilence.Forms.Renderers
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             if (item.Selected)
-                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColorSK ());
 
             RenderCheckBox (control, item, e);
 
@@ -344,7 +344,7 @@ namespace Majorsilence.Forms.Renderers
         protected virtual void RenderTile (ListView control, ListViewItem item, PaintEventArgs e)
         {
             if (ShowsSelection (control, item))
-                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColorSK ());
 
             RenderCheckBox (control, item, e);
 
@@ -427,7 +427,7 @@ namespace Majorsilence.Forms.Renderers
                 return color.ToSKColor ();
 
             // A `ListView::selection { color }` rule recolours selected items' text.
-            return selected && ListView.DefaultSelectionStyle.ForegroundColor is { } selection_fg ? selection_fg : Theme.ForegroundColor;
+            return selected && ListView.DefaultSelectionStyle.ForegroundColorSK is { } selection_fg ? selection_fg : Theme.ForegroundColorSK;
         }
 
         /// <summary>Whether <paramref name="item"/> should be drawn as selected right now.</summary>

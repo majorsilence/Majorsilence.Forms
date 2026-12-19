@@ -212,7 +212,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Adds a new item to the collection with the specified text and SKBitmap image.
         /// </summary>
-        public TreeNode Add (string text, SKBitmap image) { var item = new TreeNode (text); item.SetImageSK (image); return Add (item); }
+        internal TreeNode Add (string text, SKBitmap image) { var item = new TreeNode (text); item.SetImageSK (image); return Add (item); }
 
         /// <summary>
         /// Adds a new item to the collection with the specified text and image (WinForms compatibility overload).

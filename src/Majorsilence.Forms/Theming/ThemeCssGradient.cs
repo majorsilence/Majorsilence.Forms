@@ -127,7 +127,7 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <param name="width">The width in pixels.</param>
         /// <param name="height">The height in pixels.</param>
-        public SKBitmap Render (int width, int height)
+        internal SKBitmap Render (int width, int height)
         {
             if (width <= 0 || height <= 0)
                 return new SKBitmap ();

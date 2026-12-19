@@ -69,17 +69,17 @@ namespace Majorsilence.Forms
                 StyleHover.Border.Width = FlatAppearance.BorderSize;
 
                 if (FlatAppearance.BorderColor != System.Drawing.Color.Empty) {
-                    Style.Border.Color = FlatAppearance.BorderColor.ToSKColor ();
-                    StyleHover.Border.Color = FlatAppearance.BorderColor.ToSKColor ();
+                    Style.Border.ColorSK = FlatAppearance.BorderColor.ToSKColor ();
+                    StyleHover.Border.ColorSK = FlatAppearance.BorderColor.ToSKColor ();
                 }
 
                 // MouseDownBackColor (W6 mechanisms) while the button is held down, else the hover
                 // colour; a configured down colour is cleared again on release so the chain's own
                 // hover background returns.
                 if (IsPressed && FlatAppearance.MouseDownBackColor != System.Drawing.Color.Empty)
-                    StyleHover.BackgroundColor = FlatAppearance.MouseDownBackColor.ToSKColor ();
+                    StyleHover.BackgroundColorSK = FlatAppearance.MouseDownBackColor.ToSKColor ();
                 else if (FlatAppearance.MouseOverBackColor != System.Drawing.Color.Empty)
-                    StyleHover.BackgroundColor = FlatAppearance.MouseOverBackColor.ToSKColor ();
+                    StyleHover.BackgroundColorSK = FlatAppearance.MouseOverBackColor.ToSKColor ();
                 else if (FlatAppearance.MouseDownBackColor != System.Drawing.Color.Empty)
                     StyleHover.BackgroundColor = null;
             }
@@ -110,14 +110,14 @@ namespace Majorsilence.Forms
             }
 
             if (!latched_colors_applied) {
-                unlatched_back_color = Style.BackgroundColor;
-                unlatched_fore_color = Style.ForegroundColor;
+                unlatched_back_color = Style.BackgroundColorSK;
+                unlatched_fore_color = Style.ForegroundColorSK;
                 latched_colors_applied = true;
             }
 
             if (has_checked_back) {
-                Style.BackgroundColor = FlatAppearance.CheckedBackColor.ToSKColor ();
-                Style.ForegroundColor = unlatched_fore_color;
+                Style.BackgroundColorSK = FlatAppearance.CheckedBackColor.ToSKColor ();
+                Style.ForegroundColorSK = unlatched_fore_color;
                 return;
             }
 
@@ -130,8 +130,8 @@ namespace Majorsilence.Forms
             if (!latched_colors_applied)
                 return;
 
-            Style.BackgroundColor = unlatched_back_color;
-            Style.ForegroundColor = unlatched_fore_color;
+            Style.BackgroundColorSK = unlatched_back_color;
+            Style.ForegroundColorSK = unlatched_fore_color;
             latched_colors_applied = false;
         }
 

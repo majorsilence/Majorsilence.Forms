@@ -11,7 +11,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws an arrow glyph, as seen on ComboBoxes and TreeView dropdowns.
         /// </summary>
-        public static void DrawArrowGlyph (PaintEventArgs e, Rectangle rectangle, SKColor color, ArrowDirection direction)
+        internal static void DrawArrowGlyph (PaintEventArgs e, Rectangle rectangle, SKColor color, ArrowDirection direction)
         {
             var lines = e.LogicalToDeviceUnits (4);
 
@@ -71,7 +71,7 @@ namespace Majorsilence.Forms
             var unit_1 = e.LogicalToDeviceUnits (1);
 
             // Draw the border
-            e.Canvas.DrawRectangle (rectangle, color, unit_1);
+            e.Canvas.DrawRectangle (rectangle, color.ToSKColor (), unit_1);
 
             // Draw the checked glyph if needed
             if (state == CheckState.Checked) {
@@ -79,7 +79,7 @@ namespace Majorsilence.Forms
                 var unit_5 = e.LogicalToDeviceUnits (5);
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, rectangle.Top + 1 + unit_2, rectangle.Width - unit_5, rectangle.Height - unit_5);
 
-                e.Canvas.FillRectangle (fill_bounds, color);
+                e.Canvas.FillRectangle (fill_bounds, color.ToSKColor ());
             }
 
             // Draw the indeterminate glyph if needed
@@ -90,7 +90,7 @@ namespace Majorsilence.Forms
 
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, center_y, rectangle.Width - unit_5, unit_1 + unit_2);
 
-                e.Canvas.FillRectangle (fill_bounds, color);
+                e.Canvas.FillRectangle (fill_bounds, color.ToSKColor ());
             }
         }
 
@@ -99,8 +99,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
-            e.Canvas.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccentSK);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccentSK);
         }
 
         /// <summary>
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
+            e.Canvas.DrawRectangle (rectangle, Theme.ForegroundColorOnAccentSK);
         }
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            var color = Theme.ForegroundColorOnAccent;
+            var color = Theme.ForegroundColorOnAccentSK;
             var offset = e.LogicalToDeviceUnits (2);
 
             var back = new Rectangle (
@@ -151,7 +151,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccentSK);
         }
 
         /// <summary>
@@ -167,14 +167,14 @@ namespace Majorsilence.Forms
             // Sized for the 13px GDI-parity glyph box (see RadioButtonRenderer.GlyphSize).
             var outer_radius = e.LogicalToDeviceUnits (6);
             var inner_radius = e.LogicalToDeviceUnits (3);
-            var border_color = disabled ? Theme.ForegroundDisabledColor :
-                               state == CheckState.Checked ? Theme.AccentColor2 :
-                               Theme.BorderLowColor;
+            var border_color = disabled ? Theme.ForegroundDisabledColorSK :
+                               state == CheckState.Checked ? Theme.AccentColor2SK :
+                               Theme.BorderLowColorSK;
 
             e.Canvas.DrawCircle (origin.X, origin.Y, outer_radius, border_color, e.LogicalToDeviceUnits (1));
 
             if (state == CheckState.Checked)
-                e.Canvas.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColor : Theme.AccentColor2);
+                e.Canvas.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColorSK : Theme.AccentColor2SK);
         }
 
         // ── Upstream's glyphs ──────────────────────────────────────────────────────

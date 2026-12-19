@@ -14,7 +14,7 @@ namespace Majorsilence.Forms
     /// The Skia calls behind these helpers live in Drawing.Common's <c>SkiaPrimitives</c> (#686 stage 2); this class
     /// keeps the public signatures and turns a <see cref="ControlStyle"/> into the values those calls take.
     /// </remarks>
-    public static class SkiaExtensions
+    internal static class SkiaExtensions
     {
         /// <summary>
         /// Clips a canvas to the specified rectangle.
@@ -26,7 +26,7 @@ namespace Majorsilence.Forms
         /// Draws a control's background.
         /// </summary>
         public static void DrawBackground (this SKCanvas canvas, Rectangle bounds, ControlStyle style)
-            => canvas.DrawBackground (bounds, style, style.GetBackgroundColor ());
+            => canvas.DrawBackground (bounds, style, style.GetBackgroundColorSK ());
 
         /// <summary>
         /// Draws a control's background with an explicitly resolved color (e.g. the WinForms-style
@@ -127,7 +127,7 @@ namespace Majorsilence.Forms
             var radii = RadiiOf (style.Border).Grow ((int) Math.Round (out_by));
 
             SkiaPrimitives.DrawOutlineRing (canvas, x + fx - out_by, y + fy - out_by, Math.Max (0, fw + 2 * out_by), Math.Max (0, fh + 2 * out_by),
-                radii, style.GetOutlineColor (), thickness, line == ControlOutlineStyle.Dashed);
+                radii, style.GetOutlineColorSK (), thickness, line == ControlOutlineStyle.Dashed);
         }
 
         // background-image gradient layers, over the background colour and inside the face's rounded shape; CSS paints the first
@@ -181,32 +181,32 @@ namespace Majorsilence.Forms
                 // A stroke of width 0 is not "no stroke" to Skia but a hairline, so a rounded control with no
                 // border (a CSS `border-radius` without a `border`) was drawn with a one-pixel ring.
                 if (style.Border.GetWidth () > 0)
-                    SkiaPrimitives.DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColor (), radii, style.Border.GetWidth (), dashed);
+                    SkiaPrimitives.DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColorSK (), radii, style.Border.GetWidth (), dashed);
                 return;
             }
 
             // Left Border
             if (style.Border.Left.GetWidth () > 0) {
                 var left_offset = fx + style.Border.Left.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, left_offset, fy, left_offset, fy + fh, style.Border.Left.GetColor (), style.Border.Left.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, left_offset, fy, left_offset, fy + fh, style.Border.Left.GetColorSK (), style.Border.Left.GetWidth (), dashed);
             }
 
             // Right Border
             if (style.Border.Right.GetWidth () > 0) {
                 var right_offset = fx + fw - style.Border.Right.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, right_offset, fy, right_offset, fy + fh, style.Border.Right.GetColor (), style.Border.Right.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, right_offset, fy, right_offset, fy + fh, style.Border.Right.GetColorSK (), style.Border.Right.GetWidth (), dashed);
             }
 
             // Top Border
             if (style.Border.Top.GetWidth () > 0) {
                 var top_offset = fy + style.Border.Top.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, fx, top_offset, fx + fw, top_offset, style.Border.Top.GetColor (), style.Border.Top.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, fx, top_offset, fx + fw, top_offset, style.Border.Top.GetColorSK (), style.Border.Top.GetWidth (), dashed);
             }
 
             // Bottom Border
             if (style.Border.Bottom.GetWidth () > 0) {
                 var bottom_offset = fy + fh - style.Border.Bottom.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, fx, bottom_offset, fx + fw, bottom_offset, style.Border.Bottom.GetColor (), style.Border.Bottom.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, fx, bottom_offset, fx + fw, bottom_offset, style.Border.Bottom.GetColorSK (), style.Border.Bottom.GetWidth (), dashed);
             }
         }
 
@@ -214,7 +214,7 @@ namespace Majorsilence.Forms
             => new (border.GetTopLeftRadius (), border.GetTopRightRadius (), border.GetBottomRightRadius (), border.GetBottomLeftRadius ());
 
         private static RenderShadow ToRender (ControlBoxShadow shadow)
-            => new (shadow.Color, shadow.OffsetX, shadow.OffsetY, shadow.Blur, shadow.Spread, shadow.Inset);
+            => new (shadow.Color.ToSKColor (), shadow.OffsetX, shadow.OffsetY, shadow.Blur, shadow.Spread, shadow.Inset);
 
         /// <summary>
         /// Draws an unfilled circle.

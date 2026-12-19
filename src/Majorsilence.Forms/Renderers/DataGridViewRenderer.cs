@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
@@ -60,14 +60,14 @@ namespace Majorsilence.Forms.Renderers
             var header_rect = new Rectangle (contentArea.Left, y, contentArea.Width, header_height);
             var palette = control.ThemePalette;
             var header_bg = ThemedHeaders (control) ? SKColors.White
-                : control.ColumnHeadersDefaultCellStyle.BackgroundColor ?? palette?.HeaderBackground ?? DataGridView.DefaultColumnHeaderStyle.GetBackgroundColor ();
+                : control.ColumnHeadersDefaultCellStyle.BackgroundColorSK ?? palette?.HeaderBackground ?? DataGridView.DefaultColumnHeaderStyle.GetBackgroundColorSK ();
             e.Canvas.FillRectangle (header_rect, header_bg);
 
             // Draw row header corner cell
             if (control.RowHeadersVisible) {
                 var corner_rect = new Rectangle (contentArea.Left, y, row_header_offset, header_height);
                 e.Canvas.FillRectangle (corner_rect, header_bg);
-                e.Canvas.DrawLine (corner_rect.Right - 1, corner_rect.Top, corner_rect.Right - 1, corner_rect.Bottom, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Right.GetColor ()));
+                e.Canvas.DrawLine (corner_rect.Right - 1, corner_rect.Top, corner_rect.Right - 1, corner_rect.Bottom, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Right.GetColorSK ()));
             }
 
             // Scrollable headers (clipped to the middle band), then pinned headers (left + right) on top.
@@ -97,7 +97,7 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Draw header bottom border
-            e.Canvas.DrawLine (contentArea.Left, y + header_height - 1, contentArea.Right, y + header_height - 1, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Bottom.GetColor ()));
+            e.Canvas.DrawLine (contentArea.Left, y + header_height - 1, contentArea.Right, y + header_height - 1, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Bottom.GetColorSK ()));
 
             RenderColumnRelocationFeedback (control, e);
         }
@@ -137,7 +137,7 @@ namespace Majorsilence.Forms.Renderers
             // Draw right border (a theme palette without vertical lines leaves the headers undivided)
             var palette = control.ThemePalette;
             if (palette is null || palette.VerticalGridLines)
-                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, HeaderLineColor (control, palette?.GridLine ?? Theme.BorderLowColor));
+                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, HeaderLineColor (control, palette?.GridLine ?? Theme.BorderLowColorSK));
 
             // Draw text, reserving room on the right for any glyphs (sort/filter funnel) a subclass draws.
             // The 6px padding scales, as the glyph room does: unscaled, a caption at 200% ran 2px into the
@@ -149,7 +149,7 @@ namespace Majorsilence.Forms.Renderers
                 text_bounds.Width = Math.Max (0, text_bounds.Width - right_inset);
 
             var fg = ThemedHeaders (control) ? SystemColors.ControlText.ToSKColor ()
-                : control.ColumnHeadersDefaultCellStyle.ForegroundColor ?? palette?.HeaderForeground ?? DataGridView.DefaultColumnHeaderStyle.GetForegroundColor ();
+                : control.ColumnHeadersDefaultCellStyle.ForegroundColorSK ?? palette?.HeaderForeground ?? DataGridView.DefaultColumnHeaderStyle.GetForegroundColorSK ();
             var fallback = control.HeaderFallbackFont ();
             var font = control.ColumnHeadersDefaultCellStyle.Font ?? fallback.Typeface;
             var font_size = control.ColumnHeadersDefaultCellStyle.FontSize ?? fallback.Size;
@@ -266,7 +266,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Renders the sort direction glyph.
         /// </summary>
-        protected virtual void RenderSortGlyph (PaintEventArgs e, Rectangle bounds, SortOrder sortOrder, SKColor color)
+        internal virtual void RenderSortGlyph (PaintEventArgs e, Rectangle bounds, SortOrder sortOrder, SKColor color)
         {
             var glyph_size = 6;
             var glyph_x = bounds.Right - glyph_size - 8;
@@ -376,17 +376,17 @@ namespace Majorsilence.Forms.Renderers
             if (control.IsRowPaintedSelected (rowIndex))
                 bg = palette?.SelectionBackground ?? control.SelectionBackgroundFallback;
             else if (control.HoveredRowIndex == rowIndex)
-                bg = palette?.HoverRow ?? Theme.ControlMidColor;
+                bg = palette?.HoverRow ?? Theme.ControlMidColorSK;
             else if (!row.DefaultCellStyle.BackColor.IsEmpty)
                 // A row-level DefaultCellStyle back color outranks the alternating-row stripe (WinForms
                 // style precedence), so per-row highlighting set on the row itself actually shows.
                 bg = ToSK (row.DefaultCellStyle.BackColor);
             else if (rowIndex % 2 == 1 && control.AlternatingRowColorsEnabled && control.AlternatingRowsDefaultCellStyle.BackgroundColor.HasValue)
-                bg = control.AlternatingRowsDefaultCellStyle.BackgroundColor.Value;
+                bg = control.AlternatingRowsDefaultCellStyle.BackgroundColor.Value.ToSKColor ();
             else if (rowIndex % 2 == 1 && control.AlternatingRowColorsEnabled)
-                bg = palette?.AlternatingRow ?? DataGridView.DefaultAlternatingRowStyle.BackgroundColor ?? AlternatingRowColor ();
-            else if (control.DefaultCellStyle.BackgroundColor.HasValue)
-                bg = control.DefaultCellStyle.BackgroundColor.Value;
+                bg = palette?.AlternatingRow ?? DataGridView.DefaultAlternatingRowStyle.BackgroundColorSK ?? AlternatingRowColor ();
+            else if (control.DefaultCellStyle.BackgroundColorSK.HasValue)
+                bg = control.DefaultCellStyle.BackgroundColorSK.Value;
             else if (palette is not null)
                 bg = palette.Background;
 
@@ -651,12 +651,12 @@ namespace Majorsilence.Forms.Renderers
             // A theme palette's row header cell has no fill of its own: the row's shows through it.
             var palette = control.ThemePalette;
             if (control.RowHeadersDefaultCellStyle.BackgroundColor is { } own_bg)
-                e.Canvas.FillRectangle (bounds, own_bg);
+                e.Canvas.FillRectangle (bounds, own_bg.ToSKColor ());
             else if (palette is null)
-                e.Canvas.FillRectangle (bounds, DataGridView.DefaultRowHeaderStyle.GetBackgroundColor ());
+                e.Canvas.FillRectangle (bounds, DataGridView.DefaultRowHeaderStyle.GetBackgroundColorSK ());
 
             // Draw right border
-            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, palette?.GridLine ?? DataGridView.DefaultRowHeaderStyle.Border.Right.GetColor ());
+            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, palette?.GridLine ?? DataGridView.DefaultRowHeaderStyle.Border.Right.GetColorSK ());
 
             // The header cell's value -- the row-number idiom, row.HeaderCell.Value = (i + 1).ToString ().
             // Never painted before (DGV-24). Upstream puts the row's glyph in a strip at the left and the
@@ -670,7 +670,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (has_text) {
                 var text_bounds = Rectangle.FromLTRB (glyph_strip.Right, bounds.Top, Math.Max (glyph_strip.Right, bounds.Right - e.LogicalToDeviceUnits (2)), bounds.Bottom);
-                var fg = control.RowHeadersDefaultCellStyle.ForegroundColor ?? DataGridView.DefaultRowHeaderStyle.GetForegroundColor ();
+                var fg = control.RowHeadersDefaultCellStyle.ForegroundColorSK ?? DataGridView.DefaultRowHeaderStyle.GetForegroundColorSK ();
                 var (ambient_font, ambient_size) = control.CellFallbackFont ();
                 var font = control.RowHeadersDefaultCellStyle.Font ?? control.DefaultCellStyle.Font ?? ambient_font;
                 var font_size = control.RowHeadersDefaultCellStyle.FontSize ?? control.DefaultCellStyle.FontSize ?? ambient_size;
@@ -695,7 +695,7 @@ namespace Majorsilence.Forms.Renderers
                 path.LineTo (tri_x, tri_y + tri_size);
                 path.Close ();
 
-                using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColor (), IsAntialias = true };
+                using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColorSK (), IsAntialias = true };
                 e.Canvas.DrawPath (path, paint);
             }
 
@@ -719,7 +719,7 @@ namespace Majorsilence.Forms.Renderers
             var box = EditingPencilBox (bounds, e.LogicalToDeviceUnits (8));
             var unit = Math.Max (1, e.LogicalToDeviceUnits (1));
 
-            using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColor (), IsAntialias = false, StrokeWidth = unit, Style = SKPaintStyle.Stroke };
+            using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColorSK (), IsAntialias = false, StrokeWidth = unit, Style = SKPaintStyle.Stroke };
             e.Canvas.DrawLine (box.Left, box.Bottom - 1, box.Right - 1, box.Top, paint);
             e.Canvas.DrawLine (box.Left, box.Bottom - 1, box.Left + box.Width / 3, box.Bottom - 1, paint);
 
@@ -745,7 +745,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (cell_bg.HasValue && paintParts.HasFlag (DataGridViewPaintParts.Background)
                 && !control.IsRowPaintedSelected (rowIndex) && control.HoveredRowIndex != rowIndex)
-                e.Canvas.FillRectangle (bounds, cell_bg.Value);
+                e.Canvas.FillRectangle (bounds, cell_bg.Value.ToSKColor ());
 
             // Draw the cell's borders as described by the grid's advanced (per-edge) border style.
             if (paintParts.HasFlag (DataGridViewPaintParts.Border))
@@ -798,7 +798,7 @@ namespace Majorsilence.Forms.Renderers
                 ? ToSK (sel_fg_style.SelectionForeColor)
                 : in_selection && !is_link && (control.ThemePalette?.SelectionForeground ?? control.SelectionForegroundFallback) is { } selection_fg
                     ? selection_fg
-                    : cellStyle?.ForegroundColor ?? control.DefaultCellStyle.ForegroundColor ?? control.ThemePalette?.Foreground ?? control.GetEffectiveForegroundColor ();
+                    : cellStyle?.ForegroundColorSK ?? control.DefaultCellStyle.ForegroundColorSK ?? control.ThemePalette?.Foreground ?? control.GetEffectiveForegroundColor ();
             var (ambient_font, ambient_size) = control.CellFallbackFont ();
             var font = cellStyle?.Font ?? control.DefaultCellStyle.Font ?? ambient_font;
             var font_size = cellStyle?.FontSize ?? control.DefaultCellStyle.FontSize ?? ambient_size;
@@ -962,10 +962,10 @@ namespace Majorsilence.Forms.Renderers
         // plain line is the grid line, and takes GridColor when the app set one -- it was stored,
         // raised and never read, so every themed grid drew theme-coloured lines (DGV-22).
         private static SKColor BorderColor (DataGridView control, DataGridViewAdvancedCellBorderStyle style) => style switch {
-            DataGridViewAdvancedCellBorderStyle.Inset or DataGridViewAdvancedCellBorderStyle.InsetDouble => Theme.BorderMidColor,
+            DataGridViewAdvancedCellBorderStyle.Inset or DataGridViewAdvancedCellBorderStyle.InsetDouble => Theme.BorderMidColorSK,
             DataGridViewAdvancedCellBorderStyle.Outset or DataGridViewAdvancedCellBorderStyle.OutsetDouble
-                or DataGridViewAdvancedCellBorderStyle.OutsetPartial => Theme.BorderHighColor,
-            _ => control.GridColor.IsEmpty ? control.ThemePalette?.GridLine ?? Theme.BorderLowColor : ToSK (control.GridColor)
+                or DataGridViewAdvancedCellBorderStyle.OutsetPartial => Theme.BorderHighColorSK,
+            _ => control.GridColor.IsEmpty ? control.ThemePalette?.GridLine ?? Theme.BorderLowColorSK : ToSK (control.GridColor)
         };
 
         /// <summary>
@@ -1089,27 +1089,27 @@ namespace Majorsilence.Forms.Renderers
             // suppressing both would make the cell say nothing at all. The box keeps its own face on a
             // selected row, as upstream's check box does; the tick was lost on the highlight without it.
             if (!flat) {
-                e.Canvas.FillRectangle (box, Theme.ControlLowColor);
-                e.Canvas.DrawRectangle (box, Theme.BorderLowColor);
+                e.Canvas.FillRectangle (box, Theme.ControlLowColorSK);
+                e.Canvas.DrawRectangle (box, Theme.BorderLowColorSK);
             }
 
             if (state == CheckState.Checked) {
                 var inset = box;
                 inset.Inflate (-3, -3);
-                e.Canvas.FillRectangle (inset, Theme.AccentColor);
+                e.Canvas.FillRectangle (inset, Theme.AccentColorSK);
             } else if (state == CheckState.Indeterminate) {
                 // The third glyph (W6 mechanisms): a filled square in the border tone, smaller than the
                 // tick, so a three-state cell reads as "neither" rather than as unchecked.
                 var inset = box;
                 inset.Inflate (-Math.Max (3, size / 3), -Math.Max (3, size / 3));
-                e.Canvas.FillRectangle (inset, Theme.BorderMidColor);
+                e.Canvas.FillRectangle (inset, Theme.BorderMidColorSK);
             }
         }
 
         private static void RenderButtonCell (PaintEventArgs e, Rectangle bounds, string text, SKTypeface font, int fontSize, SKColor fg, bool flat = false)
         {
             if (!flat)
-                e.Canvas.DrawRectangle (bounds, Theme.BorderLowColor);
+                e.Canvas.DrawRectangle (bounds, Theme.BorderLowColorSK);
 
             e.Canvas.DrawText (text, font, fontSize, bounds, fg, ContentAlignment.MiddleCenter, maxLines: 1);
         }
@@ -1216,7 +1216,7 @@ namespace Majorsilence.Forms.Renderers
             // Flat: no separator rule before the arrow. The arrow itself stays -- it is what marks the
             // cell as a drop-down at all.
             if (!flat)
-                e.Canvas.DrawLine (bounds.Right - arrow_size - 2, bounds.Top, bounds.Right - arrow_size - 2, bounds.Bottom, Theme.BorderLowColor);
+                e.Canvas.DrawLine (bounds.Right - arrow_size - 2, bounds.Top, bounds.Right - arrow_size - 2, bounds.Bottom, Theme.BorderLowColorSK);
 
             e.Canvas.DrawText ("▾", font, fontSize, new Rectangle (ax - 2, ay - 2, arrow_size + 4, arrow_size + 4), fg, ContentAlignment.MiddleCenter);
         }
@@ -1227,7 +1227,7 @@ namespace Majorsilence.Forms.Renderers
         private static SKColor AlternatingRowColor ()
         {
             // Slightly different from the default background
-            var bg = Theme.ControlLowColor;
+            var bg = Theme.ControlLowColorSK;
             return new SKColor (
                 (byte)Math.Max (0, bg.Red - 5),
                 (byte)Math.Max (0, bg.Green - 5),

@@ -109,12 +109,12 @@ namespace Majorsilence.Forms
             var active = Client.ActiveChild == ChildForm;
 
             // Frame background + caption strip.
-            e.Canvas.Clear (Theme.BorderMidColor);
+            e.Canvas.Clear (Theme.BorderMidColorSK);
             var captionColor = MacStyleCaption
                 // Light, but a shade off the content beneath it: an exactly-matching fill made the
                 // boundary between caption and form invisible.
                 ? (active ? MacCaptionActive : MacCaptionInactive)
-                : (active ? Theme.AccentColor : Theme.AccentColor2);
+                : (active ? Theme.AccentColorSK : Theme.AccentColor2SK);
             e.Canvas.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
 
             var buttonsWidth = D (CaptionButtonSlot) * VisibleButtonCount ();
@@ -134,12 +134,12 @@ namespace Majorsilence.Forms
                 textRect = new Rectangle (inset, border, Math.Max (0, w - (2 * inset)), caption);
                 textAlign = ContentAlignment.MiddleCenter;
                 // An unfocused macOS window dims its title rather than recolouring the bar.
-                textColor = active ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
+                textColor = active ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
             } else {
                 // Windows: title leads, buttons trail.
                 textRect = new Rectangle (border + D (4), border, w - 2 * border - buttonsWidth - D (4), caption);
                 textAlign = ContentAlignment.MiddleLeft;
-                textColor = Theme.ForegroundColorOnAccent;
+                textColor = Theme.ForegroundColorOnAccentSK;
             }
 
             if (textRect.Width > 0)
@@ -288,7 +288,7 @@ namespace Majorsilence.Forms
                         break;
                     case CaptionHit.Help:
                         e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
-                            Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
+                            Theme.ForegroundColorOnAccentSK, ContentAlignment.MiddleCenter);
                         break;
                 }
 

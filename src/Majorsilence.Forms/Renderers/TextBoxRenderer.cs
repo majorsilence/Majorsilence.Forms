@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.SpellCheck;
 using SkiaSharp;
 using Topten.RichTextKit;
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.Selected) {
                 var caret = control.CaretRectangle (GetCursorIndex (control));
-                e.Canvas.DrawRectangle (caret, Theme.ForegroundColor);
+                e.Canvas.DrawRectangle (caret, Theme.ForegroundColorSK);
             }
 
             e.Canvas.Restore ();
@@ -117,7 +117,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Gets the TextBox's text block.
         /// </summary>
-        protected TextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
+        internal TextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
 
         /// <summary>
         /// Gets the TextBox's text origin.
@@ -137,6 +137,6 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Updates the TextBox's scroll bars.
         /// </summary>
-        protected void UpdateScrollBars (TextBox control, TextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
+        internal void UpdateScrollBars (TextBox control, TextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
     }
 }

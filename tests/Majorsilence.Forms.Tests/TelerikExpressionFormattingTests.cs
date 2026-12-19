@@ -41,7 +41,7 @@ public class TelerikExpressionFormattingTests
         var hits = new List<string> ();
 
         foreach (DataGridViewRow row in core.Rows)
-            if (!RadGridView.IsStructuralRow (row) && row.Cells[index].Style.BackgroundColor == colour)
+            if (!RadGridView.IsStructuralRow (row) && row.Cells[index].Style.BackgroundColorSK == colour)
                 hits.Add ((string) row.Cells[core.Columns["Name"]!.Index].Value!);
 
         return hits;

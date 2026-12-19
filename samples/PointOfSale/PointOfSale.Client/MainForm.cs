@@ -138,7 +138,7 @@ public partial class MainForm : Form
     // ControlGallery's NavigationPanePanel, which only ever uses icon-only items) — any real icon
     // would sit on top of the label instead of beside it. A fully transparent 1x1 bitmap gives us
     // clean text-only nav items instead.
-    private static readonly SkiaSharp.SKBitmap TransparentPlaceholder = new(1, 1);
+    private static readonly Majorsilence.Forms.Drawing.Bitmap TransparentPlaceholder = new(1, 1);
 
     private void AddNavItem(string key)
     {

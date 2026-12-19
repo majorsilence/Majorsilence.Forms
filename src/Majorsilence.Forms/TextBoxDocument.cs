@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
@@ -380,8 +380,8 @@ namespace Majorsilence.Forms
         // Selection ends are UTF-16 indices; the block paints a selection by code point. -1 is "none" and stays so.
         public TextSelection GetTextSelection ()
             => new TextSelection (selection_start < 0 ? selection_start : CodePointFromCharIndex (selection_start),
-                                  selection_end < 0 ? selection_end : CodePointFromCharIndex (selection_end), SelectionColor) {
-                TextColor = selection_color is null && FieldUpstreamLook.Applies ? SystemColors.HighlightText.ToSKColor () : null,
+                                  selection_end < 0 ? selection_end : CodePointFromCharIndex (selection_end), SelectionColor.ToDrawingColor ()) {
+                TextColor = selection_color is null && FieldUpstreamLook.Applies ? SystemColors.HighlightText : null,
             };
 
         /// <summary>
@@ -536,14 +536,14 @@ namespace Majorsilence.Forms
                 var spanStyle = new Style {
                     FontFamily = font.FamilyName,
                     FontSize = textbox.CurrentFontSize,
-                    TextColor = span.Color,
+                    TextColor = span.Color.ToSKColor (),
                     FontWeight = span.Bold ? (int)SkiaSharp.SKFontStyleWeight.Bold : font.FontWeight,
                     Underline = span.Underline ? UnderlineStyle.Solid : UnderlineStyle.None,
                     // Italic and a run background are what RichTextBox.SelectionItalic and
                     // SelectionBackColor need to reach the paint (TXT-17); a transparent BackColor is
                     // the "unset" value and paints nothing.
                     FontItalic = span.Italic,
-                    BackgroundColor = span.BackColor,
+                    BackgroundColor = span.BackColor.ToSKColor (),
                     // CharOffset: superscript above the baseline, subscript below (W6 mechanisms).
                     FontVariant = span.CharOffset > 0 ? FontVariant.SuperScript
                                 : span.CharOffset < 0 ? FontVariant.SubScript
@@ -876,7 +876,7 @@ namespace Majorsilence.Forms
         }
 
         public SKColor PlaceholderFontColor {
-            get => placeholder_font_color ?? Theme.ForegroundDisabledColor;
+            get => placeholder_font_color ?? Theme.ForegroundDisabledColorSK;
             set {
                 if (placeholder_font_color != value) {
                     placeholder_font_color = value;
@@ -921,7 +921,7 @@ namespace Majorsilence.Forms
         // Under the upstream look (an app that chose its font) a box selects as upstream's edit control does: Highlight
         // behind HighlightText. It was the theme's pale blue behind the text's own colour.
         public SKColor SelectionColor {
-            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToSKColor () : Theme.TextSelectionBackgroundColor);
+            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToSKColor () : Theme.TextSelectionBackgroundColorSK);
             set {
                 if (selection_color != value) {
                     selection_color = value;

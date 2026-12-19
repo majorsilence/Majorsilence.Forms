@@ -161,23 +161,23 @@ namespace Majorsilence.Forms
         private static Color ThemeColor (SkiaSharp.SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         /// <summary>Gets or sets the background of the value view.</summary>
-        public Color ViewBackColor { get => _viewBackColor ?? ThemeColor (Theme.ControlLowColor); set => _viewBackColor = value.IsEmpty ? null : value; }
+        public Color ViewBackColor { get => _viewBackColor ?? ThemeColor (Theme.ControlLowColorSK); set => _viewBackColor = value.IsEmpty ? null : value; }
         private Color? _viewBackColor;
 
         /// <summary>Gets or sets the foreground of the value view.</summary>
-        public Color ViewForeColor { get => _viewForeColor ?? ThemeColor (Theme.ForegroundColor); set => _viewForeColor = value.IsEmpty ? null : value; }
+        public Color ViewForeColor { get => _viewForeColor ?? ThemeColor (Theme.ForegroundColorSK); set => _viewForeColor = value.IsEmpty ? null : value; }
         private Color? _viewForeColor;
 
         /// <summary>Gets or sets the background of the help pane.</summary>
-        public Color HelpBackColor { get => _helpBackColor ?? ThemeColor (Theme.BackgroundColor); set => _helpBackColor = value.IsEmpty ? null : value; }
+        public Color HelpBackColor { get => _helpBackColor ?? ThemeColor (Theme.BackgroundColorSK); set => _helpBackColor = value.IsEmpty ? null : value; }
         private Color? _helpBackColor;
 
         /// <summary>Gets or sets the foreground of the help pane.</summary>
-        public Color HelpForeColor { get => _helpForeColor ?? ThemeColor (Theme.ForegroundColor); set => _helpForeColor = value.IsEmpty ? null : value; }
+        public Color HelpForeColor { get => _helpForeColor ?? ThemeColor (Theme.ForegroundColorSK); set => _helpForeColor = value.IsEmpty ? null : value; }
         private Color? _helpForeColor;
 
         /// <summary>Gets or sets the colour of the grid lines.</summary>
-        public Color LineColor { get => _lineColor ?? ThemeColor (Theme.ControlMidColor); set => _lineColor = value.IsEmpty ? null : value; }
+        public Color LineColor { get => _lineColor ?? ThemeColor (Theme.ControlMidColorSK); set => _lineColor = value.IsEmpty ? null : value; }
         private Color? _lineColor;
 
         /// <summary>Gets or sets whether the help pane is shown under the view.</summary>

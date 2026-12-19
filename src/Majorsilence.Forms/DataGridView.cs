@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
@@ -852,8 +852,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColor = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColor = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundColorSK = SystemColors.Highlight.ToSKColor ();
+                style.ForegroundColorSK = SystemColors.HighlightText.ToSKColor ();
                 style.Border.Color = Theme.AccentColor;
                 style.Border.Width = 2;
             });
@@ -3632,9 +3632,9 @@ namespace Majorsilence.Forms
         // while a Telerik-compatible grid's own default theme marks one differently (see RadGridView) -- so
         // which colour a bare grid uses belongs to the control rather than being a constant in the renderer.
         // A theme palette outranks both, and so does a selection colour the application set for itself.
-        internal virtual SkiaSharp.SKColor SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColor ();
+        internal virtual SkiaSharp.SKColor SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColorSK ();
 
-        internal virtual SkiaSharp.SKColor? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundColor;
+        internal virtual SkiaSharp.SKColor? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundColorSK;
 
         // A caption broken into lines the way upstream's word-breaking header text breaks it: between words
         // only, a word too wide for the line keeping a line to itself rather than being split. The layout splits

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Majorsilence.Forms.Backends;
 using System.Drawing;
 using System.Linq;
@@ -81,7 +81,7 @@ namespace Majorsilence.Forms
         public static Majorsilence.Forms.Drawing.Font DefaultFont => Majorsilence.Forms.SystemFonts.SharedDefaultFont;
 
         /// <summary>Gets the default foreground colour of a control.</summary>
-        public static Color DefaultForeColor => Theme.ForegroundColor.ToDrawingColor ();
+        public static Color DefaultForeColor => Theme.ForegroundColor;
 
         /// <summary>Gets which mouse buttons are currently held down.</summary>
         public static MouseButtons MouseButtons { get; internal set; }

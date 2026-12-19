@@ -424,7 +424,7 @@ namespace Majorsilence.Forms.Tests
             form.Controls.Add (grid);
 
             try {
-                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
+                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ();
 
                 using (var before = PaintSurface.RenderOnForm (grid, 1f)) {
                     Assert.Equal (grid.Width, before.Width);         // a 0x0 surface would pass anything
@@ -454,7 +454,7 @@ namespace Majorsilence.Forms.Tests
                 grid.Rows[2].Selected = true;
 
                 using var bitmap = PaintSurface.RenderOnForm (grid, 1f);
-                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
+                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ();
 
                 Assert.True (Coverage (bitmap, grid.GetCellBounds (0, 0), highlight) > Filled, "row 0 not painted");
                 Assert.True (Coverage (bitmap, grid.GetCellBounds (2, 0), highlight) > Filled, "row 2 not painted");
@@ -478,7 +478,7 @@ namespace Majorsilence.Forms.Tests
 
                 // Filled with the selection colour, as upstream paints a selected cell (it was outlined
                 // only); the rest of its row is not.
-                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
+                var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ();
                 Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 1), highlight) > Filled,
                     "the selected cell was not filled");
                 Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 0), highlight) < Unfilled,
@@ -700,7 +700,7 @@ namespace Majorsilence.Forms.Tests
                 Assert.Equal (System.Drawing.Color.White, style.Clone ().BackColor);
 
                 // The colour in effect wins over the name once something else has set it.
-                style.BackgroundColor = SkiaSharp.SKColors.Red;
+                style.BackgroundColorSK = SkiaSharp.SKColors.Red;
                 Assert.Equal (System.Drawing.Color.Red.ToArgb (), style.BackColor.ToArgb ());
 
                 style.BackColor = System.Drawing.Color.Empty;

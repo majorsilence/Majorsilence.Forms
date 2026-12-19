@@ -1543,7 +1543,7 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Initializes a new instance of the ToolStripButton class with text, image, and click handler.</summary>
-        public ToolStripButton (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripButton (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);
@@ -1939,7 +1939,7 @@ namespace Majorsilence.Forms
         public ToolStripMenuItem (string text) { Text = text; }
 
         /// <summary>Initializes a new instance with text, image (SKBitmap), and click handler.</summary>
-        public ToolStripMenuItem (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripMenuItem (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);
@@ -4416,7 +4416,7 @@ namespace Majorsilence.Forms
 
 #pragma warning disable CA1416
         /// <summary>Initializes a new instance using a Skia canvas.</summary>
-        public DrawItemEventArgs (SkiaSharp.SKCanvas canvas, System.Drawing.Rectangle bounds, int index, DrawItemState state)
+        internal DrawItemEventArgs (SkiaSharp.SKCanvas canvas, System.Drawing.Rectangle bounds, int index, DrawItemState state)
         {
             _graphics = new Graphics (canvas);
             Bounds = bounds;
@@ -4525,15 +4525,33 @@ namespace Majorsilence.Forms
     /// <summary>Provides data for the MeasureItem event.</summary>
     public class MeasureItemEventArgs : EventArgs
     {
-        /// <summary>Initializes a new instance.</summary>
-        public MeasureItemEventArgs (SkiaSharp.SKCanvas graphics, int index)
+        // The owner-draw controls raise this from a measuring canvas, not from a Graphics a caller made; the Graphics a
+        // handler measures with is built over it on first use.
+        internal MeasureItemEventArgs (SkiaSharp.SKCanvas canvas, int index)
         {
-            Graphics = graphics;
+            measure_canvas = canvas;
             Index = index;
         }
 
-        /// <summary>Gets the graphics canvas.</summary>
-        public SkiaSharp.SKCanvas Graphics { get; }
+        /// <summary>Initializes a new instance for the item at <paramref name="index"/>, measured with <paramref name="graphics"/>.</summary>
+        public MeasureItemEventArgs (Graphics graphics, int index)
+        {
+            Guard.ThrowIfNull (graphics);
+            graphics_ = graphics;
+            Index = index;
+        }
+
+        /// <summary>Initializes a new instance with an initial item height.</summary>
+        public MeasureItemEventArgs (Graphics graphics, int index, int itemHeight) : this (graphics, index)
+        {
+            ItemHeight = itemHeight;
+        }
+
+        private readonly SkiaSharp.SKCanvas? measure_canvas;
+        private Graphics? graphics_;
+
+        /// <summary>Gets the <see cref="Majorsilence.Forms.Drawing.Graphics"/> to measure the item with.</summary>
+        public Graphics Graphics => graphics_ ??= new Graphics (measure_canvas!);
 
         /// <summary>Gets the index of the item to measure.</summary>
         public int Index { get; }

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Layout;
 
 namespace Majorsilence.Forms.Renderers
@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Renderers
             // The legacy bar's Divider: a rule along the top edge (W6 mechanisms).
             if (control.LegacyChrome && control.Divider) {
                 var client = control.DeviceClientRectangle;
-                e.Canvas.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColor, Math.Max (1, e.LogicalToDeviceUnits (1)));
+                e.Canvas.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColorSK, Math.Max (1, e.LogicalToDeviceUnits (1)));
             }
 
             RenderGrip (control, e);
@@ -73,7 +73,7 @@ namespace Majorsilence.Forms.Renderers
                 var dot_h = Math.Max (1, e.LogicalToDeviceUnits (1));
 
                 for (var x_dot = left; x_dot < right; x_dot += step_h)
-                    e.Canvas.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColor);
+                    e.Canvas.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColorSK);
 
                 return;
             }
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Renderers
             var dot = Math.Max (1, e.LogicalToDeviceUnits (1));
 
             for (var y = top; y < bottom; y += step)
-                e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
+                e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColorSK);
         }
 
         /// <summary>
@@ -126,7 +126,7 @@ namespace Majorsilence.Forms.Renderers
             var legacy = control.ButtonFor (item);
 
             if (legacy is { PartialPush: true } && !item.Checked && !item.Hovered)
-                background_color = Theme.ControlMidColor;
+                background_color = Theme.ControlMidColorSK;
             // Under the upstream look an idle item on a plain strip has no background of its own, as upstream's professional
             // renderer leaves it: the strip's shading shows through. A flat fill hid the toolbar's gradient behind every button.
             var shows_strip = control is ToolStrip { IsUpstreamPlainStrip: true } && !item.Hovered && !item.IsDropDownOpened && !item.Checked
@@ -152,10 +152,10 @@ namespace Majorsilence.Forms.Renderers
             // them unless a ToolStripRenderer was installed, so a strip themed dark (BackColor dark,
             // ForeColor light) drew its item text in the default near-black on the dark background.
             var explicit_color = item is ToolStripItem { ForeColor.IsEmpty: false } colored ? colored.ForeColor.ToSKColor ()
-                : control.Style.ForegroundColor;
-            var font_color = !item.Enabled ? Theme.ForegroundDisabledColor
+                : control.Style.ForegroundColorSK;
+            var font_color = !item.Enabled ? Theme.ForegroundDisabledColorSK
                 : is_link ? LinkColour (link!)
-                : explicit_color ?? item_style.GetForegroundColor ();
+                : explicit_color ?? item_style.GetForegroundColorSK ();
             var (item_typeface, item_font_size) = ItemFont (control, item);
             var font_size = e.LogicalToDeviceUnits (item_font_size);
 
@@ -417,8 +417,8 @@ namespace Majorsilence.Forms.Renderers
         // raised, the reverse when pushed.
         private static void RenderRaisedBorder (Rectangle bounds, PaintEventArgs e, bool sunken)
         {
-            var top_left = sunken ? Theme.BorderMidColor : Theme.ControlHighColor;
-            var bottom_right = sunken ? Theme.ControlHighColor : Theme.BorderMidColor;
+            var top_left = sunken ? Theme.BorderMidColorSK : Theme.ControlHighColorSK;
+            var bottom_right = sunken ? Theme.ControlHighColorSK : Theme.BorderMidColorSK;
 
             e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
             e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
@@ -481,7 +481,7 @@ namespace Majorsilence.Forms.Renderers
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColorSK : Theme.ForegroundDisabledColorSK, thickness);
         }
 
         // The font an item on a ported app's plain ToolStrip is measured and drawn in: its own or its strip's, else upstream's

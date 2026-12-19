@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -118,7 +118,7 @@ namespace Majorsilence.Forms.Telerik
         private static void FillCaption (Control strip, PaintEventArgs e, Rectangle band)
         {
             if (strip is AutoHideTabStrip || band.Width <= 0 || band.Height <= 0) {
-                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
+                e.Canvas.FillRectangle (band, Theme.ControlMidColorSK);
                 return;
             }
 
@@ -341,7 +341,7 @@ namespace Majorsilence.Forms.Telerik
             var font = strip.GetEffectiveFont ();
             var deviceFontSize = strip.LogicalToDeviceUnits (strip.GetEffectiveFontSize ());
             var pad = strip.LogicalToDeviceUnits (8);
-            var fore = strip.Enabled ? strip.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
+            var fore = strip.Enabled ? strip.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
 
             Rectangle Device (Rectangle r) => new (
                 strip.LogicalToDeviceUnits (r.Left), strip.LogicalToDeviceUnits (r.Top),
@@ -390,7 +390,7 @@ namespace Majorsilence.Forms.Telerik
             // The caption band: the selected window's caption across the top (a tool strip's title).
             if (shape.Caption > 0 && ws.Count > 0) {
                 var band = Device (new Rectangle (client.Left, client.Top, client.Width, shape.Caption));
-                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
+                e.Canvas.FillRectangle (band, Theme.ControlMidColorSK);
                 e.Canvas.DrawText (Caption (selected ?? ws[0]), font, deviceFontSize,
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, band.Width - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);

@@ -225,7 +225,7 @@ namespace Majorsilence.Forms.Tests
                 Button:focus { background-color: #ffffff; }");
             var (form, button) = Show ();
             using var _ = form;
-            button.Style.BackgroundColor = new SKColor (0x20, 0x40, 0x60);
+            button.Style.BackgroundColorSK = new SKColor (0x20, 0x40, 0x60);
             CenterPixel (button, form);
 
             button.Focus ();

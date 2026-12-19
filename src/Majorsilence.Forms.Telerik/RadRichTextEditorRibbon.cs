@@ -57,7 +57,7 @@ namespace Majorsilence.Forms.Telerik
 
             // The bar's own background shows through: the toolbar is how the bar is built, not a second
             // surface a theme rule for the bar would have to get past.
-            _toolbar.Style.BackgroundColor = SkiaSharp.SKColors.Transparent;
+            _toolbar.Style.BackgroundColorSK = SkiaSharp.SKColors.Transparent;
 
             foreach (var (text, tip, command) in Commands) {
                 var button = _toolbar.Buttons.Add (text);

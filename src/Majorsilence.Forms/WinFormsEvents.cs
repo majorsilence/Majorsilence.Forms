@@ -1508,7 +1508,7 @@ namespace Majorsilence.Forms
         public TreeView? TreeView { get; internal set; }
 
         /// <summary>Gets the canvas the tree is being painted onto, when raised from a paint pass.</summary>
-        public SkiaSharp.SKCanvas? Canvas { get; internal set; }
+        internal SkiaSharp.SKCanvas? Canvas { get; set; }
 
         /// <summary>Gets the scale factor between logical and device units.</summary>
         /// <remarks>A double, matching <see cref="PaintEventArgs.Scaling"/>, which is where it comes from.</remarks>

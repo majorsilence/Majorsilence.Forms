@@ -17,7 +17,7 @@ namespace Majorsilence.Forms.Media.Tests
         {
             var engine = new FakeEngine ();
             var view = new VideoView { Engine = engine, Left = 20, Top = 20, Width = 200, Height = 200 };
-            view.Style.BackgroundColor = new SKColor (Backdrop.R, Backdrop.G, Backdrop.B);
+            view.Style.BackgroundColor = System.Drawing.Color.FromArgb (Backdrop.R, Backdrop.G, Backdrop.B);
             var form = new Form ();
             form.Controls.Add (view);
             form.Show ();

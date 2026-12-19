@@ -228,7 +228,7 @@ namespace Majorsilence.Forms.Tests
         // itself, which is not the colour this renderer's own theme constant says it is.
         private static int GlyphPixels (SkiaSharp.SKBitmap bitmap, Rectangle row)
         {
-            var glyph = Theme.AccentColor;
+            var glyph = Theme.AccentColorSK;
             var count = 0;
 
             for (var x = row.Left; x < Math.Min (bitmap.Width, row.Left + 28); x++)

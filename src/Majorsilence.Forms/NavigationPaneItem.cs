@@ -16,7 +16,7 @@ public class NavigationPaneItem : ILayoutable
     /// <summary>
     /// Initializes a new instance of the NavigationPaneItem class.
     /// </summary>
-    public NavigationPaneItem (SKBitmap image, string? text = null)
+    internal NavigationPaneItem (SKBitmap image, string? text = null)
     {
         _imageSK = image;
         this.text = text ?? string.Empty;

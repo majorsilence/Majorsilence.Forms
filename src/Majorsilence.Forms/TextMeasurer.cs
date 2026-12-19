@@ -60,7 +60,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the cursor location at the specified code point.
         /// </summary>
-        public static Rectangle GetCursorLocation (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, int codePoint, int? maxLines = null)
+        internal static Rectangle GetCursorLocation (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, int codePoint, int? maxLines = null)
         {
             // If there isn't any text the cursor height will be 0, so put a dummy character here
             if (string.IsNullOrWhiteSpace (text))
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the cursor location at the specified code point.
         /// </summary>
-        public static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize)
+        internal static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize)
             => GetCursorLocation (block, location, codePoint, fontSize, emptyLineHeight: 0);
 
         /// <summary>
@@ -97,7 +97,7 @@ namespace Majorsilence.Forms
         /// <paramref name="emptyLineHeight"/> (the height one line of this text would have) sizes the cursor the way a
         /// cursor on text is sized; zero falls back to a guess from <paramref name="fontSize"/>.
         /// </summary>
-        public static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize, int emptyLineHeight)
+        internal static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize, int emptyLineHeight)
         {
             // If there isn't any text the cursor height will be 0, so size it from one line of text, or failing that from the font size
             if (block.MeasuredHeight == 0)
@@ -200,7 +200,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the character element closest to the specified point.
         /// </summary>
-        public static HitTestResult HitTest (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
+        internal static HitTestResult HitTest (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
         {
             var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
 
@@ -243,25 +243,25 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Measures the specified text using font characteristics from the provided control.
         /// </summary>
-        public static SKSize MeasureText (string text, Control control)
+        internal static SKSize MeasureText (string text, Control control)
             => MeasureText (text, control, new Size (1000, 1000));
 
         /// <summary>
         /// Measures the specified text using font characteristics from the provided control.
         /// </summary>
-        public static SKSize MeasureText (string text, Control control, Size maxSize)
+        internal static SKSize MeasureText (string text, Control control, Size maxSize)
             => MeasureText (text, control.CurrentStyle.GetFont (), control.LogicalToDeviceUnits (control.CurrentStyle.GetFontSize ()), maxSize);
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        public static SKSize MeasureText (string text, SKTypeface font, int fontSize)
+        internal static SKSize MeasureText (string text, SKTypeface font, int fontSize)
             => MeasureText (text, font, fontSize, new Size (1000, 1000));
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        public static SKSize MeasureText (string text, SKTypeface font, int fontSize, Size maxSize)
+        internal static SKSize MeasureText (string text, SKTypeface font, int fontSize, Size maxSize)
             => TextLayoutEngine.MeasureSize (text, font, fontSize, maxSize);
     }
 }

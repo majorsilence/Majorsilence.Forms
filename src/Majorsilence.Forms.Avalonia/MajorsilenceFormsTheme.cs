@@ -60,7 +60,7 @@ namespace Majorsilence.Forms
                 Theme.SetBuiltInTheme (variant == ThemeVariant.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light);
 
                 if (TryGetAccent (app, variant, out var accent))
-                    Theme.AccentColor = accent;
+                    Theme.AccentColorSK = accent;
 
                 if (sheets.Count > 0)
                     Theme.ApplyStyleSheet (sheets[sheets.Count - 1]);

@@ -81,7 +81,7 @@ namespace Majorsilence.Forms.Tests
                 var client = grid.DeviceClientRectangle;
                 var band = new Rectangle (client.Left, client.Top, client.Width, grid.GroupPanelBandHeight);
 
-                var hint = BoxOf (bitmap, Theme.ForegroundDisabledColor, band);
+                var hint = BoxOf (bitmap, Theme.ForegroundDisabledColorSK, band);
                 Assert.False (hint.IsEmpty, "the hint should be drawn");
 
                 var leftGap = hint.Left - band.Left;

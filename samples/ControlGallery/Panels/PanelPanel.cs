@@ -1,4 +1,4 @@
-﻿using Majorsilence.Forms;
+using Majorsilence.Forms;
 using SkiaSharp;
 
 namespace ControlGallery.Panels
@@ -11,7 +11,7 @@ namespace ControlGallery.Panels
             p1.Style.Border.Width = 1;
 
             var p2 = Controls.Add (new Panel { Left = 10, Top = 120, Height = 100, Width = 100 });
-            p2.Style.BackgroundColor = SKColors.CornflowerBlue;
+            p2.Style.BackgroundColor = System.Drawing.Color.CornflowerBlue;
 
             Controls.Add (new Label { Text = "Disabled", Left = 10, Top = 230 });
             var p3 = Controls.Add (new Panel { Left = 10, Top = 255, Height = 100, Width = 100, Enabled = false });

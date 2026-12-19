@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -103,7 +103,7 @@ namespace Majorsilence.Forms.Renderers
             // BarBreak bars between the columns (W6 mechanisms).
             foreach (var bar in control.ColumnBars) {
                 var x = e.LogicalToDeviceUnits (bar);
-                e.Canvas.DrawLine (x, e.LogicalToDeviceUnits (2), x, control.DeviceClientRectangle.Height - e.LogicalToDeviceUnits (2), Theme.BorderMidColor);
+                e.Canvas.DrawLine (x, e.LogicalToDeviceUnits (2), x, control.DeviceClientRectangle.Height - e.LogicalToDeviceUnits (2), Theme.BorderMidColorSK);
             }
 
             StripRendererBridge.Border (control, e);
@@ -150,7 +150,7 @@ namespace Majorsilence.Forms.Renderers
                     MenuUpstreamLook.Selection (e, new Rectangle (cell.Left + left, cell.Top, cell.Width - e.LogicalToDeviceUnits (3), cell.Height));
                 }
             } else if (!StripRendererBridge.ItemBackground (control, item, e)) {
-                e.Canvas.FillRectangle (item.DeviceBounds, background_color);
+                e.Canvas.FillRectangle (item.DeviceBounds, background_color.ToSKColor ());
 
                 // Under the upstream look, upstream's professional renderer's selection: Highlight at about a third
                 // over the menu's white, inside a Highlight line, where the theme's grey stood.
@@ -196,8 +196,8 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Text
-            var font_color = item.Enabled ? item_style.GetForegroundColor ()
-                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColor;
+            var font_color = item.Enabled ? item_style.GetForegroundColorSK ()
+                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColorSK;
             var (item_typeface, item_font_size) = ItemFont (control, item);
             var font_size = e.LogicalToDeviceUnits (item_font_size);
             var bounds = item.DeviceBounds;
@@ -252,13 +252,13 @@ namespace Majorsilence.Forms.Renderers
                 return;
             }
 
-            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
+            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColorSK);
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, Theme.ControlHighlightLowColor, thickness);
+            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, Theme.ControlHighlightLowColorSK, thickness);
         }
 
         /// <summary>
@@ -272,13 +272,13 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
+            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColorSK);
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, item.Enabled ? Theme.ControlHighlightLowColorSK : Theme.ForegroundDisabledColorSK, thickness);
         }
 
         private const int UpstreamSeparatorHeight = 6;

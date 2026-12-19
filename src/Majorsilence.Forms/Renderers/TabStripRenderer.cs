@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -197,7 +197,7 @@ namespace Majorsilence.Forms.Renderers
 
             e.Canvas.FillRectangle (band, control.GetEffectiveBackgroundColor ());
 
-            var colour = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
+            var colour = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
             var size = e.LogicalToDeviceUnits (4);
             var centre_y = band.Top + band.Height / 2;
             var left_x = band.Left + band.Width / 4;
@@ -274,12 +274,12 @@ namespace Majorsilence.Forms.Renderers
             if (item_style.TryGetBackgroundColor () is { } item_bg)
                 e.Canvas.FillRectangle (bounds, item_bg);
             else if (appearance != TabAppearance.Normal && item.Selected)
-                e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
+                e.Canvas.FillRectangle (bounds, Theme.ControlLowColorSK);
 
             if (appearance == TabAppearance.Buttons) {
                 var frame = Rectangle.Inflate (bounds, -e.LogicalToDeviceUnits (1), -e.LogicalToDeviceUnits (1));
-                var top_left = item.Selected ? Theme.BorderMidColor : Theme.ControlHighColor;
-                var bottom_right = item.Selected ? Theme.ControlHighColor : Theme.BorderMidColor;
+                var top_left = item.Selected ? Theme.BorderMidColorSK : Theme.ControlHighColorSK;
+                var bottom_right = item.Selected ? Theme.ControlHighColorSK : Theme.BorderMidColorSK;
 
                 e.Canvas.DrawLine (frame.Left, frame.Top, frame.Right - 1, frame.Top, top_left);
                 e.Canvas.DrawLine (frame.Left, frame.Top, frame.Left, frame.Bottom - 1, top_left);
@@ -295,7 +295,7 @@ namespace Majorsilence.Forms.Renderers
             // TabStripItem.GetPreferredSize measures with, so text always fits its tab. Selection
             // emphasis comes from the accent underline below rather than a bold variant.
             var font_color = !item.Enabled || !control.Enabled
-                ? Theme.ForegroundDisabledColor
+                ? Theme.ForegroundDisabledColorSK
                 : item_style.TryGetForegroundColor () ?? control.GetEffectiveForegroundColor ();
 
             // TabControl.HotTrack: the hovered tab's text takes the hot-track colour (W6).
@@ -334,7 +334,7 @@ namespace Majorsilence.Forms.Renderers
                 var highlight_bounds = new Rectangle (bounds.Left + highlight_padding, bounds.Bottom - highlight_height, bounds.Width - (2 * highlight_padding), highlight_height);
 
                 if (highlight_height > 0)
-                    e.Canvas.FillRectangle (highlight_bounds, underline.GetColor ());
+                    e.Canvas.FillRectangle (highlight_bounds, underline.GetColor ().ToSKColor ());
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
@@ -100,8 +100,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColor = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColor = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundColorSK = SystemColors.Highlight.ToSKColor ();
+                style.ForegroundColorSK = SystemColors.HighlightText.ToSKColor ();
             });
 
         // Upstream's list box scrolls a selection set in code into view, the least distance: measured on WinForms, a

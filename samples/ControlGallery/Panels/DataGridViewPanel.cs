@@ -1,4 +1,4 @@
-﻿using Majorsilence.Forms;
+using Majorsilence.Forms;
 using SkiaSharp;
 
 namespace ControlGallery.Panels
@@ -22,10 +22,10 @@ namespace ControlGallery.Panels
 
             // Customize column header style
             dgv1.ColumnHeadersDefaultCellStyle.BackgroundColor = Theme.AccentColor;
-            dgv1.ColumnHeadersDefaultCellStyle.ForegroundColor = SKColors.White;
+            dgv1.ColumnHeadersDefaultCellStyle.ForegroundColor = System.Drawing.Color.White;
 
             // Customize alternating row style
-            dgv1.AlternatingRowsDefaultCellStyle.BackgroundColor = new SKColor (150, 200, 225);
+            dgv1.AlternatingRowsDefaultCellStyle.BackgroundColor = System.Drawing.Color.FromArgb (150, 200, 225);
 
             dgv1.Columns.Add ("Name", 150);
             dgv1.Columns.Add ("Age", 60);

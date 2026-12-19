@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -400,7 +400,7 @@ namespace Majorsilence.Forms
             var spread = lengths.Count > 3 ? lengths[3] : null;
             var c = color;
 
-            shadow = () => new ControlBoxShadow (x (), y (), blur?.Invoke () ?? 0, spread?.Invoke () ?? 0, c (), inset);
+            shadow = () => new ControlBoxShadow (x (), y (), blur?.Invoke () ?? 0, spread?.Invoke () ?? 0, c ().ToDrawingColor (), inset);
             return true;
         }
 

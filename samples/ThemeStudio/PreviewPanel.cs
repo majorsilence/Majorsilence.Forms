@@ -77,7 +77,7 @@ namespace ThemeStudio
             page.Controls.Add (new Label { Text = "A Label with the ambient font and colour.", Left = 16, Top = 606, Width = 400 });
 
             var custom = page.Controls.Add (new Label { Text = "Per-control values always win over a theme rule.", Left = 16, Top = 630, Width = 420 });
-            custom.Style.ForegroundColor = new SKColor (0xe0, 0x6c, 0x00);
+            custom.Style.ForegroundColor = Color.FromArgb (0xe0, 0x6c, 0x00);
         }
 
         private static void BuildLists (TabPage page)
@@ -179,13 +179,13 @@ namespace ThemeStudio
         }
 
         // A neutral placeholder icon for the controls that require one; the sample ships no image files.
-        private static SKBitmap Glyph ()
+        private static Majorsilence.Forms.Drawing.Bitmap Glyph ()
         {
-            var bitmap = new SKBitmap (24, 24);
-            using var canvas = new SKCanvas (bitmap);
-            using var paint = new SKPaint { Color = new SKColor (0x90, 0x90, 0x90), IsAntialias = true };
-            canvas.Clear (SKColors.Transparent);
-            canvas.DrawCircle (12, 12, 9, paint);
+            var bitmap = new Majorsilence.Forms.Drawing.Bitmap (24, 24);
+            using var g = Majorsilence.Forms.Drawing.Graphics.FromImage (bitmap);
+            using var brush = new Majorsilence.Forms.Drawing.SolidBrush (Color.FromArgb (0x90, 0x90, 0x90));
+            g.SmoothingMode = Majorsilence.Forms.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.FillEllipse (brush, 3, 3, 18, 18);
             return bitmap;
         }
     }
@@ -209,8 +209,9 @@ namespace ThemeStudio
             var swatch = 44;
             var left = 12;
             var y = 10;
-            var fontSize = 12;
-            var font = Theme.UIFont;
+            var g = e.Graphics;
+            font ??= new Majorsilence.Forms.Drawing.Font (Font.FontFamily, 12, Majorsilence.Forms.Drawing.FontStyle.Regular, Majorsilence.Forms.Drawing.GraphicsUnit.Pixel);
+            bold ??= new Majorsilence.Forms.Drawing.Font (Font.FontFamily, 12, Majorsilence.Forms.Drawing.FontStyle.Bold, Majorsilence.Forms.Drawing.GraphicsUnit.Pixel);
             var foreground = GetEffectiveForeground ();
             var nameWidth = 280;
             var valueWidth = 210;
@@ -220,19 +221,18 @@ namespace ThemeStudio
                 var value = Theme.FormatTokenValue (token);
 
                 if (token.Kind == ThemeCssValueKind.Color) {
-                    var color = (SKColor) typeof (Theme).GetProperty (token.PropertyName)!.GetValue (null)!;
-                    e.Canvas.FillRectangle (left, y, swatch, rowHeight - 6, color);
-                    e.Canvas.DrawRectangle (left, y, swatch, rowHeight - 6, border);
+                    var color = (Color) typeof (Theme).GetProperty (token.PropertyName)!.GetValue (null)!;
+                    Swatch (g, color, color, border, left, y, swatch, rowHeight - 6);
                 }
 
                 var textBounds = new Rectangle (left + swatch + 10, y, nameWidth, rowHeight - 6);
-                e.Canvas.DrawText (token.Name, font, fontSize, textBounds, foreground, ContentAlignment.MiddleLeft);
+                RowText (g, token.Name, font, textBounds, foreground);
 
                 var valueBounds = new Rectangle (textBounds.Right, y, valueWidth, textBounds.Height);
-                e.Canvas.DrawText (value, font, fontSize, valueBounds, foreground, ContentAlignment.MiddleLeft);
+                RowText (g, value, font, valueBounds, foreground);
 
                 var descriptionBounds = new Rectangle (valueBounds.Right, y, Math.Max (0, Width - valueBounds.Right - left), textBounds.Height);
-                e.Canvas.DrawText (token.Description, font, fontSize, descriptionBounds, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
+                RowText (g, token.Description, font, descriptionBounds, Theme.ForegroundDisabledColor, ellipsis: true);
 
                 y += rowHeight;
             }
@@ -240,46 +240,61 @@ namespace ThemeStudio
             // Parts: the current background (left half) and text colour (right half) of each
             // `Selector::part`, so a designer sees which pseudo-element paints which piece.
             y += 8;
-            e.Canvas.DrawText ("Parts (Selector::part) -- background | text", Theme.UIFontBold, fontSize,
-                new Rectangle (left, y, 600, rowHeight), foreground, ContentAlignment.MiddleLeft);
+            RowText (g, "Parts (Selector::part) -- background | text", bold, new Rectangle (left, y, 600, rowHeight), foreground);
             y += rowHeight;
 
             foreach (var (selector, part) in ThemeCssReference.Parts) {
-                DrawPartRow (e, $"{selector.Name}::{part.Name}", part.Style, part.Description, left, y, swatch, rowHeight, nameWidth, valueWidth, fontSize, font, foreground, border);
+                DrawPartRow (g, $"{selector.Name}::{part.Name}", part.Style, part.Description, left, y, swatch, rowHeight, nameWidth, valueWidth, foreground, border);
                 y += rowHeight;
 
                 if (part.HoverStyle is { } hover) {
-                    DrawPartRow (e, $"{selector.Name}::{part.Name}:hover", hover, "The same part when hovered.", left, y, swatch, rowHeight, nameWidth, valueWidth, fontSize, font, foreground, border);
+                    DrawPartRow (g, $"{selector.Name}::{part.Name}:hover", hover, "The same part when hovered.", left, y, swatch, rowHeight, nameWidth, valueWidth, foreground, border);
                     y += rowHeight;
                 }
             }
         }
 
-        private void DrawPartRow (PaintEventArgs e, string name, ControlStyle style, string description, int left, int y, int swatch, int rowHeight, int nameWidth, int valueWidth, int fontSize, SKTypeface font, SKColor foreground, SKColor border)
+        private Majorsilence.Forms.Drawing.Font? font, bold;
+
+        private static void RowText (Majorsilence.Forms.Drawing.Graphics g, string text, Majorsilence.Forms.Drawing.Font font, Rectangle bounds, Color color, bool ellipsis = false)
+            => TextRenderer.DrawText (g, text, font, bounds, color, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
+                | TextFormatFlags.NoPadding | (ellipsis ? TextFormatFlags.EndEllipsis : 0));
+
+        // The left half is `left`, the right half `right`; a transparent left half is left unpainted, showing what is behind.
+        private static void Swatch (Majorsilence.Forms.Drawing.Graphics g, Color left, Color right, Color border, int x, int y, int width, int height)
+        {
+            var half = width / 2;
+            if (left.A != 0) {
+                using var l = new Majorsilence.Forms.Drawing.SolidBrush (left);
+                g.FillRectangle (l, x, y, half, height);
+            }
+            using var r = new Majorsilence.Forms.Drawing.SolidBrush (right);
+            g.FillRectangle (r, x + half, y, width - half, height);
+            using var pen = new Majorsilence.Forms.Drawing.Pen (border);
+            g.DrawRectangle (pen, x, y, width, height);
+        }
+
+        private void DrawPartRow (Majorsilence.Forms.Drawing.Graphics g, string name, ControlStyle style, string description, int left, int y, int swatch, int rowHeight, int nameWidth, int valueWidth, Color foreground, Color border)
         {
             var height = rowHeight - 6;
-            var half = swatch / 2;
 
             // A part with no background of its own shows the strip/list behind it; draw that as a gap.
-            if (style.BackgroundColor is { } background || (style.GetBackgroundColor () is { } inherited && (background = inherited) != default))
-                e.Canvas.FillRectangle (left, y, half, height, background);
-            e.Canvas.FillRectangle (left + half, y, swatch - half, height, style.GetForegroundColor ());
-            e.Canvas.DrawRectangle (left, y, swatch, height, border);
+            Swatch (g, style.BackgroundColor ?? style.GetBackgroundColor (), style.GetForegroundColor (), border, left, y, swatch, height);
 
             var textBounds = new Rectangle (left + swatch + 10, y, nameWidth, height);
-            e.Canvas.DrawText (name, font, fontSize, textBounds, foreground, ContentAlignment.MiddleLeft);
+            RowText (g, name, font!, textBounds, foreground);
 
             var valueBounds = new Rectangle (textBounds.Right, y, valueWidth, height);
             var value = (style.BackgroundColor is { } bg ? ThemeCssValueText (bg) : "(inherits)") + " | " + ThemeCssValueText (style.GetForegroundColor ());
-            e.Canvas.DrawText (value, font, fontSize, valueBounds, foreground, ContentAlignment.MiddleLeft);
+            RowText (g, value, font!, valueBounds, foreground);
 
             var descriptionBounds = new Rectangle (valueBounds.Right, y, Math.Max (0, Width - valueBounds.Right - left), height);
-            e.Canvas.DrawText (description, font, fontSize, descriptionBounds, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
+            RowText (g, description, font!, descriptionBounds, Theme.ForegroundDisabledColor, ellipsis: true);
         }
 
-        private static string ThemeCssValueText (SKColor color)
-            => color.Alpha == 255 ? $"#{color.Red:x2}{color.Green:x2}{color.Blue:x2}" : $"#{color.Red:x2}{color.Green:x2}{color.Blue:x2}{color.Alpha:x2}";
+        private static string ThemeCssValueText (Color color)
+            => color.A == 255 ? $"#{color.R:x2}{color.G:x2}{color.B:x2}" : $"#{color.R:x2}{color.G:x2}{color.B:x2}{color.A:x2}";
 
-        private SKColor GetEffectiveForeground () => Style.ForegroundColor ?? Theme.ForegroundColor;
+        private Color GetEffectiveForeground () => Style.ForegroundColor ?? Theme.ForegroundColor;
     }
 }

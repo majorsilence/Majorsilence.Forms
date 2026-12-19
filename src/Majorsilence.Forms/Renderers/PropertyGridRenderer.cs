@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.SelectedObject is null || control.VisibleRows.Count == 0) {
                 e.Canvas.DrawText ("(no object selected)", Theme.UIFont, e.LogicalToDeviceUnits (11), view,
-                    Theme.ForegroundColor, ContentAlignment.MiddleCenter);
+                    Theme.ForegroundColorSK, ContentAlignment.MiddleCenter);
                 e.Canvas.Restore ();
                 ViewBorder (control, view, e);
                 return;
@@ -54,7 +54,7 @@ namespace Majorsilence.Forms.Renderers
                 var is_selected = ReferenceEquals (item, control.SelectedGridItem);
 
                 if (is_category) {
-                    e.Canvas.FillRectangle (row, Theme.ControlMidColor);
+                    e.Canvas.FillRectangle (row, Theme.ControlMidColorSK);
                     RenderExpander (control, i, item.Expanded, e);
 
                     var label = new Rectangle (row.Left + e.LogicalToDeviceUnits (16), row.Top,
@@ -196,10 +196,10 @@ namespace Majorsilence.Forms.Renderers
         // With focus the selection takes SelectedItemWithFocusBackColor/ForeColor, as upstream's does;
         // without it the theme's accent stays, since upstream's unfocused grey is not a property.
         private static SKColor SelectionBack (PropertyGrid control)
-            => control.Focused ? SK (control.SelectedItemWithFocusBackColor) : Theme.AccentColor;
+            => control.Focused ? SK (control.SelectedItemWithFocusBackColor) : Theme.AccentColorSK;
 
         private static SKColor SelectionFore (PropertyGrid control)
-            => control.Focused ? SK (control.SelectedItemWithFocusForeColor) : Theme.ForegroundColorOnAccent;
+            => control.Focused ? SK (control.SelectedItemWithFocusForeColor) : Theme.ForegroundColorOnAccentSK;
 
         private static SKColor SK (Color c) => c.ToSKColor ();
     }

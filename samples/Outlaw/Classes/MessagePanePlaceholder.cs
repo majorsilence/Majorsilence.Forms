@@ -1,16 +1,11 @@
-﻿using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms;
 
 namespace Outlaw
 {
     internal sealed class MessagePanePlaceholder : Panel
     {
-        private readonly SKBitmap image;
-
-        public MessagePanePlaceholder ()
-        {
-            image = ImageLoader.Get ("email.png").ToSKBitmap ()!;
-        }
+        private readonly Bitmap image = ImageLoader.Get ("email.png");
+        private Font? font;
 
         protected override void OnPaint (PaintEventArgs e)
         {
@@ -19,9 +14,11 @@ namespace Outlaw
             var image_bounds = ClientRectangle.CenterSquare (50);
             image_bounds.Y -= 40;
 
-            e.Canvas.DrawBitmap (image, image_bounds);
+            e.Graphics.DrawImage (image, image_bounds);
 
-            e.Canvas.DrawText ("Select an item to read", Theme.UIFont, 18, ClientRectangle, CustomTheme.GrayFont, ContentAlignment.MiddleCenter);
+            font ??= new Font (Font.FontFamily, 18, FontStyle.Regular, GraphicsUnit.Pixel);
+            TextRenderer.DrawText (e.Graphics, "Select an item to read", font, ClientRectangle, CustomTheme.GrayFont,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
     }
 }

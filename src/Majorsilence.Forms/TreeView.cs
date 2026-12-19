@@ -1844,12 +1844,18 @@ namespace Majorsilence.Forms
             /// <summary>
             /// Gets or sets the background color of the currently selected item.
             /// </summary>
-            public SKColor? SelectedItemBackgroundColor { get; set; }
+            internal SKColor? SelectedItemBackgroundColorSK { get; set; }
+
+            /// <summary>Gets or sets the background colour of the selected node, or null to inherit it.</summary>
+            public System.Drawing.Color? SelectedItemBackgroundColor { get => SelectedItemBackgroundColorSK?.ToDrawingColor (); set => SelectedItemBackgroundColorSK = value?.ToSKColor (); }
 
             /// <summary>
             /// Gets the computed selected item background color.
             /// </summary>
-            public SKColor GetSelectedItemBackgroundColor () => SelectedItemBackgroundColor ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColor () ?? TreeView.DefaultSelectionStyle.GetBackgroundColor ();
+            internal SKColor GetSelectedItemBackgroundColorSK () => SelectedItemBackgroundColorSK ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColorSK () ?? TreeView.DefaultSelectionStyle.GetBackgroundColorSK ();
+
+            /// <summary>Gets the selected node's background colour in effect: this style's, its parent's, or the selection style's.</summary>
+            public System.Drawing.Color GetSelectedItemBackgroundColor () => GetSelectedItemBackgroundColorSK ().ToDrawingColor ();
         }
     }
 }

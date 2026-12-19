@@ -1,4 +1,3 @@
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -18,6 +17,6 @@ namespace Majorsilence.Forms
     /// subscript, zero the baseline. It is what <c>RichTextBox.SelectionCharOffset</c> reaches the
     /// paint through (W6 mechanisms); the size of the shift is the font variant's, not the value's.
     /// </remarks>
-    public readonly record struct TextSpanStyle (int Start, int Length, SKColor Color, bool Bold = false, bool Underline = false,
-                                                 bool Italic = false, SKColor BackColor = default, int CharOffset = 0);
+    public readonly record struct TextSpanStyle (int Start, int Length, System.Drawing.Color Color, bool Bold = false, bool Underline = false,
+                                                 bool Italic = false, System.Drawing.Color BackColor = default, int CharOffset = 0);
 }

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Headless;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
@@ -870,7 +870,7 @@ namespace Majorsilence.Forms.Tests
             // GetCellBounds is in device pixels, as the back buffer is.
             var selected = grid.GetCellBounds (0, 0);
             var other = grid.GetCellBounds (0, 1);
-            var expected = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
+            var expected = DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ();
             Assert.Equal (expected, bitmap.GetPixel (selected.Left + selected.Width / 2, selected.Top + selected.Height / 2));
             Assert.NotEqual (expected, bitmap.GetPixel (other.Left + other.Width / 2, other.Top + other.Height / 2));
         }

@@ -1255,28 +1255,28 @@ namespace Majorsilence.Forms
     /// <summary>
     /// Conversion helpers between <see cref="System.Drawing.Color"/> and <see cref="SKColor"/>.
     /// </summary>
-    public static class ColorCompatExtensions
+    internal static class ColorCompatExtensions
     {
         /// <summary>Converts a <see cref="System.Drawing.Color"/> to an <see cref="SKColor"/>.</summary>
         /// <remarks>
         /// A system color (<c>SystemColors.Control</c>, a deserialised <c>KnownColor.Control</c>) converts
         /// to this library's palette value, not the runtime's channels for it -- see <see cref="SystemColors"/>.
         /// </remarks>
-        public static SKColor ToSKColor (this Color color) => Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (color);
+        internal static SKColor ToSKColor (this Color color) => Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (color);
 
         /// <summary>Converts an <see cref="SKColor"/> to a <see cref="System.Drawing.Color"/>.</summary>
-        public static Color ToDrawingColor (this SKColor color) => Color.FromArgb (color.Alpha, color.Red, color.Green, color.Blue);
+        internal static Color ToDrawingColor (this SKColor color) => Color.FromArgb (color.Alpha, color.Red, color.Green, color.Blue);
     }
 
     /// <summary>Extension methods for converting <see cref="Majorsilence.Forms.Drawing.Image"/> to SkiaSharp bitmaps. Fully cross-platform (Skia-backed, no GDI+).</summary>
-    public static class BitmapCompatExtensions
+    internal static class BitmapCompatExtensions
     {
         /// <summary>Returns a copy of the SkiaSharp bitmap backing the given <see cref="Majorsilence.Forms.Drawing.Bitmap"/>.</summary>
-        public static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Bitmap bitmap)
+        internal static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Bitmap bitmap)
             => Majorsilence.Forms.Drawing.BitmapCopy.Of (bitmap?.GetSKBitmap ());
 
         /// <summary>Returns a copy of the SkiaSharp bitmap backing the given <see cref="Majorsilence.Forms.Drawing.Image"/>.</summary>
-        public static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Image image)
+        internal static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Image image)
             => Majorsilence.Forms.Drawing.BitmapCopy.Of (image?.GetSKBitmap ());
     }
 }

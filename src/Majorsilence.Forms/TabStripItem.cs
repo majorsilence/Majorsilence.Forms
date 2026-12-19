@@ -90,7 +90,7 @@ namespace Majorsilence.Forms
         /// Set by <see cref="TabControl"/> from its <c>ImageList</c> and the page's
         /// <c>ImageIndex</c>/<c>ImageKey</c>; the bitmap is owned by the image list, not by the tab.
         /// </remarks>
-        public SKBitmap? Image {
+        internal SKBitmap? Image {
             get => image;
             set {
                 if (image == value)

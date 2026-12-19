@@ -11,7 +11,7 @@ namespace Majorsilence.Forms
         /// <summary>
         ///  Initializes a new instance of the PaintEventArgs class.
         /// </summary>
-        public PaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling)
+        internal PaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling)
             : this (info, canvas, null, scaling)
         {
         }
@@ -125,7 +125,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the canvas needed to paint the control.
         /// </summary>
-        public SKCanvas Canvas { get; }
+        internal SKCanvas Canvas { get; }
 
         /// <summary>
         /// WinForms compatibility: gets a <see cref="Graphics"/> object wrapping the Skia canvas.
@@ -136,7 +136,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets information about the image canvas.
         /// </summary>
-        public SKImageInfo Info { get; }
+        internal SKImageInfo Info { get; }
 
         /// <summary>
         /// WinForms compatibility: gets the rectangle in which to paint, in the canvas's current

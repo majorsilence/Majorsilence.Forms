@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <!-- VideoView paints its frames, which are SKBitmaps, straight onto the paint canvas (#686). -->
+    <ProjectReference Include="..\Majorsilence.Forms.Skia\Majorsilence.Forms.Skia.csproj" />
   </ItemGroup>
 
   <ItemGroup>

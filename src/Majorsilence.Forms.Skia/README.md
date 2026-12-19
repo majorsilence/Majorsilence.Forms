@@ -14,7 +14,15 @@ It contains:
 - The SkiaSharp overloads of `Graphics`: `MeasureString (string, SKTypeface, …)` and
   `DrawString (string, SKTypeface, SKColor, …)`.
 - `PrintPageEventArgs.SkiaGraphics`: the print page as a `SkiaGraphics`.
+- `PaintEventArgs.Canvas` and `Info`, and `DrawTreeNodeEventArgs.Canvas`: the `SKCanvas` a control is painted
+  onto.
+- The theme's and a style's typefaces as `SKTypeface`: `ThemeSkia.UIFont` and `UIFontBold`, and the `UIFont`,
+  `UIFontBold` and `Font` properties on `ThemeScope` and `ControlStyle`.
+- `SkiaConversions` (namespace `Majorsilence.Forms.Skia`): `ToSKColor`, `ToDrawingColor`, `ToSKBitmap` and
+  `ToBitmap` between the System.Drawing types the core uses and SkiaSharp's.
 
-`Graphics.FromCanvas` and `PrintPageEventArgs.SkiaGraphics` are C# 14 extension members. On an older
-language version, call them as `GraphicsSkiaExtensions.FromCanvas (canvas)` and
-`PrintPageSkiaExtensions.GetSkiaGraphics (e)`.
+The members added to `Graphics`, `PrintPageEventArgs`, `PaintEventArgs`, `DrawTreeNodeEventArgs`, `ThemeScope`
+and `ControlStyle` are C# 14 extension members, so code written against them reads as it did when they were
+part of the core. On an older language version (C# 12 is the default for `net8.0`), call the static forms:
+`GraphicsSkiaExtensions.FromCanvas (canvas)`, `PrintPageSkiaExtensions.GetSkiaGraphics (e)`,
+`PaintEventArgsSkiaExtensions.GetCanvas (e)`, `StyleSkiaExtensions.SetFont (style, typeface)` and so on.

@@ -23,7 +23,7 @@ namespace Majorsilence.Forms.Renderers
             // effect at all and the control did not scale with the rest of the form.
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());
-            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
+            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
 
             // The text sits on whichever side the buttons are not (SMP-33): UpDownAlign was stored and
             // the button strip was always at the right-hand edge.
@@ -48,22 +48,22 @@ namespace Majorsilence.Forms.Renderers
 
             // Button separator, on the buttons' own inner edge.
             var separator_x = buttons_left ? inc_area.Right : inc_area.Left;
-            e.Canvas.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColor);
+            e.Canvas.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColorSK);
 
             // Up button
             var inc_color = control.IncrementAreaHot ? Theme.ControlHighlightMidColor : Theme.ControlMidColor;
-            e.Canvas.FillRectangle (inc_area, inc_color);
+            e.Canvas.FillRectangle (inc_area, inc_color.ToSKColor ());
             var inc_center = inc_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (inc_center.X - 4, inc_center.Y - 3, 8, 6), foreground, ArrowDirection.Up);
 
             // Down button
             var dec_color = control.DecrementAreaHot ? Theme.ControlHighlightMidColor : Theme.ControlMidColor;
-            e.Canvas.FillRectangle (dec_area, dec_color);
+            e.Canvas.FillRectangle (dec_area, dec_color.ToSKColor ());
             var dec_center = dec_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (dec_center.X - 4, dec_center.Y - 2, 8, 6), foreground, ArrowDirection.Down);
 
             // Divider between up/down
-            e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColor);
+            e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColorSK);
         }
 
         private static Rectangle ToDevice (NumericUpDown control, Rectangle logical)

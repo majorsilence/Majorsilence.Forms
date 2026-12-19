@@ -176,8 +176,8 @@ namespace Majorsilence.Forms.Tests
         public void A_relative_colour_of_a_token_follows_the_token ()
         {
             Theme.LoadFromCss ("Button { background-color: rgb(from var(--accent-color) r g b / 50%); }");
-            Theme.AccentColor = new SKColor (0x10, 0x20, 0x30);
-            Near (new SKColor (0x10, 0x20, 0x30, 128), Button.DefaultStyle.BackgroundColor!.Value);
+            Theme.AccentColorSK = new SKColor (0x10, 0x20, 0x30);
+            Near (new SKColor (0x10, 0x20, 0x30, 128), Button.DefaultStyle.BackgroundColorSK!.Value);
         }
 
         [Theory]
@@ -213,10 +213,10 @@ namespace Majorsilence.Forms.Tests
         public void Light_dark_picks_by_the_themes_background ()
         {
             Theme.LoadFromCss ("Button { color: light-dark(#111111, #eeeeee); }");
-            Assert.Equal (new SKColor (0x11, 0x11, 0x11), Button.DefaultStyle.ForegroundColor);
+            Assert.Equal (new SKColor (0x11, 0x11, 0x11), Button.DefaultStyle.ForegroundColorSK);
 
             Theme.LoadFromCss ("@theme \"Night\" extends Dark; Button { color: light-dark(#111111, #eeeeee); }");
-            Assert.Equal (new SKColor (0xee, 0xee, 0xee), Button.DefaultStyle.ForegroundColor);
+            Assert.Equal (new SKColor (0xee, 0xee, 0xee), Button.DefaultStyle.ForegroundColorSK);
         }
 
         [Theory]
@@ -241,7 +241,7 @@ namespace Majorsilence.Forms.Tests
         public void A_rule_can_declare_its_own_variable ()
         {
             Theme.LoadFromCss ("Button { --bg: #102030; background-color: var(--bg); }");
-            Assert.Equal (new SKColor (0x10, 0x20, 0x30), Button.DefaultStyle.BackgroundColor);
+            Assert.Equal (new SKColor (0x10, 0x20, 0x30), Button.DefaultStyle.BackgroundColorSK);
         }
 
         [Fact]
@@ -254,9 +254,9 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyStyleSheet (sheet);
 
-            Assert.Equal (SKColors.Black, Button.DefaultStyle.BackgroundColor);
-            Assert.Equal (SKColors.White, Button.DefaultStyleHover.BackgroundColor);
-            Assert.Equal (SKColors.White, Button.DefaultStyleHover.Border.Color);
+            Assert.Equal (SKColors.Black, Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.White, Button.DefaultStyleHover.BackgroundColorSK);
+            Assert.Equal (SKColors.White, Button.DefaultStyleHover.Border.ColorSK);
 
             // Host appliers see it as a :hover rule with the cascaded declarations, and only those (color reads no variable).
             var hover = Assert.Single (sheet.Rules, r => r.Hover);
@@ -270,7 +270,7 @@ namespace Majorsilence.Forms.Tests
                 Button { --bg: #000000; background-color: var(--bg); }
                 Button:hover { --bg: #ffffff; background-color: #ff0000; }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyleHover.BackgroundColor);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyleHover.BackgroundColorSK);
         }
 
         [Fact]
@@ -281,8 +281,8 @@ namespace Majorsilence.Forms.Tests
                 LinkLabel { --c: #0000ff; }
                 Button, LinkLabel { color: var(--c); }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColor);
-            Assert.Equal (new SKColor (0, 0, 0xff), LinkLabel.DefaultStyle.ForegroundColor);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0, 0, 0xff), LinkLabel.DefaultStyle.ForegroundColorSK);
         }
 
         [Fact]
@@ -292,8 +292,8 @@ namespace Majorsilence.Forms.Tests
                 :root { --a: var(--b); --b: #ff0000; }
                 Button { --b: #0000ff; color: var(--a); background-color: var(--b); }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColor);
-            Assert.Equal (new SKColor (0, 0, 0xff), Button.DefaultStyle.BackgroundColor);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0, 0, 0xff), Button.DefaultStyle.BackgroundColorSK);
         }
 
         [Fact]

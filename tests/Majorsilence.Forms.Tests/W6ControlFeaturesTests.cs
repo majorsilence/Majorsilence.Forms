@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
 using Majorsilence.Forms.Headless;
@@ -205,20 +205,20 @@ public class W6ControlFeaturesTests
         var inset = tc.LogicalToDeviceUnits (1);
 
         using (var normal = PaintSurface.RenderOnForm (tc))
-            Assert.True (CountIn (normal, selected, Theme.AccentColor2) > 0, "Normal draws the accent underline");
+            Assert.True (CountIn (normal, selected, Theme.AccentColor2SK) > 0, "Normal draws the accent underline");
 
         tc.Appearance = TabAppearance.Buttons;
 
         using (var buttons = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2));
-            Assert.Equal (Theme.ControlHighColor, buttons.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2SK));
+            Assert.Equal (Theme.ControlHighColorSK, buttons.GetPixel (other.Left + inset, other.Top + inset));
         }
 
         tc.Appearance = TabAppearance.FlatButtons;
 
         using (var flat = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2));
-            Assert.NotEqual (Theme.ControlHighColor, flat.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2SK));
+            Assert.NotEqual (Theme.ControlHighColorSK, flat.GetPixel (other.Left + inset, other.Top + inset));
         }
     }
 
@@ -323,12 +323,12 @@ public class W6ControlFeaturesTests
         var y = group.LogicalToDeviceUnits (group.CaptionHeight) / 2 + 1;
 
         using (var standard = PaintSurface.RenderOnForm (group))
-            Assert.Equal (Theme.ControlHighColor, standard.GetPixel (2, y));
+            Assert.Equal (Theme.ControlHighColorSK, standard.GetPixel (2, y));
 
         group.FlatStyle = FlatStyle.Flat;
 
         using (var flat = PaintSurface.RenderOnForm (group))
-            Assert.NotEqual (Theme.ControlHighColor, flat.GetPixel (2, y));
+            Assert.NotEqual (Theme.ControlHighColorSK, flat.GetPixel (2, y));
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public class W6ControlFeaturesTests
         using (form) {
             var header = new Rectangle (grid.GetContentArea ().Left, grid.Rows[0].Bounds.Top, grid.ScaledRowHeadersWidth, grid.Rows[0].Bounds.Height);
             var box = DataGridViewRenderer.EditingPencilBox (header, grid.LogicalToDeviceUnits (8));
-            var ink = DataGridView.DefaultRowHeaderStyle.GetForegroundColor ();
+            var ink = DataGridView.DefaultRowHeaderStyle.GetForegroundColorSK ();
 
             Assert.True (grid.BeginEdit (true));
 
@@ -643,15 +643,15 @@ public class W6ControlFeaturesTests
         form.Show ();
 
         button.Hover ();
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
 
         button.RaiseMouseDown (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.True (button.IsPressed);
-        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
 
         button.RaiseMouseUp (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.False (button.IsPressed);
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
     }
 
     // ── Images ──────────────────────────────────────────────────────────────────────────────────────

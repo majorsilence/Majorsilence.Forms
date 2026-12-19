@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Layout;
@@ -2039,7 +2039,7 @@ namespace Majorsilence.Forms
 
             // As for the background: upstream's frame colour for this type when the control has none of its own.
             if (Style.Border.Color is null && UpstreamDefaultBorderColor is { } frame)
-                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
+                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { ColorSK = frame } });
             else
                 e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
         }
@@ -2081,7 +2081,7 @@ namespace Majorsilence.Forms
             // the type default, not to this instance, so a focused button with an explicit BackColor drew the
             // default face instead.
             if (Style.BackgroundColor is { } own_back && IsFocusStyle (current))
-                return own_back;
+                return own_back.ToSKColor ();
 
             var chain = current.TryGetBackgroundColor ();
             if (chain is not null)
@@ -2093,11 +2093,11 @@ namespace Majorsilence.Forms
             // Ambience terminates at the hosting window (WinForms: Form.BackColor) -- but a fully
             // transparent window background is an embedding artifact (HostedSurface composites over
             // its host), not an ambient color; fall through to the theme for it.
-            var window = FindWindow ()?.CurrentStyle.GetBackgroundColor ();
+            var window = FindWindow ()?.CurrentStyle.GetBackgroundColorSK ();
             if (window is { Alpha: > 0 })
                 return window.Value;
 
-            return Theme.BackgroundColor;
+            return Theme.BackgroundColorSK;
         }
 
         /// <summary>
@@ -2127,7 +2127,7 @@ namespace Majorsilence.Forms
         {
             // As for BackColor: the control's own ForeColor outlasts focus.
             if (Style.ForegroundColor is { } own_fore && IsFocusStyle (current))
-                return own_fore;
+                return own_fore.ToSKColor ();
 
             var chain = current.TryGetForegroundColor ();
             if (chain is not null)
@@ -2136,7 +2136,7 @@ namespace Majorsilence.Forms
             if (Parent is not null)
                 return Parent.GetEffectiveForegroundColor ();
 
-            return FindWindow ()?.CurrentStyle.TryGetForegroundColor () ?? Theme.ForegroundColor;
+            return FindWindow ()?.CurrentStyle.TryGetForegroundColor () ?? Theme.ForegroundColorSK;
         }
 
         /// <summary>
@@ -3525,10 +3525,10 @@ namespace Majorsilence.Forms
 
                 // Only a real change notifies -- assigning the same color again must not fire
                 // BackColorChanged (nor re-cascade it to every child).
-                if (Style.BackgroundColor == color)
+                if (Style.BackgroundColorSK == color)
                     return;
 
-                Style.BackgroundColor = color;
+                Style.BackgroundColorSK = color;
                 OnBackColorChanged (EventArgs.Empty);
             }
         }
@@ -3544,10 +3544,10 @@ namespace Majorsilence.Forms
             set {
                 var color = value.ToSKColor ();
 
-                if (Style.ForegroundColor == color)
+                if (Style.ForegroundColorSK == color)
                     return;
 
-                Style.ForegroundColor = color;
+                Style.ForegroundColorSK = color;
                 OnForeColorChanged (EventArgs.Empty);
             }
         }

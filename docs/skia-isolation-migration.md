@@ -30,3 +30,54 @@ the static forms: `GraphicsSkiaExtensions.FromCanvas (canvas)` and
 `new PrintPageEventArgs (SkiaGraphics, RectangleF, RectangleF, PageSettings)` is gone. The constructor is now
 System.Drawing's: `new PrintPageEventArgs (Graphics, Rectangle marginBounds, Rectangle pageBounds, PageSettings)`.
 To build one over a canvas of your own, pass `Graphics.FromCanvas (canvas, dpi)`.
+
+## Theme and style colours are `System.Drawing.Color`
+
+These members keep their names. Their type changes from `SKColor` to `System.Drawing.Color` (`SKColor?` to
+`Color?`):
+
+- every colour on `Theme` and `ThemeScope`;
+- `ControlStyle.BackgroundColor`, `ForegroundColor` and `OutlineColor`, with `GetBackgroundColor ()`,
+  `GetForegroundColor ()` and `GetOutlineColor ()`;
+- `TreeView.TreeViewControlStyle.SelectedItemBackgroundColor`;
+- `Color` and `GetColor ()` on a border and its sides;
+- `ControlBoxShadow.Color`, `TextSelection.Color` and `TextColor`, `TextSpanStyle.Color` and `BackColor`;
+- `ThemeCssReference.NamedColors`.
+
+```csharp
+Theme.AccentColor = Color.FromArgb (42, 138, 208);   // was new SKColor (42, 138, 208)
+button.Style.BackgroundColor = Color.White;          // was SKColors.White
+```
+
+Watch for these when porting:
+
+- **Argument order.** `new SKColor (r, g, b, a)` becomes `Color.FromArgb (a, r, g, b)`, with alpha first.
+- **`Transparent`.** `SKColors.Transparent` is transparent black, but `Color.Transparent` is transparent
+  white. A fill drawn with either is invisible. A transition or gradient that runs through it is not:
+  use `Color.FromArgb (0, 0, 0, 0)` where it mattered.
+- **Reading values back.** `ControlStyle.BackgroundColor` and `ForegroundColor` hand back the `Color`
+  you assigned, so a named colour still compares equal to itself, as `BackColor` and `ForeColor` already
+  did. `Theme` and `ThemeScope` store the value as ARGB and return an unnamed `Color`. Compare those with
+  `ToArgb ()`, not with `==` against `Color.Red`.
+
+## Members the core no longer exposes
+
+The core keeps these members internally, so they stay reachable from its backends and first-party
+packages.
+
+| Was public | Use instead |
+|---|---|
+| `PaintEventArgs.Canvas`, `Info`, `new PaintEventArgs (SKImageInfo, SKCanvas, double)` | `e.Graphics`. The canvas is an extension property in `Majorsilence.Forms.Skia`, or `PaintEventArgsSkiaExtensions.GetCanvas (e)` before C# 14. |
+| `DrawTreeNodeEventArgs.Canvas` | `e.Graphics`, or the `Majorsilence.Forms.Skia` extension |
+| `MeasureItemEventArgs.Graphics` as an `SKCanvas` | `e.Graphics`, now a `Graphics` as upstream, with upstream's `(Graphics, int[, int])` constructors |
+| `Theme.UIFont`, `UIFontBold`, and the same on `ThemeScope` | The CSS tokens `--ui-font` and `--ui-font-bold`. As `SKTypeface`: `ThemeSkia.UIFont` (`Majorsilence.Forms.Skia` namespace), and on a scope the `UIFont` extension property. |
+| `ControlStyle.Font` (`SKTypeface`), `GetFont ()` | The `Font` extension property in `Majorsilence.Forms.Skia`. There is no Skia-free way yet to give one style a different typeface or weight in code, except through a CSS rule (see the progress notes). |
+| `SkiaExtensions`, `SkiaTextExtensions` (the `SKCanvas` drawing helpers) | `Graphics` and `TextRenderer`. `samples/Outlaw` and `samples/ThemeStudio` show both ported. |
+| `ColorCompatExtensions`, `BitmapCompatExtensions` (`ToSKColor`, `ToDrawingColor`, `ToSKBitmap`) | `Majorsilence.Forms.Skia.SkiaConversions`, which adds `using Majorsilence.Forms.Skia;` |
+| `ImageSK` on `Button`, `CheckBox`, `RadioButton` and `Label`; `PictureBox.SetSKImage`; `SKBitmap` overloads of `ImageCollection`, `MenuItem`, `ToolStripButton`, `ToolStripMenuItem`, `NavigationPaneItem` and the item collections | The `Image` overloads, which were already there. `new MenuItem (text)` and `menu.Items.Add (text)` are now explicit overloads. |
+| `TextMeasurer` and `TextRenderer` overloads that take `SKTypeface` or return `SKSize`/`TextBlock` | The `Font` and `Control` overloads |
+| Renderer hooks that took or returned Skia types (`RenderSortGlyph`, `RenderTabbedText`, `ResolveImage`, `GetTextBlock`, `UpdateScrollBars`, `TreeNodeLayout`) | No replacement yet. They are internal, so only the first-party packages override them. |
+| `ThemeCssGradient.Render` | Build the brush from the gradient model (`Stops`, `Angle`, …) |
+
+The extension members are C# 14 extension members. On C# 12 (the default for `net8.0`), call the static
+forms the table names.

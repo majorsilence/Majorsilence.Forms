@@ -1,4 +1,4 @@
-﻿using SkiaSharp;
+using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -47,7 +47,7 @@ namespace Majorsilence.Forms
         /// The colour this control's text is drawn in while it is disabled: the theme's, or under the upstream look
         /// the colour upstream draws the type's disabled text in (see UpstreamDisabledLook).
         /// </summary>
-        internal virtual SKColor DisabledForeColor => Theme.ForegroundDisabledColor;
+        internal virtual SKColor DisabledForeColor => Theme.ForegroundDisabledColorSK;
     }
 
     public partial class Label

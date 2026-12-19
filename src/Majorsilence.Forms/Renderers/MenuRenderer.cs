@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
@@ -61,13 +61,13 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (control.UpstreamFont is not null) {
-                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, item_style.GetForegroundColor ());
+                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, item_style.GetForegroundColorSK ());
                 return;
             }
 
             var glyph = e.LogicalToDeviceUnits (10);
             var box = new Rectangle (bounds.X + (bounds.Width - glyph) / 2, bounds.Y + (bounds.Height - glyph) / 2, glyph, glyph);
-            var color = item_style.GetForegroundColor ();
+            var color = item_style.GetForegroundColorSK ();
 
             switch (item.ControlKind) {
                 case MdiControlItem.Kind.Minimize:
@@ -156,8 +156,8 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Text
-            var font_color = item.Enabled ? item_style.GetForegroundColor ()
-                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColor;
+            var font_color = item.Enabled ? item_style.GetForegroundColorSK ()
+                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColorSK;
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             e.Canvas.DrawMnemonicText (item.Text, control.ItemTypeface, font_size, item.DeviceBounds, font_color, ContentAlignment.MiddleCenter, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
@@ -184,7 +184,7 @@ namespace Majorsilence.Forms.Renderers
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColorSK : Theme.ForegroundDisabledColorSK, thickness);
         }
 
         /// <summary>

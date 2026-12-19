@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -26,6 +27,7 @@ public class SkiaIsolationGuardrailTests
 {
     internal const string PackageAllowlistFileName = "SkiaPackageAllowlist.txt";
     internal const string UsageInventoryFileName = "SkiaUsageInventory.txt";
+    internal const string PublicSurfaceFileName = "SkiaPublicSurface.txt";
     private const string WriteVariable = "MAJORSILENCE_WRITE_SKIA_BASELINE";
 
     [Fact]
@@ -52,6 +54,20 @@ public class SkiaIsolationGuardrailTests
         ], "names a SkiaSharp type it did not use before. Use the Drawing.Common types instead, or, if the use is deliberate");
     }
 
+    // The public break (Stage 4) is measured on the built core rather than its source: a member is part of the
+    // break when an application can see a SkiaSharp or RichTextKit type in its signature, whatever the file says.
+    [Fact]
+    public void PublicSkiaSurfaceMatchesTheBaseline ()
+    {
+        Check (PublicSurfaceFileName, SkiaPublicSurfaceScanner.Scan (typeof (Control).Assembly), [
+            "# Public and protected members of Majorsilence.Forms whose signature names a SkiaSharp, HarfBuzzSharp",
+            "# or Topten.RichTextKit type (issue #686, Stage 4). The epic empties this list; each line is one member",
+            "# an application can still reach Skia through. Format:",
+            "#   <declaring type>.<member>: <first Skia type in its signature>",
+            $"# Regenerate with {WriteVariable}=1.",
+        ], "exposes a Skia type in the core's public API. Take or return the System.Drawing type instead, or, if it must");
+    }
+
     private static void Check (string fileName, IReadOnlyList<string> actual, string[] header, string addedAdvice)
     {
         var path = StubSurfaceScanner.LocateBaseline (fileName);
@@ -76,6 +92,87 @@ public class SkiaIsolationGuardrailTests
         Assert.True (removed.Count == 0,
             $"{removed.Count} entry/entries in {fileName} are gone. Good: regenerate with {WriteVariable}=1 so they " +
             "cannot come back unnoticed:\n  " + string.Join ("\n  ", removed));
+    }
+}
+
+internal static class SkiaPublicSurfaceScanner
+{
+    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+        | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    internal static List<string> Scan (Assembly assembly)
+    {
+        var lines = new SortedSet<string> (StringComparer.Ordinal);
+
+        foreach (var type in assembly.GetTypes ().Where (IsVisible)) {
+            var name = type.FullName ?? type.Name;
+
+            if (type.BaseType is { } baseType && SkiaType (baseType) is { } inherited)
+                lines.Add ($"{name}: {inherited}");
+            foreach (var iface in type.GetInterfaces ())
+                if (SkiaType (iface) is { } implemented)
+                    lines.Add ($"{name}: {implemented}");
+
+            foreach (var member in type.GetMembers (Declared)) {
+                var found = member switch {
+                    FieldInfo f when f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly => SkiaType (f.FieldType),
+                    PropertyInfo p when Visible (p.GetMethod) || Visible (p.SetMethod)
+                        => SkiaType (p.PropertyType) ?? First (p.GetIndexParameters ().Select (i => i.ParameterType)),
+                    EventInfo e when Visible (e.AddMethod) => SkiaType (e.EventHandlerType!),
+                    MethodBase m when !m.IsSpecialName || m is ConstructorInfo
+                        => Visible (m) ? First (Signature (m)) : null,
+                    _ => null,
+                };
+                if (found is not null)
+                    lines.Add ($"{name}.{(member is ConstructorInfo ? "ctor" : member.Name)}: {found}");
+            }
+        }
+
+        return [.. lines];
+    }
+
+    private static IEnumerable<Type> Signature (MethodBase method)
+    {
+        if (method is MethodInfo info)
+            yield return info.ReturnType;
+        foreach (var parameter in method.GetParameters ())
+            yield return parameter.ParameterType;
+    }
+
+    private static bool IsVisible (Type type)
+    {
+        for (var t = type; t is not null; t = t.DeclaringType)
+            if (!(t.IsPublic || t.IsNestedPublic || t.IsNestedFamily || t.IsNestedFamORAssem))
+                return false;
+        return true;
+    }
+
+    private static bool Visible (MethodBase? m) => m is not null && (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly);
+
+    private static string? First (IEnumerable<Type> types)
+    {
+        foreach (var type in types)
+            if (SkiaType (type) is { } found)
+                return found;
+        return null;
+    }
+
+    // Unwraps arrays, by-refs, pointers and generic arguments: List<SKColor> exposes SKColor as surely as SKColor does.
+    private static string? SkiaType (Type type)
+    {
+        if (type.HasElementType)
+            return SkiaType (type.GetElementType ()!);
+        if (type.IsGenericType && !type.IsGenericTypeDefinition)
+            foreach (var argument in type.GetGenericArguments ())
+                if (SkiaType (argument) is { } found)
+                    return found;
+
+        var assembly = type.Assembly.GetName ().Name ?? "";
+        return assembly.StartsWith ("SkiaSharp", StringComparison.Ordinal)
+            || assembly.StartsWith ("HarfBuzzSharp", StringComparison.Ordinal)
+            || assembly.StartsWith ("Topten.RichTextKit", StringComparison.Ordinal)
+            ? type.Name
+            : null;
     }
 }
 

@@ -16,22 +16,6 @@ benchmarks/Majorsilence.Forms.Benchmarks: SKPaintStyle
 benchmarks/Majorsilence.Forms.Benchmarks: SKSurface
 benchmarks/Majorsilence.Forms.Benchmarks: SKTextAlign
 benchmarks/Majorsilence.Forms.Benchmarks: SKTypeface
-samples/ControlGallery: SKCanvas
-samples/ControlGallery: SKColor
-samples/ControlGallery: SKColors
-samples/Explorer: SKColor
-samples/Explorer: SKColors
-samples/Outlaw: SKBitmap
-samples/Outlaw: SKColor
-samples/Outlaw: SKColors
-samples/PointOfSale/PointOfSale.Client: SKBitmap
-samples/PointOfSale/PointOfSale.Client: SKColor
-samples/PointOfSale/PointOfSale.Client: SKColors
-samples/ThemeStudio: SKBitmap
-samples/ThemeStudio: SKCanvas
-samples/ThemeStudio: SKColor
-samples/ThemeStudio: SKColors
-samples/ThemeStudio: SKPaint
 samples/ThemeStudio: SKTypeface
 samples/UnoCanvasFocusRepro: SKColor
 samples/UnoCanvasFocusRepro: SKColors
@@ -39,7 +23,6 @@ samples/UnoCanvasFocusRepro: SKFont
 samples/UnoCanvasFocusRepro: SKPaint
 samples/UnoCanvasFocusRepro: SKPaintSurfaceEventArgs
 samples/UnoCanvasFocusRepro: SKXamlCanvas
-samples/WinFormsCompatDemo: SKColors
 spikes/media/AVFoundation: SKBitmap
 spikes/media/AVFoundation: SKColor
 spikes/media/MediaFoundation: SKBitmap
@@ -86,6 +69,7 @@ src/Majorsilence.Forms.Skia: SKColor
 src/Majorsilence.Forms.Skia: SKColorType
 src/Majorsilence.Forms.Skia: SKControl
 src/Majorsilence.Forms.Skia: SKFont
+src/Majorsilence.Forms.Skia: SKImage
 src/Majorsilence.Forms.Skia: SKImageInfo
 src/Majorsilence.Forms.Skia: SKMatrix
 src/Majorsilence.Forms.Skia: SKPaint
@@ -232,4 +216,3 @@ tests/Majorsilence.Forms.Tests: SKSvgCanvas
 tests/Majorsilence.Forms.Tests: SKTextAlign
 tests/Majorsilence.Forms.Tests: SKTypeface
 tests/Majorsilence.Forms.Theming.Avalonia.Tests: SKColor
-tests/Majorsilence.Forms.Theming.WinForms.Tests: SKColor

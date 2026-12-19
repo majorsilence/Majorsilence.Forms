@@ -550,11 +550,11 @@ namespace Majorsilence.Forms
             // the whole difference between a cell that looks sunken and one that looks raised.
             var (top_left, bottom_right) = borderStyle switch {
                 TableLayoutPanelCellBorderStyle.Inset or TableLayoutPanelCellBorderStyle.InsetDouble
-                    => (Theme.BorderLowColor, Theme.BorderHighColor),
+                    => (Theme.BorderLowColorSK, Theme.BorderHighColorSK),
                 TableLayoutPanelCellBorderStyle.Outset or TableLayoutPanelCellBorderStyle.OutsetDouble
                     or TableLayoutPanelCellBorderStyle.OutsetPartial
-                    => (Theme.BorderHighColor, Theme.BorderLowColor),
-                _ => (Theme.BorderMidColor, Theme.BorderMidColor),
+                    => (Theme.BorderHighColorSK, Theme.BorderLowColorSK),
+                _ => (Theme.BorderMidColorSK, Theme.BorderMidColorSK),
             };
 
             // Top and left.

@@ -16,7 +16,7 @@ namespace Majorsilence.Forms
     public readonly struct ControlBoxShadow : IEquatable<ControlBoxShadow>
     {
         /// <summary>Initializes a hard (no blur, no spread) outer shadow.</summary>
-        public ControlBoxShadow (int offsetX, int offsetY, SKColor color)
+        public ControlBoxShadow (int offsetX, int offsetY, System.Drawing.Color color)
             : this (offsetX, offsetY, 0, 0, color, false)
         {
         }
@@ -28,7 +28,7 @@ namespace Majorsilence.Forms
         /// <param name="spread">How far the shadow grows (positive) or shrinks (negative) before it is blurred.</param>
         /// <param name="color">The shadow's colour.</param>
         /// <param name="inset">Whether it is cast inside the face instead of behind it.</param>
-        public ControlBoxShadow (int offsetX, int offsetY, int blur, int spread, SKColor color, bool inset)
+        public ControlBoxShadow (int offsetX, int offsetY, int blur, int spread, System.Drawing.Color color, bool inset)
         {
             OffsetX = offsetX;
             OffsetY = offsetY;
@@ -51,7 +51,7 @@ namespace Majorsilence.Forms
         public int Spread { get; }
 
         /// <summary>The shadow's colour.</summary>
-        public SKColor Color { get; }
+        public System.Drawing.Color Color { get; }
 
         /// <summary>Whether the shadow is cast inside the face (CSS <c>inset</c>) rather than behind it.</summary>
         public bool Inset { get; }
@@ -68,7 +68,7 @@ namespace Majorsilence.Forms
 
         /// <inheritdoc/>
         public override string ToString ()
-            => $"{(Inset ? "inset " : "")}{OffsetX}px {OffsetY}px{(Blur != 0 || Spread != 0 ? $" {Blur}px" : "")}{(Spread != 0 ? $" {Spread}px" : "")} {ThemeCssValues.FormatColor (Color)}";
+            => $"{(Inset ? "inset " : "")}{OffsetX}px {OffsetY}px{(Blur != 0 || Spread != 0 ? $" {Blur}px" : "")}{(Spread != 0 ? $" {Spread}px" : "")} {ThemeCssValues.FormatColor (Color.ToSKColor ())}";
 
         /// <summary>Equality.</summary>
         public static bool operator == (ControlBoxShadow left, ControlBoxShadow right) => left.Equals (right);

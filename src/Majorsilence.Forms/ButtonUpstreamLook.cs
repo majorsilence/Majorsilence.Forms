@@ -1,4 +1,4 @@
-﻿using SkiaSharp;
+using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -42,7 +42,7 @@ namespace Majorsilence.Forms
             using var device = e.DeviceSpace ();
 
             // The rounded corners show what is behind the button.
-            e.Canvas.Clear (Parent?.GetEffectiveBackgroundColor () ?? Theme.BackgroundColor);
+            e.Canvas.Clear (Parent?.GetEffectiveBackgroundColor () ?? Theme.BackgroundColorSK);
 
             var scale = (float) e.Scaling;
             var half = 0.5f * scale;

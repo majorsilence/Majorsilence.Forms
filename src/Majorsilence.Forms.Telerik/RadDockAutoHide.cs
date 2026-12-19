@@ -330,7 +330,7 @@ namespace Majorsilence.Forms.Telerik
             var (bands, _) = AutoHideLayout ();
             var font = TypefaceCache.Get ("Segoe UI") ?? Theme.UIFont;
             var font_size = LogicalToDeviceUnits (AutoHideTabFontSize);
-            var fore = Enabled ? GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
+            var fore = Enabled ? GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
 
             Rectangle Device (Rectangle r) => new (LogicalToDeviceUnits (r.Left), LogicalToDeviceUnits (r.Top), LogicalToDeviceUnits (r.Width), LogicalToDeviceUnits (r.Height));
 

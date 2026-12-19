@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <!-- PosStyle sets a bold typeface on control styles, which only the SkiaSharp surface exposes (#686). -->
+    <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Skia\Majorsilence.Forms.Skia.csproj" />
     <ProjectReference Include="..\..\..\src\Majorsilence.Forms.Avalonia\Majorsilence.Forms.Avalonia.csproj" />
     <ProjectReference Include="..\PointOfSale.Contracts\PointOfSale.Contracts.csproj" />
   </ItemGroup>

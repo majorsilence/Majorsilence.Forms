@@ -22,9 +22,13 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>
-        /// Initializes a new instance of the MenuItem class.
+        /// Initializes a new instance of the MenuItem class with the specified text.
         /// </summary>
-        public MenuItem (string text, SKBitmap? image = null, EventHandler? onClick = null)
+        public MenuItem (string text) : this (text, (SKBitmap?) null)
+        {
+        }
+
+        internal MenuItem (string text, SKBitmap? image = null, EventHandler? onClick = null)
         {
             Text = text;
             SetImageSK (image);

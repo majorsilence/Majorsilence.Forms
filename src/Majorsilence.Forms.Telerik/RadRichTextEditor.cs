@@ -261,7 +261,7 @@ namespace Majorsilence.Forms.Telerik
         {
             // Telerik frames the editor in a 1px border of BorderColor, inside which the document sits.
             Style.Border.Width = 1;
-            Style.Border.Color = DefaultBorderColor.ToSKColor ();
+            Style.Border.ColorSK = DefaultBorderColor.ToSKColor ();
 
             _host = Controls.AddImplicitControl (new WebViewHost { Dock = DockStyle.Fill });
 
@@ -346,9 +346,9 @@ namespace Majorsilence.Forms.Telerik
 
         /// <summary>Gets or sets the colour of the 1px border the editor is framed in.</summary>
         public Color BorderColor {
-            get => Style.Border.Color is { } colour ? colour.ToDrawingColor () : DefaultBorderColor;
+            get => Style.Border.Color ?? DefaultBorderColor;
             set {
-                Style.Border.Color = value.ToSKColor ();
+                Style.Border.Color = value;
                 Invalidate ();
             }
         }

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -72,11 +72,11 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (selected)
-                e.Canvas.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Canvas.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColorSK ());
 
             // Draw hover background
             else if (control.ShowHover && control.Items.HoveredIndex == index)
-                e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
+                e.Canvas.FillRectangle (bounds, Theme.ControlMidColorSK);
 
             // Draw focus rectangle
             if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == index)
@@ -92,14 +92,14 @@ namespace Majorsilence.Forms.Renderers
 
             // Tab stops (W6 mechanisms): a tabbed item is drawn segment by segment at the stops.
             if (control.UseTabStops && text.Contains ('\t')) {
-                var colour = selected && ListBox.DefaultSelectionStyle.ForegroundColor is { } sel_fg && control.Enabled
+                var colour = selected && ListBox.DefaultSelectionStyle.ForegroundColorSK is { } sel_fg && control.Enabled
                     ? sel_fg
-                    : control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
+                    : control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
                 RenderTabbedText (control, text, bounds, colour, e);
                 return;
             }
 
-            if (selected && ListBox.DefaultSelectionStyle.ForegroundColor is { } selection_fg && control.Enabled)
+            if (selected && ListBox.DefaultSelectionStyle.ForegroundColorSK is { } selection_fg && control.Enabled)
                 e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, selection_fg, ContentAlignment.MiddleLeft, maxLines: 1);
             else
                 e.Canvas.DrawText (text, bounds, control, ContentAlignment.MiddleLeft, maxLines: 1);
@@ -166,7 +166,7 @@ namespace Majorsilence.Forms.Renderers
         /// item's left) when <see cref="ListBox.UseCustomTabOffsets"/> is on, then the default spacing
         /// beyond the last custom stop.
         /// </summary>
-        protected virtual void RenderTabbedText (ListBox control, string text, Rectangle bounds, SkiaSharp.SKColor colour, PaintEventArgs e)
+        internal virtual void RenderTabbedText (ListBox control, string text, Rectangle bounds, SkiaSharp.SKColor colour, PaintEventArgs e)
         {
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());

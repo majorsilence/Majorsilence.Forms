@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SkiaSharp;
@@ -111,7 +111,7 @@ namespace Majorsilence.Forms.Tests
             var colour = Assert.Single (listBox.Declarations);
             Assert.Equal ("border-color", colour.Property);
             Assert.Equal ("--border-low-color", colour.TokenReference?.Name);
-            Assert.Equal ((uint) Theme.BorderLowColor, colour.Value.Argb);
+            Assert.Equal ((uint) Theme.BorderLowColorSK, colour.Value.Argb);
         }
 
         [Fact]
@@ -181,9 +181,9 @@ namespace Majorsilence.Forms.Tests
 
             var background = Declaration (rule, "background-color");
             Assert.Equal ("--accent-color", background.TokenReference?.Name);
-            Assert.Equal ((uint) Theme.AccentColor, background.Value.Argb);
+            Assert.Equal ((uint) Theme.AccentColorSK, background.Value.Argb);
 
-            Theme.AccentColor = new SKColor (1, 2, 3);
+            Theme.AccentColorSK = new SKColor (1, 2, 3);
             Assert.Equal (0xFF010203u, background.Value.Argb);
 
             Theme.FontSize = 21;
@@ -240,7 +240,7 @@ namespace Majorsilence.Forms.Tests
 
             var accent2 = sheet.Tokens[3];
             Assert.Equal ("--accent-color", accent2.TokenReference?.Name);
-            Assert.Equal ((uint) Theme.AccentColor, accent2.Value.Argb);   // live: the current theme value, not the sheet's
+            Assert.Equal ((uint) Theme.AccentColorSK, accent2.Value.Argb);   // live: the current theme value, not the sheet's
         }
 
         // ---- the model agrees with what the renderers apply -----------------------------------------
@@ -263,10 +263,10 @@ namespace Majorsilence.Forms.Tests
                 foreach (var declaration in rule.Declarations) {
                     var value = declaration.Value;
                     switch (declaration.Property) {
-                        case "background-color": Assert.Equal (value.Argb, (uint) applied.BackgroundColor!.Value); break;
-                        case "color": Assert.Equal (value.Argb, (uint) applied.ForegroundColor!.Value); break;
-                        case "border-color": Assert.Equal (value.Argb, (uint) applied.Border.Color!.Value); break;
-                        case "border-top-color": Assert.Equal (value.Argb, (uint) applied.Border.Top.Color!.Value); break;
+                        case "background-color": Assert.Equal (value.Argb, (uint) applied.BackgroundColorSK!.Value); break;
+                        case "color": Assert.Equal (value.Argb, (uint) applied.ForegroundColorSK!.Value); break;
+                        case "border-color": Assert.Equal (value.Argb, (uint) applied.Border.ColorSK!.Value); break;
+                        case "border-top-color": Assert.Equal (value.Argb, (uint) applied.Border.Top.ColorSK!.Value); break;
                         case "border-width": Assert.Equal (value.Pixels, applied.Border.Width); break;
                         case "border-left-width": Assert.Equal (value.Pixels, applied.Border.Left.Width); break;
                         case "border-radius": Assert.Equal (value.Pixels, applied.Border.Radius); break;
@@ -409,7 +409,7 @@ namespace Majorsilence.Forms.Tests
             var brand = Assert.Single (sheet.Variables);
             Assert.Equal ("--accent-color", brand.TokenReference?.Name);
 
-            Theme.AccentColor = new SKColor (0x12, 0x34, 0x56);
+            Theme.AccentColorSK = new SKColor (0x12, 0x34, 0x56);
             Assert.Equal (0xff123456u, brand.Value!.Argb);
         }
 

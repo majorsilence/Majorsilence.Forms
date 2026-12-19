@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Layout;
 using SkiaSharp;
 
@@ -102,8 +102,8 @@ namespace Majorsilence.Forms.Renderers
                         }
                     } else {
                         paint.Color = control.Enabled
-                            ? (control.Style.ForegroundColor ?? Theme.ForegroundColor)
-                            : Theme.ForegroundDisabledColor;
+                            ? (control.Style.ForegroundColorSK ?? Theme.ForegroundColorSK)
+                            : Theme.ForegroundDisabledColorSK;
 
                         e.Canvas.DrawText (character, x, baseline, SKTextAlign.Left, font, paint);
                     }

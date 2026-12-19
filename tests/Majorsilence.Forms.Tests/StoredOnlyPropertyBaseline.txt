@@ -162,7 +162,6 @@ Majorsilence.Forms.Design.ToolboxItem.TypeName    -- framework-written (outbound
 Majorsilence.Forms.DragEventArgs.DropImageType    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.DragEventArgs.Message    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.DragEventArgs.MessageReplacementToken    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
-Majorsilence.Forms.DrawTreeNodeEventArgs.Canvas    -- framework-written (outbound state)
 Majorsilence.Forms.DrawTreeNodeEventArgs.TreeView    -- framework-written (outbound state)
 Majorsilence.Forms.Drawing.BufferedGraphicsContext.MaximumBuffer    -- every surface is double-buffered by the Skia pipeline; nothing to switch
 Majorsilence.Forms.Drawing.SkiaGraphics.DpiX    -- framework-written (outbound state)

@@ -67,9 +67,9 @@ namespace Majorsilence.Forms.Telerik
         internal void ApplyTo (DataGridViewCell cell)
         {
             if (customize_fill && draw_fill && back_color != Color.Empty)
-                cell.Style.BackgroundColor = back_color.ToSKColor ();
+                cell.Style.BackgroundColorSK = back_color.ToSKColor ();
             if (fore_color != Color.Empty)
-                cell.Style.ForegroundColor = fore_color.ToSKColor ();
+                cell.Style.ForegroundColorSK = fore_color.ToSKColor ();
             if (alignment_set)
                 cell.Style.Alignment = (DataGridViewContentAlignment) (int) alignment;
 
@@ -293,7 +293,7 @@ namespace Majorsilence.Forms.Telerik
                 if (Grid is { } grid) {
                     grid.AlternatingRowsDefaultCellStyle.BackgroundColor = value.IsEmpty
                         ? null
-                        : value.ToSKColor ();
+                        : value;
                     grid.Invalidate ();
                 }
             }

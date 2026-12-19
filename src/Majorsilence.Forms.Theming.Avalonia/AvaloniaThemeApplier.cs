@@ -272,9 +272,10 @@ namespace Majorsilence.Forms.Theming.Avalonia
         private static void PublishTokens (ResourceDictionary resources, IReadOnlyList<ThemeStyleSheet> chain)
         {
             foreach (var token in ThemeCssReference.Tokens) {
-                var property = typeof (Theme).GetProperty (token.PropertyName);
+                // Non-public too: the typefaces are internal since the core stopped exposing SkiaSharp (#686).
+                var property = typeof (Theme).GetProperty (token.PropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
                 switch (property?.GetValue (null)) {
-                    case SKColor color:
+                    case System.Drawing.Color color:
                         PublishColor (resources, token.Name, ToColor (color));
                         break;
                     case int length:
@@ -352,7 +353,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
 
             var declared = chain.SelectMany (s => s.Tokens).ToList ();
 
-            if (declared.LastOrDefault (t => t.Token.PropertyName == nameof (Theme.UIFont)) is { } font)
+            if (declared.LastOrDefault (t => t.Token.PropertyName == "UIFont") is { } font)
                 resources["ContentControlThemeFontFamily"] = ToFontFamily (font.Value.FontFamilies);
 
             if (declared.Any (t => t.Token.PropertyName == nameof (Theme.FontSize)))
@@ -480,6 +481,8 @@ namespace Majorsilence.Forms.Theming.Avalonia
 
             return (stops, first, last);
         }
+
+        private static Color ToColor (System.Drawing.Color c) => Color.FromArgb (c.A, c.R, c.G, c.B);
 
         private static Color ToColor (uint argb) => Color.FromArgb ((byte) (argb >> 24), (byte) (argb >> 16), (byte) (argb >> 8), (byte) argb);
 

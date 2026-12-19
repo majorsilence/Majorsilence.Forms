@@ -96,7 +96,7 @@ namespace Majorsilence.Forms.Tests
 
                 using var bitmap = Capture (form);
                 var panel_y = grid.DeviceClientRectangle.Top + grid.GroupPanelBandHeight / 2;
-                Assert.Equal (Theme.ControlLowColor, bitmap.GetPixel (grid.DeviceClientRectangle.Right - grid.LogicalToDeviceUnits (10), panel_y));
+                Assert.Equal (Theme.ControlLowColorSK, bitmap.GetPixel (grid.DeviceClientRectangle.Right - grid.LogicalToDeviceUnits (10), panel_y));
             }
         }
 

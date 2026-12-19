@@ -65,7 +65,7 @@ public class CardTests
         var middle = At (card.Left + card.Width / 2, card.Top + card.Height - 10);
 
         Assert.NotEqual (middle, corner);
-        Assert.InRange (middle.Red, Theme.ControlLowColor.Red - 2, Theme.ControlLowColor.Red + 2);
+        Assert.InRange (middle.Red, Theme.ControlLowColorSK.Red - 2, Theme.ControlLowColorSK.Red + 2);
         Assert.InRange (corner.Red, form.BackColor.R - 2, form.BackColor.R + 2);
     }
 
