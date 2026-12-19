@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Drawing;
 using System.Linq;
@@ -29,14 +30,28 @@ namespace Majorsilence.Forms.Drawing.Rendering
         // The core's entry points take the typeface handle and a System.Drawing.Color (#686 stage 4).
         internal static float GdiBoldSpacing (RenderTypeface font, int fontSize) => GdiBoldSpacing (font.SkiaTypeface, fontSize);
 
-        internal static TextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color,
-            int? maxLines, bool ellipsis, int mnemonicIndex, int rasterisation, int decoration, TextDirection direction)
-            => CreateTextBlock (text, font.SkiaTypeface, fontSize, maxSize, alignment, SystemColorPalette.ToSKColor (color), maxLines, ellipsis,
-                mnemonicIndex, rasterisation, decoration, direction);
+        internal static RenderTextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, RenderTextAlignment alignment, Color color,
+            int? maxLines, bool ellipsis, int mnemonicIndex, int rasterisation, int decoration, RenderTextDirection direction)
+            => CreateTextBlock (text, font.SkiaTypeface, fontSize, maxSize, ToSkia (alignment), SystemColorPalette.ToSKColor (color), maxLines, ellipsis,
+                mnemonicIndex, rasterisation, decoration, ToSkia (direction));
 
-        internal static TextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment,
+        internal static RenderTextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, RenderTextAlignment alignment,
             Color color, int? maxLines)
-            => CreateUnsharedTextBlock (text, font.SkiaTypeface, fontSize, maxSize, alignment, SystemColorPalette.ToSKColor (color), maxLines);
+            => CreateUnsharedTextBlock (text, font.SkiaTypeface, fontSize, maxSize, ToSkia (alignment), SystemColorPalette.ToSKColor (color), maxLines);
+
+        // Spelled out rather than cast, so the seam's numbering never has to follow the engine's.
+        internal static TextAlignment ToSkia (RenderTextAlignment alignment) => alignment switch {
+            RenderTextAlignment.Left => TextAlignment.Left,
+            RenderTextAlignment.Center => TextAlignment.Center,
+            RenderTextAlignment.Right => TextAlignment.Right,
+            _ => TextAlignment.Auto,
+        };
+
+        internal static TextDirection ToSkia (RenderTextDirection direction) => direction switch {
+            RenderTextDirection.LTR => TextDirection.LTR,
+            RenderTextDirection.RTL => TextDirection.RTL,
+            _ => TextDirection.Auto,
+        };
 
         internal static SizeF MeasureSize (string text, RenderTypeface font, int fontSize, Size maxSize)
         {
@@ -123,7 +138,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
         // Paint-safe TextBlock cache. TextBlock layout is idempotent; Paint() is read-only (painting one block on
         // several threads at once is covered by TextBlockConcurrentPaintTests). Reusing cached instances
         // eliminates repeated RichTextKit layout on every frame.
-        private static readonly GenerationCache<TextBlockKey, TextBlock> _blocks = new ();
+        private static readonly GenerationCache<TextBlockKey, RenderTextBlock> _blocks = new ();
 
         // MeasureText's answers. Measuring needs only the size, and keeping the whole block for it (its lines, runs
         // and glyph buffers, about 4 KB) kept every measured string's layout alive long enough to be promoted by
@@ -141,7 +156,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         // direction is the paragraph's reading order: Auto takes it from the first strong character (the theme's way),
         // LTR or RTL fixes it, as upstream's DrawTextEx without or with DT_RTLREADING does (see ReadingDirectionOf).
-        internal static TextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, SKColor color = new SKColor (), int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static RenderTextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, SKColor color = new SKColor (), int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
         {
             // rasterisation keys the cache only. RichTextKit builds each run's SKTextBlob on the FIRST
             // paint, with that paint's edging and hinting, and reuses it for every later paint -- so a
@@ -154,7 +169,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             if (_blocks.TryGet (key, out var cached))
                 return cached;
 
-            return _blocks.Add (key, LayOut (text, font, fontSize, maxSize, alignment, color, maxLines, ellipsis, mnemonicIndex, decoration, direction));
+            return _blocks.Add (key, new RenderTextBlock (LayOut (text, font, fontSize, maxSize, alignment, color, maxLines, ellipsis, mnemonicIndex, decoration, direction)));
         }
 
         /// <summary>
@@ -165,8 +180,61 @@ namespace Majorsilence.Forms.Drawing.Rendering
         /// The shared cache keeps up to a couple of thousand blocks. A text box's whole document went into it on every
         /// edit, each a new key, so typing in a 400,000-character document kept 18 MB alive per keystroke (#683).
         /// </remarks>
-        internal static TextBlock CreateUnsharedTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment, SKColor color, int? maxLines)
-            => LayOut (OneLine (text, maxLines), font, fontSize, maxSize, alignment, color, maxLines, ellipsis: false, mnemonicIndex: -1);
+        internal static RenderTextBlock CreateUnsharedTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment, SKColor color, int? maxLines)
+            => new (LayOut (OneLine (text, maxLines), font, fontSize, maxSize, alignment, color, maxLines, ellipsis: false, mnemonicIndex: -1));
+
+        /// <summary>
+        /// Lays a paragraph out from styled runs, out of the shared cache: a text box's colorized document. The runs are in
+        /// order and inside the text; the gaps between them take the default style (<paramref name="defaultColor"/>, the
+        /// typeface's weight).
+        /// </summary>
+        /// <remarks>
+        /// Moved from the core's <c>TextBoxDocument</c> (#686 stage 4) unchanged: the default style sets no italic, as
+        /// it never did; a run's transparent back colour is the "unset" value and paints nothing.
+        /// </remarks>
+        internal static RenderTextBlock LayOutRuns (string text, RenderTypeface font, int fontSize, Size maxSize, RenderTextAlignment alignment,
+            int? maxLines, Color defaultColor, IReadOnlyList<RenderTextRun> runs)
+        {
+            var tb = TextBlockAppender.CreateBlock (text.Length);
+            tb.MaxWidth = maxSize.Width;
+            tb.MaxHeight = maxSize.Height == int.MaxValue ? (int?)null : maxSize.Height;
+            tb.Alignment = ToSkia (alignment);
+            tb.MaxLines = maxLines;
+
+            // A colorized document is thousands of runs, which RichTextKit lays out in quadratic time unless they
+            // are appended through this (#683).
+            var appender = new TextBlockAppender (tb, text);
+            var face = font.SkiaTypeface;
+
+            var defaultStyle = new Style { FontFamily = face.FamilyName, FontSize = fontSize, TextColor = SystemColorPalette.ToSKColor (defaultColor), FontWeight = face.FontWeight, LetterSpacing = GdiBoldSpacing (face, fontSize) };
+            var next = 0;
+
+            foreach (var run in runs) {
+                if (run.Start > next)
+                    appender.Add (text.AsSpan (next, run.Start - next), defaultStyle);
+
+                var runStyle = new Style {
+                    FontFamily = face.FamilyName,
+                    FontSize = fontSize,
+                    TextColor = SystemColorPalette.ToSKColor (run.Color),
+                    FontWeight = run.Bold ? (int)SKFontStyleWeight.Bold : face.FontWeight,
+                    Underline = run.Underline ? UnderlineStyle.Solid : UnderlineStyle.None,
+                    FontItalic = run.Italic,
+                    BackgroundColor = SystemColorPalette.ToSKColor (run.BackColor),
+                    // CharOffset: superscript above the baseline, subscript below (W6 mechanisms).
+                    FontVariant = run.CharOffset > 0 ? FontVariant.SuperScript
+                                : run.CharOffset < 0 ? FontVariant.SubScript
+                                : FontVariant.Normal,
+                };
+                appender.Add (text.AsSpan (run.Start, run.Length), runStyle);
+                next = run.Start + run.Length;
+            }
+
+            if (next < text.Length)
+                appender.Add (text.AsSpan (next), defaultStyle);
+
+            return new RenderTextBlock (tb);
+        }
 
         // A single line shows its line ends as a visible mark. One vectorised scan instead of three Replace passes on
         // every call, cache hits included.

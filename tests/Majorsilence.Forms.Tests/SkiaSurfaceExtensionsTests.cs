@@ -20,8 +20,8 @@ public class SkiaSurfaceExtensionsTests
         SKCanvas? seen = null, internal_canvas = null;
         panel.Paint += (_, e) => {
             seen = PaintEventArgsSkiaExtensions.GetCanvas (e);
-            internal_canvas = e.Canvas;
-            Assert.Equal (e.Info, PaintEventArgsSkiaExtensions.GetInfo (e));
+            internal_canvas = e.Render.SkiaCanvas;
+            Assert.Equal (e.Info.ToSkia (), PaintEventArgsSkiaExtensions.GetInfo (e));
         };
 
         using var _ = PaintSurface.Render (panel);

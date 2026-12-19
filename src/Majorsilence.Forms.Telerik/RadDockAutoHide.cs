@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -334,19 +333,20 @@ namespace Majorsilence.Forms.Telerik
 
             Rectangle Device (Rectangle r) => new (LogicalToDeviceUnits (r.Left), LogicalToDeviceUnits (r.Top), LogicalToDeviceUnits (r.Width), LogicalToDeviceUnits (r.Height));
 
-            using var band_fill = new SKPaint { Color = Color.FromArgb (0xDD, 0xE2, 0xEC).ToSKColor () };
-            using var tab_fill = new SKPaint { Color = Color.FromArgb (0xF5, 0xF8, 0xFC).ToSKColor () };
-            using var border = new SKPaint { Color = Color.FromArgb (0x6F, 0x95, 0xC9).ToSKColor (), IsStroke = true };
+            var band_fill = Color.FromArgb (0xDD, 0xE2, 0xEC);
+            var tab_fill = Color.FromArgb (0xF5, 0xF8, 0xFC);
+            var border = Color.FromArgb (0x6F, 0x95, 0xC9);
 
             foreach (var band in bands.Values) {
                 var d = Device (band);
-                e.Canvas.DrawRect (d.Left, d.Top, d.Width, d.Height, band_fill);
+                e.Render.FillRectangle (band_fill, d.Left, d.Top, d.Width, d.Height);
             }
 
             foreach (var (window, rect, side) in tabs) {
                 var d = Device (rect);
-                e.Canvas.DrawRect (d.Left, d.Top, d.Width, d.Height, tab_fill);
-                e.Canvas.DrawRect (d.Left + 0.5f, d.Top + 0.5f, d.Width - 1, d.Height - 1, border);
+                e.Render.FillRectangle (tab_fill, d.Left, d.Top, d.Width, d.Height);
+                // A hairline; edges summed as SKCanvas.DrawRect (x, y, w, h) sums them.
+                e.Render.StrokeRectangle (border, 0, d.Left + 0.5f, d.Top + 0.5f, (d.Left + 0.5f) + (d.Width - 1), (d.Top + 0.5f) + (d.Height - 1));
 
                 var text = DockStrip.Caption (window);
 

@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

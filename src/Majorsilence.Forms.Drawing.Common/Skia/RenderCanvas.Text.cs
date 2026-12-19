@@ -42,12 +42,52 @@ namespace Majorsilence.Forms.Drawing.Rendering
         }
 
         /// <summary>The core's text box: a typeface handle and all of <see cref="TextPainter"/>'s box options.</summary>
-        public void DrawTextBox (string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, TextAlignment horizontal,
+        public void DrawTextBox (string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, RenderTextAlignment horizontal,
             RenderTextAlign vertical, int selectionStart, int selectionEnd, Color selectionColor, int? maxLines, bool ellipsis,
-            TextPaintOptions? paintOptions, int decoration, TextDirection direction)
-            => TextPainter.DrawBox (canvas, text, font.SkiaTypeface, fontSize, bounds, SystemColorPalette.ToSKColor (color), horizontal,
+            RenderGlyphs? glyphs, int decoration, RenderTextDirection direction)
+            => TextPainter.DrawBox (canvas, text, font.SkiaTypeface, fontSize, bounds, SystemColorPalette.ToSKColor (color), TextLayoutEngine.ToSkia (horizontal),
                 vertical.ToSkia (), selectionStart, selectionEnd, SystemColorPalette.ToSKColor (selectionColor), maxLines, ellipsis,
-                paintOptions, decoration, direction);
+                PaintOptions (glyphs), decoration, TextLayoutEngine.ToSkia (direction));
+
+        [System.ThreadStatic]
+        private static SKPaint? t_glyph_paint;
+
+        /// <summary>
+        /// Draws <paramref name="text"/> unshaped, left aligned on the baseline at (<paramref name="x"/>, <paramref name="y"/>),
+        /// antialiased: a plain run of glyphs, as <c>SKCanvas.DrawText</c> draws it.
+        /// </summary>
+        public void DrawText (string text, float x, float y, RenderFont font, Color color)
+        {
+            var paint = t_glyph_paint ??= new SKPaint { IsAntialias = true };
+            paint.Color = SystemColorPalette.ToSKColor (color);
+            canvas.DrawText (text, x, y, SKTextAlign.Left, font.SkiaFont, paint);
+        }
+
+        /// <summary>
+        /// Paints a laid-out block at <paramref name="location"/> with the default glyphs; with <paramref name="centreIn"/>,
+        /// each line centred in that width on a whole pixel (see <see cref="TextPainter.Paint"/>).
+        /// </summary>
+        public void PaintTextBlock (RenderTextBlock block, Point location, int? centreIn)
+            => TextPainter.Paint (canvas, block.SkiaBlock, location, TextPainter.DefaultOptions, centreIn);
+
+        /// <summary>
+        /// Paints a laid-out block at <paramref name="location"/>, a fraction of a pixel down if need be. With
+        /// <paramref name="selected"/>, code points <paramref name="selectionStart"/> to <paramref name="selectionEnd"/> get
+        /// <paramref name="selectionColor"/> behind them and, when given, are drawn again in <paramref name="selectedTextColor"/>.
+        /// </summary>
+        public void DrawTextBlock (RenderTextBlock block, PointF location, bool selected, int selectionStart, int selectionEnd,
+            Color selectionColor, Color? selectedTextColor)
+        {
+            var at = new SKPoint (location.X, location.Y);
+            var options = selected
+                ? TextPainter.SelectionOptions (selectionStart, selectionEnd, SystemColorPalette.ToSKColor (selectionColor))
+                : TextPainter.DefaultOptions;
+
+            block.SkiaBlock.Paint (canvas, at, options);
+
+            if (selected && selectedTextColor is { } text_colour)
+                TextPainter.RepaintSelected (canvas, block.SkiaBlock, at, selectionStart, selectionEnd, SystemColorPalette.ToSKColor (text_colour));
+        }
 
         /// <summary>
         /// Draws one unwrapped run of <paramref name="text"/> with its top-left at (<paramref name="x"/>, <paramref name="y"/>)

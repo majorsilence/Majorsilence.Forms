@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 using Majorsilence.Forms.Telerik.Primitives;
 
 namespace Majorsilence.Forms.Telerik

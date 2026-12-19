@@ -38,7 +38,7 @@ namespace Majorsilence.Forms.Renderers
                     // WinForms: a DropDownList set to GrayText or Red shows black, where a DropDown shows its ForeColor.
                     SkiaTextExtensions.DrawText (e.Render, control.GetItemText (control.Items.SelectedItem), control.GetEffectiveFont (),
                         control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area, SystemColors.WindowText.ToPaintColor (),
-                        ContentAlignment.MiddleLeft, -1, -1, null, 1, false, paintOptions: null, TextMeasurer.DecorationOf (control.Font));
+                        ContentAlignment.MiddleLeft, -1, -1, null, 1, false, glyphs: null, TextMeasurer.DecorationOf (control.Font));
                 else
                     e.Render.DrawText (control.GetItemText (control.Items.SelectedItem), text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
             } else if (!control.IsEditable && control.Items.SelectedItem is null && control.EmptyText.Length > 0) {

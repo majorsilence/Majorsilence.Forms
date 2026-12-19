@@ -380,7 +380,7 @@ public partial class TableLayoutPanel : Panel, IExtenderProvider
 
                 if (clip.IntersectsWith (inside)) {
                     // The application paints first; the grid line goes on top of whatever it drew.
-                    OnCellPaint (new TableLayoutCellPaintEventArgs (e.Info, e.Canvas, e.Scaling, clip, inside, i, j));
+                    OnCellPaint (new TableLayoutCellPaintEventArgs (e.Info, e.Render, e.Scaling, clip, inside, i, j));
 
                     ControlPaint.PaintTableCellBorder (style, e, outside);
                 }

@@ -26,7 +26,7 @@ namespace Majorsilence.Forms.Tests
 
             using (var canvas = new SKCanvas (bitmap)) {
                 canvas.Clear (SKColors.White);
-                draw (new Graphics (canvas));
+                draw (new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)));
                 canvas.Flush ();
             }
 
@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var bitmap = new SKBitmap (Size, Size, SKColorType.Bgra8888, SKAlphaType.Premul);
             using var canvas = new SKCanvas (bitmap);
-            var g = new Graphics (canvas);
+            var g = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas));
 
             g.TranslateTransform (12, 34);
             using var read = g.Transform;

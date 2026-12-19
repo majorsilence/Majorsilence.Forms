@@ -47,7 +47,7 @@ namespace Majorsilence.Forms.Tests
             var text = Xml (20_000, "\n");
             using var box = new TextBox { Multiline = true, Text = text };
 
-            var runs = box.document.GetTextBlock ().StyleRuns;
+            var runs = box.document.GetTextBlock ().SkiaBlock.StyleRuns;
             var paragraphs = text.Count (c => c == '\n') + 1;
 
             Assert.True (runs.Count >= paragraphs, $"{runs.Count} style runs for {paragraphs} paragraphs");
@@ -64,18 +64,18 @@ namespace Majorsilence.Forms.Tests
             var text = Xml (12_000, "\n");
             var font = Theme.UIFont;
             var unbounded = new System.Drawing.Size (int.MaxValue, int.MaxValue);
-            var block = TextMeasurer.CreateTextBlock (text, font, 13, unbounded, TextAlignment.Left, SKColors.Black.ToDrawingColor ());
+            var block = TextMeasurer.CreateTextBlock (text, font, 13, unbounded, RenderTextAlignment.Left, SKColors.Black.ToDrawingColor ());
             var lines = text.Split ('\n');
 
-            Assert.Equal (lines.Length, block.Lines.Count);
+            Assert.Equal (lines.Length, block.SkiaBlock.Lines.Count);
 
             for (var i = 0; i < lines.Length - 1; i += 13) {
-                var alone = TextMeasurer.CreateTextBlock (lines[i], font, 13, unbounded, TextAlignment.Left, SKColors.Black.ToDrawingColor ());
-                var start = block.Lines[i].Start;
+                var alone = TextMeasurer.CreateTextBlock (lines[i], font, 13, unbounded, RenderTextAlignment.Left, SKColors.Black.ToDrawingColor ());
+                var start = block.SkiaBlock.Lines[i].Start;
 
                 foreach (var offset in new[] { 5, 40, lines[i].Length }) {
-                    var expected = alone.GetCaretInfo (new CaretPosition (offset)).CaretRectangle;
-                    var actual = block.GetCaretInfo (new CaretPosition (start + offset)).CaretRectangle;
+                    var expected = alone.GetCaretInfo (offset).CaretRectangle;
+                    var actual = block.GetCaretInfo (start + offset).CaretRectangle;
 
                     Assert.Equal (expected.Left, actual.Left, 0.01f);
                     Assert.Equal (expected.Height, actual.Height, 0.01f);
@@ -102,7 +102,7 @@ namespace Majorsilence.Forms.Tests
             box.Colorizer = Tags;
 
             var before = GC.GetAllocatedBytesForCurrentThread ();
-            _ = box.document.GetTextBlock ().Lines;
+            _ = box.document.GetTextBlock ().SkiaBlock.Lines;
 
             return GC.GetAllocatedBytesForCurrentThread () - before;
         }
@@ -113,7 +113,7 @@ namespace Majorsilence.Forms.Tests
             // The document keeps its own block. In the shared cache, every edit's whole-document layout was a new
             // entry kept alive: 18 MB a keystroke in a 400,000-character document.
             using var box = new TextBox { Multiline = true, Text = Xml (8_000) };
-            _ = box.document.GetTextBlock ().Lines;
+            _ = box.document.GetTextBlock ().SkiaBlock.Lines;
 
             var before = TextMeasurer.CachedLayoutCount;
 
@@ -121,7 +121,7 @@ namespace Majorsilence.Forms.Tests
 
             for (var i = 0; i < 10; i++) {
                 box.document.InsertText ("x");
-                _ = box.document.GetTextBlock ().Lines;
+                _ = box.document.GetTextBlock ().SkiaBlock.Lines;
             }
 
             Assert.Equal (before, TextMeasurer.CachedLayoutCount);

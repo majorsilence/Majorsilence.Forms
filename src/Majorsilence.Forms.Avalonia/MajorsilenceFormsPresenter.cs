@@ -209,7 +209,7 @@ namespace Majorsilence.Forms
                 // scene draws nothing (HostedSurface defaults to a transparent background).
                 surface.Canvas.Clear (SKColors.Transparent);
 
-                _host.RenderFrame (surface.Canvas, fb.Size.Width, fb.Size.Height, Scale);
+                _host.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), fb.Size.Width, fb.Size.Height, Scale);
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[CF] Presenter PaintFrame error: {ex.Message}");
             } finally {

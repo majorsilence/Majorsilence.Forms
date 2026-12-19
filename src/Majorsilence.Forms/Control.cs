@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -878,7 +877,7 @@ namespace Majorsilence.Forms
 
         // The back buffer's pixels as a Skia bitmap. Only the tests use this, by reflection, to read what a control
         // painted; it goes when they read RenderBuffer instead (#686 stage 4).
-        internal SKBitmap GetBackBuffer () => GetRenderBuffer ().Bitmap;
+        internal SkiaSharp.SKBitmap GetBackBuffer () => GetRenderBuffer ().Bitmap;
 
         /// <summary>
         ///  Returns the closest ContainerControl in the control's chain of parent controls
@@ -1229,10 +1228,9 @@ namespace Majorsilence.Forms
             if (w <= 0 || h <= 0)
                 return;
 
-            var info = new SKImageInfo (w, h, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-            using var bitmap = new SKBitmap (info);
-            using var canvas = new SKCanvas (bitmap);
-            var args = new PaintEventArgs (info, canvas, scaling);
+            using var buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (w, h);
+            using var paint = buffer.Open (subpixelText: false);
+            var args = new PaintEventArgs (new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (w, h), paint.Render, scaling);
             RaisePaintBackground (args);
             RaisePaint (args);
         }
@@ -1920,12 +1918,12 @@ namespace Majorsilence.Forms
                 if (!control.Visible || control.Width <= 0 || control.Height <= 0)
                     continue;
 
-                var info = new SKImageInfo (control.ScaledSize.Width, control.ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (control.ScaledSize.Width, control.ScaledSize.Height);
                 var buffer = control.GetRenderBuffer ();
 
                 if (control.NeedsPaint) {
                     using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
-                        var args = new PaintEventArgs (info, paint.Canvas, paint.Render, Scaling);
+                        var args = new PaintEventArgs (info, paint.Render, Scaling);
 
                         control.RaisePaintBackground (args);
                         control.RaisePaint (args);

@@ -3,7 +3,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using Majorsilence.Forms.Backends;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

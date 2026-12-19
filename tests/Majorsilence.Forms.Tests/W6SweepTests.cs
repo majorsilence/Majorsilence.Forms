@@ -65,7 +65,7 @@ public class W6SweepTests
         // With no ErrorImage a failed load leaves the box empty, as it always did.
         box.ImageLocation = missing;
         Assert.True (box.IsErrored);
-        Assert.Null (box.SKImage);
+        Assert.Null (box.DisplayImage);
 
         var marker = new SKBitmap (8, 8);
         marker.Erase (SKColors.Magenta);
@@ -74,8 +74,8 @@ public class W6SweepTests
         box.ImageLocation = missing + "b";
 
         Assert.True (box.IsErrored);
-        Assert.NotNull (box.SKImage);
-        Assert.Equal (SKColors.Magenta, box.SKImage!.GetSKBitmap ()!.GetPixel (2, 2));
+        Assert.NotNull (box.DisplayImage);
+        Assert.Equal (SKColors.Magenta, box.DisplayImage!.GetSKBitmap ()!.GetPixel (2, 2));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class W6SweepTests
             using var blocking = new PictureBox { Width = 40, Height = 40 };
             Assert.True (blocking.WaitOnLoad);
             blocking.ImageLocation = file;
-            Assert.NotNull (blocking.SKImage);
+            Assert.NotNull (blocking.DisplayImage);
 
             // Cleared, the assignment starts a background load and returns before it finishes; the
             // placeholder is what is on screen meanwhile.
@@ -110,7 +110,7 @@ public class W6SweepTests
             };
 
             background.ImageLocation = file;
-            Assert.Equal (SKColors.Blue, background.SKImage!.GetSKBitmap ()!.GetPixel (1, 1));
+            Assert.Equal (SKColors.Blue, background.DisplayImage!.GetSKBitmap ()!.GetPixel (1, 1));
             background.CancelAsync ();
         } finally {
             // The background load may still hold the file: CancelAsync stops the decode and the

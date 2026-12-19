@@ -1,8 +1,6 @@
 using System.Drawing;
 using Majorsilence.Forms.SpellCheck;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
-using Topten.RichTextKit;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -118,7 +116,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Gets the TextBox's text block.
         /// </summary>
-        internal TextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
+        internal RenderTextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
 
         /// <summary>
         /// Gets the TextBox's text origin.
@@ -138,6 +136,6 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Updates the TextBox's scroll bars.
         /// </summary>
-        internal void UpdateScrollBars (TextBox control, TextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
+        internal void UpdateScrollBars (TextBox control, RenderTextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
     }
 }

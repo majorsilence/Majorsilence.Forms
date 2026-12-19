@@ -46,7 +46,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
             var align = GridAlignment (horizontal, out var centre);
             var tb = TextLayoutEngine.CreateTextBlock (text, font, fontSize, new Size (bounds.Width, int.MaxValue), align, color, maxLines, ellipsis,
-                rasterisation: paintOptions is null ? -1 : ((int)paintOptions.Edging << 4) | (int)paintOptions.Hinting, decoration: decoration, direction: direction);
+                rasterisation: paintOptions is null ? -1 : ((int)paintOptions.Edging << 4) | (int)paintOptions.Hinting, decoration: decoration, direction: direction).SkiaBlock;
             var location = bounds.Location;
 
             location.Y = VerticalTextOrigin (vertical, bounds, (int)tb.MeasuredHeight);
@@ -93,6 +93,12 @@ namespace Majorsilence.Forms.Drawing.Rendering
         // GDI centres each line on a whole pixel, rounding odd slack down (DT_CENTER halves it in integer arithmetic);
         // RichTextKit centres by halving it exactly, so a line with odd slack sat half a pixel right, every stem smeared
         // across two columns. So centred text is laid out left aligned and each line painted where GDI centres it.
+        internal static RenderTextAlignment GridAlignment (RenderTextAlignment alignment, out bool centre)
+        {
+            centre = alignment == RenderTextAlignment.Center && GdiTextLayout.Applies;
+            return centre ? RenderTextAlignment.Left : alignment;
+        }
+
         internal static TextAlignment GridAlignment (TextAlignment alignment, out bool centre)
         {
             centre = alignment == TextAlignment.Center && GdiTextLayout.Applies;

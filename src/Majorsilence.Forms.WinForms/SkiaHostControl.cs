@@ -95,7 +95,7 @@ namespace Majorsilence.Forms.WinForms
                 if (ClearColor is { } clear)
                     surface.Canvas.Clear (clear);
 
-                _owner ()?.RenderFrame (surface.Canvas, width, height, _scaling ());
+                _owner ()?.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), width, height, _scaling ());
                 surface.Canvas.Flush ();
             } finally {
                 _backBuffer.UnlockBits (data);

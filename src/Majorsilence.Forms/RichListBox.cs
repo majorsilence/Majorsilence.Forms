@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using Majorsilence.Forms.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -246,7 +245,8 @@ namespace Majorsilence.Forms
         private static Color SoftForeground ()
         {
             var c = Theme.ForegroundColor;
-            return c.ToSKColor ().WithAlpha ((byte) (c.ToSKColor ().Alpha * 0.62)).ToDrawingColor ();
+            var argb = c.ToPaintColor ();
+            return System.Drawing.Color.FromArgb ((byte) (argb.A * 0.62), argb);
         }
     }
 }

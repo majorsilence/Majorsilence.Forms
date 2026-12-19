@@ -68,7 +68,7 @@ namespace Majorsilence.Forms.Tests
             var block = TextMeasurer.CreateTextBlock (text, RenderTypeface.From (SKTypeface.Default), 12, new Size (300, 30), maxLines: 1);
             var marked = TextMeasurer.CreateTextBlock ("one»two", RenderTypeface.From (SKTypeface.Default), 12, new Size (300, 30), maxLines: 1);
 
-            Assert.Equal (1, block.Lines.Count);
+            Assert.Equal (1, block.SkiaBlock.Lines.Count);
             Assert.Equal (marked.MeasuredWidth, block.MeasuredWidth);
         }
     }

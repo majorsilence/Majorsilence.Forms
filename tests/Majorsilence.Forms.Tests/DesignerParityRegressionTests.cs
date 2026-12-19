@@ -162,7 +162,7 @@ namespace Majorsilence.Forms.Tests
             using var bitmap = new SkiaSharp.SKBitmap (48, 48);
             bitmap.Erase (SkiaSharp.SKColors.Red);
             var box = new PictureBox { Bounds = new Rectangle (0, 0, 34, 34), SizeMode = PictureBoxSizeMode.Zoom, Padding = new Padding (9) };
-            box.SetSKImage (Majorsilence.Forms.Drawing.Bitmap.Own (bitmap.Copy ()));
+            box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (bitmap.Copy ()));
             box.Style.BackgroundPaintColor = SkiaSharp.SKColors.White.ToDrawingColor ();
             form.Controls.Add (box);
             form.Show ();

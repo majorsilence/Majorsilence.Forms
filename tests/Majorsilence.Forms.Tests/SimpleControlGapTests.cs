@@ -666,7 +666,7 @@ namespace Majorsilence.Forms.Tests
             list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (frame));
             using var target = new SKBitmap (40, 40);
             using var canvas = new SKCanvas (target);
-            var g = new Graphics (canvas);
+            var g = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas));
 
             list.Draw (g, 0, 0, 0);   // a held index draws
             Assert.Throws<ArgumentOutOfRangeException> (() => list.Draw (g, 0, 0, 1));

@@ -33,7 +33,7 @@ namespace Majorsilence.Forms.Tests
 
             // The internal SKCanvas constructor: the tests assembly has InternalsVisibleTo, and there
             // is no public factory that wraps a canvas (FromImage owns its own).
-            return (bitmap, new MFGraphics (canvas), canvas);
+            return (bitmap, new MFGraphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)), canvas);
         }
 
         private static int InkCount (SKBitmap bitmap)

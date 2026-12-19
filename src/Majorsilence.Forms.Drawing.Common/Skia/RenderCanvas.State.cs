@@ -75,6 +75,22 @@ namespace Majorsilence.Forms.Drawing.Rendering
         /// <summary>The clip in device pixels: exact, but blind to the transform.</summary>
         public Rectangle DeviceClipBounds => canvas.DeviceClipBounds.ToRectangle ();
 
+        /// <summary>
+        /// The exact device clip mapped back through the current matrix and rounded: in logical units under a logical
+        /// matrix, device pixels under a device one. The device clip itself when the matrix has no inverse.
+        /// </summary>
+        /// <remarks><c>LocalClipBounds</c> is outset by a pixel for antialiasing, which made a rectangle one unit too big.</remarks>
+        public Rectangle DeviceClipInLocalUnits ()
+        {
+            var device = canvas.DeviceClipBounds;
+
+            if (!canvas.TotalMatrix.TryInvert (out var inverse))
+                return new Rectangle (device.Left, device.Top, device.Width, device.Height);
+
+            var local = inverse.MapRect (new SKRect (device.Left, device.Top, device.Right, device.Bottom));
+            return Rectangle.Round (new RectangleF (local.Left, local.Top, local.Width, local.Height));
+        }
+
         public bool HasIdentityTransform => canvas.TotalMatrix.IsIdentity;
 
         /// <summary>Clips to <paramref name="path"/> itself, curves and its own fill mode included (GFX-24).</summary>

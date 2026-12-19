@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Majorsilence.Forms.Animation;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

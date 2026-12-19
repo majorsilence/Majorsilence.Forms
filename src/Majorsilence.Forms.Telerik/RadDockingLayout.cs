@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -131,11 +131,8 @@ namespace Majorsilence.Forms.Telerik
             if (face.Height <= 0)
                 return;
 
-            using var shader = SKShader.CreateLinearGradient (
-                new SKPoint (face.Left, face.Top), new SKPoint (face.Left, face.Bottom),
-                new[] { CaptionTop.ToSKColor (), CaptionBottom.ToSKColor () }, SKShaderTileMode.Clamp);
-            using var paint = new SKPaint { Shader = shader };
-            e.Canvas.DrawRect (new SKRect (face.Left, face.Top, face.Right, face.Bottom), paint);
+            e.Render.FillLinearGradientLTRB (face.Left, face.Top, face.Right, face.Bottom, new PointF (face.Left, face.Top), new PointF (face.Left, face.Bottom),
+                [CaptionTop, CaptionBottom]);
         }
 
         internal enum CaptionButton { Close, Pin }
@@ -352,9 +349,10 @@ namespace Majorsilence.Forms.Telerik
 
             if (CaptionArea (strip) is { } area && shown is not null) {
                 var band = Device (area);
-                using var caption_border = new SKPaint { Color = Color.FromArgb (0x9E, 0xB8, 0xDE).ToSKColor (), IsStroke = true };
                 FillCaption (strip, e, band);
-                e.Canvas.DrawRect (band.Left - 0.5f, band.Top - 0.5f, band.Width + 1, band.Height + 1, caption_border);
+                // A hairline (stroke width 0); the edges are x + w, as SKCanvas.DrawRect (x, y, w, h) sums them.
+                e.Render.StrokeRectangle (Color.FromArgb (0x9E, 0xB8, 0xDE), 0, band.Left - 0.5f, band.Top - 0.5f,
+                    (band.Left - 0.5f) + (band.Width + 1), (band.Top - 0.5f) + (band.Height + 1));
 
                 var buttons = CaptionButtons (strip, shown);
                 var text_right = buttons.Count > 0 ? Device (buttons.Last ().rect).Left : band.Right;
@@ -362,7 +360,8 @@ namespace Majorsilence.Forms.Telerik
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, text_right - band.Left - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
 
-                using var glyph = new SKPaint { Color = fore.ToSKColor (), IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
+                var glyph_width = Math.Max (1, strip.LogicalToDeviceUnits (1));
+                var glyph = new RenderStroke (glyph_width);
 
                 foreach (var (button, rect) in buttons) {
                     var d = Device (rect);
@@ -371,18 +370,18 @@ namespace Majorsilence.Forms.Telerik
                     var r = strip.LogicalToDeviceUnits (4);
 
                     if (button == CaptionButton.Close) {
-                        e.Canvas.DrawLine (cx - r, cy - r, cx + r, cy + r, glyph);
-                        e.Canvas.DrawLine (cx + r, cy - r, cx - r, cy + r, glyph);
+                        e.Render.StrokeLine (fore, glyph, cx - r, cy - r, cx + r, cy + r, antialias: true);
+                        e.Render.StrokeLine (fore, glyph, cx + r, cy - r, cx - r, cy + r, antialias: true);
                     } else if (strip is AutoHideTabStrip) {
                         // The pin lying down: the window is out, a click pins it back.
-                        e.Canvas.DrawRect (cx - r, cy - r / 2f, r * 1.5f, r, glyph);
-                        e.Canvas.DrawLine (cx - r - r / 2f, cy, cx - r, cy, glyph);
-                        e.Canvas.DrawLine (cx + r / 2f, cy - r, cx + r / 2f, cy + r, glyph);
+                        e.Render.StrokeRectangle (fore, glyph_width, cx - r, cy - r / 2f, (cx - r) + r * 1.5f, (cy - r / 2f) + r, antialias: true);
+                        e.Render.StrokeLine (fore, glyph, cx - r - r / 2f, cy, cx - r, cy, antialias: true);
+                        e.Render.StrokeLine (fore, glyph, cx + r / 2f, cy - r, cx + r / 2f, cy + r, antialias: true);
                     } else {
                         // The pin standing: the window is docked, a click auto-hides it.
-                        e.Canvas.DrawRect (cx - r / 2f, cy - r, r, r * 1.5f, glyph);
-                        e.Canvas.DrawLine (cx, cy + r / 2f, cx, cy + r + r / 2f, glyph);
-                        e.Canvas.DrawLine (cx - r, cy + r / 2f, cx + r, cy + r / 2f, glyph);
+                        e.Render.StrokeRectangle (fore, glyph_width, cx - r / 2f, cy - r, (cx - r / 2f) + r, (cy - r) + r * 1.5f, antialias: true);
+                        e.Render.StrokeLine (fore, glyph, cx, cy + r / 2f, cx, cy + r + r / 2f, antialias: true);
+                        e.Render.StrokeLine (fore, glyph, cx - r, cy + r / 2f, cx + r, cy + r / 2f, antialias: true);
                     }
                 }
             }
@@ -399,9 +398,9 @@ namespace Majorsilence.Forms.Telerik
             if (ws.Count <= 1 || !shape.Headers)
                 return;
 
-            using var unselFill = new SKPaint { Color = Color.FromArgb (0xE1, 0xE1, 0xE1).ToSKColor () };
-            using var selFill = new SKPaint { Color = Color.FromArgb (0xFF, 0xFF, 0xFF).ToSKColor () };
-            using var border = new SKPaint { Color = Color.FromArgb (0xB0, 0xB0, 0xB0).ToSKColor (), IsStroke = true };
+            var unselFill = Color.FromArgb (0xE1, 0xE1, 0xE1);
+            var selFill = Color.FromArgb (0xFF, 0xFF, 0xFF);
+            var border = Color.FromArgb (0xB0, 0xB0, 0xB0);
 
             var flowed = FlowHeaders (strip, ws, out var rows);
             state.RowCount = rows;
@@ -417,8 +416,9 @@ namespace Majorsilence.Forms.Telerik
                 var logical = new Rectangle (client.Left + flow.Left, origin + flow.Top, flow.Width, flow.Height);
                 var r = Device (logical);
 
-                e.Canvas.DrawRect (r.Left, r.Top, r.Width, r.Height, w == selected ? selFill : unselFill);
-                e.Canvas.DrawRect (r.Left + 0.5f, r.Top + 0.5f, r.Width - 1, r.Height - 1, border);
+                e.Render.FillRectangle (w == selected ? selFill : unselFill, r.Left, r.Top, r.Width, r.Height);
+                // A hairline; edges summed as SKCanvas.DrawRect (x, y, w, h) sums them.
+                e.Render.StrokeRectangle (border, 0, r.Left + 0.5f, r.Top + 0.5f, (r.Left + 0.5f) + (r.Width - 1), (r.Top + 0.5f) + (r.Height - 1));
 
                 e.Render.DrawText (Caption (w), font, deviceFontSize,
                     new Rectangle (r.Left + pad, r.Top, Math.Max (0, r.Width - pad - 4), r.Height),
@@ -436,9 +436,9 @@ namespace Majorsilence.Forms.Telerik
                 var box = new Rectangle (client.Right - CloseBoxWidth - 3, origin + ((HeaderHeight - CloseBoxWidth) / 2), CloseBoxWidth, CloseBoxWidth);
                 var d = Device (box);
                 var inset = strip.LogicalToDeviceUnits (4);
-                using var cross = new SKPaint { Color = fore.ToSKColor (), IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
-                e.Canvas.DrawLine (d.Left + inset, d.Top + inset, d.Right - inset, d.Bottom - inset, cross);
-                e.Canvas.DrawLine (d.Right - inset, d.Top + inset, d.Left + inset, d.Bottom - inset, cross);
+                var cross = new RenderStroke (Math.Max (1, strip.LogicalToDeviceUnits (1)));
+                e.Render.StrokeLine (fore, cross, d.Left + inset, d.Top + inset, d.Right - inset, d.Bottom - inset, antialias: true);
+                e.Render.StrokeLine (fore, cross, d.Right - inset, d.Top + inset, d.Left + inset, d.Bottom - inset, antialias: true);
                 state.CloseRects.Add ((target, box));
             }
         }

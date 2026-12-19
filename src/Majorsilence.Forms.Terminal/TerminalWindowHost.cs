@@ -139,7 +139,7 @@ namespace Majorsilence.Forms.Terminal
             screen.Save ();
             screen.Translate (Location.X, Location.Y);
             screen.ClipRect (new SKRect (0, 0, physW, physH));
-            _owner.RenderFrame (screen, physW, physH, scaling);
+            _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (screen), physW, physH, scaling);
             screen.Restore ();
         }
     }

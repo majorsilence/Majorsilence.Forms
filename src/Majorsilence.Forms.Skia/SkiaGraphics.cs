@@ -307,7 +307,7 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Clears the entire surface to the specified color.</summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public void Clear (Color color) => canvas.Clear (color.ToSKColor ());
+        public void Clear (Color color) => canvas.Clear (Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (color));
 
         private static SKPath CreatePolygonPath (PointF[] points, bool close)
         {

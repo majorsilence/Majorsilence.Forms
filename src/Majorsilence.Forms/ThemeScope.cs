@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

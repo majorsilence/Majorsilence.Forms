@@ -452,8 +452,8 @@ namespace Majorsilence.Forms.Tests
 
             box.Load (WriteImage (12, 9));
 
-            Assert.NotNull (box.SKImage);
-            Assert.Equal (12, box.SKImage!.Width);
+            Assert.NotNull (box.DisplayImage);
+            Assert.Equal (12, box.DisplayImage!.Width);
             Assert.False (box.IsErrored);
         }
 
@@ -466,7 +466,7 @@ namespace Majorsilence.Forms.Tests
             box.ImageLocation = Path.Combine (Path.GetTempPath (), "majorsilence-does-not-exist.png");
 
             Assert.True (box.IsErrored);
-            Assert.Null (box.SKImage);
+            Assert.Null (box.DisplayImage);
         }
 
         // ---------------- SMP-21: the async load pattern works
@@ -487,7 +487,7 @@ namespace Majorsilence.Forms.Tests
             Assert.NotNull (completed);
             Assert.Null (completed!.Error);
             Assert.False (completed.Cancelled);
-            Assert.NotNull (box.SKImage);
+            Assert.NotNull (box.DisplayImage);
         }
 
         [Fact]

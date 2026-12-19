@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Drawing;
 using Majorsilence.Forms.Backends;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -227,17 +226,17 @@ namespace Majorsilence.Forms
 
             switch (BackgroundImageLayout) {
                 case ImageLayout.None: {
-                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (0, 0, image_w, image_h));
+                        Majorsilence.Forms.Drawing.Rendering.RenderPrimitives.DrawBitmapLTRB (e.Render, skBmp, 0, 0, image_w, image_h);
                         break;
                     }
                 case ImageLayout.Center: {
                         var x = (width - image_w) / 2f;
                         var y = (height - image_h) / 2f;
-                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + image_w, y + image_h));
+                        Majorsilence.Forms.Drawing.Rendering.RenderPrimitives.DrawBitmapLTRB (e.Render, skBmp, x, y, x + image_w, y + image_h);
                         break;
                     }
                 case ImageLayout.Stretch: {
-                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (0, 0, width, height));
+                        Majorsilence.Forms.Drawing.Rendering.RenderPrimitives.DrawBitmapLTRB (e.Render, skBmp, 0, 0, width, height);
                         break;
                     }
                 case ImageLayout.Zoom: {
@@ -246,14 +245,14 @@ namespace Majorsilence.Forms
                         var h = skBmp.Height * scale;
                         var x = (width - w) / 2f;
                         var y = (height - h) / 2f;
-                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + w, y + h));
+                        Majorsilence.Forms.Drawing.Rendering.RenderPrimitives.DrawBitmapLTRB (e.Render, skBmp, x, y, x + w, y + h);
                         break;
                     }
                 case ImageLayout.Tile:
                 default: {
                         for (var y = 0; y < height; y += image_h)
                             for (var x = 0; x < width; x += image_w)
-                                e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + image_w, y + image_h));
+                                Majorsilence.Forms.Drawing.Rendering.RenderPrimitives.DrawBitmapLTRB (e.Render, skBmp, x, y, x + image_w, y + image_h);
                         break;
                     }
             }
@@ -656,10 +655,10 @@ namespace Majorsilence.Forms
                 return;
 
             var size = ScaledSize;
-            var info = new SKImageInfo (size.Width, size.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+            var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (size.Width, size.Height);
 
             using (var paint = GetRenderBuffer ().Open (subpixelText: false)) {
-                var args = new PaintEventArgs (info, paint.Canvas, paint.Render, Scaling);
+                var args = new PaintEventArgs (info, paint.Render, Scaling);
 
                 RaisePaintBackground (args);
                 RaisePaint (args);
@@ -994,7 +993,7 @@ namespace Majorsilence.Forms
         {
             Guard.ThrowIfNull (bitmap);
 
-            if (bitmap.GetSKBitmap () is not { } surface)
+            if (bitmap.Width <= 0 || bitmap.Height <= 0)
                 return;
 
             // Upstream clips the requested rectangle to the control and to the bitmap, and draws
@@ -1006,13 +1005,15 @@ namespace Majorsilence.Forms
                 return;
 
             var scaling = (float) Scaling;
-            var info = new SkiaSharp.SKImageInfo (surface.Width, surface.Height, SkiaSharp.SKImageInfo.PlatformColorType, SkiaSharp.SKAlphaType.Premul);
+            using var canvas = Majorsilence.Forms.Drawing.Rendering.RenderCanvas.ForImage (bitmap);
 
-            using var canvas = new SkiaSharp.SKCanvas (surface);
-            var args = new PaintEventArgs (info, canvas, scaling);
+            if (canvas is null)
+                return;
+
+            var args = new PaintEventArgs (new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (bitmap.Width, bitmap.Height), canvas, scaling);
 
             canvas.Save ();
-            canvas.ClipRect (SkiaSharp.SKRect.Create (wanted.Left, wanted.Top, wanted.Width, wanted.Height));
+            canvas.ClipRectLTRB (wanted.Left, wanted.Top, wanted.Right, wanted.Bottom);
             canvas.Translate (targetBounds.Left, targetBounds.Top);
 
             RaisePaintBackground (args);
@@ -1253,35 +1254,16 @@ namespace Majorsilence.Forms
     }
 
     /// <summary>
-    /// Conversion helpers between <see cref="System.Drawing.Color"/> and <see cref="SKColor"/>.
+    /// Colour helpers: what a stored colour paints as.
     /// </summary>
     internal static class ColorCompatExtensions
     {
-        /// <summary>Converts a <see cref="System.Drawing.Color"/> to an <see cref="SKColor"/>.</summary>
-        /// <remarks>
-        /// A system color (<c>SystemColors.Control</c>, a deserialised <c>KnownColor.Control</c>) converts
-        /// to this library's palette value, not the runtime's channels for it -- see <see cref="SystemColors"/>.
-        /// </remarks>
-        internal static SKColor ToSKColor (this Color color) => Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (color);
-
         // What a stored theme or style colour holds: the ARGB this library paints, with a system colour already
         // resolved through SystemColorPalette and no name, as the SKColor storage it replaced did.
         // SKColor.WithAlpha's counterpart, so code that moved off SKColor keeps reading the same (#686).
         internal static Color WithAlpha (this Color color, byte alpha) => Color.FromArgb (alpha, color);
 
-        // Gradient stops for an SKShader. Allocates, so only for code that already built its colour array per paint.
-        internal static SKColor[] ToSKColors (this Color[] colors)
-        {
-            var result = new SKColor[colors.Length];
-            for (var i = 0; i < colors.Length; i++)
-                result[i] = colors[i].ToSKColor ();
-            return result;
-        }
-
         internal static Color ToPaintColor (this Color color) => Color.FromArgb (Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (color).ToArgb ());
-
-        /// <summary>Converts an <see cref="SKColor"/> to a <see cref="System.Drawing.Color"/>.</summary>
-        internal static Color ToDrawingColor (this SKColor color) => Color.FromArgb (color.Alpha, color.Red, color.Green, color.Blue);
     }
 
     /// <summary>Extension methods for converting <see cref="Majorsilence.Forms.Drawing.Image"/> to SkiaSharp bitmaps. Fully cross-platform (Skia-backed, no GDI+).</summary>

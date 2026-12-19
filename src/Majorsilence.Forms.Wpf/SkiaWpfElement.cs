@@ -153,7 +153,7 @@ namespace Majorsilence.Forms.Wpf
                 {
                     if (ClearColor is { } clear)
                         surface.Canvas.Clear (clear);
-                    _owner ()?.RenderFrame (surface.Canvas, physW, physH, scale);
+                    _owner ()?.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), physW, physH, scale);
                     surface.Canvas.Flush ();
                 }
                 _bitmap.AddDirtyRect (new Int32Rect (0, 0, physW, physH));

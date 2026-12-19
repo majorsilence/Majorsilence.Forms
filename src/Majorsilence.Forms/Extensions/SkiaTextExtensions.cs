@@ -1,7 +1,5 @@
 using System.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
-using Topten.RichTextKit;
 
 namespace Majorsilence.Forms
 {
@@ -10,8 +8,6 @@ namespace Majorsilence.Forms
     /// </summary>
     internal static class SkiaTextExtensions
     {
-        private static readonly TextPaintOptions _defaultPaintOptions = TextPainter.DefaultOptions;
-
         /// <summary>
         /// Narrows a wrapping text box to the whole lines that fit, as upstream's
         /// <c>TextFormatFlags.TextBoxControl</c> does: <c>ControlPaint.CreateTextFormatFlags</c> ORs
@@ -61,19 +57,19 @@ namespace Majorsilence.Forms
         /// <remarks>The control font's Underline and Strikeout are drawn, as upstream draws a control's text in
         /// an underlined or struck-out font.</remarks>
         public static void DrawText (this RenderCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
-            => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, paintOptions: null, TextMeasurer.DecorationOf (control.Font), TextMeasurer.ReadingDirectionOf (control));
+            => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, glyphs: null, TextMeasurer.DecorationOf (control.Font), TextMeasurer.ReadingDirectionOf (control));
 
         /// <summary>
         /// Draws a string of text.
         /// </summary>
         public static void DrawText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
-            => DrawText (canvas, text, font, fontSize, bounds, color, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, paintOptions: null);
+            => DrawText (canvas, text, font, fontSize, bounds, color, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, glyphs: null);
 
         /// <summary>
         /// Draws a string of text with caller-chosen glyph rasterisation; null means the library default.
         /// <c>Graphics.TextRenderingHint</c> reaches the text through here (GFX-08).
         /// </summary>
-        internal static void DrawText (RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, TextPaintOptions? paintOptions, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawText (RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, RenderGlyphs? glyphs, int decoration = 0, RenderTextDirection direction = RenderTextDirection.Auto)
         {
             // The theme's selection colour only when there is a selection to paint (TextPainter.DrawBox).
             var selection = selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd
@@ -81,10 +77,10 @@ namespace Majorsilence.Forms
                 : default;
 
             canvas.DrawTextBox (text, font, fontSize, bounds, color, TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
-                selectionStart, selectionEnd, selection, maxLines, ellipsis, paintOptions, decoration, direction);
+                selectionStart, selectionEnd, selection, maxLines, ellipsis, glyphs, decoration, direction);
         }
 
-        private static TextAlignment GridAlignment (TextAlignment alignment, out bool centre)
+        private static RenderTextAlignment GridAlignment (RenderTextAlignment alignment, out bool centre)
             => TextPainter.GridAlignment (alignment, out centre);
 
         /// <summary>
@@ -106,7 +102,7 @@ namespace Majorsilence.Forms
 
         // As above; with underline false the access key is drawn like the rest of the text, as upstream
         // draws it while keyboard cues are hidden. The ampersands are still interpreted.
-        internal static void DrawMnemonicText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawMnemonicText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, RenderTextDirection direction = RenderTextDirection.Auto)
         {
             if (string.IsNullOrWhiteSpace (text))
                 return;
@@ -131,38 +127,25 @@ namespace Majorsilence.Forms
 
             canvas.Save ();
             canvas.Clip (bounds);
-            TextPainter.Paint (canvas.SkiaCanvas, tb, location, _defaultPaintOptions, centre ? bounds.Width : null);
+            canvas.PaintTextBlock (tb, location, centre ? bounds.Width : null);
             canvas.Restore ();
         }
 
         /// <summary>
         /// Draws a block of text.
         /// </summary>
-        public static void DrawTextBlock (this RenderCanvas canvas, TextBlock block, Point location, TextSelection selection)
-            => DrawTextBlock (canvas, block, new SKPoint (location.X, location.Y), selection);
+        public static void DrawTextBlock (this RenderCanvas canvas, RenderTextBlock block, Point location, TextSelection selection)
+            => DrawTextBlock (canvas, block, new PointF (location.X, location.Y), selection);
 
         // The location is a float: a paragraph of a text box's layout starts at a fraction of a pixel down the text, and the one
         // block it replaces drew its lines there (#690).
-        internal static void DrawTextBlock (this RenderCanvas canvas, TextBlock block, SKPoint location, TextSelection selection)
-        {
-            TextPaintOptions options;
-
-            if (!selection.IsEmpty ()) {
-                options = TextPainter.SelectionOptions (selection.Start, selection.End, selection.Color.ToSKColor ());
-            } else {
-                options = _defaultPaintOptions;
-            }
-
-            block.Paint (canvas.SkiaCanvas, location, options);
-
-            if (!selection.IsEmpty () && selection.TextColor is { } text_colour)
-                TextPainter.RepaintSelected (canvas.SkiaCanvas, block, location, selection.Start, selection.End, text_colour.ToSKColor ());
-        }
+        internal static void DrawTextBlock (this RenderCanvas canvas, RenderTextBlock block, PointF location, TextSelection selection)
+            => canvas.DrawTextBlock (block, location, !selection.IsEmpty (), selection.Start, selection.End, selection.Color, selection.TextColor);
 
         /// <summary>
         /// Draws a single line of text.
         /// </summary>
         public static void DrawTextLine (this RenderCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, bool ellipsis = false)
-            => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, -1, -1, null, 1, ellipsis, paintOptions: null, direction: TextMeasurer.ReadingDirectionOf (control));
+            => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, -1, -1, null, 1, ellipsis, glyphs: null, direction: TextMeasurer.ReadingDirectionOf (control));
     }
 }

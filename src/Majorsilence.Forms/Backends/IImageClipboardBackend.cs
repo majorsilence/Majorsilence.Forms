@@ -1,5 +1,4 @@
 using System.Threading.Tasks;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Backends
 {

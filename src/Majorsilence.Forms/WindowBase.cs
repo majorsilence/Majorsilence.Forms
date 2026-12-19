@@ -827,12 +827,12 @@ namespace Majorsilence.Forms
         public virtual ControlStyle CurrentStyle => Style;
 
         /// <summary>
-        /// Renders one frame of the Majorsilence.Forms scene into the supplied SkiaSharp canvas. This is the
+        /// Renders one frame of the Majorsilence.Forms scene into the supplied canvas. This is the
         /// backend-neutral paint pipeline: a platform backend creates/locks a surface at the physical
         /// pixel size and calls this. <paramref name="physW"/>/<paramref name="physH"/> are physical
         /// pixels; <paramref name="scaling"/> is the device scale factor.
         /// </summary>
-        internal void RenderFrame (SkiaSharp.SKCanvas canvas, int physW, int physH, double scaling)
+        internal void RenderFrame (Majorsilence.Forms.Drawing.Rendering.RenderCanvas canvas, int physW, int physH, double scaling)
         {
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
             // Every backend reaches here with the window's current scale, so this is where a move to a
@@ -840,7 +840,7 @@ namespace Majorsilence.Forms
             // fonts or cached art do it before anything is drawn.
             CheckDpiChanged ();
 
-            var skInfo = new SkiaSharp.SKImageInfo (physW, physH, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul);
+            var surface = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
 
             // Adapter and border widths are in LOGICAL pixels; canvas draws in PHYSICAL pixels.
             var logicalW = (int)Math.Round (physW / scaling);
@@ -861,24 +861,15 @@ namespace Majorsilence.Forms
             var clipped = false;
 
             if (Region is { } shape) {
-                var skRegion = shape.GetSKRegion ();
-
                 canvas.Save ();
                 clipped = true;
 
-                if (skRegion.IsEmpty) {
-                    // An empty region means "paint nothing" -- how a drag overlay is built before it has
-                    // any guides to show. Clipping to the empty PATH would not do it: Skia treats an
-                    // empty path as no clip at all, so the window painted in full.
-                    canvas.ClipRect (SkiaSharp.SKRect.Empty);
-                } else {
-                    using var path = skRegion.GetBoundaryPath ();
-                    path.Transform (SkiaSharp.SKMatrix.CreateScale ((float)scaling, (float)scaling));
-                    canvas.ClipPath (path, SkiaSharp.SKClipOperation.Intersect, antialias: true);
-                }
+                // An empty region means "paint nothing" -- how a drag overlay is built before it has any guides to
+                // show -- which the clip spells out, as clipping to the empty path would clip nothing.
+                canvas.ClipWindowRegion (shape, (float) scaling, 0, 0);
             }
 
-            var e = new PaintEventArgs (skInfo, canvas, scaling);
+            var e = new PaintEventArgs (surface, canvas, scaling);
 
             // A Form's OnPaintBackground / OnPaint overrides and Paint handlers draw in logical units,
             // like a control's (EVT-37); the window's own background and border are device pixels.
@@ -899,7 +890,7 @@ namespace Majorsilence.Forms
                 var client_y = physBorderTop + (ReferenceEquals (client, adapter) ? 0 : client.ScaledTop);
 
                 canvas.Translate ((float) (client_x / scaling), (float) (client_y / scaling));
-                canvas.ClipRect (new SkiaSharp.SKRect (0, 0, client.Width, client.Height));
+                canvas.ClipRectLTRB (0, 0, client.Width, client.Height);
 
                 // WinForms' Form derives from Control, so a Form.Paint handler runs immediately after
                 // OnPaint and before the child controls are drawn. WindowBase is not a Control, so the
@@ -919,15 +910,13 @@ namespace Majorsilence.Forms
                 PaintSizeGrip (e);
             }
 
-            // Clip canvas to the inner client area (excludes borders). SKRect's right and bottom are
+            // Clip canvas to the inner client area (excludes borders). The right and bottom edges are
             // exclusive, so the inner area ends at physW - physBorderRight. It used to end one pixel
             // further, which with a one-pixel border excluded nothing on those two sides: the adapter is
             // laid out at the window's full size from the top-left border inward, so anything filling the
             // client area -- a docked panel, a message box's button strip -- painted over the right and
             // bottom frame while the left and top stayed, and the frame looked cut off on two sides.
-            canvas.ClipRect (new SkiaSharp.SKRect (
-                physBorderLeft, physBorderTop,
-                physW - physBorderRight, physH - physBorderBottom));
+            canvas.ClipRectLTRB (physBorderLeft, physBorderTop, physW - physBorderRight, physH - physBorderBottom);
 
             adapter.RaisePaintBackground (e);
             adapter.RaisePaint (e);
@@ -958,18 +947,18 @@ namespace Majorsilence.Forms
             var physW = Math.Max (1, (int) Math.Round (client.Width * scaling));
             var physH = Math.Max (1, (int) Math.Round (client.Height * scaling));
 
-            using (var surface = SkiaSharp.SKSurface.Create (new SkiaSharp.SKImageInfo (physW, physH, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))) {
-                RenderFrame (surface.Canvas, physW, physH, scaling);
+            using (var buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888)) {
+                using (var paint = buffer.Open (subpixelText: false))
+                    RenderFrame (paint.Render, physW, physH, scaling);
 
-                using var image = surface.Snapshot ();
-                using var data = image.Encode (SkiaSharp.SKEncodedImageFormat.Png, 100);
+                var png = buffer.EncodePng ();
 
                 // Painting clears the controls' dirty flags, and a host frame loop that skips clean
                 // frames (Avalonia's does) would then never present a change that arrived just before
                 // the capture. Asking for a frame keeps the screen in step with what was captured.
                 Backend.Invalidate ();
 
-                return data.ToArray ();
+                return png;
             }
         }
 

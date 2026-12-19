@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -98,7 +97,7 @@ namespace Majorsilence.Forms
                 if (w > 0 && h > 0) {
                     EnsureContentBuffer (w, h);
                     using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
-                        ChildForm.RenderFrame (paint.Canvas, w, h, scaling);
+                        ChildForm.RenderFrame (paint.Render, w, h, scaling);
                     e.Render.DrawBuffer (content_buffer, 0, 0);
                 }
                 return;
@@ -157,7 +156,7 @@ namespace Majorsilence.Forms
                 if (cw > 0 && ch > 0) {
                     EnsureContentBuffer (cw, ch);
                     using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
-                        ChildForm.RenderFrame (paint.Canvas, cw, ch, scaling);
+                        ChildForm.RenderFrame (paint.Render, cw, ch, scaling);
                     e.Render.DrawBuffer (content_buffer, border, caption + border);
                 }
             }

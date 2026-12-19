@@ -252,6 +252,28 @@ namespace Majorsilence.Forms.Tests
             Assert.Throws<NotSupportedException> (() => list.Images.Remove (image));
         }
 
+        // Each frame is its own slice of the strip, left to right: a frame cut from the wrong place, or from the strip's
+        // start every time, gives two images of one colour.
+        [Fact]
+        public void AddStrip_cuts_one_image_per_frame_from_left_to_right ()
+        {
+            using var list = new ImageList { ImageSize = new System.Drawing.Size (16, 16) };
+            using var pixels = new SKBitmap (32, 16);
+
+            using (var canvas = new SKCanvas (pixels)) {
+                canvas.Clear (SKColors.Red);
+                using var blue = new SKPaint { Color = SKColors.Blue };
+                canvas.DrawRect (new SKRect (16, 0, 32, 16), blue);
+            }
+
+            using var strip = DrawingBitmap.Own (pixels.Copy ());
+
+            Assert.Equal (0, list.Images.AddStrip (strip));
+            Assert.Equal (2, list.Images.Count);
+            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (8, 8));
+            Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetSKBitmap ()!.GetPixel (8, 8));
+        }
+
         [Fact]
         public void AddStrip_rejects_a_strip_whose_height_is_not_the_image_height ()
         {

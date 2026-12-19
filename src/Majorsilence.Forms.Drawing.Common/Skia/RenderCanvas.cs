@@ -51,6 +51,9 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         private readonly bool owns_canvas;
 
+        /// <summary>A canvas over a 1 x 1 pixel of its own, for measuring text where nothing is drawn.</summary>
+        internal static RenderCanvas ForMeasuring () => new (new SKCanvas (new SKBitmap (1, 1)), ownsCanvas: true);
+
         /// <summary>A canvas, owned by the result, that draws straight into <paramref name="image"/>'s pixels; null when it has none.</summary>
         internal static RenderCanvas? ForImage (Image image)
             => image.GetSKBitmap () is { } bitmap ? new RenderCanvas (new SKCanvas (bitmap), ownsCanvas: true) : null;

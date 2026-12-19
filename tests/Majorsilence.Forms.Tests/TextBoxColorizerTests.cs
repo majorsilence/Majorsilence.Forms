@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Tests
 
             var block = control.document.GetTextBlock ();
 
-            Assert.Single (block.Lines.SelectMany (l => l.Runs));
+            Assert.Single (block.SkiaBlock.Lines.SelectMany (l => l.Runs));
         }
 
         [Fact]
@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Tests
             control.Colorizer = text => new[] { new TextSpanStyle (6, 5, SKColors.Red.ToDrawingColor ()) };
 
             var block = control.document.GetTextBlock ();
-            var runs = block.Lines.SelectMany (l => l.Runs).ToList ();
+            var runs = block.SkiaBlock.Lines.SelectMany (l => l.Runs).ToList ();
 
             Assert.True (runs.Count >= 2);
         }

@@ -122,7 +122,7 @@ namespace Majorsilence.Forms.Tests
             using var typeface = SKTypeface.FromFamilyName (family, weight, SKFontStyleWidth.Normal, slant);
 
             for (var i = 0; i < 2; i++) {   // the second time from the cache
-                var style = TextMeasurer.CreateTextBlock ($"Styled {i}", RenderTypeface.From (typeface), 12, new Size (300, 100)).Lines[0].Runs[0].Style;
+                var style = TextMeasurer.CreateTextBlock ($"Styled {i}", RenderTypeface.From (typeface), 12, new Size (300, 100)).SkiaBlock.Lines[0].Runs[0].Style;
                 Assert.Equal (typeface.FamilyName, style.FontFamily);
                 Assert.Equal (typeface.FontWeight, style.FontWeight);
                 Assert.Equal (typeface.FontSlant != SKFontStyleSlant.Upright, style.FontItalic);

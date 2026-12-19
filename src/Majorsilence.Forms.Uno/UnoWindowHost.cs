@@ -1299,7 +1299,7 @@ namespace Majorsilence.Forms.Uno
             _painting = true;
             _invalidatePending = false;
             try {
-                _owner.RenderFrame (e.Surface.Canvas, info.Width, info.Height, scaling);
+                _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (e.Surface.Canvas), info.Width, info.Height, scaling);
             } finally {
                 _painting = false;
             }

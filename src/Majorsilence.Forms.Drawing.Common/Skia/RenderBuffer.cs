@@ -44,6 +44,22 @@ namespace Majorsilence.Forms.Drawing.Rendering
             bitmap = new SKBitmap (new SKImageInfo (width, height, format.ToSkia (), SKAlphaType.Premul));
         }
 
+        private RenderBuffer (SKBitmap pixels) => bitmap = pixels;
+
+        /// <summary>
+        /// A deep copy of the pixels, never one sharing this buffer's memory: a copy drawn back into this buffer, as a
+        /// scroll does, would otherwise read pixels it was overwriting. Null when the copy cannot be allocated.
+        /// </summary>
+        public RenderBuffer? Copy () => BitmapCopy.Of (bitmap) is { } copy ? new RenderBuffer (copy) : null;
+
+        /// <summary>The pixels as a PNG file, encoded as a snapshot of a surface is.</summary>
+        public byte[] EncodePng ()
+        {
+            using var image = SKImage.FromBitmap (bitmap);
+            using var data = image.Encode (SKEncodedImageFormat.Png, 100);
+            return data.ToArray ();
+        }
+
         /// <summary>All the pixel bytes, row after row.</summary>
         public ReadOnlySpan<byte> PixelBytes => bitmap.GetPixelSpan ();
 

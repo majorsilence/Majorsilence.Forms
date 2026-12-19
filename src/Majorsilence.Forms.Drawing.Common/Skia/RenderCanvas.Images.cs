@@ -48,6 +48,28 @@ namespace Majorsilence.Forms.Drawing.Rendering
             DrawSampled (bitmap, source?.ToSkia () ?? new SKRect (0, 0, bitmap.Width, bitmap.Height), destination.ToSkia (), paint, options);
         }
 
+        /// <summary>
+        /// Draws all of <paramref name="image"/> into <paramref name="destination"/>, averaging the pixels a shrunk one
+        /// covers (linear filtering between linearly blended mipmaps).
+        /// </summary>
+        /// <remarks>
+        /// For a finished page shown smaller: the image reads the bitmap's pixels in place rather than copying them, so
+        /// the bitmap must not change while this draws.
+        /// </remarks>
+        public void DrawImageMipmapped (Image image, Rectangle destination, bool antialias)
+        {
+            if (image.GetSKBitmap () is not { } bitmap)
+                return;
+
+            using var paint = new SKPaint { IsAntialias = antialias };
+            using var pixels = bitmap.PeekPixels ();
+            using var skImage = pixels is null ? SKImage.FromBitmap (bitmap) : SKImage.FromPixels (pixels);
+
+            canvas.DrawImage (skImage, SKRect.Create (bitmap.Width, bitmap.Height),
+                SKRect.Create (destination.Left, destination.Top, destination.Width, destination.Height),
+                new SKSamplingOptions (SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+        }
+
         /// <summary>Draws <paramref name="image"/>'s own pixels at their size at <paramref name="rect"/>'s corner, clipped to it.</summary>
         public void DrawImageUnscaledAndClipped (Image image, Rectangle rect, in RenderImageOptions options)
         {

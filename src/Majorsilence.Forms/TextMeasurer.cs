@@ -1,8 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
-using Topten.RichTextKit;
 
 namespace Majorsilence.Forms
 {
@@ -21,10 +19,10 @@ namespace Majorsilence.Forms
 
         internal static int DecorationOf (Majorsilence.Forms.Drawing.Font? font) => TextLayoutEngine.DecorationOf (font);
 
-        internal static TextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, Color color = default, int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static RenderTextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, RenderTextAlignment alignment = RenderTextAlignment.Auto, Color color = default, int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, RenderTextDirection direction = RenderTextDirection.Auto)
             => TextLayoutEngine.CreateTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines, ellipsis, mnemonicIndex, rasterisation, decoration, direction);
 
-        internal static TextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color, int? maxLines)
+        internal static RenderTextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, RenderTextAlignment alignment, Color color, int? maxLines)
             => TextLayoutEngine.CreateUnsharedTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines);
 
         internal static int CachedBlockCount => TextLayoutEngine.CachedBlockCount;
@@ -69,7 +67,7 @@ namespace Majorsilence.Forms
             var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
 
             try {
-                var caret_rect = tb.GetCaretInfo (new CaretPosition (codePoint)).CaretRectangle;
+                var caret_rect = tb.GetCaretInfo (codePoint).CaretRectangle;
 
                 // We need to offset the caret to client bounds
                 var vertical = GetVerticalAlign (alignment);
@@ -89,7 +87,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the cursor location at the specified code point.
         /// </summary>
-        internal static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize)
+        internal static Rectangle GetCursorLocation (RenderTextBlock block, Point location, int codePoint, int fontSize)
             => GetCursorLocation (block, location, codePoint, fontSize, emptyLineHeight: 0);
 
         /// <summary>
@@ -97,14 +95,14 @@ namespace Majorsilence.Forms
         /// <paramref name="emptyLineHeight"/> (the height one line of this text would have) sizes the cursor the way a
         /// cursor on text is sized; zero falls back to a guess from <paramref name="fontSize"/>.
         /// </summary>
-        internal static Rectangle GetCursorLocation (TextBlock block, Point location, int codePoint, int fontSize, int emptyLineHeight)
+        internal static Rectangle GetCursorLocation (RenderTextBlock block, Point location, int codePoint, int fontSize, int emptyLineHeight)
         {
             // If there isn't any text the cursor height will be 0, so size it from one line of text, or failing that from the font size
             if (block.MeasuredHeight == 0)
                 return EmptyCursor (location, fontSize, emptyLineHeight);
 
             try {
-                return CursorRectangle (block.GetCaretInfo (new CaretPosition (codePoint)).CaretRectangle, location);
+                return CursorRectangle (block.GetCaretInfo (codePoint).CaretRectangle, location);
             } catch (ArgumentOutOfRangeException) {
                 return Rectangle.Empty;
             }
@@ -115,7 +113,7 @@ namespace Majorsilence.Forms
             => new Rectangle (location.X, location.Y + 1, 0, emptyLineHeight > 0 ? emptyLineHeight - 2 : fontSize + 2);
 
         // A caret rectangle of a block drawn at location, as a cursor: a pixel in from the line's top and bottom.
-        internal static Rectangle CursorRectangle (SKRect caret_rect, Point location)
+        internal static Rectangle CursorRectangle (RectangleF caret_rect, Point location)
             => new Rectangle (location.X + (int)caret_rect.Left, location.Y + (int)caret_rect.Top + 1, (int)caret_rect.Width, (int)caret_rect.Height - 2);
 
         /// <summary>
@@ -123,11 +121,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static int GetMaxCaretIndex (string text)
         {
-            var tb = new TextBlock ();
-
-            tb.AddText (text, new Style ());
-
-            return tb.CaretIndicies[tb.CaretIndicies.Count - 1];
+            return RenderTextBlock.MaxCaretIndex (text);
         }
 
         /// <summary>
@@ -141,27 +135,27 @@ namespace Majorsilence.Forms
         /// "#1 Fee" shows "Fee #1", each pixel for pixel the reordered caption drawn left to right. With RightToLeft.No a
         /// caption beginning in Hebrew (":שלום") is still a left-to-right paragraph: the colon stays at the left.
         /// </remarks>
-        internal static TextDirection ReadingDirectionOf (Control control)
+        internal static RenderTextDirection ReadingDirectionOf (Control control)
         {
             if (!ControlPaint.UsesUpstreamGlyphs)
-                return TextDirection.Auto;
+                return RenderTextDirection.Auto;
 
-            return control.RightToLeft == RightToLeft.Yes ? TextDirection.RTL : TextDirection.LTR;
+            return control.RightToLeft == RightToLeft.Yes ? RenderTextDirection.RTL : RenderTextDirection.LTR;
         }
 
-        internal static TextAlignment GetTextAlign (ContentAlignment alignment)
+        internal static RenderTextAlignment GetTextAlign (ContentAlignment alignment)
         {
             switch (alignment) {
                 case ContentAlignment.TopLeft:
                 case ContentAlignment.MiddleLeft:
                 case ContentAlignment.BottomLeft:
-                    return TextAlignment.Left;
+                    return RenderTextAlignment.Left;
                 case ContentAlignment.TopCenter:
                 case ContentAlignment.MiddleCenter:
                 case ContentAlignment.BottomCenter:
-                    return TextAlignment.Center;
+                    return RenderTextAlignment.Center;
                 default:
-                    return TextAlignment.Right;
+                    return RenderTextAlignment.Right;
             }
         }
 
@@ -172,8 +166,8 @@ namespace Majorsilence.Forms
         internal static (Majorsilence.Forms.Drawing.Rendering.RenderTextAlign Horizontal, Majorsilence.Forms.Drawing.Rendering.RenderTextAlign Vertical) RenderAlignment (ContentAlignment alignment)
         {
             var horizontal = GetTextAlign (alignment) switch {
-                TextAlignment.Left => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left,
-                TextAlignment.Center => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Center,
+                RenderTextAlignment.Left => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left,
+                RenderTextAlignment.Center => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Center,
                 _ => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Right,
             };
 
@@ -200,7 +194,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the character element closest to the specified point.
         /// </summary>
-        internal static HitTestResult HitTest (string text, Rectangle bounds, RenderTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
+        internal static RenderHitTest HitTest (string text, Rectangle bounds, RenderTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
         {
             var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
 

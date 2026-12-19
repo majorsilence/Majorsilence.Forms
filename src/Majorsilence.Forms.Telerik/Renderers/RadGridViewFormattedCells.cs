@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using Majorsilence.Forms.Telerik;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {

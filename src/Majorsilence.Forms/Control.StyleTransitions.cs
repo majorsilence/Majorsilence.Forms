@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Majorsilence.Forms.Animation;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

@@ -50,23 +50,23 @@ namespace Majorsilence.Forms.Tests
             var whole = document.GetTextBlock ();
             var map = laid_out.IndexMap;
 
-            Assert.Equal (whole.Lines.Count, laid_out.LineCount);
+            Assert.Equal (whole.SkiaBlock.Lines.Count, laid_out.LineCount);
             Assert.Equal (whole.MeasuredHeight, laid_out.MeasuredHeight, 0.05);
             Assert.Equal (whole.MeasuredWidth, laid_out.MeasuredWidth, 0.05);
 
             var stops = whole.CaretIndicies;
 
             // Every line starts where it did.
-            for (var line = 0; line < whole.Lines.Count; line++)
-                Assert.Equal (whole.Lines[line].Start, laid_out.GetLineStart (line));
+            for (var line = 0; line < whole.SkiaBlock.Lines.Count; line++)
+                Assert.Equal (whole.SkiaBlock.Lines[line].Start, laid_out.GetLineStart (line));
 
-            Assert.Equal (-1, laid_out.GetLineStart (whole.Lines.Count));
+            Assert.Equal (-1, laid_out.GetLineStart (whole.SkiaBlock.Lines.Count));
 
             // Every code point: its caret, its line, and the step from it either way.
             var total = map.ToCodePoint (document.Text.Length);
 
             for (var code_point = 0; code_point <= total; code_point++) {
-                var expected = whole.GetCaretInfo (new CaretPosition (code_point));
+                var expected = whole.GetCaretInfo (code_point);
                 var actual = laid_out.GetCaretInfo (code_point);
 
                 Assert.True (Math.Abs (expected.CaretRectangle.Left - actual.CaretRectangle.Left) < 0.05
@@ -83,7 +83,7 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (stops[stops.Count - 1], laid_out.LastStop);
 
             // Hit tests down each line, past the ends and above and below the text.
-            var ys = whole.Lines.SelectMany (l => new[] { l.YCoord + 1, l.YCoord + l.Height / 2, l.YCoord + l.Height - 1 }).Concat (new[] { -20f, whole.MeasuredHeight + 20 });
+            var ys = whole.SkiaBlock.Lines.SelectMany (l => new[] { l.YCoord + 1, l.YCoord + l.Height / 2, l.YCoord + l.Height - 1 }).Concat (new[] { -20f, whole.MeasuredHeight + 20 });
 
             foreach (var y in ys)
                 foreach (var x in new[] { -5f, 0f, 3f, 17f, 60f, 200f, 5000f })
@@ -283,7 +283,7 @@ namespace Majorsilence.Forms.Tests
             box.AppendText ("\r\nmore");
 
             Assert.NotSame (before, document.GetTextBlock ());
-            Assert.Equal (51, document.GetTextBlock ().Lines.Count);
+            Assert.Equal (51, document.GetTextBlock ().SkiaBlock.Lines.Count);
         }
 
         // The paint: the paragraphs in view, each with the part of the selection that falls in it, drawn as the one block was.

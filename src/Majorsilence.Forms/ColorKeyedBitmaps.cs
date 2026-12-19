@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -37,18 +36,7 @@ namespace Majorsilence.Forms
 
         private static Majorsilence.Forms.Drawing.Bitmap Build (Majorsilence.Forms.Drawing.Bitmap source, System.Drawing.Color key)
         {
-            // Read once: each read is a call into Skia, and in a 32-bit process an inlined one costs stack
-            // until this method returns (see SkiaCalls).
-            int width = source.Width, height = source.Height;
-            var result = new SKBitmap (width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-
-            for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++) {
-                    var pixel = SkiaCalls.GetPixel (source.GetSKBitmap ()!, x, y);
-                    SkiaCalls.SetPixel (result, x, y, pixel.Red == key.R && pixel.Green == key.G && pixel.Blue == key.B ? SKColors.Transparent : pixel);
-                }
-
-            return Majorsilence.Forms.Drawing.Bitmap.Own (result);
+            return Majorsilence.Forms.Drawing.Bitmap.ColorKeyed (source, key);
         }
     }
 }

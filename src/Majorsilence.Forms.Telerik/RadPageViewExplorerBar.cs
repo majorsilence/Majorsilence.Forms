@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {

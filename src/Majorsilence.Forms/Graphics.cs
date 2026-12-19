@@ -4,15 +4,14 @@ using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Drawing2D;
 using Majorsilence.Forms.Drawing.Text;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 #pragma warning disable CA1416  // WinForms compat layer — intentionally uses Windows-only System.Drawing APIs
 
 namespace Majorsilence.Forms.Drawing
 {
     /// <summary>
-    /// WinForms compatibility: wraps an <see cref="SKCanvas"/> to provide a GDI-like drawing surface.
-    /// Use <see cref="Control.CreateGraphics"/> for text measurement; for painting use <see cref="PaintEventArgs.Canvas"/>.
+    /// WinForms compatibility: wraps a canvas to provide a GDI-like drawing surface.
+    /// Use <see cref="Control.CreateGraphics"/> for text measurement; for painting use <see cref="PaintEventArgs.Graphics"/>.
     /// </summary>
     public sealed partial class Graphics : IDisposable, Majorsilence.Forms.Drawing.IDeviceContext
     {
@@ -22,16 +21,9 @@ namespace Majorsilence.Forms.Drawing
         // cell events, a renderer's DeviceSpace scope -- does not make one each.
         private readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas? _render;
 
-        // The Skia canvas under the seam, for the SKColor/SKBitmap helpers and the public Skia surface that move
-        // out with #686 stage 4.
-        private SKCanvas? _canvas => _render?.SkiaCanvas;
-
-        // The seam over Canvas, for a PaintEventArgs built from this Graphics to share.
+        // The surface this Graphics draws onto, for a PaintEventArgs built from this Graphics to share: the shape
+        // WinForms code constructs one in.
         internal Majorsilence.Forms.Drawing.Rendering.RenderCanvas? Render => _render;
-
-        // The surface this Graphics draws onto. Exposed to the Forms layer so PaintEventArgs can be
-        // built from a Graphics, which is the shape WinForms code constructs it in.
-        internal SKCanvas? Canvas => _canvas;
         private readonly bool _ownsCanvas;
 
         // The image FromImage was created over, if any. An SKCanvas does NOT keep its backing SKBitmap
@@ -49,11 +41,6 @@ namespace Majorsilence.Forms.Drawing
         private readonly System.Numerics.Matrix3x2 _baseline = System.Numerics.Matrix3x2.Identity;
 
         internal Graphics (Control? control = null) { _control = control; }
-
-        internal Graphics (SKCanvas canvas, Control? control = null)
-            : this (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), control)
-        {
-        }
 
         // RenderCanvas holds no state of its own (its paints are per thread), so any number of Graphics over one
         // canvas may share one.
@@ -3321,7 +3308,7 @@ namespace Majorsilence.Forms
     {
         /// <summary>
         /// Creates a <see cref="Graphics"/> object for the control's drawing surface.
-        /// Use for text measurement only; for actual drawing, use <see cref="PaintEventArgs.Canvas"/>.
+        /// Use for text measurement only; for actual drawing, use <see cref="PaintEventArgs.Graphics"/>.
         /// </summary>
         public Graphics CreateGraphics () => new Graphics (this);
     }

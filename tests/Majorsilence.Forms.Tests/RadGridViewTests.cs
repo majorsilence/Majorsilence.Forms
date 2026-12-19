@@ -1109,7 +1109,7 @@ namespace Majorsilence.Forms.Tests
             var info = new SkiaSharp.SKImageInfo (800, 400);
             using (var bmp = new SkiaSharp.SKBitmap (info))
             using (var canvas = new SkiaSharp.SKCanvas (bmp))
-                Majorsilence.Forms.Renderers.RenderManager.Render (grid, new PaintEventArgs (info, canvas, 1.0));
+                Majorsilence.Forms.Renderers.RenderManager.Render (grid, new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0));
 
             grid.CollapseRow (alice);
             Assert.False (grid.IsRowExpanded (alice));
@@ -1210,7 +1210,7 @@ namespace Majorsilence.Forms.Tests
             var info = new SkiaSharp.SKImageInfo (800, 400);
             using var bitmap = new SkiaSharp.SKBitmap (info);
             using var canvas = new SkiaSharp.SKCanvas (bitmap);
-            var e = new PaintEventArgs (info, canvas, 1.0);
+            var e = new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0);
 
             // Expanded render populates the renderer's hit-test rects (pills + filter glyphs).
             Majorsilence.Forms.Renderers.RenderManager.Render (grid, e);

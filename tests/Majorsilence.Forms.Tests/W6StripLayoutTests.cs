@@ -315,13 +315,13 @@ public class W6StripLayoutTests
         renderer.RenderToolStripPanelBackground += (_, e) => {
             seen.Add ("panel");
             Assert.Same (panel, e.ToolStripPanel);
-            e.Graphics.Canvas!.Clear (SkiaSharp.SKColors.Red);
+            e.Graphics.Render!.SkiaCanvas.Clear (SkiaSharp.SKColors.Red);
             e.Handled = true;
         };
         renderer.RenderToolStripContentPanelBackground += (_, e) => {
             seen.Add ("content");
             Assert.Same (content, e.ToolStripContentPanel);
-            e.Graphics.Canvas!.Clear (SkiaSharp.SKColors.Blue);
+            e.Graphics.Render!.SkiaCanvas.Clear (SkiaSharp.SKColors.Blue);
             e.Handled = true;
         };
 

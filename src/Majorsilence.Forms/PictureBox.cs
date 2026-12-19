@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 #pragma warning disable CA1416
 
@@ -71,7 +70,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the SKBitmap representation of the current image (for renderer use).
         /// </summary>
-        internal Majorsilence.Forms.Drawing.Bitmap? SKImage => _skImage;
+        internal Majorsilence.Forms.Drawing.Bitmap? DisplayImage => _skImage;
 
         /// <summary>
         /// Gets or sets the path or URL of the image the PictureBox should display.
@@ -100,7 +99,7 @@ namespace Majorsilence.Forms
         public void SetImage (Majorsilence.Forms.Drawing.Bitmap bitmap) => Image = bitmap;
 
         /// <summary>Sets the image from a SKBitmap for Majorsilence.Forms usage.</summary>
-        internal void SetSKImage (Majorsilence.Forms.Drawing.Bitmap? bitmap)
+        internal void SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap? bitmap)
         {
             StopAnimate ();
             _systemImage = null;

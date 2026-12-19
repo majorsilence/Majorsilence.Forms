@@ -107,7 +107,7 @@ namespace Majorsilence.Forms.Gtk4
                     return;
 
                 skSurface.Canvas.Clear (SKColors.Transparent);
-                owner.RenderFrame (skSurface.Canvas, physW, physH, scale);
+                owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (skSurface.Canvas), physW, physH, scale);
                 skSurface.Canvas.Flush ();
             }
         }

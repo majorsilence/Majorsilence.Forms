@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -113,7 +112,7 @@ namespace Majorsilence.Forms.Renderers
             if (!control.GetColumnRelocationFeedback (out var shadow, out var insertion_bar))
                 return;
 
-            e.Render.FillRectangle (shadow, SystemColors.ControlDark.ToSKColor ().WithAlpha (0x80).ToDrawingColor ());
+            e.Render.FillRectangle (shadow, Color.FromArgb (0x80, SystemColors.ControlDark.ToPaintColor ()));
 
             if (!insertion_bar.IsEmpty)
                 e.Render.FillRectangle (insertion_bar, SystemColors.HotTrack.ToPaintColor ());

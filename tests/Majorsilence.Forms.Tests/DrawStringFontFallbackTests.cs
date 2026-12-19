@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.Tests
 
             using (var canvas = new SKCanvas (bitmap)) {
                 canvas.Clear (SKColors.White);
-                paint (new Graphics (canvas));
+                paint (new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)));
                 canvas.Flush ();
             }
 

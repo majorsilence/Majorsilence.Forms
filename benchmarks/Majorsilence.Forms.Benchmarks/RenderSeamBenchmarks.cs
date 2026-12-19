@@ -163,7 +163,7 @@ public class RenderSeamBenchmarks
         var skColor = SystemColorPalette.ToSKColor (color);
         for (var i = 0; i < Iterations / 10; i++)
             rawRender.DrawText ("Customer 4821 \u00e9t\u00e9 \u65e5\u672c", typeface, 16,
-                new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20), skColor.ToDrawingColor (), ContentAlignment.TopLeft);
+                new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20), System.Drawing.Color.FromArgb (skColor.Alpha, skColor.Red, skColor.Green, skColor.Blue), ContentAlignment.TopLeft);
     }
 
     [Benchmark, BenchmarkCategory ("RichText")]

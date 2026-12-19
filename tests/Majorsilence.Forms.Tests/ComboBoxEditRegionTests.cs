@@ -310,7 +310,7 @@ namespace Majorsilence.Forms.Tests
             using var canvas = new SKCanvas (bitmap);
             var renderer = new ProbeRenderer ();
 
-            var painted = renderer.TextArea (combo, new PaintEventArgs (info, canvas, 1.0));
+            var painted = renderer.TextArea (combo, new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0));
 
             Assert.Equal (combo.EditAreaDeviceBounds, painted);
         }

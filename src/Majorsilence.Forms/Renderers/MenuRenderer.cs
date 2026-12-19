@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -52,9 +51,9 @@ namespace Majorsilence.Forms.Renderers
                         var size = Math.Min (e.LogicalToDeviceUnits (16), Math.Min (bounds.Width, bounds.Height));
                         var x = bounds.X + (bounds.Width - size) / 2;
                         var y = bounds.Y + (bounds.Height - size) / 2;
-                        using var small = bitmap.GetSKBitmap ()!.Resize (new SKSizeI (size, size), new SKSamplingOptions (SKCubicResampler.Mitchell));
+                        using var small = Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (bitmap, size, size);
                         if (small is not null)
-                            e.Canvas.DrawBitmap (small, x, y);
+                            e.Render.DrawBitmap (small, x, y);
                     }
                 }
                 return;

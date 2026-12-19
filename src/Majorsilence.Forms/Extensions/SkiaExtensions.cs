@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Runtime.Versioning;
 using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -150,11 +149,6 @@ namespace Majorsilence.Forms
             canvas.Restore ();
         }
 
-        // Pixels lent by an Image or Icon (GetSKBitmap), drawn without wrapping them: a Bitmap around them would own,
-        // and could dispose, the image's own pixels. Kept apart from the owned-Bitmap path until images draw by Image (#686).
-        internal static void DrawPixels (this RenderCanvas canvas, SKBitmap pixels, Rectangle rect, bool disabled = false)
-            => SkiaPrimitives.DrawBitmap (canvas.SkiaCanvas, pixels, rect.ToSKRect (), disabled);
-
         /// <summary>
         /// Draws a bitmap.
         /// </summary>
@@ -247,10 +241,6 @@ namespace Majorsilence.Forms
         public static void DrawLine (this RenderCanvas canvas, float x1, float y1, float x2, float y2, Color color, int thickness = 1)
             => RenderPrimitives.DrawLine (canvas, x1, y1, x2, y2, color, thickness);
 
-        /// <summary>See <see cref="Majorsilence.Forms.Drawing.Rendering.RenderCanvas.TryLineAsRect"/>, where it moved (#686).</summary>
-        internal static bool TryLineAsRect (SKCanvas canvas, float x1, float y1, float x2, float y2, float width, out SKRect rect)
-            => Majorsilence.Forms.Drawing.Rendering.RenderCanvas.TryLineAsRect (canvas, x1, y1, x2, y2, width, out rect);
-
         /// <summary>
         /// Draws a path.
         /// </summary>
@@ -310,25 +300,9 @@ namespace Majorsilence.Forms
         public static Size GetSize (this Majorsilence.Forms.Drawing.Bitmap bitmap) => new Size (bitmap.Width, bitmap.Height);
 
         /// <summary>
-        /// Converts an SKImage to a cross-platform <see cref="Bitmap"/>.
-        /// </summary>
-        public static Bitmap ToBitmap (this SKImage skiaImage)
-            => new Bitmap (SKBitmap.FromImage (skiaImage));
-
-        /// <summary>
         /// Converts an SKBitmap to a cross-platform <see cref="Bitmap"/>.
         /// </summary>
         public static Bitmap ToBitmap (this Majorsilence.Forms.Drawing.Bitmap skiaBitmap)
             => new Bitmap (Majorsilence.Forms.Drawing.BitmapCopy.Of (skiaBitmap?.GetSKBitmap ()));
-
-        /// <summary>
-        /// Converts an SKRect to a Rectangle.
-        /// </summary>
-        public static Rectangle ToRectangle (this SKRect rect) => new Rectangle ((int)rect.Left, (int)rect.Top, (int)rect.Width, (int)rect.Height);
-
-        /// <summary>
-        /// Converts a Rectangle to an SKRect.
-        /// </summary>
-        public static SKRect ToSKRect (this Rectangle rect) => new SKRect (rect.X, rect.Y, rect.Right, rect.Bottom);
     }
 }

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -340,8 +339,8 @@ namespace Majorsilence.Forms
                 throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
             }
 
-            if (SKColor.TryParse (text, out var parsed))
-                return parsed.ToDrawingColor ();
+            if (Majorsilence.Forms.Drawing.SystemColorPalette.TryParseHex (text, out var parsed))
+                return parsed;
 
             throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
         }

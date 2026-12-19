@@ -33,6 +33,18 @@ namespace Majorsilence.Forms.Drawing
                 ? new SKColor ((uint)argb)
                 : new SKColor (color.R, color.G, color.B, color.A);
 
+        /// <summary>Parses a hex colour (<c>#RGB</c>, <c>#ARGB</c>, <c>#RRGGBB</c> or <c>#AARRGGBB</c>, the <c>#</c> optional).</summary>
+        public static bool TryParseHex (string text, out Color color)
+        {
+            if (SKColor.TryParse (text, out var parsed)) {
+                color = Color.FromArgb (parsed.Alpha, parsed.Red, parsed.Green, parsed.Blue);
+                return true;
+            }
+
+            color = default;
+            return false;
+        }
+
         /// <summary>Whether <paramref name="color"/> is a system colour this palette has a value for.</summary>
         public static bool IsSystemColor (Color color) => TryGetPaletteArgb (color, out _);
 

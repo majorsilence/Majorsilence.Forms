@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Globalization;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {

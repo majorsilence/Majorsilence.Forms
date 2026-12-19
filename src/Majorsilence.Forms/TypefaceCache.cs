@@ -1,13 +1,12 @@
 using System.Collections.Concurrent;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
     /// <summary>
-    /// Caches <see cref="SKTypeface"/> lookups by family name and style.
+    /// Caches typeface lookups by family name and style.
     /// </summary>
     /// <remarks>
-    /// <see cref="SKTypeface.FromFamilyName(string)"/> is a font-manager query — fontconfig on Linux —
+    /// <c>SKTypeface.FromFamilyName</c> is a font-manager query — fontconfig on Linux —
     /// costing milliseconds per call whether or not the family resolves. The paint path asks for a
     /// typeface once per string drawn and once per string measured, and the backend repaints on a
     /// 60 fps timer, so an uncached lookup is on its own enough to saturate a core on a window with

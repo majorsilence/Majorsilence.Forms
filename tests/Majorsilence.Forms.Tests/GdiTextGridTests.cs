@@ -110,7 +110,7 @@ namespace Majorsilence.Forms.Tests
                 var stops = new List<int> ();
 
                 for (var i = 1; i <= "Clear Fields".Length; i++) {
-                    var x = block.GetCaretInfo (new Topten.RichTextKit.CaretPosition (i)).CaretXCoord;
+                    var x = block.GetCaretInfo (i).CaretXCoord;
                     Assert.True (System.Math.Abs (x - System.Math.Round (x)) < 0.1f, $"stop {i} at {x}");
                     stops.Add ((int) System.Math.Round (x));
                 }

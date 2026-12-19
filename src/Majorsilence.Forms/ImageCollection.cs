@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using SkiaSharp;
 using DrawingBitmap = Majorsilence.Forms.Drawing.Bitmap;
 using Icon = Majorsilence.Forms.Drawing.Icon;
 using Image = Majorsilence.Forms.Drawing.Image;
@@ -184,11 +183,11 @@ namespace Majorsilence.Forms
         public int Add (Image value, System.Drawing.Color transparentColor)
         {
             Guard.ThrowIfNull (value);
-            var key = transparentColor.ToSKColor ();
+            var key = transparentColor.ToPaintColor ();
 
             // Upstream's OriginalOptions.CustomTransparentColor: this colour replaces the list's own key.
             Store (null, PixelsOf (value), bitmap => {
-                var keyed = ColorKeyedBitmaps.Apply (bitmap, key.ToDrawingColor ());
+                var keyed = ColorKeyedBitmaps.Apply (bitmap, key);
                 return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (keyed?.GetSKBitmap ())!);
             });
 
@@ -265,13 +264,9 @@ namespace Majorsilence.Forms
             var first = Count;
 
             for (var x = 0; x < strip.Width; x += frameWidth) {
-                using var frame = new SKBitmap (frameWidth, frameHeight);
+                using var frame = Majorsilence.Forms.Drawing.Bitmap.FrameOf (strip, x, 0, frameWidth, frameHeight);
 
-                using (var canvas = new SKCanvas (frame))
-                    canvas.DrawBitmap (strip.GetSKBitmap ()!, new SKRect (x, 0, x + frameWidth, frameHeight),
-                                       new SKRect (0, 0, frameWidth, frameHeight));
-
-                Store (null, Majorsilence.Forms.Drawing.Bitmap.Own (frame), Transform);
+                Store (null, frame, Transform);
             }
 
             return first;
@@ -394,7 +389,7 @@ namespace Majorsilence.Forms
 
             ImageSize = imageSize;
 
-            var size = checked (new SKSizeI ((int) imageSize.Width, (int) imageSize.Height));
+            var size = checked (new System.Drawing.Size ((int) imageSize.Width, (int) imageSize.Height));
 
             foreach (var entry in images) {
                 var bitmap = entry.Bitmap;
@@ -402,7 +397,7 @@ namespace Majorsilence.Forms
                 if (bitmap.Width == size.Width && bitmap.Height == size.Height)
                     continue;
 
-                entry.Bitmap = Majorsilence.Forms.Drawing.Bitmap.Own (bitmap.GetSKBitmap ()!.Resize (size, new SKSamplingOptions (SKCubicResampler.Mitchell)));
+                entry.Bitmap = Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (bitmap, size.Width, size.Height)!;
                 bitmap.Dispose ();
             }
         }
@@ -432,14 +427,13 @@ namespace Majorsilence.Forms
         // A copy at ImageSize, run through the colour key. The source stays the caller's.
         private Majorsilence.Forms.Drawing.Bitmap Normalize (Majorsilence.Forms.Drawing.Bitmap source, Func<Majorsilence.Forms.Drawing.Bitmap, Majorsilence.Forms.Drawing.Bitmap>? transform)
         {
-            var sized = (System.Drawing.SizeF) source.GetSize () == ImageSize
-                ? Majorsilence.Forms.Drawing.BitmapCopy.Of (source?.GetSKBitmap ())!
-                : source.GetSKBitmap ()!.Resize (checked (new SKSizeI ((int) ImageSize.Width, (int) ImageSize.Height)), new SKSamplingOptions (SKCubicResampler.Mitchell));
+            var owned = (System.Drawing.SizeF) source.GetSize () == ImageSize
+                ? Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (source?.GetSKBitmap ()))!
+                : Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (source, checked ((int) ImageSize.Width), checked ((int) ImageSize.Height))!;
 
             if (transform is null)
-                return Majorsilence.Forms.Drawing.Bitmap.Own (sized);
+                return owned;
 
-            var owned = Majorsilence.Forms.Drawing.Bitmap.Own (sized);
             var keyed = transform (owned);
 
             if (!ReferenceEquals (keyed, owned))

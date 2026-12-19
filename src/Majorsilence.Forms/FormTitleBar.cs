@@ -1,6 +1,5 @@
 using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -257,12 +256,12 @@ namespace Majorsilence.Forms
         }
 #pragma warning restore CA1416
 
-        internal Majorsilence.Forms.Drawing.Bitmap? SKImage => form_image.SKImage;
+        internal Majorsilence.Forms.Drawing.Bitmap? DisplayImage => form_image.DisplayImage;
 
-        internal void SetSKImage (Majorsilence.Forms.Drawing.Bitmap? bmp)
+        internal void SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap? bmp)
         {
-            form_image.SetSKImage (bmp);
-            form_image.Visible = form_image.SKImage is not null && show_image;
+            form_image.SetDisplayImage (bmp);
+            form_image.Visible = form_image.DisplayImage is not null && show_image;
             Invalidate ();
         }
 
@@ -326,7 +325,7 @@ namespace Majorsilence.Forms
             set {
                 if (show_image != value) {
                     show_image = value;
-                    form_image.Visible = value && (form_image.Image is not null || form_image.SKImage is not null);
+                    form_image.Visible = value && (form_image.Image is not null || form_image.DisplayImage is not null);
                     Invalidate (); // TODO: Shouldn't be required
                 }
             }

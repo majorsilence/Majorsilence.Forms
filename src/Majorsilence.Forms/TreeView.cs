@@ -1,7 +1,6 @@
 ﻿using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -1297,7 +1296,7 @@ namespace Majorsilence.Forms
             var args = new DrawTreeNodeEventArgs (e.Graphics, e.Item, e.Item.DeviceBounds, state) {
                 DrawDefault = e.DrawDefault,
                 TreeView = this,
-                Canvas = e.Canvas,
+                Render = e.Render,
                 Scaling = e.Scaling,
             };
 
@@ -1588,16 +1587,16 @@ namespace Majorsilence.Forms
             LayoutItems ();
 
             var contentRect = new Rectangle (client.Left, client.Top, contentWidth, contentHeight);
-            using var snapshot = Majorsilence.Forms.Drawing.BitmapCopy.Of (buffer.Bitmap)!;
+            using var snapshot = buffer.Copy ();
             if (snapshot is null)
                 return false;
 
             using (var paint = buffer.Open (subpixelText: false)) {
-                var canvas = paint.Canvas;
+                var canvas = paint.Render;
 
                 canvas.Save ();
-                canvas.ClipRect (contentRect.ToSKRect ());
-                canvas.DrawBitmap (snapshot, 0, shiftPx);
+                canvas.ClipRect (contentRect);
+                canvas.DrawBuffer (snapshot, 0, shiftPx);
                 canvas.Restore ();
 
                 var exposed = shiftPx > 0
@@ -1605,10 +1604,10 @@ namespace Majorsilence.Forms
                     : new Rectangle (contentRect.Left, contentRect.Bottom + shiftPx, contentRect.Width, -shiftPx);
 
                 canvas.Save ();
-                canvas.ClipRect (exposed.ToSKRect ());
-                canvas.Clear (GetEffectiveBackgroundColor ().ToSKColor ());
-                var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                RenderManager.Render (this, new PaintEventArgs (info, canvas, paint.Render, Scaling));
+                canvas.ClipRect (exposed);
+                canvas.Clear (GetEffectiveBackgroundColor ());
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (buffer.Width, buffer.Height);
+                RenderManager.Render (this, new PaintEventArgs (info, canvas, Scaling));
                 canvas.Restore ();
             }
 

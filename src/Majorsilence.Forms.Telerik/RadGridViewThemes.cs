@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -72,7 +71,7 @@ namespace Majorsilence.Forms.Telerik
 
         private static RadGridThemePalette Create (bool dark, Color accent)
         {
-            var accent_sk = accent.ToSKColor ();
+            var accent_argb = accent.ToPaintColor ();
 
             return dark
                 ? new RadGridThemePalette {
@@ -84,14 +83,14 @@ namespace Majorsilence.Forms.Telerik
                         GridLine = (Color.FromArgb (0x4C, 0x4C, 0x4C)),
                         AlternatingRow = (Color.FromArgb (0x2B, 0x2B, 0x2B)),
                         HoverRow = (Color.FromArgb (0x4C, 0x4C, 0x4C)),
-                        SelectionBackground = accent_sk.ToDrawingColor (),
+                        SelectionBackground = accent_argb,
                         SelectionForeground = Color.FromArgb (255, 255, 255),
                         CurrentCellBorder = Color.FromArgb (255, 255, 255),
                     },
-                    Accent = accent_sk.ToDrawingColor (),
+                    Accent = accent_argb,
                     AccentForeground = Color.FromArgb (255, 255, 255),
                     FilterRowBackground = Color.FromArgb (0x2B, 0x2B, 0x2B),
-                    FilterRowForeground = accent_sk.ToDrawingColor (),
+                    FilterRowForeground = accent_argb,
                     FilterButtonForeground = Color.FromArgb (255, 255, 255),
                     GroupPanelBackground = Color.FromArgb (0x33, 0x33, 0x33),
                     PagerBackground = Color.FromArgb (0, 0, 0),
@@ -106,14 +105,14 @@ namespace Majorsilence.Forms.Telerik
                         GridLine = (Color.FromArgb (0xCC, 0xCC, 0xCC)),
                         AlternatingRow = (Color.FromArgb (0xF2, 0xF2, 0xF2)),
                         HoverRow = (Color.FromArgb (0xC7, 0xC7, 0xC7)),
-                        SelectionBackground = accent_sk.ToDrawingColor (),
+                        SelectionBackground = accent_argb,
                         SelectionForeground = Color.FromArgb (255, 255, 255),
                         CurrentCellBorder = (Color.FromArgb (0x33, 0x33, 0x33)),
                     },
-                    Accent = accent_sk.ToDrawingColor (),
+                    Accent = accent_argb,
                     AccentForeground = Color.FromArgb (255, 255, 255),
                     FilterRowBackground = Color.FromArgb (0xF2, 0xF2, 0xF2),
-                    FilterRowForeground = accent_sk.ToDrawingColor (),
+                    FilterRowForeground = accent_argb,
                     FilterButtonForeground = Color.FromArgb (0x33, 0x33, 0x33),
                     GroupPanelBackground = Color.FromArgb (0xE6, 0xE6, 0xE6),
                     PagerBackground = Color.FromArgb (255, 255, 255),

@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -890,7 +889,7 @@ namespace Majorsilence.Forms
                     using var sk = value.ToSKBitmap ();
                     if (sk is not null) {
                         using var ms = new System.IO.MemoryStream ();
-                        sk.GetSKBitmap ()!.Encode (ms, SKEncodedImageFormat.Png, 100);
+                        sk.WritePng (ms);
                         Backend.SetIcon (ms.ToArray ());
                     }
                 }

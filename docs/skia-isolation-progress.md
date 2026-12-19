@@ -536,3 +536,113 @@ Decisions:
 
 Checked: ignoring the stop positions in `FillLinearGradientLTRB` turns the explorer bar's paint test red; restored, every
 suite shows only the known failures. Skia inventory regenerated.
+
+### Step 12: the core holds laid-out text as `RenderTextBlock`
+
+The core and Telerik no longer name RichTextKit. A laid-out paragraph is an internal `RenderTextBlock` (Drawing.Common),
+with `RenderCaret` and `RenderHitTest` for its caret and hit test. The alignment and reading order are `RenderTextAlignment`
+and `RenderTextDirection`. Painting goes through `RenderCanvas.PaintTextBlock`/`DrawTextBlock`, and the core-facing
+`DrawTextBox` takes `RenderGlyphs?` instead of the engine's paint options (the core only ever passed none).
+`TextBoxDocument`'s colorized layout, the one place the core built engine styles, moved to `TextLayoutEngine.LayOutRuns`
+unchanged. It takes `RenderTextRun`s, a copy of `TextSpanStyle`'s fields.
+
+Decisions:
+
+- **A class, cached, not a struct.** `TextLayoutEngine`'s block cache stores the handle, so a cached layout is one object
+  with one identity (`Assert.Same` on cache hits still holds) and drawing it allocates nothing. A struct wrapper would
+  have cost nothing to make, but `ReferenceEquals`, `is null` or a cache keyed on it would compile against a boxed copy
+  and silently never match. An uncached layout (a text box's document) makes one small object beside the many a
+  `TextBlock` makes.
+- **Engine enums are converted, not cast.** `TextLayoutEngine.ToSkia` spells out each value, so the seam's numbering is
+  its own.
+- **Carets keep the engine's arithmetic.** `RenderCaret.Shifted` moves a piece's caret into the whole text's coordinates
+  in the engine's rectangle before converting it, and `CaretMidY` is the engine's `MidY`, so a text box's caret and its
+  up/down movement are computed as before.
+- **Tests that inspect the engine keep doing so.** Tests that check runs, lines and styles reach `RenderTextBlock.SkiaBlock`
+  through their internals access, so their assertions are unchanged.
+
+Checked: dropping the caret's vertical offset in `Shifted` turns 21 text box tests red; giving every run the default
+colour in `LayOutRuns` turns a colorizer test red; restored, every suite shows only the known failures. Skia inventory
+regenerated.
+
+### Step 13: the link label measures and draws through `RenderFont`
+
+`LinkLabelRenderer` drew each character with an `SKFont` and a paint on the raw canvas. It now uses an internal
+`RenderFont` (a typeface at a pixel size, with its ascent, descent, leading and an unshaped `MeasureText`) and
+`RenderCanvas.DrawText (string, x, y, RenderFont, Color)`. That draw paints with a pooled antialiased paint whose only
+setting is the colour, as the renderer's own paint had. The underline is drawn in the link colour the glyph was given,
+not that colour sent through a Skia round trip, which converts to the same pixels.
+
+A new test, `LinkLabelPaintTests`, checks that the link's glyphs are drawn in the link colour and the rest in the text
+colour. No test covered those colours: drawing every glyph black left all 59 link label tests green. The test turns off
+the underline, which is also drawn in the link colour and was hiding the break. With the break it fails; restored, it passes.
+
+### Step 14: paint events carry a `RenderCanvas`; Telerik draws through the seam
+
+`PaintEventArgs` held an `SKCanvas` and an `SKImageInfo`, made a `RenderCanvas` over the canvas on first use, and
+kept the device matrix as an `SKMatrix`. It now holds the `RenderCanvas` itself (`Render`), a new
+`RenderSurfaceInfo` (width, height, `RenderPixelFormat`) in place of the `SKImageInfo`, and the device matrix as a
+`Matrix3x2`. The affine round trip through `Matrix3x2` is exact, and a paint surface has no perspective.
+`ClipRectangle` is `RenderCanvas.DeviceClipInLocalUnits`, which keeps the old computation unchanged. The internal `Canvas`
+member is gone, and so are `Graphics (SKCanvas)`, `Graphics.Canvas` and the unused `DrawItemEventArgs (SKCanvas, …)`.
+Decisions:
+
+- **Info keeps its pixel format.** The window frame painted with an explicit `Bgra8888` and controls with the
+  platform format. They are the same on desktop but not on WebAssembly, so `RenderSurfaceInfo` records the format and
+  `Majorsilence.Forms.Skia`'s `GetInfo` rebuilds the same `SKImageInfo` from it.
+- **`WindowBase.RenderFrame` takes a `RenderCanvas`.** Every backend wraps its surface's canvas at the call. Before, the
+  first `e.Render` made one per frame, so the count of allocations is unchanged. `CapturePng` renders into a
+  `RenderBuffer` and encodes it with the new `RenderBuffer.EncodePng`. It encodes through an image of the pixels, as
+  the surface snapshot did. A shaped window clips with `ClipWindowRegion (region, scale, 0, 0)`, which was already the
+  same code.
+- **The fast-scroll blit** of ListBox and TreeView copies through the new `RenderBuffer.Copy` (a deep copy, as both
+  made one) and draws it back with `DrawBuffer`, which draws a full-alpha buffer with no paint, as before.
+- **Bitmaps the core resized or cut**: `Bitmap.ResizedCopy` (the Mitchell resize at the source's own format, as the
+  `SKSizeI` overload did) and `Bitmap.FrameOf` (one frame of an image strip). The menu's MDI icon, the image list and
+  `AddStrip` use them. The print preview's page draw moved whole into `RenderCanvas.DrawImageMipmapped`. The
+  background-image layouts use `RenderPrimitives.DrawBitmapLTRB`, whose paint is a default one, the same as none.
+  The measuring canvases are `RenderCanvas.ForMeasuring ()`.
+- **Telerik**: RadGridView's renderer (current-cell border, pager face gradient, arrows, sort glyph, group expander,
+  drag pills, funnel), RadDockingLayout, RadDockAutoHide and RadPageViewStripLook draw through `RenderCanvas`, and
+  RadGridView measures with `RenderFont`. Each paint's settings were mapped one for one: antialiasing (off in a fresh
+  `SKPaint`), hairline strokes (width 0), butt caps and miter 4 (`RenderStroke`'s defaults). `SKCanvas.DrawRect (x, y, w, h)`
+  became LTRB with the same sums. The strip look's frame is kept as four edges, not a `RectangleF`, whose `Right` is
+  recomputed. `RenderPath` gained `ArcTo` and `RenderCanvas` gained `ClipPath (RenderPath, bool)`.
+
+Checks: the build has no errors, and the Windows-only projects compile. All suites show only the known failures. The inventory
+lost 23 lines. Break tests: filling the strip look's content with the strip colour, and swapping the docked caption's
+gradient stops, turned RadPageViewTelerikLook and RadDockCaptionFill tests red; restored, they pass.
+
+### Step 15: the core and Telerik name no SkiaSharp type
+
+The remaining SK* names left the core:
+
+- **Decode and encode.** `Bitmap.Decode (byte[] | Stream)` is `SKBitmap.Decode` wrapped. It is used by the cursor
+  file and PictureBox's `Load`/`LoadAsync`. `Bitmap.WritePng (Stream)` is the quality-100 PNG encode that `Form.Icon`
+  and `NotifyIcon` hand their backends.
+- **Colour keys.** `ColorKeyedBitmaps.Build` moved to `Bitmap.ColorKeyed`. Its body is unchanged, and it still reads
+  through `SkiaCalls` for the 32-bit stack.
+- **Colours.** Every `ToSKColor ().…ToDrawingColor ()` round trip in the core and Telerik is now the existing
+  `ToPaintColor ()`. Both give the palette-resolved ARGB with no name, and `WithAlpha` is `Color.FromArgb (alpha, …)`.
+  The core's `ToSKColor`, `ToSKColors` and `ToDrawingColor` extensions are gone. The tests that compared pixels with
+  them have their own copies (`TestColorExtensions`). `Majorsilence.Forms.Skia` calls the palette directly. The
+  theme XML's `#hex` colours parse through `SystemColorPalette.TryParseHex`, which is `SKColor.TryParse`.
+- **Lent pixels** (an Icon's or Image's own) draw through the internal `RenderCanvas.DrawPixels`. The unused
+  `TryLineAsRect`, `ToBitmap (SKImage)`, `ToRectangle (SKRect)` and `ToSKRect (Rectangle)` helpers were removed.
+  `PictureBox`/`FormTitleBar`'s internal `SKImage`/`SetSKImage` (a `Bitmap` for some time now) are
+  `DisplayImage`/`SetDisplayImage`.
+- Every `using SkiaSharp;` in the core and Telerik is gone (94 files).
+
+What the inventory still lists for the core, both on purpose:
+
+- **`SKBitmap`** in `Control.GetBackBuffer`, the test hook that 37 tests reach by reflection and cast to `SKBitmap`.
+  Changing it would turn compile-checked tests into runtime cast failures for no product benefit. It stays until the
+  tests read `RenderBuffer`.
+- **`SKControl`**, which is a string: the name of the `SkiaSharp.Views` control type in the theme CSS reference.
+
+Avalonia's and Uno's `MajorsilenceFormsTheme` build the accent colour from the `SKColor` they already hold, now that
+the core's `ToDrawingColor` is gone (Stage 5 moves the backends anyway).
+
+Checks: the build has no errors, and the Windows-only projects compile. All suites show only the known failures. Break tests:
+`TryParseHex` returning false turned three ThemeXml tests red. `AddStrip` had no test of what it cuts. The new
+`AddStrip_cuts_one_image_per_frame_from_left_to_right` fails when every frame is cut from the strip's start, and passes restored.

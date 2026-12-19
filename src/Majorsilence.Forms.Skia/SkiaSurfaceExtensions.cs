@@ -27,14 +27,14 @@ namespace Majorsilence.Forms
         public static SKCanvas GetCanvas (PaintEventArgs e)
         {
             Guard.ThrowIfNull (e);
-            return e.Canvas;
+            return e.Render.SkiaCanvas;
         }
 
         /// <summary>Gets the size and pixel format of the surface being painted. For callers before C# 14.</summary>
         public static SKImageInfo GetInfo (PaintEventArgs e)
         {
             Guard.ThrowIfNull (e);
-            return e.Info;
+            return e.Info.ToSkia ();
         }
     }
 
@@ -53,7 +53,7 @@ namespace Majorsilence.Forms
         public static SKCanvas? GetCanvas (DrawTreeNodeEventArgs e)
         {
             Guard.ThrowIfNull (e);
-            return e.Canvas;
+            return e.Render?.SkiaCanvas;
         }
     }
 

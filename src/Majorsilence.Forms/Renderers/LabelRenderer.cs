@@ -1,6 +1,5 @@
 ﻿using System.Drawing;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {

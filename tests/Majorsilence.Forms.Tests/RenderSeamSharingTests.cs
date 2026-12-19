@@ -16,7 +16,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var bitmap = new SKBitmap (40, 40);
             using var canvas = new SKCanvas (bitmap);
-            var e = new PaintEventArgs (bitmap.Info, canvas, 1.0);
+            var e = new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (bitmap.Info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0);
 
             var first = e.Graphics;
             MSGraphics rebuilt;
@@ -54,7 +54,7 @@ namespace Majorsilence.Forms.Tests
 
             using var bitmap = new SKBitmap (200, 120);
             using var canvas = new SKCanvas (bitmap);
-            var e = new PaintEventArgs (bitmap.Info, canvas, 1.0);
+            var e = new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (bitmap.Info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0);
             RenderManager.Render (grid, e);
 
             Assert.Equal (4, seen.Count);   // pre and post for each of the two rows

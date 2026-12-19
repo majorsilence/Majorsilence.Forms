@@ -248,7 +248,7 @@ namespace Majorsilence.Forms.Headless
             var physH = Math.Max (1, (int) (_size.Height * scaling));
 
             using var surface = SKSurface.Create (new SKImageInfo (physW, physH, SKColorType.Bgra8888, SKAlphaType.Premul));
-            _owner.RenderFrame (surface.Canvas, physW, physH, scaling);
+            _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), physW, physH, scaling);
             surface.Canvas.Flush ();
             return surface.Snapshot ();
         }

@@ -21,6 +21,11 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         public void CubicTo (float x1, float y1, float x2, float y2, float x3, float y3) => SkiaPath.CubicTo (x1, y1, x2, y2, x3, y3);
 
+        // An arc of the ellipse in the box, from startAngle through sweepAngle degrees (clockwise, 0 along +x), joined to the
+        // contour by a line unless forceMoveTo starts a new one: SKPath.ArcTo's oval form.
+        public void ArcTo (float left, float top, float right, float bottom, float startAngle, float sweepAngle, bool forceMoveTo)
+            => SkiaPath.ArcTo (new SKRect (left, top, right, bottom), startAngle, sweepAngle, forceMoveTo);
+
         public void Close () => SkiaPath.Close ();
 
         public void Dispose () => SkiaPath.Dispose ();
@@ -49,6 +54,17 @@ namespace Majorsilence.Forms.Drawing.Rendering
             paint.IsAntialias = antialias;
             return paint;
         }
+
+        /// <summary>Intersects the clip with <paramref name="path"/>, in its default winding fill.</summary>
+        public void ClipPath (RenderPath path, bool antialias)
+            => canvas.ClipPath (path.SkiaPath, SKClipOperation.Intersect, antialias);
+
+        /// <summary>
+        /// Draws pixels lent by an Image or Icon (<c>GetSKBitmap</c>) into <paramref name="rect"/> without wrapping them:
+        /// a Bitmap around them would own, and could dispose, the image's own pixels.
+        /// </summary>
+        internal void DrawPixels (SKBitmap pixels, Rectangle rect, bool disabled = false)
+            => SkiaPrimitives.DrawBitmap (canvas, pixels, new SKRect (rect.X, rect.Y, rect.Right, rect.Bottom), disabled);
 
         public void FillPath (Color color, RenderPath path, bool antialias = false)
             => canvas.DrawPath (path.SkiaPath, Fill (color, antialias, RenderBlendMode.SrcOver));

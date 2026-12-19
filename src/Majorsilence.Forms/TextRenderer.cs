@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 #pragma warning disable CA1711  // WinForms compat: TextFormatFlags is the canonical WinForms name
 

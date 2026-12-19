@@ -5,7 +5,6 @@ using System.ComponentModel.Design;
 using System.Drawing;
 using System.Linq;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

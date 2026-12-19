@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -867,16 +866,16 @@ namespace Majorsilence.Forms
             // A deep copy, not SKImage.FromBitmap (which can share the source's pixel memory): the
             // canvas below writes into this same buffer while reading the snapshot, and a shared,
             // overlapping source/destination is undefined for a translated blit.
-            using var snapshot = buffer.Bitmap.Copy ();
+            using var snapshot = buffer.Copy ();
             if (snapshot is null)
                 return false;
 
             using (var paint = buffer.Open (subpixelText: false)) {
-                var canvas = paint.Canvas;
+                var canvas = paint.Render;
 
                 canvas.Save ();
-                canvas.ClipRect (contentRect.ToSKRect ());
-                canvas.DrawBitmap (snapshot, 0, shiftPx);
+                canvas.ClipRect (contentRect);
+                canvas.DrawBuffer (snapshot, 0, shiftPx);
                 canvas.Restore ();
 
                 var exposed = shiftPx > 0
@@ -884,11 +883,11 @@ namespace Majorsilence.Forms
                     : new Rectangle (contentRect.Left, contentRect.Bottom + shiftPx, contentRect.Width, -shiftPx);
 
                 canvas.Save ();
-                canvas.ClipRect (exposed.ToSKRect ());
-                canvas.Clear (GetEffectiveBackgroundColor ().ToSKColor ());
+                canvas.ClipRect (exposed);
+                canvas.Clear (GetEffectiveBackgroundColor ());
 
-                var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                RenderManager.Render (this, new PaintEventArgs (info, canvas, paint.Render, Scaling));
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (buffer.Width, buffer.Height);
+                RenderManager.Render (this, new PaintEventArgs (info, canvas, Scaling));
                 canvas.Restore ();
             }
 
@@ -1249,7 +1248,7 @@ namespace Majorsilence.Forms
         // handed to the event is a scratch surface: upstream gives a Graphics for measuring text
         // against, nothing more.
         private List<int>? variable_heights;
-        private static readonly SkiaSharp.SKCanvas MeasureCanvas = new (new SkiaSharp.SKBitmap (1, 1));
+        private static readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas MeasureCanvas = Majorsilence.Forms.Drawing.Rendering.RenderCanvas.ForMeasuring ();
 
         /// <summary>The height of one item in device pixels: the fixed height, or the measured one in
         /// <see cref="DrawMode.OwnerDrawVariable"/>.</summary>

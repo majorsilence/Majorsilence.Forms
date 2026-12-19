@@ -2,7 +2,8 @@ using System;
 using System.Drawing;
 using System.Linq;
 using Majorsilence.Forms.Telerik;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
+
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -68,11 +69,10 @@ namespace Majorsilence.Forms.Renderers
             if (cell.Width < 2 * width || cell.Height < 2 * width)
                 return;
 
-            using var paint = new SKPaint { Color = colour.ToSKColor (), IsAntialias = false, Style = SKPaintStyle.Fill };
-            e.Canvas.DrawRect (new SKRect (cell.Left, cell.Top, cell.Right, cell.Top + width), paint);
-            e.Canvas.DrawRect (new SKRect (cell.Left, cell.Bottom - width, cell.Right, cell.Bottom), paint);
-            e.Canvas.DrawRect (new SKRect (cell.Left, cell.Top + width, cell.Left + width, cell.Bottom - width), paint);
-            e.Canvas.DrawRect (new SKRect (cell.Right - width, cell.Top + width, cell.Right, cell.Bottom - width), paint);
+            e.Render.FillRectangleLTRB (colour, cell.Left, cell.Top, cell.Right, cell.Top + width);
+            e.Render.FillRectangleLTRB (colour, cell.Left, cell.Bottom - width, cell.Right, cell.Bottom);
+            e.Render.FillRectangleLTRB (colour, cell.Left, cell.Top + width, cell.Left + width, cell.Bottom - width);
+            e.Render.FillRectangleLTRB (colour, cell.Right - width, cell.Top + width, cell.Right, cell.Bottom - width);
         }
 
         // A grid with no columns says it has no data, centred in it, as Telerik's does.
@@ -176,9 +176,6 @@ namespace Majorsilence.Forms.Renderers
             Color.FromArgb (0xFF, 0xB2, 0x43), Color.FromArgb (0xFE, 0xDB, 0x68),
         };
 
-        // Converted once, after PagerFace (static initialisers run in order): the shader wants SkiaSharp colours.
-        private static readonly SkiaSharp.SKColor[] pager_face_stops = PagerFace.ToSKColors ();
-
         // Where the fold falls in the face: y11 and y13 of the twenty rows y2 to y21.
         private static readonly float[] PagerFaceStops = { 0f, 9f / 19f, 11f / 19f, 1f };
 
@@ -204,11 +201,8 @@ namespace Majorsilence.Forms.Renderers
             if (face.Width <= 0 || face.Height <= 0)
                 return;
 
-            using var shader = SKShader.CreateLinearGradient (
-                new SKPoint (face.Left, face.Top), new SKPoint (face.Left, face.Bottom),
-                pager_face_stops, PagerFaceStops, SKShaderTileMode.Clamp);
-            using var paint = new SKPaint { Shader = shader };
-            e.Canvas.DrawRect (new SKRect (face.Left, face.Top, face.Right, face.Bottom), paint);
+            e.Render.FillLinearGradientLTRB (face.Left, face.Top, face.Right, face.Bottom, new PointF (face.Left, face.Top), new PointF (face.Left, face.Bottom),
+                PagerFace, PagerFaceStops);
         }
 
         // One or two 4 x 7 arrowheads, a pixel apart, centred in a button.
@@ -221,10 +215,8 @@ namespace Majorsilence.Forms.Renderers
             var x = button.Left + (button.Width - total) / 2;
             var y = button.Top + (button.Height - h) / 2;
 
-            using var paint = new SKPaint { Color = colour.ToSKColor (), IsAntialias = false, Style = SKPaintStyle.Fill };
-
             for (var i = 0; i < count; i++, x += w + spacing) {
-                using var path = new SKPath ();
+                using var path = new RenderPath ();
 
                 if (left) {
                     path.MoveTo (x + w, y);
@@ -237,7 +229,7 @@ namespace Majorsilence.Forms.Renderers
                 }
 
                 path.Close ();
-                e.Canvas.DrawPath (path, paint);
+                e.Render.FillPath (colour, path);
             }
         }
 
@@ -408,7 +400,7 @@ namespace Majorsilence.Forms.Renderers
             var x = bounds.Left + (bounds.Width - width) / 2;
             var y = bounds.Top + grid.LogicalToDeviceUnits (1);
 
-            using var path = new SKPath ();
+            using var path = new RenderPath ();
 
             if (sortOrder == SortOrder.Ascending) {
                 path.MoveTo (x + width / 2f, y);
@@ -422,8 +414,7 @@ namespace Majorsilence.Forms.Renderers
 
             path.Close ();
 
-            using var paint = new SKPaint { Color = (grid.ThemePalette?.HeaderForeground ?? SortGlyph).ToSKColor (), IsAntialias = true };
-            e.Canvas.DrawPath (path, paint);
+            e.Render.FillPath (grid.ThemePalette?.HeaderForeground ?? SortGlyph, path, antialias: true);
         }
 
         /// <inheritdoc/>
@@ -663,7 +654,7 @@ namespace Majorsilence.Forms.Renderers
             var glyphY = bounds.Top + (bounds.Height - glyphSize) / 2;
 
             // Expander triangle: right when collapsed, down when expanded.
-            using (var path = new SKPath ()) {
+            using (var path = new RenderPath ()) {
                 if (group.Collapsed) {
                     path.MoveTo (glyphX, glyphY);
                     path.LineTo (glyphX + glyphSize, glyphY + glyphSize / 2);
@@ -674,8 +665,7 @@ namespace Majorsilence.Forms.Renderers
                     path.LineTo (glyphX + glyphSize / 2, glyphY + glyphSize);
                 }
                 path.Close ();
-                using var paint = new SKPaint { Color = Theme.ForegroundColor.ToSKColor (), IsAntialias = true };
-                e.Canvas.DrawPath (path, paint);
+                e.Render.FillPath (Theme.ForegroundColor, path, antialias: true);
             }
 
             var textLeft = glyphX + glyphSize + control.LogicalToDeviceUnits (8);
@@ -732,9 +722,8 @@ namespace Majorsilence.Forms.Renderers
                 var pillWidth = textWidth + closeSize + grid.LogicalToDeviceUnits (24);
                 var pill = new Rectangle (x, pillY, pillWidth, pillHeight);
 
-                using (var paint = new SKPaint { Color = Theme.AccentColor.ToSKColor (), IsAntialias = true })
-                    e.Canvas.DrawRoundRect (new SKRect (pill.Left, pill.Top, pill.Right, pill.Bottom),
-                        grid.LogicalToDeviceUnits (4), grid.LogicalToDeviceUnits (4), paint);
+                e.Render.FillRoundRectangle (Theme.AccentColor, pill.Left, pill.Top, pill.Right, pill.Bottom,
+                    grid.LogicalToDeviceUnits (4), grid.LogicalToDeviceUnits (4), antialias: true);
 
                 var textRect = new Rectangle (pill.Left + grid.LogicalToDeviceUnits (8), pill.Top,
                     textWidth + grid.LogicalToDeviceUnits (4), pill.Height);
@@ -787,9 +776,8 @@ namespace Majorsilence.Forms.Renderers
                                           grid.DragLocation.Y - grid.LogicalToDeviceUnits (10),
                                           width, grid.LogicalToDeviceUnits (22));
 
-                using (var paint = new SKPaint { Color = Theme.ControlVeryHighColor.WithAlpha (230).ToSKColor (), IsAntialias = true })
-                    e.Canvas.DrawRoundRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom),
-                        grid.LogicalToDeviceUnits (3), grid.LogicalToDeviceUnits (3), paint);
+                e.Render.FillRoundRectangle (Theme.ControlVeryHighColor.WithAlpha (230), rect.Left, rect.Top, rect.Right, rect.Bottom,
+                    grid.LogicalToDeviceUnits (3), grid.LogicalToDeviceUnits (3), antialias: true);
                 e.Render.DrawRectangle (rect, Theme.AccentColor, 1);
                 e.Render.DrawText (text, Theme.UIFontBold, fontSize, rect, Theme.ForegroundColor, ContentAlignment.MiddleCenter, maxLines: 1);
             }
@@ -798,8 +786,7 @@ namespace Majorsilence.Forms.Renderers
         // Small funnel/filter glyph.
         private static void DrawFunnel (PaintEventArgs e, Rectangle r, Color color, bool filled)
         {
-            using var paint = new SKPaint { Color = color.ToSKColor (), IsAntialias = true, IsStroke = !filled, StrokeWidth = 1 };
-            using var path = new SKPath ();
+            using var path = new RenderPath ();
             path.MoveTo (r.Left, r.Top);
             path.LineTo (r.Right, r.Top);
             path.LineTo (r.Left + r.Width * 0.6f, r.Top + r.Height * 0.5f);
@@ -807,7 +794,11 @@ namespace Majorsilence.Forms.Renderers
             path.LineTo (r.Left + r.Width * 0.4f, r.Bottom - r.Height * 0.2f);
             path.LineTo (r.Left + r.Width * 0.4f, r.Top + r.Height * 0.5f);
             path.Close ();
-            e.Canvas.DrawPath (path, paint);
+
+            if (filled)
+                e.Render.FillPath (color, path, antialias: true);
+            else
+                e.Render.StrokePath (color, new RenderStroke (1), path, antialias: true);
         }
     }
 }

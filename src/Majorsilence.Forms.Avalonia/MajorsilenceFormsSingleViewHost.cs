@@ -441,7 +441,7 @@ namespace Majorsilence.Forms
                 using var recorder = new SKPictureRecorder ();
                 var canvas = recorder.BeginRecording (new SKRect (0, 0, physW, physH));
                 canvas.Clear (SKColors.Transparent);
-                _owner.RenderFrame (canvas, physW, physH, scaling);
+                _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), physW, physH, scaling);
                 picture = recorder.EndRecording ();
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[CF] SingleViewHost RecordFrame error: {ex.Message}");

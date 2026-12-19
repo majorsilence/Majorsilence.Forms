@@ -377,7 +377,7 @@ namespace Majorsilence.Forms
             return new Size (Math.Max (1, args.ItemWidth), Math.Max (1, args.ItemHeight));
         }
 
-        private static readonly SkiaSharp.SKCanvas MeasureCanvas = new (new SkiaSharp.SKBitmap (1, 1));
+        private static readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas MeasureCanvas = Majorsilence.Forms.Drawing.Rendering.RenderCanvas.ForMeasuring ();
 
         /// <summary>Raises the <see cref="Popup"/> event.</summary>
         protected virtual void OnPopup (EventArgs e) => Popup?.Invoke (this, e);

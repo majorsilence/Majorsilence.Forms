@@ -228,7 +228,7 @@ namespace Majorsilence.Forms
                     return;
 
                 // The Majorsilence.Forms paint pipeline is backend-neutral (SkiaSharp); it lives on WindowBase.
-                _owner.RenderFrame (surface.Canvas, physW, physH, scaling);
+                _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), physW, physH, scaling);
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[MF] PaintFrame error: {ex}");
             } finally {

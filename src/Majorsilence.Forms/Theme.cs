@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {

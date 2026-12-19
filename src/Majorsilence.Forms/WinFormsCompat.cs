@@ -4400,20 +4400,6 @@ namespace Majorsilence.Forms
     {
         private readonly Graphics _graphics;
 
-#pragma warning disable CA1416
-        /// <summary>Initializes a new instance using a Skia canvas.</summary>
-        internal DrawItemEventArgs (SkiaSharp.SKCanvas canvas, System.Drawing.Rectangle bounds, int index, DrawItemState state)
-        {
-            _graphics = new Graphics (canvas);
-            Bounds = bounds;
-            Index = index;
-            State = state;
-            Font = Majorsilence.Forms.SystemFonts.DefaultFont ?? Majorsilence.Forms.SystemFonts.SmallCaptionFont ?? new Majorsilence.Forms.Drawing.Font ("Arial", 9);
-            ForeColor = Majorsilence.Forms.SystemColors.WindowText;
-            BackColor = (state & DrawItemState.Selected) != 0 ? Majorsilence.Forms.SystemColors.Highlight : Majorsilence.Forms.SystemColors.Window;
-        }
-#pragma warning restore CA1416
-
         /// <summary>Initializes a new instance from an existing Graphics.</summary>
         public DrawItemEventArgs (Graphics graphics, Majorsilence.Forms.Drawing.Font? font,
             System.Drawing.Rectangle rect, int index, DrawItemState state)
@@ -4513,7 +4499,7 @@ namespace Majorsilence.Forms
     {
         // The owner-draw controls raise this from a measuring canvas, not from a Graphics a caller made; the Graphics a
         // handler measures with is built over it on first use.
-        internal MeasureItemEventArgs (SkiaSharp.SKCanvas canvas, int index)
+        internal MeasureItemEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderCanvas canvas, int index)
         {
             measure_canvas = canvas;
             Index = index;
@@ -4533,7 +4519,7 @@ namespace Majorsilence.Forms
             ItemHeight = itemHeight;
         }
 
-        private readonly SkiaSharp.SKCanvas? measure_canvas;
+        private readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas? measure_canvas;
         private Graphics? graphics_;
 
         /// <summary>Gets the <see cref="Majorsilence.Forms.Drawing.Graphics"/> to measure the item with.</summary>

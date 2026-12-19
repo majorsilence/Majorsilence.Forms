@@ -6,7 +6,6 @@ using System.Reflection;
 using System.Xml.Linq;
 using Majorsilence.Forms.Renderers;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -1343,7 +1342,7 @@ namespace Majorsilence.Forms.Telerik
             if (string.IsNullOrEmpty (text))
                 return 0;
 
-            using var font = new SKFont (typeface.SkiaTypeface, size);
+            using var font = new RenderFont (typeface, size);
             return (int) Math.Ceiling (font.MeasureText (text) * 1.03f + size * 0.333f);
         }
 

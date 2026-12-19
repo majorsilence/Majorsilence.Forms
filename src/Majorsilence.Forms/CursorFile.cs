@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -60,7 +59,7 @@ namespace Majorsilence.Forms
 
             Majorsilence.Forms.Drawing.Bitmap? image;
             try {
-                image = Majorsilence.Forms.Drawing.Bitmap.Own (SKBitmap.Decode (single));
+                image = Majorsilence.Forms.Drawing.Bitmap.Decode (single);
             } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) {
                 image = null;
             }
