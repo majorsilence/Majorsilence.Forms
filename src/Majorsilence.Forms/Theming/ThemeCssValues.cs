@@ -661,22 +661,22 @@ namespace Majorsilence.Forms
             return true;
         }
 
-        public static bool TryParseFontWeight (List<CssComponent> components, out SKFontStyleWeight weight, out string? error)
+        public static bool TryParseFontWeight (List<CssComponent> components, out RenderFontWeight weight, out string? error)
         {
-            weight = SKFontStyleWeight.Normal;
+            weight = RenderFontWeight.Normal;
             error = null;
 
             if (components.Count == 1) {
                 if (components[0] is CssIdent ident) {
                     switch (ident.Name.ToLowerInvariant ()) {
-                        case "normal": weight = SKFontStyleWeight.Normal; return true;
-                        case "bold": weight = SKFontStyleWeight.Bold; return true;
-                        case "lighter": weight = SKFontStyleWeight.Light; return true;
-                        case "bolder": weight = SKFontStyleWeight.ExtraBold; return true;
+                        case "normal": weight = RenderFontWeight.Normal; return true;
+                        case "bold": weight = RenderFontWeight.Bold; return true;
+                        case "lighter": weight = RenderFontWeight.Light; return true;
+                        case "bolder": weight = RenderFontWeight.ExtraBold; return true;
                     }
                 } else if (components[0] is CssNumber { Unit: "" } number
                            && number.Value >= 100 && number.Value <= 900 && Math.Abs (number.Value % 100) < 0.001) {
-                    weight = (SKFontStyleWeight) (int) number.Value;
+                    weight = (RenderFontWeight) (int) number.Value;
                     return true;
                 }
             }
@@ -685,16 +685,16 @@ namespace Majorsilence.Forms
             return false;
         }
 
-        public static bool TryParseFontStyle (List<CssComponent> components, out SKFontStyleSlant slant, out string? error)
+        public static bool TryParseFontStyle (List<CssComponent> components, out RenderFontSlant slant, out string? error)
         {
-            slant = SKFontStyleSlant.Upright;
+            slant = RenderFontSlant.Upright;
             error = null;
 
             if (components.Count == 1 && components[0] is CssIdent ident) {
                 switch (ident.Name.ToLowerInvariant ()) {
-                    case "normal": slant = SKFontStyleSlant.Upright; return true;
-                    case "italic": slant = SKFontStyleSlant.Italic; return true;
-                    case "oblique": slant = SKFontStyleSlant.Oblique; return true;
+                    case "normal": slant = RenderFontSlant.Upright; return true;
+                    case "italic": slant = RenderFontSlant.Italic; return true;
+                    case "oblique": slant = RenderFontSlant.Oblique; return true;
                 }
             }
 
@@ -708,20 +708,18 @@ namespace Majorsilence.Forms
         /// draws. A family registered through <c>PrivateFontCollection</c> counts as one the system has.
         /// Cached, because compiled rules re-resolve on every theme change.
         /// </summary>
-        public static RenderTypeface GetTypeface (IReadOnlyList<string> families, SKFontStyleWeight weight, SKFontStyleSlant slant)
+        public static RenderTypeface GetTypeface (IReadOnlyList<string> families, RenderFontWeight weight, RenderFontSlant slant)
         {
             // A privately registered family is unknown to the system font manager, which would answer with a default face for its
             // name, so ask the registry first, in list order. Deliberately ahead of, and excluded from, the cache below: the registry
             // owns those typefaces and disposes them with their collection, and a cached fallback would hide a family registered
             // after this list was first resolved. IsEmpty keeps the common no-private-fonts path to one uncontended lock.
             if (!Drawing.Text.PrivateFontRegistry.IsEmpty) {
-                var style = new SKFontStyle (weight, SKFontStyleWidth.Normal, slant);
-
                 foreach (var family in families) {
-                    var privateFace = Drawing.Text.PrivateFontRegistry.Resolve (family, style);
+                    var privateFace = Drawing.Text.PrivateFontRegistry.Resolve (family, weight, slant);
 
                     if (privateFace is not null)
-                        return RenderTypeface.From (privateFace);
+                        return privateFace;
 
                     // A family the system really has, listed before a private one, still wins, as it would in a browser.
                     if (SystemHasFamily (family, weight, slant))
@@ -735,26 +733,23 @@ namespace Majorsilence.Forms
                 RenderTypeface? first = null;
 
                 foreach (var family in families) {
-                    var typeface = SKTypeface.FromFamilyName (family, weight, SKFontStyleWidth.Normal, slant);
+                    var typeface = RenderTypeface.FromFamilyName (family, weight, RenderFontWidth.Normal, slant);
 
                     if (typeface is null)
                         continue;
 
-                    first ??= RenderTypeface.From (typeface);
+                    first ??= typeface;
 
                     if (string.Equals (typeface.FamilyName, family, StringComparison.OrdinalIgnoreCase))
-                        return RenderTypeface.From (typeface);
+                        return typeface;
                 }
 
-                return first ?? RenderTypeface.From (SKTypeface.FromFamilyName (families[0], weight, SKFontStyleWidth.Normal, slant) ?? SKTypeface.Default);
+                return first ?? RenderTypeface.FromFamilyName (families[0], weight, RenderFontWidth.Normal, slant) ?? RenderTypeface.Default;
             });
         }
 
-        private static bool SystemHasFamily (string family, SKFontStyleWeight weight, SKFontStyleSlant slant)
-            => systemHas.GetOrAdd (family + "|" + (int) weight + "|" + (int) slant, _ => {
-                using var typeface = SKTypeface.FromFamilyName (family, weight, SKFontStyleWidth.Normal, slant);
-                return typeface is not null && string.Equals (typeface.FamilyName, family, StringComparison.OrdinalIgnoreCase);
-            });
+        private static bool SystemHasFamily (string family, RenderFontWeight weight, RenderFontSlant slant)
+            => systemHas.GetOrAdd (family + "|" + (int) weight + "|" + (int) slant, _ => RenderTypeface.SystemHasFamily (family, weight, slant));
 
         // ---- helpers -----------------------------------------------------------------------------
 

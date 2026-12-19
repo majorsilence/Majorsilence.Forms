@@ -29,8 +29,8 @@ namespace Majorsilence.Forms
         // fonts and sizes -- otherwise a CSS theme's --font-size would leak into the next theme.
         // A platform with no fonts to map "sans-serif" to (browser-wasm has one built-in face, a monospace
         // one) gets a bundled face; anywhere else it is the platform font manager's answer, as before.
-        private static readonly RenderTypeface default_ui_font = RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Normal));
-        private static readonly RenderTypeface default_ui_font_bold = RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Bold));
+        private static readonly RenderTypeface default_ui_font = RenderTypeface.Substitute (_uiFontFamily);
+        private static readonly RenderTypeface default_ui_font_bold = RenderTypeface.Substitute (_uiFontFamily, RenderFontWeight.Bold);
         private const int default_font_size = 14;
         private const int default_item_font_size = 12;
 

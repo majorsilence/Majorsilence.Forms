@@ -420,3 +420,21 @@ Left for the font steps: family-name lookups (`SKTypeface.FromFamilyName` in `Ty
 `ThemeCssValues`, `Theme.Xml`, `FontDialog`) together with the `SKFontStyle*` enums. The `SKFont` metrics in
 `TextLineHeight` and `LinkLabelRenderer` go with them. `TextBoxDocument`'s RichTextKit style belongs to the
 RichTextKit step.
+
+### Step 7: font lookups and font-style enums
+
+The core no longer names `SKTypeface`, `SKFontStyle`, `SKFontStyleWeight`/`Width`/`Slant` or `SKFontManager`. It uses:
+
+- **the neutral enums.** `RenderFontWeight`, `RenderFontWidth` and `RenderFontSlant` have the same member names
+  and values as SkiaSharp's, so the rename changed no number, and parsing a theme's XML `weight`/`width`/`slant`
+  attributes by name reads the same.
+- **lookups on `RenderTypeface`.** These are `FromFamilyName`, `Substitute` (through `FontSubstitution`, for a
+  platform without the family), `SystemHasFamily`, `IsFixedPitchFamily`, `SystemFamilies`, `EmbeddedFaces`,
+  `GetVerticalMetrics` and `IsFixedPitch`, plus `PrivateFontRegistry.Resolve (family, weight, slant)`. A lookup
+  that only checks a family disposes its face inside Drawing.Common, as the core's `using` did, so the core
+  never holds a typeface it must dispose.
+- **`TypefaceCache.Get (family, SKFontStyle)` removed.** Nothing called it.
+
+Checked: every suite shows only the known failures, the allocation gate passes, the Windows-only projects compile,
+the Skia inventory was regenerated, and a grep found no
+runtime type checks on the renamed enums.

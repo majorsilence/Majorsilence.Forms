@@ -136,15 +136,14 @@ namespace Majorsilence.Forms
 
         private System.Collections.Generic.IEnumerable<string> InstalledFamilies ()
         {
-            var names = SkiaSharp.SKFontManager.Default.FontFamilies.Distinct (StringComparer.OrdinalIgnoreCase);
+            var names = RenderTypeface.SystemFamilies.Distinct (StringComparer.OrdinalIgnoreCase);
 
             return FixedPitchOnly ? names.Where (IsFixedPitch) : names;
         }
 
         private static bool IsFixedPitch (string family)
         {
-            using var typeface = SkiaSharp.SKTypeface.FromFamilyName (family);
-            return typeface?.IsFixedPitch == true;
+            return RenderTypeface.IsFixedPitchFamily (family);
         }
 
         // CF_FORCEFONTEXIST: the family must be one the list offers. An empty list (a host with no font

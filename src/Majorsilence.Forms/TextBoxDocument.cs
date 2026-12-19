@@ -537,7 +537,7 @@ namespace Majorsilence.Forms
                     FontFamily = font.FamilyName,
                     FontSize = textbox.CurrentFontSize,
                     TextColor = span.Color.ToSKColor (),
-                    FontWeight = span.Bold ? (int)SkiaSharp.SKFontStyleWeight.Bold : font.SkiaTypeface.FontWeight,
+                    FontWeight = span.Bold ? (int)RenderFontWeight.Bold : font.SkiaTypeface.FontWeight,
                     Underline = span.Underline ? UnderlineStyle.Solid : UnderlineStyle.None,
                     // Italic and a run background are what RichTextBox.SelectionItalic and
                     // SelectionBackColor need to reach the paint (TXT-17); a transparent BackColor is

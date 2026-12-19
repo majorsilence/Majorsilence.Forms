@@ -158,7 +158,7 @@ namespace Majorsilence.Forms
         private RenderTypeface TypefaceFor (ListItemLine line)
         {
             var style = (line.Bold ? Drawing.FontStyle.Bold : Drawing.FontStyle.Regular) | (line.Italic ? Drawing.FontStyle.Italic : Drawing.FontStyle.Regular);
-            return RenderTypeface.From (new Drawing.Font (Font.FontFamily, 10, style).GetSKTypeface ());
+            return new Drawing.Font (Font.FontFamily, 10, style).GetTypeface ();
         }
 
         // Lays the row's lines out at a logical text width: each line's typeface, size and wrapped height, in logical pixels.

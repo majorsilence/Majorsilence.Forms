@@ -170,11 +170,11 @@ namespace Majorsilence.Forms
                 if (ReferenceEquals (font, Theme.UIFont))
                     return Theme.UIFontBold;
 
-                if (font.SkiaTypeface.FontWeight >= (int) SkiaSharp.SKFontStyleWeight.Bold)
+                if (font.Weight >= RenderFontWeight.Bold)
                     return font;
 
-                var bold = TypefaceCache.Get (font.FamilyName, SkiaSharp.SKFontStyleWeight.Bold,
-                    (SkiaSharp.SKFontStyleWidth) font.SkiaTypeface.FontWidth, font.SkiaTypeface.FontSlant);
+                var bold = TypefaceCache.Get (font.FamilyName, RenderFontWeight.Bold,
+                    font.Width, font.Slant);
 
                 // A family the font manager does not know (one loaded privately) comes back as another family.
                 return bold is not null && bold.FamilyName == font.FamilyName ? bold : font;

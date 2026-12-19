@@ -25,7 +25,7 @@ namespace Majorsilence.Forms
         // a pixel taller at 9pt: an app that adopted SystemFonts.MessageBoxFont (ReportDesigner does) got
         // 16px list rows where WinForms' are 15. Emoji still draw: text falls back per character.
         private static readonly string system_font_family =
-            OperatingSystemCompat.IsWindows () && SKTypeface.FromFamilyName ("Segoe UI") is { FamilyName: "Segoe UI" }
+            OperatingSystemCompat.IsWindows () && RenderTypeface.FromFamilyName ("Segoe UI") is { FamilyName: "Segoe UI" }
                 ? "Segoe UI"
                 : Theme.UIFont.FamilyName;
 
@@ -92,7 +92,7 @@ namespace Majorsilence.Forms
         // one upstream sets apart is DialogFont, which System.Drawing.SystemFonts maps to the shell dialog
         // font, Tahoma 8pt, whenever the system is not DBCS (real GDI+ on Windows 11 reports exactly that).
         private static readonly bool dialog_font_is_tahoma =
-            OperatingSystemCompat.IsWindows () && SKTypeface.FromFamilyName ("Tahoma") is { FamilyName: "Tahoma" };
+            OperatingSystemCompat.IsWindows () && RenderTypeface.FromFamilyName ("Tahoma") is { FamilyName: "Tahoma" };
 
         /// <summary>Gets the dialog box font.</summary>
         /// <remarks>Tahoma 8pt on Windows, as in WinForms, where it is the one system font that differs from the rest;
@@ -123,7 +123,7 @@ namespace Majorsilence.Forms
         // GetEffectiveFont() (Control.cs) calls this on every ambient-font resolution that
         // reaches the root of the parent chain.
         private static readonly RenderTypeface _defaultTypeface =
-            RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_defaultFontFamily, SKFontStyle.Normal));
+            RenderTypeface.Substitute (_defaultFontFamily);
 
         /// <summary>Gets the default font as an SKTypeface (for internal Majorsilence.Forms use).</summary>
         /// <remarks>The font chosen with Application.SetDefaultFont when there is one. This returned the

@@ -143,11 +143,6 @@ src/Majorsilence.Forms: SKCubicResampler
 src/Majorsilence.Forms: SKEncodedImageFormat
 src/Majorsilence.Forms: SKFilterMode
 src/Majorsilence.Forms: SKFont
-src/Majorsilence.Forms: SKFontManager
-src/Majorsilence.Forms: SKFontStyle
-src/Majorsilence.Forms: SKFontStyleSlant
-src/Majorsilence.Forms: SKFontStyleWeight
-src/Majorsilence.Forms: SKFontStyleWidth
 src/Majorsilence.Forms: SKImage
 src/Majorsilence.Forms: SKImageInfo
 src/Majorsilence.Forms: SKMatrix
@@ -162,7 +157,6 @@ src/Majorsilence.Forms: SKSize
 src/Majorsilence.Forms: SKSizeI
 src/Majorsilence.Forms: SKSurface
 src/Majorsilence.Forms: SKTextAlign
-src/Majorsilence.Forms: SKTypeface
 tests/Majorsilence.Forms.Charting.Tests: SKBitmap
 tests/Majorsilence.Forms.Media.Tests: SKBitmap
 tests/Majorsilence.Forms.Media.Tests: SKColor

@@ -367,16 +367,16 @@ namespace Majorsilence.Forms
                 throw new ThemeXmlException ($"Theme property '<{property}>' must specify a font family.");
 
             var defaultWeight = string.Equals (property, nameof (UIFontBold), StringComparison.Ordinal)
-                ? SKFontStyleWeight.Bold
-                : SKFontStyleWeight.Normal;
+                ? RenderFontWeight.Bold
+                : RenderFontWeight.Normal;
 
             var weight = ParseEnumAttribute (element, "weight", defaultWeight, property);
-            var width = ParseEnumAttribute (element, "width", SKFontStyleWidth.Normal, property);
-            var slant = ParseEnumAttribute (element, "slant", SKFontStyleSlant.Upright, property);
+            var width = ParseEnumAttribute (element, "width", RenderFontWidth.Normal, property);
+            var slant = ParseEnumAttribute (element, "slant", RenderFontSlant.Upright, property);
 
-            return RenderTypeface.From (string.IsNullOrEmpty (family)
-                ? SKTypeface.FromFamilyName (family, weight, width, slant)
-                : Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (family, new SKFontStyle (weight, width, slant)));
+            return string.IsNullOrEmpty (family)
+                ? RenderTypeface.FromFamilyName (family, weight, width, slant)!
+                : RenderTypeface.Substitute (family, weight, width, slant);
         }
 
         private static T ParseEnumAttribute<T> (XElement element, string attribute, T fallback, string property)

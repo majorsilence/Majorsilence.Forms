@@ -1150,9 +1150,9 @@ namespace Majorsilence.Forms
 
                     default:
                         if (ThemeCssValues.TryParseFontFamilies (value, out var families, out error)) {
-                            var weight = token.PropertyName == nameof (Theme.UIFontBold) ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal;
+                            var weight = token.PropertyName == nameof (Theme.UIFontBold) ? RenderFontWeight.Bold : RenderFontWeight.Normal;
                             model = () => ThemeCssValue.Families (families ());
-                            return () => ThemeCssValues.GetTypeface (families (), weight, SKFontStyleSlant.Upright);
+                            return () => ThemeCssValues.GetTypeface (families (), weight, RenderFontSlant.Upright);
                         }
                         Error (declaration.Line, declaration.Column, $"'{token.Name}' expects a font family list, e.g. \"Segoe UI\", sans-serif. {error}");
                         return null;
@@ -1480,8 +1480,8 @@ namespace Majorsilence.Forms
                 public ThemeCssDeclaration Model { get; }
                 public Action<ControlStyle>? Action { get; set; }
                 public Func<IReadOnlyList<string>>? Families { get; set; }
-                public SKFontStyleWeight? Weight { get; set; }
-                public SKFontStyleSlant? Slant { get; set; }
+                public RenderFontWeight? Weight { get; set; }
+                public RenderFontSlant? Slant { get; set; }
             }
 
             // A rule's declarations, compiled once and then attached to every selector in its comma list.
@@ -1498,8 +1498,8 @@ namespace Majorsilence.Forms
                     var model = new List<ThemeCssDeclaration> ();
 
                     Func<IReadOnlyList<string>>? families = null;
-                    SKFontStyleWeight? weight = null;
-                    SKFontStyleSlant? slant = null;
+                    RenderFontWeight? weight = null;
+                    RenderFontSlant? slant = null;
                     var hasFont = false;
 
                     foreach (var item in Items) {
@@ -1524,8 +1524,8 @@ namespace Majorsilence.Forms
                     }
 
                     if (hasFont) {
-                        var w = weight ?? SKFontStyleWeight.Normal;
-                        var sl = slant ?? SKFontStyleSlant.Upright;
+                        var w = weight ?? RenderFontWeight.Normal;
+                        var sl = slant ?? RenderFontSlant.Upright;
                         var fam = families;
                         actions.Add (s => s.Font = ThemeCssValues.GetTypeface (
                             fam?.Invoke () ?? new[] { Majorsilence.Forms.SystemFonts.DefaultTypeface.FamilyName }, w, sl));
@@ -1672,8 +1672,8 @@ namespace Majorsilence.Forms
                         case "font-style":
                             if (ThemeCssValues.TryParseFontStyle (value, out var parsedSlant, out error)) {
                                 var styleValue = ThemeCssValue.Style (parsedSlant switch {
-                                    SKFontStyleSlant.Italic => "italic",
-                                    SKFontStyleSlant.Oblique => "oblique",
+                                    RenderFontSlant.Italic => "italic",
+                                    RenderFontSlant.Oblique => "oblique",
                                     _ => "normal"
                                 });
                                 AddFont (() => styleValue).Slant = parsedSlant;

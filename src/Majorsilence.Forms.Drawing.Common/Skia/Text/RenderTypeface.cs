@@ -44,6 +44,58 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         public RenderFontSlant Slant => SkiaTypeface.FontSlant.ToRender ();
 
+        // --- Looking faces up. Each is a font-manager query (fontconfig on Linux, milliseconds), so callers cache. ---
+
+        /// <summary>The font manager's face for a family and style; null when it has none. A null family is its default.</summary>
+        public static RenderTypeface? FromFamilyName (string? family, RenderFontWeight weight = RenderFontWeight.Normal,
+            RenderFontWidth width = RenderFontWidth.Normal, RenderFontSlant slant = RenderFontSlant.Upright)
+            => FromNullable (SKTypeface.FromFamilyName (family, weight.ToSkia (), width.ToSkia (), slant.ToSkia ()));
+
+        /// <summary>A face for the family through <c>FontSubstitution</c>: a substitute or bundled face where the platform
+        /// lacks the family, rather than the font manager's own default.</summary>
+        public static RenderTypeface Substitute (string family, RenderFontWeight weight = RenderFontWeight.Normal,
+            RenderFontWidth width = RenderFontWidth.Normal, RenderFontSlant slant = RenderFontSlant.Upright)
+            => From (FontSubstitution.ResolveWhereNoSystemFonts (family, new SKFontStyle (weight.ToSkia (), width.ToSkia (), slant.ToSkia ())));
+
+        /// <summary>Whether the font manager has the family itself (not a fallback) in this style. The face it looks up is
+        /// released at once.</summary>
+        public static bool SystemHasFamily (string family, RenderFontWeight weight = RenderFontWeight.Normal,
+            RenderFontSlant slant = RenderFontSlant.Upright)
+        {
+            using var typeface = SKTypeface.FromFamilyName (family, weight.ToSkia (), SKFontStyleWidth.Normal, slant.ToSkia ());
+            return typeface is not null && string.Equals (typeface.FamilyName, family, System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Whether the font manager's face for the family is fixed-pitch. The face is released at once.</summary>
+        public static bool IsFixedPitchFamily (string family)
+        {
+            using var typeface = SKTypeface.FromFamilyName (family);
+            return typeface?.IsFixedPitch == true;
+        }
+
+        /// <summary>The faces of a family this library bundles (Drawing.Common's embedded fonts).</summary>
+        public static System.Collections.Generic.IReadOnlyList<RenderTypeface> EmbeddedFaces (string family)
+        {
+            var faces = FontSubstitution.EmbeddedFaces (family);
+            var handles = new RenderTypeface[faces.Count];
+            for (var i = 0; i < handles.Length; i++)
+                handles[i] = From (faces[i]);
+            return handles;
+        }
+
+        /// <summary>The face's ascent (negative, up) and descent at a pixel size, from its font metrics.</summary>
+        public (float Ascent, float Descent) GetVerticalMetrics (float pixelSize)
+        {
+            using var font = new SKFont (SkiaTypeface, pixelSize);
+            font.GetFontMetrics (out var metrics);
+            return (metrics.Ascent, metrics.Descent);
+        }
+
+        public bool IsFixedPitch => SkiaTypeface.IsFixedPitch;
+
+        /// <summary>The families the font manager lists.</summary>
+        public static System.Collections.Generic.IEnumerable<string> SystemFamilies => SKFontManager.Default.FontFamilies;
+
         /// <summary>Whether text laid out by this face's family name finds it: privately registered, or the font manager's.</summary>
         /// <remarks>Layout resolves a face from the family name (CachingFontMapper), so a face made from a file or bytes
         /// the app bundles is drawn only once it is registered (Theme.Register).</remarks>

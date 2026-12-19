@@ -29,9 +29,8 @@ namespace Majorsilence.Forms
             if (OperatingSystemCompat.IsWindows () && TryGdi (family, pixels, bold, italic, out var height))
                 return height;
 
-            using var sk = new SkiaSharp.SKFont (TypefaceCache.Resolve (font).SkiaTypeface, pixels);
-            sk.GetFontMetrics (out var metrics);
-            return (int) (System.Math.Round (-metrics.Ascent) + System.Math.Round (metrics.Descent));
+            var (ascent, descent) = TypefaceCache.Resolve (font).GetVerticalMetrics (pixels);
+            return (int) (System.Math.Round (-ascent) + System.Math.Round (descent));
         }
 
         private static bool TryGdi (string family, int pixels, bool bold, bool italic, out int height)
