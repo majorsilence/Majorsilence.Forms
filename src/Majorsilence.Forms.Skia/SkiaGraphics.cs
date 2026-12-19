@@ -270,7 +270,7 @@ namespace Majorsilence.Forms.Drawing
                 return SizeF.Empty;
 
             var sk_font = font.GetSKFont ();
-            var measured = Majorsilence.Forms.TextMeasurer.MeasureText (text, sk_font.Typeface, (int)Math.Round (font.Size));
+            var measured = Majorsilence.Forms.TextMeasurer.MeasureText (text, Majorsilence.Forms.Drawing.Rendering.RenderTypeface.From (sk_font.Typeface), (int)Math.Round (font.Size));
 
             return new SizeF (measured.Width, measured.Height);
         }

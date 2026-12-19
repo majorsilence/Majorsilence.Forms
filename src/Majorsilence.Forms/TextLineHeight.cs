@@ -29,7 +29,7 @@ namespace Majorsilence.Forms
             if (OperatingSystemCompat.IsWindows () && TryGdi (family, pixels, bold, italic, out var height))
                 return height;
 
-            using var sk = new SkiaSharp.SKFont (TypefaceCache.Resolve (font), pixels);
+            using var sk = new SkiaSharp.SKFont (TypefaceCache.Resolve (font).SkiaTypeface, pixels);
             sk.GetFontMetrics (out var metrics);
             return (int) (System.Math.Round (-metrics.Ascent) + System.Math.Round (metrics.Descent));
         }

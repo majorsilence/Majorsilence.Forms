@@ -91,7 +91,6 @@ src/Majorsilence.Forms.Telerik: SKPoint
 src/Majorsilence.Forms.Telerik: SKRect
 src/Majorsilence.Forms.Telerik: SKShader
 src/Majorsilence.Forms.Telerik: SKShaderTileMode
-src/Majorsilence.Forms.Telerik: SKTypeface
 src/Majorsilence.Forms.Terminal: SKAlphaType
 src/Majorsilence.Forms.Terminal: SKBitmap
 src/Majorsilence.Forms.Terminal: SKCanvas
@@ -100,7 +99,6 @@ src/Majorsilence.Forms.Terminal: SKColors
 src/Majorsilence.Forms.Terminal: SKImageInfo
 src/Majorsilence.Forms.Terminal: SKRect
 src/Majorsilence.Forms.Theming.Avalonia: SKColor
-src/Majorsilence.Forms.Theming.Avalonia: SKTypeface
 src/Majorsilence.Forms.Theming.WinForms: SKAlphaType
 src/Majorsilence.Forms.Theming.WinForms: SKBitmap
 src/Majorsilence.Forms.Theming.WinForms: SKBlurStyle

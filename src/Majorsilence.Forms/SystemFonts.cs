@@ -122,14 +122,14 @@ namespace Majorsilence.Forms
         // Lazily built once: SKTypeface.FromFamilyName involves a font-manager lookup, and
         // GetEffectiveFont() (Control.cs) calls this on every ambient-font resolution that
         // reaches the root of the parent chain.
-        private static readonly SKTypeface _defaultTypeface =
-            Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_defaultFontFamily, SKFontStyle.Normal);
+        private static readonly RenderTypeface _defaultTypeface =
+            RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_defaultFontFamily, SKFontStyle.Normal));
 
         /// <summary>Gets the default font as an SKTypeface (for internal Majorsilence.Forms use).</summary>
         /// <remarks>The font chosen with Application.SetDefaultFont when there is one. This returned the
         /// built-in face regardless, so Control.Font reported the app's default while every control that
         /// draws through GetEffectiveFont (TreeView, ListView, ...) still drew in the system font.</remarks>
-        internal static SKTypeface DefaultTypeface => _defaultFontOverride?.GetSKTypeface () ?? _defaultTypeface;
+        internal static RenderTypeface DefaultTypeface => _defaultFontOverride?.GetTypeface () ?? _defaultTypeface;
 
         /// <summary>Gets the default font size in points.</summary>
         /// <summary>

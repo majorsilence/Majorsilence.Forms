@@ -221,7 +221,7 @@ namespace Majorsilence.Forms.Renderers
         // is left; clipped to the cell, so a word too wide for its header is cut ("Approv") rather than running into the
         // next one.
         private void DrawUpstreamCaption (DataGridView control, DataGridViewColumn column, Rectangle bounds, string caption,
-            SKTypeface font, int scaledSize, Color colour, PaintEventArgs e)
+            RenderTypeface font, int scaledSize, Color colour, PaintEventArgs e)
         {
             var gdi = DataGridView.GdiTextPadding (control.HeaderMeasureFont ());
             var inset = control.LogicalToDeviceUnits (DataGridView.UpstreamHeaderTextMargin + gdi / 2);
@@ -251,7 +251,7 @@ namespace Majorsilence.Forms.Renderers
         }
 
         // Whether a caption fits a width: on one line, or wrapped between words within the height, no word wider than it.
-        private static bool TextFits (string caption, SKTypeface font, int size, int width, int height, bool wraps)
+        private static bool TextFits (string caption, RenderTypeface font, int size, int width, int height, bool wraps)
         {
             if (!wraps)
                 return TextMeasurer.MeasureText (caption, font, size).Width <= width;
@@ -552,7 +552,7 @@ namespace Majorsilence.Forms.Renderers
                 merged.ForeColor = inherited.ForeColor;
 
             if (inherited.Font is { } font) {
-                merged.Font = font.GetSKTypeface ();
+                merged.Font = font.GetTypeface ();
                 merged.FontSize = (int)System.Math.Round (font.PixelSize);
             }
 
@@ -620,7 +620,7 @@ namespace Majorsilence.Forms.Renderers
                 merged.ForeColor = handlerStyle.ForeColor;
 
             if (handlerStyle.Font is { } font) {
-                merged.Font = font.GetSKTypeface ();
+                merged.Font = font.GetTypeface ();
                 // Pixels, not points -- see the note on Control.Font's setter.
                 merged.FontSize = (int)System.Math.Round (font.PixelSize);
             }
@@ -1087,7 +1087,7 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        private static void RenderButtonCell (PaintEventArgs e, Rectangle bounds, string text, SKTypeface font, int fontSize, Color fg, bool flat = false)
+        private static void RenderButtonCell (PaintEventArgs e, Rectangle bounds, string text, RenderTypeface font, int fontSize, Color fg, bool flat = false)
         {
             if (!flat)
                 e.Render.DrawRectangle (bounds, Theme.BorderLowColor);
@@ -1146,7 +1146,7 @@ namespace Majorsilence.Forms.Renderers
         // list's field inside the cell's grid lines -- #FDFDFD in a #D2D2D2 frame with a #BCBCBC bottom -- a #D2D2D2 separator
         // 17px from the field's right, the drop-down list's chevron 13px from it, and the text 4px in, ending in an ellipsis
         // before the separator. It drew the text, a rule and a "▾" glyph, and cut the text mid-letter.
-        private static void RenderUpstreamComboBoxCell (PaintEventArgs e, Rectangle cell, string value, SKTypeface font, int fontSize, Color fg)
+        private static void RenderUpstreamComboBoxCell (PaintEventArgs e, Rectangle cell, string value, RenderTypeface font, int fontSize, Color fg)
         {
             // Inside the grid lines, which are one device pixel at every scale: the row's bottom line and the cell's
             // right one (RenderRow, RenderCellBorders).
@@ -1176,7 +1176,7 @@ namespace Majorsilence.Forms.Renderers
             e.Render.DrawText (value, font, fontSize, text, fg, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
         }
 
-        private static void RenderComboBoxCell (PaintEventArgs e, Rectangle bounds, string value, SKTypeface font, int fontSize, Color fg, bool flat = false, bool showButton = true)
+        private static void RenderComboBoxCell (PaintEventArgs e, Rectangle bounds, string value, RenderTypeface font, int fontSize, Color fg, bool flat = false, bool showButton = true)
         {
             if (!showButton) {
                 e.Render.DrawText (value, font, fontSize, bounds, fg, ContentAlignment.MiddleLeft, maxLines: 1);

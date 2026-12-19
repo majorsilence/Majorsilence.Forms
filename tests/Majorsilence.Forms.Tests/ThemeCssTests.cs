@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Linq;
 using Majorsilence.Forms.Headless;
@@ -327,7 +328,7 @@ namespace Majorsilence.Forms.Tests
             // A Form is a WindowBase, not a Control: the parent walk ends at the window's adapter, and
             // the resolution has to ask the window's style explicitly (as the colour ones do).
             foreach (Control control in new Control[] { tabs, page, label, button, box, check }) {
-                Assert.Equal (expected, ((SKTypeface) effectiveFont.Invoke (control, null)!).FamilyName);
+                Assert.Equal (expected, ((RenderTypeface) effectiveFont.Invoke (control, null)!).FamilyName);
                 Assert.Equal (19, (int) effectiveSize.Invoke (control, null)!);
             }
         }
@@ -637,7 +638,7 @@ namespace Majorsilence.Forms.Tests
             // Colours and sizes are public; the two typefaces are internal since the core stopped exposing SkiaSharp (#686),
             // and the colours' SKColor twins are internal views of the same tokens, not tokens of their own.
             var themable = typeof (Theme).GetProperties (System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-                .Where (p => p.CanWrite && (p.SetMethod!.IsPublic && (p.PropertyType == typeof (System.Drawing.Color) || p.PropertyType == typeof (int)) || p.PropertyType == typeof (SKTypeface)))
+                .Where (p => p.CanWrite && (p.SetMethod!.IsPublic && (p.PropertyType == typeof (System.Drawing.Color) || p.PropertyType == typeof (int)) || p.PropertyType == typeof (RenderTypeface)))
                 .Select (p => p.Name)
                 .OrderBy (n => n)
                 .ToList ();

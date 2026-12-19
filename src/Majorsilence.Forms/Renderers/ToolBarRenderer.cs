@@ -494,7 +494,7 @@ namespace Majorsilence.Forms.Renderers
                 ? StripItemFont.ResolveFont (item, control) ?? SystemFonts.MenuFont
                 : null;
 
-        private static (SkiaSharp.SKTypeface Typeface, int Size) ItemFont (ToolBar control, MenuItem item)
+        private static (RenderTypeface Typeface, int Size) ItemFont (ToolBar control, MenuItem item)
             => UpstreamPlainItemFont (control, item) is { } font
                 ? (TypefaceCache.Resolve (font), (int) Math.Round (font.PixelSize))
                 : StripItemFont.Resolve (item, control);

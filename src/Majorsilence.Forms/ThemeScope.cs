@@ -443,9 +443,9 @@ namespace Majorsilence.Forms
         public System.Drawing.Color WarningHighlightColor { get => Get<System.Drawing.Color> (nameof (WarningHighlightColor)); set => Set (nameof (WarningHighlightColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.UIFont"/>. A typeface the system cannot find by name is registered privately, as there.</summary>
-        internal SKTypeface UIFont { get => Get<SKTypeface> (nameof (UIFont)); set => Set (nameof (UIFont), Theme.RegisterScopedFont (value)); }
+        internal RenderTypeface UIFont { get => Get<RenderTypeface> (nameof (UIFont)); set => Set (nameof (UIFont), Theme.RegisterScopedFont (value)); }
 
         /// <summary>See <see cref="Theme.UIFontBold"/>.</summary>
-        internal SKTypeface UIFontBold { get => Get<SKTypeface> (nameof (UIFontBold)); set => Set (nameof (UIFontBold), Theme.RegisterScopedFont (value)); }
+        internal RenderTypeface UIFontBold { get => Get<RenderTypeface> (nameof (UIFontBold)); set => Set (nameof (UIFontBold), Theme.RegisterScopedFont (value)); }
     }
 }

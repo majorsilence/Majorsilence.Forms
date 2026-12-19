@@ -681,7 +681,7 @@ namespace Majorsilence.Forms
         internal int RowHeight => UsesUpstreamRows ? Font.Height + 3 : ROW_HEIGHT;
 
         /// <summary>The typeface rows are drawn in.</summary>
-        internal SkiaSharp.SKTypeface RowTypeface => UsesUpstreamRows ? GetEffectiveFont () : Theme.UIFont;
+        internal RenderTypeface RowTypeface => UsesUpstreamRows ? GetEffectiveFont () : Theme.UIFont;
 
         /// <summary>The logical pixel size rows are drawn at.</summary>
         internal int RowFontSize => UsesUpstreamRows ? GetEffectiveFontSize () : 10;

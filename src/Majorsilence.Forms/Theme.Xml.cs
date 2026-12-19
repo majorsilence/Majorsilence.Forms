@@ -356,7 +356,7 @@ namespace Majorsilence.Forms
 
         // A font is described by a family name (element text or a 'family' attribute) plus optional
         // weight/width/slant attributes. UIFontBold defaults to a bold weight when none is given.
-        private static SKTypeface ParseFont (string property, XElement element)
+        private static RenderTypeface ParseFont (string property, XElement element)
         {
             var family = ((string?) element.Attribute ("family"))?.Trim ();
 
@@ -374,9 +374,9 @@ namespace Majorsilence.Forms
             var width = ParseEnumAttribute (element, "width", SKFontStyleWidth.Normal, property);
             var slant = ParseEnumAttribute (element, "slant", SKFontStyleSlant.Upright, property);
 
-            return string.IsNullOrEmpty (family)
+            return RenderTypeface.From (string.IsNullOrEmpty (family)
                 ? SKTypeface.FromFamilyName (family, weight, width, slant)
-                : Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (family, new SKFontStyle (weight, width, slant));
+                : Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (family, new SKFontStyle (weight, width, slant)));
         }
 
         private static T ParseEnumAttribute<T> (XElement element, string attribute, T fallback, string property)

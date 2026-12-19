@@ -75,7 +75,7 @@ namespace Majorsilence.Forms.Renderers
         // the next character will land. Only while focused and only while there is typed text -- an
         // unfocused spin box showing a caret would read as focused.
         private static void DrawCaret (NumericUpDown control, PaintEventArgs e, Rectangle textArea,
-            SkiaSharp.SKTypeface font, int fontSize, System.Drawing.Color color)
+            RenderTypeface font, int fontSize, System.Drawing.Color color)
         {
             var position = control.CaretPosition;
 

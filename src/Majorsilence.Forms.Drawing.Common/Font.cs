@@ -298,6 +298,9 @@ namespace Majorsilence.Forms.Drawing
             return typeface!;
         }
 
+        // The same face as the engine-neutral handle the core holds (#686 stage 4).
+        internal Rendering.RenderTypeface GetTypeface () => Rendering.RenderTypeface.From (GetSKTypeface ());
+
         /// <summary>Creates an exact copy of this font.</summary>
         public object Clone () => new Font (FamilyName, Size, Style, Unit, GdiCharSet);
 

@@ -21,7 +21,7 @@ namespace Majorsilence.Forms
         /// hide the rest. Text that fits, or a control shorter than a single line (which keeps the
         /// top-clamped path, see <see cref="VerticalTextOrigin"/>), comes back unchanged.
         /// </summary>
-        internal static (Rectangle Bounds, ContentAlignment Alignment) WholeLineBox (string text, SKTypeface font, int fontSize, Rectangle bounds, ContentAlignment alignment)
+        internal static (Rectangle Bounds, ContentAlignment Alignment) WholeLineBox (string text, RenderTypeface font, int fontSize, Rectangle bounds, ContentAlignment alignment)
         {
             var wrapped = TextMeasurer.MeasureText (Mnemonics.Strip (text), font, fontSize, new Size (bounds.Width, int.MaxValue)).Height;
             var line = TextMeasurer.MeasureText ("X", font, fontSize).Height;
@@ -32,8 +32,8 @@ namespace Majorsilence.Forms
 
             var visible = (int) (whole_lines * line);
             var top = TextMeasurer.GetVerticalAlign (alignment) switch {
-                SKTextAlign.Left => bounds.Top,
-                SKTextAlign.Right => bounds.Bottom - visible,
+                RenderTextAlign.Left => bounds.Top,
+                RenderTextAlign.Right => bounds.Bottom - visible,
                 _ => bounds.Top + ((bounds.Height - visible) / 2),
             };
 
@@ -52,8 +52,8 @@ namespace Majorsilence.Forms
             => WholeLineBox (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, alignment);
 
         /// <inheritdoc cref="TextPainter.VerticalTextOrigin"/>
-        internal static int VerticalTextOrigin (SKTextAlign vertical, Rectangle bounds, int measuredHeight)
-            => TextPainter.VerticalTextOrigin (vertical, bounds, measuredHeight);
+        internal static int VerticalTextOrigin (RenderTextAlign vertical, Rectangle bounds, int measuredHeight)
+            => TextPainter.VerticalTextOrigin (vertical.ToSkia (), bounds, measuredHeight);
 
         /// <summary>
         /// Draws a string of text.
@@ -66,22 +66,22 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws a string of text.
         /// </summary>
-        public static void DrawText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
+        public static void DrawText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
             => DrawText (canvas, text, font, fontSize, bounds, color, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, paintOptions: null);
 
         /// <summary>
         /// Draws a string of text with caller-chosen glyph rasterisation; null means the library default.
         /// <c>Graphics.TextRenderingHint</c> reaches the text through here (GFX-08).
         /// </summary>
-        internal static void DrawText (RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, TextPaintOptions? paintOptions, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawText (RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, TextPaintOptions? paintOptions, int decoration = 0, TextDirection direction = TextDirection.Auto)
         {
             // The theme's selection colour only when there is a selection to paint (TextPainter.DrawBox).
             var selection = selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd
                 ? selectionColor ?? Theme.TextSelectionBackgroundColor
                 : default;
 
-            TextPainter.DrawBox (canvas.SkiaCanvas, text, font, fontSize, bounds, color.ToSKColor (), TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
-                selectionStart, selectionEnd, selection.ToSKColor (), maxLines, ellipsis, paintOptions, decoration, direction);
+            canvas.DrawTextBox (text, font, fontSize, bounds, color, TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
+                selectionStart, selectionEnd, selection, maxLines, ellipsis, paintOptions, decoration, direction);
         }
 
         private static TextAlignment GridAlignment (TextAlignment alignment, out bool centre)
@@ -101,12 +101,12 @@ namespace Majorsilence.Forms
         /// following character as the access key (drawn underlined), and a doubled ampersand is a
         /// literal ampersand.
         /// </summary>
-        public static void DrawMnemonicText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
+        public static void DrawMnemonicText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
             => canvas.DrawMnemonicText (text, font, fontSize, bounds, color, alignment, maxLines, ellipsis, underline: true);
 
         // As above; with underline false the access key is drawn like the rest of the text, as upstream
         // draws it while keyboard cues are hidden. The ampersands are still interpreted.
-        internal static void DrawMnemonicText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawMnemonicText (this RenderCanvas canvas, string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, TextDirection direction = TextDirection.Auto)
         {
             if (string.IsNullOrWhiteSpace (text))
                 return;

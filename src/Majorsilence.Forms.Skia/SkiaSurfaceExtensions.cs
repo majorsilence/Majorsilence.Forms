@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 using Majorsilence.Forms.Drawing;
@@ -77,22 +78,22 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Gets the scope's default font. For callers before C# 14.</summary>
-        public static SKTypeface GetUIFont (ThemeScope scope) { Guard.ThrowIfNull (scope); return scope.UIFont; }
+        public static SKTypeface GetUIFont (ThemeScope scope) { Guard.ThrowIfNull (scope); return scope.UIFont.SkiaTypeface; }
 
         /// <summary>Sets the scope's default font. For callers before C# 14.</summary>
-        public static void SetUIFont (ThemeScope scope, SKTypeface value) { Guard.ThrowIfNull (scope); scope.UIFont = value; }
+        public static void SetUIFont (ThemeScope scope, SKTypeface value) { Guard.ThrowIfNull (scope); scope.UIFont = RenderTypeface.From (value); }
 
         /// <summary>Gets the scope's default bold font. For callers before C# 14.</summary>
-        public static SKTypeface GetUIFontBold (ThemeScope scope) { Guard.ThrowIfNull (scope); return scope.UIFontBold; }
+        public static SKTypeface GetUIFontBold (ThemeScope scope) { Guard.ThrowIfNull (scope); return scope.UIFontBold.SkiaTypeface; }
 
         /// <summary>Sets the scope's default bold font. For callers before C# 14.</summary>
-        public static void SetUIFontBold (ThemeScope scope, SKTypeface value) { Guard.ThrowIfNull (scope); scope.UIFontBold = value; }
+        public static void SetUIFontBold (ThemeScope scope, SKTypeface value) { Guard.ThrowIfNull (scope); scope.UIFontBold = RenderTypeface.From (value); }
 
         /// <summary>Gets the typeface a style uses, or null to inherit it. For callers before C# 14.</summary>
-        public static SKTypeface? GetFont (ControlStyle style) { Guard.ThrowIfNull (style); return style.Font; }
+        public static SKTypeface? GetFont (ControlStyle style) { Guard.ThrowIfNull (style); return style.Font?.SkiaTypeface; }
 
         /// <summary>Sets the typeface a style uses, or null to inherit it. For callers before C# 14.</summary>
-        public static void SetFont (ControlStyle style, SKTypeface? value) { Guard.ThrowIfNull (style); style.Font = value; }
+        public static void SetFont (ControlStyle style, SKTypeface? value) { Guard.ThrowIfNull (style); style.Font = RenderTypeface.FromNullable (value); }
     }
 }
 
@@ -139,9 +140,9 @@ namespace Majorsilence.Forms.Skia
     public static class ThemeSkia
     {
         /// <summary>Gets or sets the default font used by controls. A typeface the system cannot find by name is registered privately.</summary>
-        public static SKTypeface UIFont { get => Theme.UIFont; set => Theme.UIFont = value; }
+        public static SKTypeface UIFont { get => Theme.UIFont.SkiaTypeface; set => Theme.UIFont = RenderTypeface.From (value); }
 
         /// <summary>Gets or sets the default bold font used by controls.</summary>
-        public static SKTypeface UIFontBold { get => Theme.UIFontBold; set => Theme.UIFontBold = value; }
+        public static SKTypeface UIFontBold { get => Theme.UIFontBold.SkiaTypeface; set => Theme.UIFontBold = RenderTypeface.From (value); }
     }
 }

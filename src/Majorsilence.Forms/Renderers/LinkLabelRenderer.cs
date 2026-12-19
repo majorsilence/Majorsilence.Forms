@@ -166,7 +166,7 @@ namespace Majorsilence.Forms.Renderers
 
         private static SKFont CreateFont (LinkLabel control)
         {
-            return new SKFont (control.CurrentStyle.GetFont (),
+            return new SKFont (control.CurrentStyle.GetFont ().SkiaTypeface,
                 control.LogicalToDeviceUnits (control.CurrentStyle.GetFontSize ()));
         }
 

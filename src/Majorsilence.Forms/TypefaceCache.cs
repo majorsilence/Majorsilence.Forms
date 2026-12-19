@@ -19,7 +19,7 @@ namespace Majorsilence.Forms
     /// </remarks>
     internal static class TypefaceCache
     {
-        private static readonly ConcurrentDictionary<(string Family, int Weight, int Width, int Slant), SKTypeface?> cache = new ();
+        private static readonly ConcurrentDictionary<(string Family, int Weight, int Width, int Slant), RenderTypeface?> cache = new ();
 
         /// <summary>
         /// Resolves the typeface a <see cref="Majorsilence.Forms.Drawing.Font"/> actually renders with.
@@ -32,32 +32,32 @@ namespace Majorsilence.Forms
         /// measures a *different* face than the one drawn for any privately-loaded or italic font.
         /// Text laid out from those metrics is clipped or mis-centred.
         /// </remarks>
-        public static SKTypeface Resolve (Majorsilence.Forms.Drawing.Font? font)
-            => font?.GetSKTypeface () ?? Theme.UIFont;
+        public static RenderTypeface Resolve (Majorsilence.Forms.Drawing.Font? font)
+            => font?.GetTypeface () ?? Theme.UIFont;
 
         /// <summary>Gets a typeface for the family at normal weight/width/slant.</summary>
-        public static SKTypeface? Get (string? family)
+        public static RenderTypeface? Get (string? family)
             => Get (family, SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
 
         /// <summary>Gets a typeface for the family at the given weight, keeping normal width and slant.</summary>
-        public static SKTypeface? Get (string? family, SKFontStyleWeight weight)
+        public static RenderTypeface? Get (string? family, SKFontStyleWeight weight)
             => Get (family, weight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
 
         /// <summary>Gets a typeface for the family in the given style.</summary>
-        public static SKTypeface? Get (string? family, SKFontStyle style)
+        public static RenderTypeface? Get (string? family, SKFontStyle style)
             => Get (family, (SKFontStyleWeight)style.Weight, (SKFontStyleWidth)style.Width, style.Slant);
 
         /// <summary>Gets a typeface for the family in the given weight, width and slant.</summary>
-        public static SKTypeface? Get (string? family, SKFontStyleWeight weight, SKFontStyleWidth width, SKFontStyleSlant slant)
+        public static RenderTypeface? Get (string? family, SKFontStyleWeight weight, SKFontStyleWidth width, SKFontStyleSlant slant)
             => cache.GetOrAdd (
                 (family ?? string.Empty, (int)weight, (int)width, (int)slant),
-                static key => key.Family.Length == 0
+                static key => RenderTypeface.FromNullable (key.Family.Length == 0
                     ? SKTypeface.FromFamilyName (null, (SKFontStyleWeight)key.Weight, (SKFontStyleWidth)key.Width, (SKFontStyleSlant)key.Slant)
                     // Through FontSubstitution, not straight to the font manager, so a family the platform
                     // lacks gets a substitute or bundled face rather than the font manager's own default
                     // (browser-wasm: its single monospace face).
                     : Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (
                         key.Family,
-                        new SKFontStyle (key.Weight, key.Width, (SKFontStyleSlant)key.Slant)));
+                        new SKFontStyle (key.Weight, key.Width, (SKFontStyleSlant)key.Slant))));
     }
 }

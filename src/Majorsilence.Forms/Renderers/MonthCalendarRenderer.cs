@@ -43,7 +43,7 @@ namespace Majorsilence.Forms.Renderers
             RenderTodayBand (control, e, control.Geometry, font, font_size, foreground);
         }
 
-        private static void RenderTitle (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize)
+        private static void RenderTitle (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize)
         {
             e.Render.FillRectangle (geometry.Title, Resolve (control.TitleBackColor, Theme.ControlHighlightLowColor));
 
@@ -64,7 +64,7 @@ namespace Majorsilence.Forms.Renderers
                 ControlPaint.DrawArrowGlyph (e, Glyph (geometry.NextButton, e), arrow_colour, ArrowDirection.Right);
         }
 
-        private static void RenderDayHeader (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
+        private static void RenderDayHeader (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize, Color foreground)
         {
             var names = CultureInfo.CurrentCulture.DateTimeFormat.ShortestDayNames;
             var first = (int)control.FirstDayOfWeekAsDayOfWeek;
@@ -80,7 +80,7 @@ namespace Majorsilence.Forms.Renderers
                                geometry.DayHeader.Right, geometry.DayHeader.Bottom, Theme.BorderLowColor);
         }
 
-        private static void RenderWeekNumbers (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize)
+        private static void RenderWeekNumbers (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize)
         {
             if (geometry.WeekNumberColumn.IsEmpty)
                 return;
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Renderers
                                geometry.WeekNumberColumn.Right, geometry.WeekNumberColumn.Bottom, Theme.BorderLowColor);
         }
 
-        private static void RenderDays (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
+        private static void RenderDays (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize, Color foreground)
         {
             var displayed = geometry.Month;
             var trailing = Resolve (control.TrailingForeColor, Theme.ForegroundDisabledColor);
@@ -132,7 +132,7 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        private static void RenderTodayBand (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
+        private static void RenderTodayBand (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize, Color foreground)
         {
             if (geometry.TodayBand.IsEmpty)
                 return;

@@ -281,10 +281,11 @@ namespace Majorsilence.Forms.Theming.Avalonia
                     case int length:
                         resources[ResourceKeyFor (token.Name)] = (double) length;
                         break;
-                    case SKTypeface typeface:
-                        resources[ResourceKeyFor (token.Name)] = new FontFamily (typeface.FamilyName);
-                        break;
                 }
+
+                // A typeface token by its family: the engine's typeface type is not visible here.
+                if (Theme.TypefaceTokenFamily (token.PropertyName) is { } family)
+                    resources[ResourceKeyFor (token.Name)] = new FontFamily (family);
             }
 
             foreach (var sheet in chain)

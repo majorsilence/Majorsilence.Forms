@@ -272,7 +272,7 @@ namespace Majorsilence.Forms.Tests
                         case "border-radius": Assert.Equal (value.Pixels, applied.Border.Radius); break;
                         case "font-size": Assert.Equal (value.Pixels, applied.FontSize); break;
                         case "font-family": Assert.Equal (SKTypeface.FromFamilyName (value.FontFamilies[0])?.FamilyName, applied.Font!.FamilyName); break;
-                        case "font-weight": Assert.Equal (value.FontWeight, (int) applied.Font!.FontWeight); break;
+                        case "font-weight": Assert.Equal (value.FontWeight, (int) applied.Font!.SkiaTypeface.FontWeight); break;
                         case "font-style": Assert.Equal (value.FontStyle == "italic", applied.Font!.IsItalic); break;
                         default: Assert.Fail ($"unexpected property {declaration.Property}"); break;
                     }

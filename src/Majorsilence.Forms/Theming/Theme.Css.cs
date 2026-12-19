@@ -262,7 +262,7 @@ namespace Majorsilence.Forms
             return token.Kind switch {
                 ThemeCssValueKind.Color => ThemeCssValues.FormatColor (((System.Drawing.Color) value).ToPaintColor ()),
                 ThemeCssValueKind.Length => $"{(int) value}px",
-                _ => $"\"{((SKTypeface) value).FamilyName}\"",
+                _ => $"\"{((RenderTypeface) value).FamilyName}\"",
             };
         }
 

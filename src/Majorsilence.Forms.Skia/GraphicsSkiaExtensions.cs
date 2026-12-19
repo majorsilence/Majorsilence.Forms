@@ -50,8 +50,8 @@ namespace Majorsilence.Forms.Drawing
             {
                 if (string.IsNullOrEmpty (text)) return SizeF.Empty;
                 var sz = fontSize <= 0
-                    ? TextMeasurer.MeasureText (text, font, Theme.FontSize)
-                    : TextMeasurer.MeasureText (text, font, fontSize);
+                    ? TextMeasurer.MeasureText (text, RenderTypeface.From (font), Theme.FontSize)
+                    : TextMeasurer.MeasureText (text, RenderTypeface.From (font), fontSize);
                 return new SizeF (sz.Width, sz.Height);
             }
 
@@ -68,8 +68,8 @@ namespace Majorsilence.Forms.Drawing
                 if (string.IsNullOrEmpty (text)) return SizeF.Empty;
                 var proposed = new Size (maxWidth > 0 ? maxWidth : int.MaxValue, int.MaxValue);
                 var sz = fontSize <= 0
-                    ? TextMeasurer.MeasureText (text, font, Theme.FontSize, proposed)
-                    : TextMeasurer.MeasureText (text, font, fontSize, proposed);
+                    ? TextMeasurer.MeasureText (text, RenderTypeface.From (font), Theme.FontSize, proposed)
+                    : TextMeasurer.MeasureText (text, RenderTypeface.From (font), fontSize, proposed);
                 return new SizeF (sz.Width, sz.Height);
             }
 

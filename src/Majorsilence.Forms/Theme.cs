@@ -29,8 +29,8 @@ namespace Majorsilence.Forms
         // fonts and sizes -- otherwise a CSS theme's --font-size would leak into the next theme.
         // A platform with no fonts to map "sans-serif" to (browser-wasm has one built-in face, a monospace
         // one) gets a bundled face; anywhere else it is the platform font manager's answer, as before.
-        private static readonly SKTypeface default_ui_font = Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Normal);
-        private static readonly SKTypeface default_ui_font_bold = Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Bold);
+        private static readonly RenderTypeface default_ui_font = RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Normal));
+        private static readonly RenderTypeface default_ui_font_bold = RenderTypeface.From (Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_uiFontFamily, SKFontStyle.Bold));
         private const int default_font_size = 14;
         private const int default_item_font_size = 12;
 
@@ -490,14 +490,20 @@ namespace Majorsilence.Forms
         /// </summary>
         public static event EventHandler? ThemeChanged;
 
+        // The family of a typeface token's current face (UIFont, UIFontBold), or null for any other token: for the
+        // theme hosts (Theming.Avalonia, Theming.WinForms), which cannot see the engine's typeface type (#686).
+        internal static string? TypefaceTokenFamily (string propertyName)
+            => typeof (Theme).GetProperty (propertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                ?.GetValue (null) is RenderTypeface face ? face.FamilyName : null;
+
         /// <summary>
         /// The default font used by controls.
         /// </summary>
         /// <remarks>A typeface the system font manager cannot find by its family name -- one created from
         /// a file, stream or bytes the app bundles -- is registered privately, as
         /// <c>PrivateFontCollection</c> would, so text laid out by family name uses it.</remarks>
-        internal static SKTypeface UIFont {
-            get => GetValue<SKTypeface> (nameof (UIFont));
+        internal static RenderTypeface UIFont {
+            get => GetValue<RenderTypeface> (nameof (UIFont));
             set => SetValue (nameof (UIFont), Register (value, ref registered_ui_font));
         }
 
@@ -505,12 +511,12 @@ namespace Majorsilence.Forms
         /// The default bold font used by controls.
         /// </summary>
         /// <remarks>Registered privately when the system cannot find it, as <see cref="UIFont"/>.</remarks>
-        internal static SKTypeface UIFontBold {
-            get => GetValue<SKTypeface> (nameof (UIFontBold));
+        internal static RenderTypeface UIFontBold {
+            get => GetValue<RenderTypeface> (nameof (UIFontBold));
             set => SetValue (nameof (UIFontBold), Register (value, ref registered_ui_font_bold));
         }
 
-        private static SKTypeface? registered_ui_font, registered_ui_font_bold;
+        private static RenderTypeface? registered_ui_font, registered_ui_font_bold;
 
         // Text layout resolves a face from the style's family *name* (CachingFontMapper): first the private
         // font registry, then the platform font manager. A typeface made with SKTypeface.FromData/FromStream
@@ -518,7 +524,7 @@ namespace Majorsilence.Forms
         // (Helvetica on macOS, Segoe UI on Windows) with no sign anything was wrong. Found by Recital, which
         // bundles its UI font (FRAMEWORK_GAPS GAP-004). A face the manager does find is left alone, so the
         // common case keeps the registry empty.
-        private static SKTypeface Register (SKTypeface value, ref SKTypeface? registered)
+        private static RenderTypeface Register (RenderTypeface value, ref RenderTypeface? registered)
         {
             if (registered is not null && !ReferenceEquals (registered, value)) {
                 Drawing.Text.PrivateFontRegistry.Remove (registered);
@@ -535,21 +541,13 @@ namespace Majorsilence.Forms
 
         // A ThemeScope's font: registered privately like UIFont's, but never removed, since any number of
         // scopes may use it.
-        internal static SKTypeface RegisterScopedFont (SKTypeface value)
+        internal static RenderTypeface RegisterScopedFont (RenderTypeface value)
         {
             if (value is not null && !IsInstalled (value))
                 Drawing.Text.PrivateFontRegistry.Add (value);
             return value!;
         }
 
-        private static bool IsInstalled (SKTypeface typeface)
-        {
-            if (Drawing.Text.PrivateFontRegistry.Resolve (typeface.FamilyName, typeface.FontStyle) is not null)
-                return true;
-
-            // Not disposed: SkiaSharp hands back a shared wrapper per native face, which may be one in use.
-            var match = SKFontManager.Default.MatchFamily (typeface.FamilyName, typeface.FontStyle);
-            return match is not null && string.Equals (match.FamilyName, typeface.FamilyName, StringComparison.OrdinalIgnoreCase);
-        }
+        private static bool IsInstalled (RenderTypeface typeface) => typeface.IsFoundByFamilyName;
     }
 }

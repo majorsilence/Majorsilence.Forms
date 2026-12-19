@@ -26,6 +26,21 @@ namespace Majorsilence.Forms.Drawing.Rendering
         /// upstream stayed on one line here and ran under the textbox placed after it. Only the difference is
         /// added, and a real bold face (its own font file) is left alone.
         /// </summary>
+        // The core's entry points take the typeface handle and a System.Drawing.Color (#686 stage 4).
+        internal static float GdiBoldSpacing (RenderTypeface font, int fontSize) => GdiBoldSpacing (font.SkiaTypeface, fontSize);
+
+        internal static TextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color,
+            int? maxLines, bool ellipsis, int mnemonicIndex, int rasterisation, int decoration, TextDirection direction)
+            => CreateTextBlock (text, font.SkiaTypeface, fontSize, maxSize, alignment, SystemColorPalette.ToSKColor (color), maxLines, ellipsis,
+                mnemonicIndex, rasterisation, decoration, direction);
+
+        internal static TextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment,
+            Color color, int? maxLines)
+            => CreateUnsharedTextBlock (text, font.SkiaTypeface, fontSize, maxSize, alignment, SystemColorPalette.ToSKColor (color), maxLines);
+
+        internal static SKSize MeasureSize (string text, RenderTypeface font, int fontSize, Size maxSize)
+            => MeasureSize (text, font.SkiaTypeface, fontSize, maxSize);
+
         internal static float GdiBoldSpacing (SKTypeface font, int fontSize)
         {
             if (fontSize <= 0 || synthetic_bold.GetOrAdd (font, EngineBoldAdvance) is not { } engine_per_px)
@@ -140,7 +155,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
         }
 
         /// <summary>
-        /// Lays out a block as <see cref="CreateTextBlock"/> does, but leaves it out of the shared cache: for a caller
+        /// Lays out a block as <c>CreateTextBlock</c> does, but leaves it out of the shared cache: for a caller
         /// that keeps its own block, like a text box's document.
         /// </summary>
         /// <remarks>

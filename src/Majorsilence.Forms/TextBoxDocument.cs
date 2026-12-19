@@ -37,17 +37,17 @@ namespace Majorsilence.Forms
         // font. It used to be a fixed Theme.UIFont that nothing ever reassigned, so a TextBox ignored
         // its designer Font entirely: `Font = Microsoft Sans Serif 12pt Bold` laid the text out in the
         // theme's regular UI face (only the size followed the control).
-        private SKTypeface? font_override;
+        private RenderTypeface? font_override;
 
         // The typeface layout was laid out with, so a Font change -- on the box or on an
         // ancestor it inherits from -- rebuilds the layout instead of reusing the stale one.
-        private SKTypeface? layout_font;
+        private RenderTypeface? layout_font;
 
         // Whether layout holds the placeholder: it comes and goes with focus (TXT-27), which
         // changes nothing else the layout is keyed on.
         private bool layout_placeholder;
 
-        private SKTypeface font => font_override ?? textbox.GetEffectiveFont ();
+        private RenderTypeface font => font_override ?? textbox.GetEffectiveFont ();
         private TextAlignment alignment = TextAlignment.Left;
         // null until set: the theme's colour, read when used so a later theme or a ThemeScope applies
         private Color? placeholder_font_color;
@@ -352,7 +352,7 @@ namespace Majorsilence.Forms
             }
         }
 
-        public SKTypeface Font {
+        public RenderTypeface Font {
             get => font;
             set {
                 if (font_override != value) {
@@ -526,7 +526,7 @@ namespace Majorsilence.Forms
             // are appended through this (#683).
             var appender = new TextBlockAppender (tb, text);
 
-            var defaultStyle = new Style { FontFamily = font.FamilyName, FontSize = textbox.CurrentFontSize, TextColor = defaultColor.ToSKColor (), FontWeight = font.FontWeight, LetterSpacing = TextMeasurer.GdiBoldSpacing (font, textbox.CurrentFontSize) };
+            var defaultStyle = new Style { FontFamily = font.FamilyName, FontSize = textbox.CurrentFontSize, TextColor = defaultColor.ToSKColor (), FontWeight = font.SkiaTypeface.FontWeight, LetterSpacing = TextMeasurer.GdiBoldSpacing (font, textbox.CurrentFontSize) };
             var next = 0;
 
             foreach (var span in spans) {
@@ -537,7 +537,7 @@ namespace Majorsilence.Forms
                     FontFamily = font.FamilyName,
                     FontSize = textbox.CurrentFontSize,
                     TextColor = span.Color.ToSKColor (),
-                    FontWeight = span.Bold ? (int)SkiaSharp.SKFontStyleWeight.Bold : font.FontWeight,
+                    FontWeight = span.Bold ? (int)SkiaSharp.SKFontStyleWeight.Bold : font.SkiaTypeface.FontWeight,
                     Underline = span.Underline ? UnderlineStyle.Solid : UnderlineStyle.None,
                     // Italic and a run background are what RichTextBox.SelectionItalic and
                     // SelectionBackColor need to reach the paint (TXT-17); a transparent BackColor is

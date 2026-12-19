@@ -86,12 +86,12 @@ namespace Majorsilence.Forms.Tests
             form.Controls.Add (box);
 
             Assert.Same (box.GetEffectiveFont (), box.document.Font);
-            Assert.Equal (700, box.document.Font.FontWeight);
+            Assert.Equal (700, box.document.Font.SkiaTypeface.FontWeight);
             var before = box.document.GetTextBlock ();
 
             box.Font = new Majorsilence.Forms.Drawing.Font ("Arial", 12F);
 
-            Assert.Equal (400, box.document.Font.FontWeight);
+            Assert.Equal (400, box.document.Font.SkiaTypeface.FontWeight);
             Assert.NotSame (before, box.document.GetTextBlock ());
         }
 

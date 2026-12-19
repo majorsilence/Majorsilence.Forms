@@ -128,7 +128,7 @@ namespace Majorsilence.Forms
 
         private readonly struct Row
         {
-            public Row (ListItemLine line, SKTypeface typeface, int fontSize, int height)
+            public Row (ListItemLine line, RenderTypeface typeface, int fontSize, int height)
             {
                 Line = line;
                 Typeface = typeface;
@@ -137,7 +137,7 @@ namespace Majorsilence.Forms
             }
 
             public ListItemLine Line { get; }
-            public SKTypeface Typeface { get; }
+            public RenderTypeface Typeface { get; }
             public int FontSize { get; }
             public int Height { get; }
         }
@@ -155,10 +155,10 @@ namespace Majorsilence.Forms
                 : new[] { new ListItemLine (GetItemText (item)) };
         }
 
-        private SKTypeface TypefaceFor (ListItemLine line)
+        private RenderTypeface TypefaceFor (ListItemLine line)
         {
             var style = (line.Bold ? Drawing.FontStyle.Bold : Drawing.FontStyle.Regular) | (line.Italic ? Drawing.FontStyle.Italic : Drawing.FontStyle.Regular);
-            return new Drawing.Font (Font.FontFamily, 10, style).GetSKTypeface ();
+            return RenderTypeface.From (new Drawing.Font (Font.FontFamily, 10, style).GetSKTypeface ());
         }
 
         // Lays the row's lines out at a logical text width: each line's typeface, size and wrapped height, in logical pixels.

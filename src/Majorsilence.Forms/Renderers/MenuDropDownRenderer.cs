@@ -55,7 +55,7 @@ namespace Majorsilence.Forms.Renderers
         // The typeface and size an item is measured and drawn in: under upstream's metrics, the font above; otherwise
         // the item's own, its chain's, or the theme's. Drawn in the theme's font while measured in another, a context
         // menu's captions did not fill the width they were given.
-        private static (SkiaSharp.SKTypeface Typeface, int Size) ItemFont (MenuDropDown control, MenuItem item)
+        private static (RenderTypeface Typeface, int Size) ItemFont (MenuDropDown control, MenuItem item)
             => UpstreamMetrics ? StripItemFont.Of (UpstreamFont (control, item)) : StripItemFont.Resolve (item, control);
 
         // The padding TextRenderer measures a string with, in logical pixels, as the menu bar measures its items.

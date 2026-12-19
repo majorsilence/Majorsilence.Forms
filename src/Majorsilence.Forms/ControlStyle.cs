@@ -373,9 +373,9 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the font.
         /// </summary>
-        internal SKTypeface? Font { get => (ScopedTwin ?? this).font; set { if (!ReferenceEquals (font, value)) { font = value; edit_version++; } } }
+        internal RenderTypeface? Font { get => (ScopedTwin ?? this).font; set { if (!ReferenceEquals (font, value)) { font = value; edit_version++; } } }
 
-        private SKTypeface? font;
+        private RenderTypeface? font;
 
         /// <summary>
         /// Gets or sets the font size.
@@ -438,7 +438,7 @@ namespace Majorsilence.Forms
         /// <see cref="TryGetBackgroundColor"/>) so the control can resolve its WinForms-style ambient
         /// font from its parent control instead.
         /// </summary>
-        internal SKTypeface? TryGetFont ()
+        internal RenderTypeface? TryGetFont ()
             => ReferenceEquals (this, Control.DefaultStyle) ? null : Font ?? _parent?.TryGetFont ();
 
         /// <summary>Companion to <see cref="TryGetFont"/> for the font size.</summary>
@@ -448,7 +448,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed font.
         /// </summary>
-        internal SKTypeface GetFont () => Font ?? _parent?.GetFont () ?? Theme.UIFont;
+        internal RenderTypeface GetFont () => Font ?? _parent?.GetFont () ?? Theme.UIFont;
 
         /// <summary>
         /// Gets the computed font size.
@@ -584,7 +584,7 @@ namespace Majorsilence.Forms
                 Padding = style.Padding,
             };
             if (style.Font is { } font) {
-                result.Font = font.GetSKTypeface ();
+                result.Font = font.GetTypeface ();
 
                 // Pixels, not points -- see the note on Control.Font's setter.
                 result.FontSize = (int)System.Math.Round (font.PixelSize);

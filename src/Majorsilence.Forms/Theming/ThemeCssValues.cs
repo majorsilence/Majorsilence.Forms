@@ -99,7 +99,7 @@ namespace Majorsilence.Forms
             "A shadow is '[inset] <offset-x> <offset-y> [<blur> [<spread>]] <color>', and box-shadow is a comma-separated list of them or 'none', "
             + "e.g. 'box-shadow: 0 1px 3px rgb(0 0 0 / 20%), inset 0 0 0 1px #fff;'.";
 
-        private static readonly ConcurrentDictionary<string, SKTypeface> typefaces = new (StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, RenderTypeface> typefaces = new (StringComparer.OrdinalIgnoreCase);
 
         // Whether the system font manager really has a family, as opposed to substituting a default for it. Only asked while a private
         // font is registered, to decide whether an earlier family in a list beats a later private one.
@@ -642,7 +642,7 @@ namespace Majorsilence.Forms
                     case CssTokenRef tokenRef when tokenRef.Token.Kind == ThemeCssValueKind.FontFamily:
                         Flush ();
                         var token = tokenRef.Token;
-                        parts.Add (() => ((SKTypeface) Theme.GetTokenValue (token)).FamilyName);
+                        parts.Add (() => ((RenderTypeface) Theme.GetTokenValue (token)).FamilyName);
                         break;
                     default:
                         error = $"'{component.Raw}' is not a valid font family. Write a quoted name like \"Segoe UI\", a bare name like Arial, or a list: \"Inter\", \"Segoe UI\", sans-serif.";
@@ -708,7 +708,7 @@ namespace Majorsilence.Forms
         /// draws. A family registered through <c>PrivateFontCollection</c> counts as one the system has.
         /// Cached, because compiled rules re-resolve on every theme change.
         /// </summary>
-        public static SKTypeface GetTypeface (IReadOnlyList<string> families, SKFontStyleWeight weight, SKFontStyleSlant slant)
+        public static RenderTypeface GetTypeface (IReadOnlyList<string> families, SKFontStyleWeight weight, SKFontStyleSlant slant)
         {
             // A privately registered family is unknown to the system font manager, which would answer with a default face for its
             // name, so ask the registry first, in list order. Deliberately ahead of, and excluded from, the cache below: the registry
@@ -721,7 +721,7 @@ namespace Majorsilence.Forms
                     var privateFace = Drawing.Text.PrivateFontRegistry.Resolve (family, style);
 
                     if (privateFace is not null)
-                        return privateFace;
+                        return RenderTypeface.From (privateFace);
 
                     // A family the system really has, listed before a private one, still wins, as it would in a browser.
                     if (SystemHasFamily (family, weight, slant))
@@ -732,7 +732,7 @@ namespace Majorsilence.Forms
             var key = string.Join ("|", families) + "|" + (int) weight + "|" + (int) slant;
 
             return typefaces.GetOrAdd (key, _ => {
-                SKTypeface? first = null;
+                RenderTypeface? first = null;
 
                 foreach (var family in families) {
                     var typeface = SKTypeface.FromFamilyName (family, weight, SKFontStyleWidth.Normal, slant);
@@ -740,13 +740,13 @@ namespace Majorsilence.Forms
                     if (typeface is null)
                         continue;
 
-                    first ??= typeface;
+                    first ??= RenderTypeface.From (typeface);
 
                     if (string.Equals (typeface.FamilyName, family, StringComparison.OrdinalIgnoreCase))
-                        return typeface;
+                        return RenderTypeface.From (typeface);
                 }
 
-                return first ?? SKTypeface.FromFamilyName (families[0], weight, SKFontStyleWidth.Normal, slant) ?? SKTypeface.Default;
+                return first ?? RenderTypeface.From (SKTypeface.FromFamilyName (families[0], weight, SKFontStyleWidth.Normal, slant) ?? SKTypeface.Default);
             });
         }
 

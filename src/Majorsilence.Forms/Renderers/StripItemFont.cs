@@ -10,7 +10,7 @@ namespace Majorsilence.Forms.Renderers
     // `ToolStripButton.Font = ...` reached nothing.
     internal static class StripItemFont
     {
-        internal static (SKTypeface Typeface, int Size) Resolve (MenuItem item, Control? strip)
+        internal static (RenderTypeface Typeface, int Size) Resolve (MenuItem item, Control? strip)
             => ResolveFont (item, strip) is { } font ? From (font) : Default;
 
         // The font itself, for the metrics that come from it rather than from its typeface (GDI's line height and
@@ -46,12 +46,12 @@ namespace Majorsilence.Forms.Renderers
             return null;
         }
 
-        private static (SKTypeface, int) Default => (Theme.UIFont, Theme.FontSize);
+        private static (RenderTypeface, int) Default => (Theme.UIFont, Theme.FontSize);
 
         // The typeface and logical pixel size of a font.
-        internal static (SKTypeface Typeface, int Size) Of (Majorsilence.Forms.Drawing.Font font) => From (font);
+        internal static (RenderTypeface Typeface, int Size) Of (Majorsilence.Forms.Drawing.Font font) => From (font);
 
-        private static (SKTypeface, int) From (Majorsilence.Forms.Drawing.Font font)
+        private static (RenderTypeface, int) From (Majorsilence.Forms.Drawing.Font font)
             => (TypefaceCache.Resolve (font), (int) System.Math.Round (font.PixelSize));
     }
 }

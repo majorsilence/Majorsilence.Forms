@@ -2127,12 +2127,12 @@ namespace Majorsilence.Forms
         /// as the <see cref="Font"/> getter is what makes designer-fixed control widths (sized for the
         /// form's 8.25pt font in GDI) hold instead of clipping at the larger theme font.
         /// </summary>
-        internal SKTypeface GetEffectiveFont ()
+        internal RenderTypeface GetEffectiveFont ()
             => TryGetEffectiveFont () ?? Majorsilence.Forms.SystemFonts.DefaultTypeface;
 
         /// <summary>The typeface this control or its ambient chain chose, or null when nothing did and
         /// <see cref="GetEffectiveFont"/> would fall back to the default font.</summary>
-        internal SKTypeface? TryGetEffectiveFont ()
+        internal RenderTypeface? TryGetEffectiveFont ()
             => StateStyle?.Font
                 ?? Style.Font
                 ?? CurrentStyle.TryGetFont ()
@@ -3566,7 +3566,7 @@ namespace Majorsilence.Forms
                     Style.Font = null;
                     Style.FontSize = null;
                 } else {
-                    Style.Font = value.GetSKTypeface ();
+                    Style.Font = value.GetTypeface ();
 
                     // PixelSize, not SizeInPoints. Style.FontSize is in PIXELS -- Theme.FontSize is
                     // 14, which is a pixel size -- so assigning the point size drew every control's

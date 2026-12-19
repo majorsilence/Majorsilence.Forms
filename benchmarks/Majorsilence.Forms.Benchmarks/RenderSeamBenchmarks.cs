@@ -159,7 +159,7 @@ public class RenderSeamBenchmarks
     [Benchmark (Baseline = true), BenchmarkCategory ("RichText")]
     public void RichText_Raw ()
     {
-        var typeface = font.GetSKTypeface ();
+        var typeface = font.GetTypeface ();
         var skColor = SystemColorPalette.ToSKColor (color);
         for (var i = 0; i < Iterations / 10; i++)
             rawRender.DrawText ("Customer 4821 \u00e9t\u00e9 \u65e5\u672c", typeface, 16,
@@ -176,7 +176,7 @@ public class RenderSeamBenchmarks
 
     [System.Runtime.CompilerServices.MethodImpl (System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void SeamTextBlock (RenderCanvas canvas, string text, Font font, Color color, System.Drawing.Rectangle bounds)
-        => canvas.DrawText (text, font.GetSKTypeface (), (int)Math.Round (font.PixelSize), bounds,
+        => canvas.DrawText (text, font.GetTypeface (), (int)Math.Round (font.PixelSize), bounds,
             SystemColorPalette.Resolve (color), ContentAlignment.TopLeft);
 
     // Neutral enum to SkiaSharp enum: a cast (same layout, pinned by RenderSeamTests) against the switch a

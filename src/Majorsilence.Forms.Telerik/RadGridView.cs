@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Xml.Linq;
 using Majorsilence.Forms.Renderers;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
@@ -101,7 +102,7 @@ namespace Majorsilence.Forms.Telerik
         internal static int Pitch (int declared) => Math.Max (1, declared - 1);
 
         // A font's Height (its line spacing, rounded up), from the typeface and pixel size the grid draws with.
-        private static int FontHeight ((SKTypeface Typeface, int Size) font)
+        private static int FontHeight ((RenderTypeface Typeface, int Size) font)
         {
             var style = (font.Typeface.IsBold ? Majorsilence.Forms.Drawing.FontStyle.Bold : Majorsilence.Forms.Drawing.FontStyle.Regular)
                       | (font.Typeface.IsItalic ? Majorsilence.Forms.Drawing.FontStyle.Italic : Majorsilence.Forms.Drawing.FontStyle.Regular);
@@ -1337,12 +1338,12 @@ namespace Majorsilence.Forms.Telerik
         /// <remarks>GDI+ lays text out with hinted glyphs, unkerned, and a sixth of the em either side. Measured against it
         /// in Microsoft Sans Serif 12pt and Segoe UI 8.25 and 12pt (84 strings), its width is the glyphs' unkerned advance
         /// widths 3% wider, and a third of the em: rounded up, every one came out as GDI+'s.</remarks>
-        internal static int GdiPlusTextWidth (string text, SKTypeface typeface, int size)
+        internal static int GdiPlusTextWidth (string text, RenderTypeface typeface, int size)
         {
             if (string.IsNullOrEmpty (text))
                 return 0;
 
-            using var font = new SKFont (typeface, size);
+            using var font = new SKFont (typeface.SkiaTypeface, size);
             return (int) Math.Ceiling (font.MeasureText (text) * 1.03f + size * 0.333f);
         }
 

@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using Majorsilence.Forms.Headless;
 using Majorsilence.Forms.Skia;
 using SkiaSharp;
@@ -36,7 +37,7 @@ public class SkiaSurfaceExtensionsTests
         try {
             var face = SKTypeface.FromFamilyName (before.FamilyName, SKFontStyle.Italic);
             ThemeSkia.UIFontBold = face;
-            Assert.Same (face, Theme.UIFontBold);
+            Assert.Same (RenderTypeface.From (face), Theme.UIFontBold);
             Assert.Same (face, ThemeSkia.UIFontBold);
             Assert.NotSame (face, ThemeSkia.UIFont);
         } finally {
@@ -53,7 +54,7 @@ public class SkiaSurfaceExtensionsTests
 
         StyleSkiaExtensions.SetFont (style, face);
 
-        Assert.Same (face, style.Font);
+        Assert.Same (RenderTypeface.From (face), style.Font);
         Assert.Same (face, StyleSkiaExtensions.GetFont (style));
     }
 

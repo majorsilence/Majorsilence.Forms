@@ -72,7 +72,7 @@ namespace Majorsilence.Forms.Renderers
         // block as its alignment says, the button clipping what overflows -- a 75 x 23 "Show Emails" shows the bottom
         // of "Show" over the top of "Emails". It dropped the line that did not fit whole, as the themed (Standard)
         // adapter's TextBoxControl flag does, and showed "Show" alone.
-        private static System.Drawing.Rectangle NativeCaptionBox (string text, SKTypeface font, int fontSize, System.Drawing.Rectangle bounds, ContentAlignment alignment)
+        private static System.Drawing.Rectangle NativeCaptionBox (string text, RenderTypeface font, int fontSize, System.Drawing.Rectangle bounds, ContentAlignment alignment)
         {
             var height = (int) System.Math.Ceiling (TextMeasurer.MeasureText (Mnemonics.Strip (text), font, fontSize, new System.Drawing.Size (bounds.Width, int.MaxValue)).Height);
 
@@ -80,8 +80,8 @@ namespace Majorsilence.Forms.Renderers
                 return bounds;
 
             var top = TextMeasurer.GetVerticalAlign (alignment) switch {
-                SKTextAlign.Left => bounds.Top,
-                SKTextAlign.Right => bounds.Bottom - height,
+                RenderTextAlign.Left => bounds.Top,
+                RenderTextAlign.Right => bounds.Bottom - height,
                 _ => bounds.Top + (bounds.Height - height) / 2,
             };
 

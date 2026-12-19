@@ -43,7 +43,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             Foreground = Theme.ForegroundColor,
             ForegroundOnAccent = Theme.ForegroundColorOnAccent,
             ForegroundDisabled = Theme.ForegroundDisabledColor,
-            UIFontFamily = Theme.UIFont.FamilyName,
+            UIFontFamily = Theme.TypefaceTokenFamily (nameof (Theme.UIFont)) ?? "",
             FontSize = Theme.FontSize,
         };
 

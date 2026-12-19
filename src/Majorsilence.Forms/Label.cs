@@ -146,12 +146,12 @@ namespace Majorsilence.Forms
         // cannot go stale. Unlike the shared TextMeasurer cache, which holds a thousand entries a generation,
         // it does not thrash once a panel holds more labels than that.
         private string? memo_text;
-        private SKTypeface? memo_font;
+        private RenderTypeface? memo_font;
         private int memo_font_size;
         private Size memo_constraint;
         private SKSize memo_size;
 
-        private SKSize MeasureMemoised (string text, SKTypeface font, int fontSize, Size constraint)
+        private SKSize MeasureMemoised (string text, RenderTypeface font, int fontSize, Size constraint)
         {
             if (memo_text is not null
                 && ReferenceEquals (memo_font, font)

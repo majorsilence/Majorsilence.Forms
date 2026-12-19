@@ -14,18 +14,18 @@ namespace Majorsilence.Forms
         // The layout engine (the block and size caches, LayOut, synthetic-bold spacing, emoji runs) is Drawing.Common's
         // TextLayoutEngine (#686 stage 2); these keep the names the core and its tests use.
 
-        internal static float GdiBoldSpacing (SKTypeface font, int fontSize) => TextLayoutEngine.GdiBoldSpacing (font, fontSize);
+        internal static float GdiBoldSpacing (RenderTypeface font, int fontSize) => TextLayoutEngine.GdiBoldSpacing (font, fontSize);
 
         internal const int DecorationUnderline = TextLayoutEngine.DecorationUnderline;
         internal const int DecorationStrikeout = TextLayoutEngine.DecorationStrikeout;
 
         internal static int DecorationOf (Majorsilence.Forms.Drawing.Font? font) => TextLayoutEngine.DecorationOf (font);
 
-        internal static TextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, Color color = default, int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
-            => TextLayoutEngine.CreateTextBlock (text, font, fontSize, maxSize, alignment, color.ToSKColor (), maxLines, ellipsis, mnemonicIndex, rasterisation, decoration, direction);
+        internal static TextBlock CreateTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, Color color = default, int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
+            => TextLayoutEngine.CreateTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines, ellipsis, mnemonicIndex, rasterisation, decoration, direction);
 
-        internal static TextBlock CreateUnsharedTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color, int? maxLines)
-            => TextLayoutEngine.CreateUnsharedTextBlock (text, font, fontSize, maxSize, alignment, color.ToSKColor (), maxLines);
+        internal static TextBlock CreateUnsharedTextBlock (string text, RenderTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color, int? maxLines)
+            => TextLayoutEngine.CreateUnsharedTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines);
 
         internal static int CachedBlockCount => TextLayoutEngine.CachedBlockCount;
 
@@ -60,7 +60,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the cursor location at the specified code point.
         /// </summary>
-        internal static Rectangle GetCursorLocation (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, int codePoint, int? maxLines = null)
+        internal static Rectangle GetCursorLocation (string text, Rectangle bounds, RenderTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, int codePoint, int? maxLines = null)
         {
             // If there isn't any text the cursor height will be 0, so put a dummy character here
             if (string.IsNullOrWhiteSpace (text))
@@ -74,9 +74,9 @@ namespace Majorsilence.Forms
                 // We need to offset the caret to client bounds
                 var vertical = GetVerticalAlign (alignment);
 
-                if (vertical == SKTextAlign.Left)
+                if (vertical == RenderTextAlign.Left)
                     return new Rectangle (bounds.X + (int)caret_rect.Left, bounds.Y + (int)caret_rect.Top, (int)caret_rect.Width, (int)caret_rect.Height);
-                else if (vertical == SKTextAlign.Right)
+                else if (vertical == RenderTextAlign.Right)
                     return new Rectangle (bounds.X + (int)caret_rect.Left, bounds.Y + bounds.Bottom - (int)caret_rect.Height, (int)caret_rect.Width, (int)caret_rect.Height);
 
                 // Centered
@@ -177,30 +177,30 @@ namespace Majorsilence.Forms
                 _ => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Right,
             };
 
-            return (horizontal, (Majorsilence.Forms.Drawing.Rendering.RenderTextAlign)(int)GetVerticalAlign (alignment));
+            return (horizontal, GetVerticalAlign (alignment));
         }
 
-        internal static SKTextAlign GetVerticalAlign (ContentAlignment alignment)
+        internal static RenderTextAlign GetVerticalAlign (ContentAlignment alignment)
         {
             // We are reusing Left, Center, Right as Top, Center, Bottom
             switch (alignment) {
                 case ContentAlignment.TopLeft:
                 case ContentAlignment.TopCenter:
                 case ContentAlignment.TopRight:
-                    return SKTextAlign.Left;
+                    return RenderTextAlign.Left;
                 case ContentAlignment.MiddleLeft:
                 case ContentAlignment.MiddleCenter:
                 case ContentAlignment.MiddleRight:
-                    return SKTextAlign.Center;
+                    return RenderTextAlign.Center;
                 default:
-                    return SKTextAlign.Right;
+                    return RenderTextAlign.Right;
             }
         }
 
         /// <summary>
         /// Gets the character element closest to the specified point.
         /// </summary>
-        internal static HitTestResult HitTest (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
+        internal static HitTestResult HitTest (string text, Rectangle bounds, RenderTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
         {
             var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
 
@@ -255,13 +255,13 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        internal static SKSize MeasureText (string text, SKTypeface font, int fontSize)
+        internal static SKSize MeasureText (string text, RenderTypeface font, int fontSize)
             => MeasureText (text, font, fontSize, new Size (1000, 1000));
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        internal static SKSize MeasureText (string text, SKTypeface font, int fontSize, Size maxSize)
+        internal static SKSize MeasureText (string text, RenderTypeface font, int fontSize, Size maxSize)
             => TextLayoutEngine.MeasureSize (text, font, fontSize, maxSize);
     }
 }

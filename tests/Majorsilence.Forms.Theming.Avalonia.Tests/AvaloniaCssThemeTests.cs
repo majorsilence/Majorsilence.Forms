@@ -108,6 +108,11 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             Assert.Equal (Color.Parse ("#00578E"), Resource ("AccentColor"));
             Assert.Equal (Color.Parse ("#00578E"), BrushColor (Resource ("AccentBrush")));
             Assert.Equal (Color.Parse ("#13212D"), Resource ("ForegroundColor"));
+
+            // The typeface tokens too, as font families.
+            var font = Assert.IsType<FontFamily> (Resource ("UiFont"));
+            Assert.Equal (Theme.TypefaceTokenFamily (nameof (Theme.UIFont)), font.Name);
+            Assert.IsType<FontFamily> (Resource ("UiFontBold"));
         });
 
         // An app that keeps a hand-written copy of the tokens in its own merged dictionary (as a fallback)

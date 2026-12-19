@@ -128,7 +128,7 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // Telerik's text sits 2px further in and 1px higher than text centred down the content.
-        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SKTypeface font, int fontSize, Color colour)
+        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, Majorsilence.Forms.Drawing.Rendering.RenderTypeface font, int fontSize, Color colour)
             => e.Render.DrawText (node.Text.Trim (), font, fontSize, new Rectangle (label.Left + Device (2), label.Top - Device (1), Math.Max (0, label.Width - Device (2)), label.Height),
                 colour, ContentAlignment.MiddleLeft, maxLines: 1);
 

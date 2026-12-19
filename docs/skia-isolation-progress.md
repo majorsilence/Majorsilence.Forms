@@ -389,3 +389,34 @@ and bitmap steps. Raw canvas calls in the core went from about 60 to 16.
 Left in the core: drawing bitmaps (`Control.Compat`'s background image, the menu's resized image, print
 preview), LinkLabel's per-character `DrawText`, `PaintEventArgs`'s device matrix, and the print recorder.
 Each belongs to the bitmap, text or printing step.
+
+### Step 6: the core holds typefaces as `RenderTypeface`
+
+`RenderTypeface` (Drawing.Common, `Skia/Text`) is a size-less font face, and the core now holds it wherever it held
+an `SKTypeface`. That covers `ControlStyle.Font`, `Theme.UIFont`/`UIFontBold`, `ThemeScope`, `TypefaceCache`,
+`SystemFonts`, `TextMeasurer`, the renderers' fonts, `TreeNodeLayout.DrawText` and Telerik's overrides.
+`Font.GetTypeface ()` gives the handle for a `Font`. Type positions of `SKTypeface` in the core went from about
+100 to none.
+
+- **Interned, so identity holds.** `RenderTypeface.From` keeps one handle per engine typeface in a
+  `ConditionalWeakTable`. The core's reference comparisons therefore still mean what they meant, for example a
+  style's font changing or a cached layout's face. A lookup that finds a handle allocates nothing.
+- **The boundary moved into Drawing.Common.** `TextLayoutEngine` has overloads taking the handle and a
+  `System.Drawing.Color`. `RenderCanvas.DrawTextBox` replaces the core's direct `TextPainter.DrawBox` call.
+  `PrivateFontRegistry.Add`/`Remove` take the handle. The core's "is this face found by family name" check
+  moved to `RenderTypeface.IsFoundByFamilyName`. `TextMeasurer.GetVerticalAlign` returns `RenderTextAlign`.
+- **One silent break found and fixed.** `AvaloniaThemeApplier` published the typeface tokens by switching on
+  the value's runtime type (`case SKTypeface`). After the swap that branch could never match, and no test
+  noticed. The theme hosts cannot see Drawing.Common's internal type, so they now read
+  `Theme.TypefaceTokenFamily (propertyName)`; `Theming.WinForms`'s `ThemeRuleSet` does too. A new assertion in
+  `Apply_PublishesTokensAndVariablesUnderPascalCaseKeys` checks that `UiFont`/`UiFontBold` are published. It
+  fails with the publishing removed and passes with it restored.
+- **Public surface unchanged.** `ThemeSkia` and the style extensions in `Majorsilence.Forms.Skia` still take
+  and return `SKTypeface`, converting at their boundary. ApiDiff reports no new gaps.
+- **Checked.** Every suite shows only the known failures, the allocation gate passes, the Windows-only projects
+  compile, and the Skia inventory was regenerated.
+
+Left for the font steps: family-name lookups (`SKTypeface.FromFamilyName` in `TypefaceCache`, `SystemFonts`,
+`ThemeCssValues`, `Theme.Xml`, `FontDialog`) together with the `SKFontStyle*` enums. The `SKFont` metrics in
+`TextLineHeight` and `LinkLabelRenderer` go with them. `TextBoxDocument`'s RichTextKit style belongs to the
+RichTextKit step.

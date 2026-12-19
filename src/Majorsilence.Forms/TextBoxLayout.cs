@@ -25,7 +25,7 @@ namespace Majorsilence.Forms
     {
         /// <summary>Everything a piece is laid out from other than its own text and spans. A layout is only reused for pieces
         /// laid out from the same key.</summary>
-        internal readonly record struct Key (int FontSize, SKTypeface? Typeface, Size MaxSize, TextAlignment Alignment, Color Color,
+        internal readonly record struct Key (int FontSize, RenderTypeface? Typeface, Size MaxSize, TextAlignment Alignment, Color Color,
                                             bool Multiline, bool Gdi, bool Placeholder, bool Colorized);
 
         private readonly string source;

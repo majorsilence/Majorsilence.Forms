@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Linq;
 using Majorsilence.Forms.Drawing;
@@ -198,7 +199,7 @@ namespace Majorsilence.Forms.Tests
             // every call in this class measure the current code, not whatever ran earlier in the same host.
             TextMeasurer.ClearTextBlockCache ();
             var primary = PlainFontWithWarningGlyph ();
-            return TextMeasurer.CreateTextBlock (text, primary, 24, new Size (2000, 2000));
+            return TextMeasurer.CreateTextBlock (text, RenderTypeface.From (primary), 24, new Size (2000, 2000));
         }
 
         private static int TotalRunLength (Topten.RichTextKit.TextBlock block)

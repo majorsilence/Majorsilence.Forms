@@ -16,7 +16,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Measures the size of the specified text when drawn with the specified font.
         /// </summary>
-        internal static Size MeasureText (string text, SKTypeface font, int fontSize = -1)
+        internal static Size MeasureText (string text, RenderTypeface font, int fontSize = -1)
         {
             var size = fontSize <= 0
                 ? TextMeasurer.MeasureText (text, font, Theme.FontSize)
@@ -28,7 +28,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Measures the size of the specified text constrained to the specified bounds.
         /// </summary>
-        internal static Size MeasureText (string text, SKTypeface font, Size proposedSize, int fontSize = -1)
+        internal static Size MeasureText (string text, RenderTypeface font, Size proposedSize, int fontSize = -1)
         {
             var size = fontSize <= 0
                 ? TextMeasurer.MeasureText (text, font, Theme.FontSize, proposedSize)
@@ -50,7 +50,7 @@ namespace Majorsilence.Forms
         /// <remarks>Real as of W6 mechanisms: it draws through the same canvas extension the
         /// <see cref="PaintEventArgs"/> overload below uses. It used to do nothing, so the overload a
         /// caller reaches for when they hold a canvas rather than paint args drew no text at all.</remarks>
-        internal static void DrawText (RenderCanvas canvas, string text, SKTypeface font, Rectangle bounds, Color foreColor)
+        internal static void DrawText (RenderCanvas canvas, string text, RenderTypeface font, Rectangle bounds, Color foreColor)
         {
             Guard.ThrowIfNull (canvas);
             canvas.DrawText (text, font, Theme.FontSize, bounds, foreColor, ContentAlignment.MiddleLeft);
@@ -59,7 +59,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws the specified text on the canvas at the given location. Stub in Majorsilence.Forms.
         /// </summary>
-        internal static void DrawText (PaintEventArgs e, string text, SKTypeface font, Rectangle bounds, Color foreColor)
+        internal static void DrawText (PaintEventArgs e, string text, RenderTypeface font, Rectangle bounds, Color foreColor)
         {
             e.Render.DrawText (text, font, Theme.FontSize, bounds, foreColor, ContentAlignment.MiddleLeft);
         }

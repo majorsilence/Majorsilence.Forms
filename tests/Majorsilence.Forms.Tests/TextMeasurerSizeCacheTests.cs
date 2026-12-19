@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Tests
             TextMeasurer.ClearTextBlockCache ();
 
             for (var i = 0; i < 20; i++)
-                TextMeasurer.MeasureText ($"Value {i}", SKTypeface.Default, 12);
+                TextMeasurer.MeasureText ($"Value {i}", RenderTypeface.From (SKTypeface.Default), 12);
 
             Assert.Equal (0, TextMeasurer.CachedLayoutCount);
             Assert.Equal (20, TextMeasurer.CachedBlockCount);
@@ -49,10 +49,10 @@ namespace Majorsilence.Forms.Tests
 
             foreach (var text in texts) {
                 TextMeasurer.ClearTextBlockCache ();
-                var block = TextMeasurer.CreateTextBlock (text, SKTypeface.Default, 12, size);
+                var block = TextMeasurer.CreateTextBlock (text, RenderTypeface.From (SKTypeface.Default), 12, size);
 
                 for (var i = 0; i < 2; i++) {   // the second time from the cache
-                    var measured = TextMeasurer.MeasureText (text, SKTypeface.Default, 12, size);
+                    var measured = TextMeasurer.MeasureText (text, RenderTypeface.From (SKTypeface.Default), 12, size);
                     Assert.Equal (block.MeasuredWidth, measured.Width);
                     Assert.Equal (block.MeasuredHeight, measured.Height);
                 }
@@ -72,14 +72,14 @@ namespace Majorsilence.Forms.Tests
 
             var expected = new Dictionary<string, SKSize> ();
             foreach (var text in all)
-                expected[text] = TextMeasurer.MeasureText (text, SKTypeface.Default, 12);
+                expected[text] = TextMeasurer.MeasureText (text, RenderTypeface.From (SKTypeface.Default), 12);
             TextMeasurer.ClearTextBlockCache ();
 
             var wrong = new ConcurrentBag<string> ();
             Parallel.For (0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, t => {
                 for (var i = 0; i < all.Count; i++) {
                     var text = all[(i * 7 + t * 401) % all.Count];
-                    if (TextMeasurer.MeasureText (text, SKTypeface.Default, 12) != expected[text])
+                    if (TextMeasurer.MeasureText (text, RenderTypeface.From (SKTypeface.Default), 12) != expected[text])
                         wrong.Add (text);
                 }
             });
@@ -122,7 +122,7 @@ namespace Majorsilence.Forms.Tests
             using var typeface = SKTypeface.FromFamilyName (family, weight, SKFontStyleWidth.Normal, slant);
 
             for (var i = 0; i < 2; i++) {   // the second time from the cache
-                var style = TextMeasurer.CreateTextBlock ($"Styled {i}", typeface, 12, new Size (300, 100)).Lines[0].Runs[0].Style;
+                var style = TextMeasurer.CreateTextBlock ($"Styled {i}", RenderTypeface.From (typeface), 12, new Size (300, 100)).Lines[0].Runs[0].Style;
                 Assert.Equal (typeface.FamilyName, style.FontFamily);
                 Assert.Equal (typeface.FontWeight, style.FontWeight);
                 Assert.Equal (typeface.FontSlant != SKFontStyleSlant.Upright, style.FontItalic);

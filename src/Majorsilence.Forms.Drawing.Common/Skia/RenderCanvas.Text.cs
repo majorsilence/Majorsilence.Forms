@@ -41,6 +41,14 @@ namespace Majorsilence.Forms.Drawing.Rendering
                 vertical.ToSkia (), -1, -1, default, maxLines, ellipsis, PaintOptions (glyphs), 0, TextDirection.Auto);
         }
 
+        /// <summary>The core's text box: a typeface handle and all of <see cref="TextPainter"/>'s box options.</summary>
+        public void DrawTextBox (string text, RenderTypeface font, int fontSize, Rectangle bounds, Color color, TextAlignment horizontal,
+            RenderTextAlign vertical, int selectionStart, int selectionEnd, Color selectionColor, int? maxLines, bool ellipsis,
+            TextPaintOptions? paintOptions, int decoration, TextDirection direction)
+            => TextPainter.DrawBox (canvas, text, font.SkiaTypeface, fontSize, bounds, SystemColorPalette.ToSKColor (color), horizontal,
+                vertical.ToSkia (), selectionStart, selectionEnd, SystemColorPalette.ToSKColor (selectionColor), maxLines, ellipsis,
+                paintOptions, decoration, direction);
+
         /// <summary>
         /// Draws one unwrapped run of <paramref name="text"/> with its top-left at (<paramref name="x"/>, <paramref name="y"/>)
         /// in a shader brush, at <paramref name="scale"/> times the font's pixel size. No font fallback: a gradient or texture

@@ -2835,7 +2835,7 @@ namespace Majorsilence.Forms
         // The font cells draw with when neither the cell styles nor DefaultCellStyle name one. Upstream's
         // DefaultCellStyle.Font IS the grid's Font -- ambient, so a grid inside a container whose designer set
         // Font = Tahoma 8pt draws its cells in Tahoma 8pt. Every cell here drew the theme font regardless.
-        internal (SkiaSharp.SKTypeface Typeface, int Size) CellFallbackFont ()
+        internal (RenderTypeface Typeface, int Size) CellFallbackFont ()
         {
             if (UsesAmbientCellFont ())
                 return (GetEffectiveFont (), GetEffectiveFontSize ());
@@ -2846,7 +2846,7 @@ namespace Majorsilence.Forms
         // The font column headers draw with when ColumnHeadersDefaultCellStyle names none. Upstream's header
         // style inherits the grid's Font too, so a grid whose container chose Tahoma 8pt has Tahoma 8pt
         // (regular) headers; here they always drew in the theme's bold font.
-        internal (SkiaSharp.SKTypeface Typeface, int Size) HeaderFallbackFont ()
+        internal (RenderTypeface Typeface, int Size) HeaderFallbackFont ()
         {
             if (UsesAmbientCellFont ())
                 return (GetEffectiveFont (), GetEffectiveFontSize ());
@@ -3645,7 +3645,7 @@ namespace Majorsilence.Forms
         // breakAll breaks the caption even when every word fits, for drawing: a header one line tall draws with
         // maxLines 1, which does not wrap, so "REMAIN QUANTITY" in a narrow column was cut mid-word ("REMAIN QUA")
         // where upstream wraps it and shows "REMAIN".
-        internal static string BreakBetweenWords (string text, SkiaSharp.SKTypeface font, int fontSize, int width, out int layoutWidth, bool breakAll = false)
+        internal static string BreakBetweenWords (string text, RenderTypeface font, int fontSize, int width, out int layoutWidth, bool breakAll = false)
         {
             layoutWidth = width;
             var words = text.Split ((char[]?) null, StringSplitOptions.RemoveEmptyEntries);
@@ -3709,7 +3709,7 @@ namespace Majorsilence.Forms
         private int auto_header_height;
 
         // The font headers draw with (see DataGridViewRenderer.RenderColumnHeaderAt), in logical units.
-        private (SkiaSharp.SKTypeface Typeface, int Size) HeaderFontForMeasure ()
+        private (RenderTypeface Typeface, int Size) HeaderFontForMeasure ()
         {
             var fallback = HeaderFallbackFont ();
             return (ColumnHeadersDefaultCellStyle.Font ?? fallback.Typeface, ColumnHeadersDefaultCellStyle.FontSize ?? fallback.Size);
@@ -3787,7 +3787,7 @@ namespace Majorsilence.Forms
             return Math.Max (1, width);
         }
 
-        private int UpstreamHeaderHeight (DataGridViewColumn column, string text, SkiaSharp.SKTypeface font, int size)
+        private int UpstreamHeaderHeight (DataGridViewColumn column, string text, RenderTypeface font, int size)
         {
             var lines = 1;
 

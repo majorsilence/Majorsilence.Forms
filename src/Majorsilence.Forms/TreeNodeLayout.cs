@@ -32,7 +32,7 @@ namespace Majorsilence.Forms
         public abstract void DrawImage (PaintEventArgs e, TreeNode node, SkiaSharp.SKBitmap image, bool disabled);
 
         /// <summary>Draws the node's text into its label.</summary>
-        public abstract void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SkiaSharp.SKTypeface font, int fontSize, System.Drawing.Color colour);
+        public abstract void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, RenderTypeface font, int fontSize, System.Drawing.Color colour);
 
         /// <summary>Draws the expand/collapse button.</summary>
         public abstract void DrawButton (PaintEventArgs e, Rectangle bounds, bool expanded);

@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 
@@ -119,7 +120,7 @@ namespace Majorsilence.Forms.Telerik
 
         // The height AutoSizeRows gives a row or header for an element: a line of its font, its top and bottom padding
         // and border, and 1.
-        private static int AutoSizeHeight (LightVisualElement element, Majorsilence.Forms.Drawing.Font? font, (SkiaSharp.SKTypeface Typeface, int Size) fallback)
+        private static int AutoSizeHeight (LightVisualElement element, Majorsilence.Forms.Drawing.Font? font, (RenderTypeface Typeface, int Size) fallback)
         {
             var (_, top, _, bottom) = element.BorderThickness;
             var line = font is not null ? font.Height : FontHeight (fallback);

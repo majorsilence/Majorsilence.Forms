@@ -184,6 +184,12 @@ namespace Majorsilence.Forms.Drawing.Text
 
         public static bool IsEmpty => familyCount == 0;
 
+        /// <summary>Registers the face behind a typeface handle (#686 stage 4).</summary>
+        public static void Add (Rendering.RenderTypeface typeface) => Add (typeface.SkiaTypeface);
+
+        /// <summary>Unregisters the face behind a typeface handle.</summary>
+        public static void Remove (Rendering.RenderTypeface typeface) => Remove (typeface.SkiaTypeface);
+
         public static void Add (SKTypeface typeface)
         {
             lock (gate) {

@@ -38,16 +38,16 @@ namespace Majorsilence.Forms
                 Drawing.Text.PrivateFontRegistry.Add (face);
 
             ForceCustomChrome = true;
-            Theme.UIFont = regular;
-            Theme.UIFontBold = bold;
+            Theme.UIFont = RenderTypeface.From (regular);
+            Theme.UIFontBold = RenderTypeface.From (bold);
             SystemFonts.SetDefaultFont (new Drawing.Font (FontFamily, FontSize));
 
             return new Restore (previous, faces);
         }
 
-        private sealed record State (bool ForceCustomChrome, SKTypeface UIFont, SKTypeface UIFontBold, Drawing.Font? DefaultFont);
+        private sealed record State (bool ForceCustomChrome, RenderTypeface UIFont, RenderTypeface UIFontBold, Drawing.Font? DefaultFont);
 
-        private sealed class Restore (State previous, IReadOnlyList<SKTypeface> faces) : System.IDisposable
+        private sealed class Restore (State previous, IReadOnlyList<SkiaSharp.SKTypeface> faces) : System.IDisposable
         {
             private bool disposed;
 

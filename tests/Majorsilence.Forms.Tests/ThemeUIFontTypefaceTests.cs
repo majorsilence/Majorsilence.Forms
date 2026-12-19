@@ -49,7 +49,7 @@ public sealed class ThemeUIFontTypefaceTests
         var bundled = UninstalledMonospace ();
 
         try {
-            Theme.UIFont = bundled;
+            Theme.UIFont = RenderTypeface.From (bundled);
 
             // Monospace: a run of narrow letters is as wide as a run of wide ones. Whatever proportional
             // face the system substitutes makes "iiiiiiii" a fraction of "MMMMMMMM".
@@ -66,7 +66,7 @@ public sealed class ThemeUIFontTypefaceTests
         var original = Theme.UIFont;
         var bundled = UninstalledMonospace ();
 
-        Theme.UIFont = bundled;
+        Theme.UIFont = RenderTypeface.From (bundled);
         Assert.Same (bundled, Drawing.Text.PrivateFontRegistry.Resolve (bundled.FamilyName, bundled.FontStyle));
 
         Theme.UIFont = original;
@@ -78,11 +78,11 @@ public sealed class ThemeUIFontTypefaceTests
     {
         HeadlessRenderer.Use ();
         var original = Theme.UIFont;
-        var installed = SKFontManager.Default.MatchFamily (original.FamilyName) ?? original;
+        var installed = RenderTypeface.FromNullable (SKFontManager.Default.MatchFamily (original.FamilyName)) ?? original;
 
         try {
             Theme.UIFont = installed;
-            Assert.Null (Drawing.Text.PrivateFontRegistry.Resolve (installed.FamilyName, installed.FontStyle));
+            Assert.Null (Drawing.Text.PrivateFontRegistry.Resolve (installed.FamilyName, installed.SkiaTypeface.FontStyle));
         } finally {
             Theme.UIFont = original;
         }

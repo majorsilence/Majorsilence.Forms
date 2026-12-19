@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System.Drawing;
 using Majorsilence.Forms.Headless;
 using Majorsilence.Forms.Renderers;
@@ -1006,14 +1007,14 @@ namespace Majorsilence.Forms.Tests
                 return;   // not installed here
 
             var synthetic = new DFont ("Microsoft Sans Serif", 12F, DStyle.Bold).GetSKTypeface ();
-            var spacing = TextMeasurer.GdiBoldSpacing (synthetic, 16);
+            var spacing = TextMeasurer.GdiBoldSpacing (RenderTypeface.From (synthetic), 16);
 
             Assert.InRange (spacing, 0.1f, 1f);
-            Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (regular, 16));
+            Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (RenderTypeface.From (regular), 16));
 
             using var arial_bold = SKFontManager.Default.MatchFamily ("Arial", SKFontStyle.Bold);
             if (arial_bold is { FamilyName: "Arial" })
-                Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (arial_bold, 16));
+                Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (RenderTypeface.From (arial_bold), 16));
         }
     }
 }

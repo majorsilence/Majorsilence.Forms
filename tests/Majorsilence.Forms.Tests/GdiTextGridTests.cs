@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System.Collections.Generic;
 using System.Drawing;
 using Majorsilence.Forms.Headless;
@@ -62,7 +63,7 @@ namespace Majorsilence.Forms.Tests
             Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 8.25f));
             try {
                 var (face, size) = FontOf (family, points, bold);
-                var width = TextMeasurer.MeasureText (text, face, size).Width;
+                var width = TextMeasurer.MeasureText (text, RenderTypeface.From (face), size).Width;
 
                 // Whole pixels on every platform: the grid is GDI's, whatever the fonts.
                 Assert.Equal (System.Math.Round (width), width);
@@ -83,13 +84,13 @@ namespace Majorsilence.Forms.Tests
             Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 8.25f));
             try {
                 var (face, size) = FontOf ("Microsoft Sans Serif", 8.25f, false);
-                var one_line = TextMeasurer.MeasureText ("Clear Fields", face, size).Width;
-                var line = TextMeasurer.MeasureText ("X", face, size).Height;
+                var one_line = TextMeasurer.MeasureText ("Clear Fields", RenderTypeface.From (face), size).Width;
+                var line = TextMeasurer.MeasureText ("X", RenderTypeface.From (face), size).Height;
 
                 if (System.OperatingSystem.IsWindows ())
                     Assert.Equal (gdi_widths[("Clear Fields", "Microsoft Sans Serif", false, size)], one_line);
 
-                var wrapped = TextMeasurer.MeasureText ("Clear Fields", face, size, new Size ((int) one_line, int.MaxValue));
+                var wrapped = TextMeasurer.MeasureText ("Clear Fields", RenderTypeface.From (face), size, new Size ((int) one_line, int.MaxValue));
                 Assert.Equal (line, wrapped.Height);
             } finally {
                 Application.SetDefaultFont (null!);
@@ -105,7 +106,7 @@ namespace Majorsilence.Forms.Tests
             Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 8.25f));
             try {
                 var (face, size) = FontOf ("Microsoft Sans Serif", 8.25f, false);
-                var block = TextMeasurer.CreateTextBlock ("Clear Fields", face, size, new Size (1000, int.MaxValue));
+                var block = TextMeasurer.CreateTextBlock ("Clear Fields", RenderTypeface.From (face), size, new Size (1000, int.MaxValue));
                 var stops = new List<int> ();
 
                 for (var i = 1; i <= "Clear Fields".Length; i++) {
@@ -144,9 +145,9 @@ namespace Majorsilence.Forms.Tests
             Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 8.25f));
             try {
                 var (face, size) = FontOf ("Microsoft Sans Serif", 8.25f, false);
-                var width = (int) TextMeasurer.MeasureText (text, face, size).Width;
+                var width = (int) TextMeasurer.MeasureText (text, RenderTypeface.From (face), size).Width;
                 var field = width + 9 + extra;     // odd slack, then even
-                var height = 3 * (int) TextMeasurer.MeasureText ("X", face, size).Height;
+                var height = 3 * (int) TextMeasurer.MeasureText ("X", RenderTypeface.From (face), size).Height;
 
                 using var centred = Draw (face, size, text, new Rectangle (0, 0, field, height), ContentAlignment.MiddleCenter, field, height);
                 using var left = Draw (face, size, text, new Rectangle ((field - width) / 2, 0, width + 1, height), ContentAlignment.MiddleLeft, field, height);
@@ -163,7 +164,7 @@ namespace Majorsilence.Forms.Tests
                 var bitmap = new SKBitmap (width, height);
                 using var canvas = new SKCanvas (bitmap);
                 canvas.Clear (SKColors.White);
-                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawText (text, face, size, bounds, System.Drawing.Color.FromArgb (0, 0, 0), alignment);
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawText (text, RenderTypeface.From (face), size, bounds, System.Drawing.Color.FromArgb (0, 0, 0), alignment);
                 return bitmap;
             }
         }
@@ -174,14 +175,14 @@ namespace Majorsilence.Forms.Tests
         {
             HeadlessRenderer.Use ();
             var (face, size) = FontOf ("Microsoft Sans Serif", 8.25f, false);
-            var before = TextMeasurer.MeasureText ("Clear Fields", face, size).Width;
+            var before = TextMeasurer.MeasureText ("Clear Fields", RenderTypeface.From (face), size).Width;
 
             Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 8.25f));
-            var ported = TextMeasurer.MeasureText ("Clear Fields", face, size).Width;
+            var ported = TextMeasurer.MeasureText ("Clear Fields", RenderTypeface.From (face), size).Width;
             Application.SetDefaultFont (null!);
 
             // Leaving ported mode lays the text out exactly as before it was entered, on every platform.
-            var width = TextMeasurer.MeasureText ("Clear Fields", face, size).Width;
+            var width = TextMeasurer.MeasureText ("Clear Fields", RenderTypeface.From (face), size).Width;
             Assert.Equal (before, width);
 
             // Microsoft Sans Serif has no kerning, so its shaped width is the font's linear one. Other platforms
@@ -204,7 +205,7 @@ namespace Majorsilence.Forms.Tests
             };
             form.Controls.Add (label);
 
-            return (label.GetEffectiveFont (), label.LogicalToDeviceUnits (label.GetEffectiveFontSize ()));
+            return (label.GetEffectiveFont ().SkiaTypeface, label.LogicalToDeviceUnits (label.GetEffectiveFontSize ()));
         }
     }
 }
