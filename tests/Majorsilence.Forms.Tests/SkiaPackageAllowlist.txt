@@ -1,0 +1,34 @@
+# Projects allowed to reference a Skia-family package directly (issue #686). Format:
+#   <project file>: <package id>
+# The epic shrinks this to Majorsilence.Forms.Drawing.Common plus documented exceptions; give an
+# exception a trailing "-- reason" note, which regeneration keeps.
+# Regenerate with MAJORSILENCE_WRITE_SKIA_BASELINE=1.
+samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.MacOS
+samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.Win32
+samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.X11
+samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.MacOS
+samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.Win32
+samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.X11
+samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: SkiaSharp.Views.Uno.WinUI
+samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.MacOS
+samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.Win32
+samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.X11
+src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: Avalonia.Skia
+src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp
+src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms.Gtk4/Majorsilence.Forms.Gtk4.csproj: SkiaSharp
+src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj: SkiaSharp
+src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj: SkiaSharp
+src/Majorsilence.Forms.Uno/Majorsilence.Forms.Uno.csproj: SkiaSharp.Views.Uno.WinUI
+src/Majorsilence.Forms.WinFormsShims.Compat.Avalonia/Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj: Avalonia.Skia
+src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: SkiaSharp
+src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp
+src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: Topten.RichTextKit
+src/Majorsilence.Forms/Majorsilence.Forms.csproj: SkiaSharp
+src/Majorsilence.Forms/Majorsilence.Forms.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms/Majorsilence.Forms.csproj: Topten.RichTextKit
+tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj: SkiaSharp
+tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj: SkiaSharp.NativeAssets.Linux
+tools/Majorsilence.Forms.ApiDiff/Majorsilence.Forms.ApiDiff.csproj: SkiaSharp

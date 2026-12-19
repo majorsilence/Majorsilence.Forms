@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace Majorsilence.Forms.Tests;
+
+// Guardrails for issue #686, which moves every SkiaSharp dependency into Majorsilence.Forms.Drawing.Common.
+// Two checked-in lists pin where Skia is today, so each stage can only shrink them:
+//
+//  - SkiaPackageAllowlist.txt: every project that references a Skia-family package directly
+//    (SkiaSharp*, HarfBuzzSharp*, Topten.RichTextKit, Avalonia.Skia, Uno's Skia runtime). A project that
+//    gains one fails here; that is the "architecture test" the issue asks for.
+//  - SkiaUsageInventory.txt: which SK* types each project's source names. A project can use SkiaSharp
+//    without referencing it (it flows in through Majorsilence.Forms), so package references alone would
+//    miss most of the coupling the epic is removing.
+//
+// Both scan source, not built assemblies, so every leg reports the same thing: the Windows-only projects
+// compile to empty placeholders on Linux and the mobile heads are not built at all.
+//
+// An allowlist entry can carry a "-- reason" note (kept when regenerating) for a documented exception.
+// Regenerate both lists with MAJORSILENCE_WRITE_SKIA_BASELINE=1.
+public class SkiaIsolationGuardrailTests
+{
+    internal const string PackageAllowlistFileName = "SkiaPackageAllowlist.txt";
+    internal const string UsageInventoryFileName = "SkiaUsageInventory.txt";
+    private const string WriteVariable = "MAJORSILENCE_WRITE_SKIA_BASELINE";
+
+    [Fact]
+    public void OnlyAllowlistedProjectsReferenceSkiaPackages ()
+    {
+        Check (PackageAllowlistFileName, SkiaSourceScanner.PackageReferences (SkiaSourceScanner.RepoRoot ()), [
+            "# Projects allowed to reference a Skia-family package directly (issue #686). Format:",
+            "#   <project file>: <package id>",
+            "# The epic shrinks this to Majorsilence.Forms.Drawing.Common plus documented exceptions; give an",
+            "# exception a trailing \"-- reason\" note, which regeneration keeps.",
+            $"# Regenerate with {WriteVariable}=1.",
+        ], "references a Skia-family package. Draw through Majorsilence.Forms.Drawing.Common instead, or, if this is a documented exception");
+    }
+
+    [Fact]
+    public void SkiaTypeUsageMatchesTheInventory ()
+    {
+        Check (UsageInventoryFileName, SkiaSourceScanner.TypeUsage (SkiaSourceScanner.RepoRoot ()), [
+            "# The SK* types each project's source names, comments excluded (issue #686). Format:",
+            "#   <project folder>: <type>",
+            "# Each stage of the epic should remove lines here, never add them.",
+            $"# Regenerate with {WriteVariable}=1.",
+        ], "names a SkiaSharp type it did not use before. Use the Drawing.Common types instead, or, if the use is deliberate");
+    }
+
+    private static void Check (string fileName, IReadOnlyList<string> actual, string[] header, string addedAdvice)
+    {
+        var path = StubSurfaceScanner.LocateBaseline (fileName);
+
+        if (Environment.GetEnvironmentVariable (WriteVariable) == "1") {
+            StubSurfaceScanner.WriteBaseline (path, header, actual);
+            return;
+        }
+
+        var baseline = StubSurfaceScanner.ReadBaseline (path)
+            .Select (l => l.Split (" --", StringSplitOptions.None)[0].Trim ())
+            .ToList ();
+
+        var added = actual.Except (baseline).ToList ();
+        var removed = baseline.Except (actual).ToList ();
+
+        Assert.True (added.Count == 0,
+            $"New entries for {fileName}: each {addedAdvice}, regenerate with {WriteVariable}=1:\n  " +
+            string.Join ("\n  ", added));
+
+        // The point of the lists is that they shrink; a stale line would let the dependency come back unseen.
+        Assert.True (removed.Count == 0,
+            $"{removed.Count} entry/entries in {fileName} are gone. Good: regenerate with {WriteVariable}=1 so they " +
+            "cannot come back unnoticed:\n  " + string.Join ("\n  ", removed));
+    }
+}
+
+internal static class SkiaSourceScanner
+{
+    // Folders that hold copies of the real source (CompatSync output, agent worktrees) or build output.
+    private static readonly HashSet<string> skipped_folders = new (StringComparer.OrdinalIgnoreCase) {
+        ".git", ".claude", ".vs", "bin", "obj", "generated", "node_modules", "artifacts", "nupkg", "sample-out",
+    };
+
+    private static readonly Regex skia_package = new (@"skia|harfbuzz|richtextkit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // SkiaSharp's public types are all SK + a capitalised word (SKPaint, SKXamlCanvas). Requiring a lower-case
+    // letter third keeps out constants such as SKIP.
+    private static readonly Regex skia_type = new (@"\bSK[A-Z][a-z]\w*", RegexOptions.CultureInvariant);
+
+    private static readonly Regex xml_comment = new (@"<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    private static readonly Regex package_reference = new (@"<PackageReference\b[^>]*?\b(?:Include|Update)=""([^""]+)""", RegexOptions.CultureInvariant);
+
+    private static readonly Regex cs_comment = new (@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    private static readonly Regex vb_comment = new (@"'[^\n]*", RegexOptions.CultureInvariant);
+
+    internal static string RepoRoot ()
+    {
+        for (var dir = new DirectoryInfo (AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists (Path.Combine (dir.FullName, "Majorsilence.Forms.slnx")))
+                return dir.FullName;
+
+        throw new DirectoryNotFoundException ("No Majorsilence.Forms.slnx above " + AppContext.BaseDirectory);
+    }
+
+    internal static List<string> PackageReferences (string root)
+    {
+        var entries = new SortedSet<string> (StringComparer.Ordinal);
+
+        foreach (var project in Files (root).Where (IsProject)) {
+            // Read as text, not XML: a few tracked project files (the template heads) hold comments that
+            // XmlReader rejects ("--" inside a comment) and that MSBuild accepts.
+            var text = xml_comment.Replace (File.ReadAllText (project), "");
+            foreach (Match match in package_reference.Matches (text)) {
+                var id = match.Groups[1].Value;
+                if (skia_package.IsMatch (id))
+                    entries.Add ($"{Relative (root, project)}: {id}");
+            }
+        }
+
+        return [.. entries];
+    }
+
+    internal static List<string> TypeUsage (string root)
+    {
+        var all = Files (root).ToList ();
+
+        // Longest first, so a file belongs to the innermost project folder that contains it.
+        var projects = all.Where (IsProject)
+            .Select (p => Path.GetDirectoryName (p)! + Path.DirectorySeparatorChar)
+            .Distinct (StringComparer.Ordinal)
+            .OrderByDescending (d => d.Length)
+            .ToList ();
+
+        var entries = new SortedSet<string> (StringComparer.Ordinal);
+
+        foreach (var file in all) {
+            var vb = file.EndsWith (".vb", StringComparison.OrdinalIgnoreCase);
+            if (!vb && !file.EndsWith (".cs", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var owner = projects.FirstOrDefault (d => file.StartsWith (d, StringComparison.Ordinal));
+            if (owner is null)
+                continue;
+
+            var text = (vb ? vb_comment : cs_comment).Replace (File.ReadAllText (file), "");
+            foreach (Match match in skia_type.Matches (text))
+                entries.Add ($"{Relative (root, owner.TrimEnd (Path.DirectorySeparatorChar))}: {match.Value}");
+        }
+
+        return [.. entries];
+    }
+
+    private static bool IsProject (string path)
+        => path.EndsWith (".csproj", StringComparison.OrdinalIgnoreCase) || path.EndsWith (".vbproj", StringComparison.OrdinalIgnoreCase);
+
+    private static string Relative (string root, string path)
+        => Path.GetRelativePath (root, path).Replace ('\\', '/');
+
+    private static IEnumerable<string> Files (string root)
+    {
+        var pending = new Stack<string> ();
+        pending.Push (root);
+
+        while (pending.Count > 0) {
+            var dir = pending.Pop ();
+
+            foreach (var file in Directory.EnumerateFiles (dir))
+                yield return file;
+
+            foreach (var sub in Directory.EnumerateDirectories (dir))
+                if (!skipped_folders.Contains (Path.GetFileName (sub)))
+                    pending.Push (sub);
+        }
+    }
+}
