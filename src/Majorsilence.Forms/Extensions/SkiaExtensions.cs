@@ -322,18 +322,8 @@ namespace Majorsilence.Forms
         public static Rectangle ToRectangle (this SKRect rect) => new Rectangle ((int)rect.Left, (int)rect.Top, (int)rect.Width, (int)rect.Height);
 
         /// <summary>
-        /// Converts an SKSize to a Size.
-        /// </summary>
-        public static Size ToSize (this SKSize size) => new Size ((int)size.Width, (int)size.Height);
-
-        /// <summary>
         /// Converts a Rectangle to an SKRect.
         /// </summary>
         public static SKRect ToSKRect (this Rectangle rect) => new SKRect (rect.X, rect.Y, rect.Right, rect.Bottom);
-
-        /// <summary>
-        /// Converts a Size to an SKSize.
-        /// </summary>
-        public static SKSize ToSKSize (this Size size) => new SKSize (size.Width, size.Height);
     }
 }

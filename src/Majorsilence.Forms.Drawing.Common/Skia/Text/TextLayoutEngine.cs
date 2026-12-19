@@ -38,8 +38,11 @@ namespace Majorsilence.Forms.Drawing.Rendering
             Color color, int? maxLines)
             => CreateUnsharedTextBlock (text, font.SkiaTypeface, fontSize, maxSize, alignment, SystemColorPalette.ToSKColor (color), maxLines);
 
-        internal static SKSize MeasureSize (string text, RenderTypeface font, int fontSize, Size maxSize)
-            => MeasureSize (text, font.SkiaTypeface, fontSize, maxSize);
+        internal static SizeF MeasureSize (string text, RenderTypeface font, int fontSize, Size maxSize)
+        {
+            var size = MeasureSize (text, font.SkiaTypeface, fontSize, maxSize);
+            return new SizeF (size.Width, size.Height);
+        }
 
         internal static float GdiBoldSpacing (SKTypeface font, int fontSize)
         {

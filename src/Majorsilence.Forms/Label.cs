@@ -149,9 +149,9 @@ namespace Majorsilence.Forms
         private RenderTypeface? memo_font;
         private int memo_font_size;
         private Size memo_constraint;
-        private SKSize memo_size;
+        private SizeF memo_size;
 
-        private SKSize MeasureMemoised (string text, RenderTypeface font, int fontSize, Size constraint)
+        private SizeF MeasureMemoised (string text, RenderTypeface font, int fontSize, Size constraint)
         {
             if (memo_text is not null
                 && ReferenceEquals (memo_font, font)

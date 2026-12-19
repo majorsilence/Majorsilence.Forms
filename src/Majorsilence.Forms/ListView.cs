@@ -190,7 +190,7 @@ namespace Majorsilence.Forms
 
         // Measures in logical pixels with the font the renderer draws with. With no font chosen it measures at the
         // theme's general size, a little larger than the item size drawn, which is the spacing lists have always had.
-        private SkiaSharp.SKSize MeasureItemText (string text)
+        private SizeF MeasureItemText (string text)
             => TextMeasurer.MeasureText (text, ItemTypeface, ChosenFontSize ?? Theme.FontSize);
 
         private int RowHeight

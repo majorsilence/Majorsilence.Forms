@@ -438,3 +438,18 @@ The core no longer names `SKTypeface`, `SKFontStyle`, `SKFontStyleWeight`/`Width
 Checked: every suite shows only the known failures, the allocation gate passes, the Windows-only projects compile,
 the Skia inventory was regenerated, and a grep found no
 runtime type checks on the renamed enums.
+
+### Step 8: sizes are `SizeF`
+
+The core's measured sizes (`TextMeasurer.MeasureText`, `Label`'s memo, `ListView`'s item text, the image list's
+image size, `LayoutUtils.Align`) are `System.Drawing.SizeF` instead of `SKSize`. The two types have the same members.
+`SizeF.ToSize ()` truncates as the removed `SKSize.ToSize` helper did, and `SKSize.ToSizeI ()`'s checked truncation is
+written out where `ImageCollection` still needs an `SKSizeI` for a resize. The text engine's handle overload of
+`MeasureSize` returns `SizeF`.
+
+`SKRect` and `SKPoint` are not converted in a geometry pass of their own. The remaining uses sit in bitmap drawing, the
+gradient shaders, text-block origins and carets, and the backend frame (`WindowBase.RenderFrame`, `PaintEventArgs`'s
+device matrix). Each goes with the step that owns it.
+
+Checked: every suite shows only the known failures, the allocation gate passes, and the Skia inventory was
+regenerated.

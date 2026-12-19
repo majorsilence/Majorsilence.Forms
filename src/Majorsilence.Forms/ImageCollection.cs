@@ -43,12 +43,12 @@ namespace Majorsilence.Forms
 
         private readonly List<Entry> images = [];
 
-        internal SKSize ImageSize { get; private set; }
+        internal System.Drawing.SizeF ImageSize { get; private set; }
 
         // Applied to every bitmap as it is added: the owning ImageList's colour key (W6 mechanisms).
         internal Func<SKBitmap, SKBitmap>? Transform { get; set; }
 
-        internal ImageCollection (SKSize imageSize)
+        internal ImageCollection (System.Drawing.SizeF imageSize)
         {
             ImageSize = imageSize;
         }
@@ -387,14 +387,14 @@ namespace Majorsilence.Forms
         // recreates its handle with every image re-rendered at the new size (Controls/ImageList/
         // ImageList.cs, ImageSize). Deviation: upstream re-renders from the originals; only the stored
         // copies exist here, so shrinking and growing again loses detail.
-        internal void SetImageSize (SKSize imageSize)
+        internal void SetImageSize (System.Drawing.SizeF imageSize)
         {
             if (imageSize == ImageSize)
                 return;
 
             ImageSize = imageSize;
 
-            var size = imageSize.ToSizeI ();
+            var size = checked (new SKSizeI ((int) imageSize.Width, (int) imageSize.Height));
 
             foreach (var entry in images) {
                 var bitmap = entry.Bitmap;
@@ -430,9 +430,9 @@ namespace Majorsilence.Forms
         // A copy at ImageSize, run through the colour key. The source stays the caller's.
         private SKBitmap Normalize (SKBitmap source, Func<SKBitmap, SKBitmap>? transform)
         {
-            var sized = source.GetSize ().ToSKSize () == ImageSize
+            var sized = (System.Drawing.SizeF) source.GetSize () == ImageSize
                 ? Majorsilence.Forms.Drawing.BitmapCopy.Of (source)!
-                : source.Resize (ImageSize.ToSizeI (), new SKSamplingOptions (SKCubicResampler.Mitchell));
+                : source.Resize (checked (new SKSizeI ((int) ImageSize.Width, (int) ImageSize.Height)), new SKSamplingOptions (SKCubicResampler.Mitchell));
 
             if (transform is null)
                 return sized;

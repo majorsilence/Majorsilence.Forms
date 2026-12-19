@@ -243,25 +243,25 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Measures the specified text using font characteristics from the provided control.
         /// </summary>
-        internal static SKSize MeasureText (string text, Control control)
+        internal static SizeF MeasureText (string text, Control control)
             => MeasureText (text, control, new Size (1000, 1000));
 
         /// <summary>
         /// Measures the specified text using font characteristics from the provided control.
         /// </summary>
-        internal static SKSize MeasureText (string text, Control control, Size maxSize)
+        internal static SizeF MeasureText (string text, Control control, Size maxSize)
             => MeasureText (text, control.CurrentStyle.GetFont (), control.LogicalToDeviceUnits (control.CurrentStyle.GetFontSize ()), maxSize);
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        internal static SKSize MeasureText (string text, RenderTypeface font, int fontSize)
+        internal static SizeF MeasureText (string text, RenderTypeface font, int fontSize)
             => MeasureText (text, font, fontSize, new Size (1000, 1000));
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.
         /// </summary>
-        internal static SKSize MeasureText (string text, RenderTypeface font, int fontSize, Size maxSize)
+        internal static SizeF MeasureText (string text, RenderTypeface font, int fontSize, Size maxSize)
             => TextLayoutEngine.MeasureSize (text, font, fontSize, maxSize);
     }
 }

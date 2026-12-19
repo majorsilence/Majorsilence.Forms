@@ -70,7 +70,7 @@ namespace Majorsilence.Forms.Tests
             for (var i = 0; i < 3000; i++)
                 all.Add ($"{texts[i % texts.Length]} {i}");
 
-            var expected = new Dictionary<string, SKSize> ();
+            var expected = new Dictionary<string, System.Drawing.SizeF> ();
             foreach (var text in all)
                 expected[text] = TextMeasurer.MeasureText (text, RenderTypeface.From (SKTypeface.Default), 12);
             TextMeasurer.ClearTextBlockCache ();

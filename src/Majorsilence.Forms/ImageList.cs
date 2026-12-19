@@ -11,7 +11,7 @@ namespace Majorsilence.Forms;
 public partial class ImageList : Component
 {
     // WinForms default ImageList.ImageSize is 16x16.
-    private static readonly SKSize s_defaultImageSize = new (16, 16);
+    private static readonly System.Drawing.SizeF s_defaultImageSize = new (16, 16);
 
     /// <summary>
     /// Initializes a new instance of the ImageList class.
@@ -72,7 +72,7 @@ public partial class ImageList : Component
             if (value.Height <= 0 || value.Height > MaxImageDimension)
                 throw new ArgumentOutOfRangeException (nameof (value), value, $"Value of '{value.Height}' is not valid for 'ImageSize.Height'. 'ImageSize.Height' must be between 1 and {MaxImageDimension}.");
 
-            Images.SetImageSize (new SKSize (value.Width, value.Height));
+            Images.SetImageSize (new System.Drawing.SizeF (value.Width, value.Height));
         }
     }
 
@@ -110,7 +110,7 @@ public partial class ImageList : Component
 
         // Adopt the streamer's native frame size so frames aren't resized to the 16x16 default.
         if (streamer.FrameSize is { Width: > 0, Height: > 0 } size)
-            Images.SetImageSize (new SKSize (size.Width, size.Height));
+            Images.SetImageSize (new System.Drawing.SizeF (size.Width, size.Height));
 
         foreach (var frame in streamer.Frames)
             Images.Add (frame);

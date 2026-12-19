@@ -44,7 +44,7 @@ namespace Majorsilence.Forms.Tests
             HeadlessRenderer.Use ();
             var typeface = SKTypeface.Default;
             var expected = TextMeasurer.MeasureText ("The quick brown fox", RenderTypeface.From (typeface), 12, new Size (200, 100));
-            var wrong = new ConcurrentBag<SKSize> ();
+            var wrong = new ConcurrentBag<System.Drawing.SizeF> ();
 
             Parallel.For (0, 16, _ => {
                 for (var i = 0; i < 200; i++) {

@@ -153,7 +153,6 @@ src/Majorsilence.Forms: SKPoint
 src/Majorsilence.Forms: SKRect
 src/Majorsilence.Forms: SKSamplingOptions
 src/Majorsilence.Forms: SKShader
-src/Majorsilence.Forms: SKSize
 src/Majorsilence.Forms: SKSizeI
 src/Majorsilence.Forms: SKSurface
 src/Majorsilence.Forms: SKTextAlign
@@ -195,7 +194,6 @@ tests/Majorsilence.Forms.Tests: SKPoint
 tests/Majorsilence.Forms.Tests: SKRect
 tests/Majorsilence.Forms.Tests: SKRectI
 tests/Majorsilence.Forms.Tests: SKSamplingOptions
-tests/Majorsilence.Forms.Tests: SKSize
 tests/Majorsilence.Forms.Tests: SKSizeI
 tests/Majorsilence.Forms.Tests: SKSurface
 tests/Majorsilence.Forms.Tests: SKSvgCanvas
