@@ -225,7 +225,7 @@ namespace Majorsilence.Forms.Tests
                 Button:focus { background-color: #ffffff; }");
             var (form, button) = Show ();
             using var _ = form;
-            button.Style.BackgroundColorSK = new SKColor (0x20, 0x40, 0x60);
+            button.Style.BackgroundPaintColor = (new SKColor (0x20, 0x40, 0x60)).ToDrawingColor ();
             CenterPixel (button, form);
 
             button.Focus ();
@@ -239,9 +239,9 @@ namespace Majorsilence.Forms.Tests
         {
             // Fading from transparent to opaque red stays red all the way; straight (unpremultiplied) interpolation would drag the
             // colour channels towards transparent's black.
-            var half = Control.InterpolateColor (SKColors.Transparent, new SKColor (0xff, 0, 0), 0.5f);
-            Assert.Equal (0xff, half.Red);
-            Assert.InRange (half.Alpha, 0x7f, 0x80);
+            var half = Control.InterpolateColor (SKColors.Transparent.ToDrawingColor (), (new SKColor (0xff, 0, 0)).ToDrawingColor (), 0.5f);
+            Assert.Equal (0xff, half.R);
+            Assert.InRange (half.A, 0x7f, 0x80);
         }
     }
 }

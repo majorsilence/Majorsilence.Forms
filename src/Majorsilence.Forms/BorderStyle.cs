@@ -9,7 +9,7 @@ namespace Majorsilence.Forms
     {
         private readonly ControlBorderStyle? _parent;
 
-        private SKColor? color;
+        private System.Drawing.Color? color;
         private int? width;
         private int? radius, top_left_radius, top_right_radius, bottom_right_radius, bottom_left_radius;
         private ControlBorderLineStyle? line_style;
@@ -60,18 +60,17 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the color of all sides of the border.
         /// </summary>
-        public System.Drawing.Color? Color { get => ColorSK?.ToDrawingColor (); set => ColorSK = value?.ToSKColor (); }
-
-        internal SKColor? ColorSK {
+        public System.Drawing.Color? Color {
             get => Active.color;
             set {
-                if (color != value)
+                var paint = value?.ToPaintColor ();
+                if (color != paint)
                     edit_version++;
-                color = value;
-                left.ColorSK = value;
-                right.ColorSK = value;
-                top.ColorSK = value;
-                bottom.ColorSK = value;
+                color = paint;
+                left.Color = paint;
+                right.Color = paint;
+                top.Color = paint;
+                bottom.Color = paint;
             }
         }
 
@@ -122,9 +121,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of all sides of the border.
         /// </summary>
-        public System.Drawing.Color GetColor () => GetColorSK ().ToDrawingColor ();
-
-        internal SKColor GetColorSK () => ColorSK ?? _parent?.GetColorSK () ?? SKColor.Empty;
+        public System.Drawing.Color GetColor () => Color ?? _parent?.GetColor () ?? System.Drawing.Color.FromArgb (0);
 
         /// <summary>
         /// Gets the computed radius for all border corners.
@@ -246,7 +243,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public BorderSideStyle (BorderSideStyle? parent) => _parent = parent;
 
-        private SKColor? color;
+        private System.Drawing.Color? color;
         private int? width;
 
         // The border this side belongs to and which side it is, so a ThemeScope can answer for it.
@@ -265,9 +262,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets or sets the color of this side of the border.
         /// </summary>
-        public System.Drawing.Color? Color { get => ColorSK?.ToDrawingColor (); set => ColorSK = value?.ToSKColor (); }
-
-        internal SKColor? ColorSK { get => Active.color; set { if (color != value) { color = value; OwnerBorder?.Edited (); } } }
+        public System.Drawing.Color? Color { get => Active.color; set { var paint = value?.ToPaintColor (); if (color != paint) { color = paint; OwnerBorder?.Edited (); } } }
 
         internal void CopyOwnValuesTo (BorderSideStyle target)
         {
@@ -280,9 +275,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of this side of the border.
         /// </summary>
-        public System.Drawing.Color GetColor () => GetColorSK ().ToDrawingColor ();
-
-        internal SKColor GetColorSK () => ColorSK ?? _parent?.GetColorSK () ?? Theme.BorderLowColorSK;
+        public System.Drawing.Color GetColor () => Color ?? _parent?.GetColor () ?? Theme.BorderLowColor;
 
         /// <summary>
         /// Gets or sets the width of this side of the border.

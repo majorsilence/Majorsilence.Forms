@@ -862,8 +862,8 @@ namespace Majorsilence.Forms.Tests
             var centre = new Rectangle (cell.Left + cell.Width / 2 - 2, cell.Top + cell.Height / 2 - 2, 4, 4);
             var face_ring = new Rectangle (cell.Left + cell.Width / 2 - cell.Height / 2 + 4, cell.Top + 4, cell.Height - 8, cell.Height - 8);
 
-            Assert.True (CountIn (bitmap, face_ring, Theme.ControlLowColorSK) > 0, "the box should keep its face");
-            Assert.True (CountIn (bitmap, centre, Theme.AccentColorSK) > 0, "the tick should still be drawn");
+            Assert.True (CountIn (bitmap, face_ring, Theme.ControlLowColor.ToSKColor ()) > 0, "the box should keep its face");
+            Assert.True (CountIn (bitmap, centre, Theme.AccentColor.ToSKColor ()) > 0, "the tick should still be drawn");
         }
 
         [Fact]

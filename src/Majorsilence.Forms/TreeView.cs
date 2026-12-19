@@ -1606,7 +1606,7 @@ namespace Majorsilence.Forms
 
                 canvas.Save ();
                 canvas.ClipRect (exposed.ToSKRect ());
-                canvas.Clear (GetEffectiveBackgroundColor ());
+                canvas.Clear (GetEffectiveBackgroundColor ().ToSKColor ());
                 var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
                 RenderManager.Render (this, new PaintEventArgs (info, canvas, paint.Render, Scaling));
                 canvas.Restore ();
@@ -1841,21 +1841,13 @@ namespace Majorsilence.Forms
             {
             }
 
-            /// <summary>
-            /// Gets or sets the background color of the currently selected item.
-            /// </summary>
-            internal SKColor? SelectedItemBackgroundColorSK { get; set; }
+            private System.Drawing.Color? selected_item_background_color;
 
             /// <summary>Gets or sets the background colour of the selected node, or null to inherit it.</summary>
-            public System.Drawing.Color? SelectedItemBackgroundColor { get => SelectedItemBackgroundColorSK?.ToDrawingColor (); set => SelectedItemBackgroundColorSK = value?.ToSKColor (); }
-
-            /// <summary>
-            /// Gets the computed selected item background color.
-            /// </summary>
-            internal SKColor GetSelectedItemBackgroundColorSK () => SelectedItemBackgroundColorSK ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColorSK () ?? TreeView.DefaultSelectionStyle.GetBackgroundColorSK ();
+            public System.Drawing.Color? SelectedItemBackgroundColor { get => selected_item_background_color; set => selected_item_background_color = value?.ToPaintColor (); }
 
             /// <summary>Gets the selected node's background colour in effect: this style's, its parent's, or the selection style's.</summary>
-            public System.Drawing.Color GetSelectedItemBackgroundColor () => GetSelectedItemBackgroundColorSK ().ToDrawingColor ();
+            public System.Drawing.Color GetSelectedItemBackgroundColor () => SelectedItemBackgroundColor ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColor () ?? TreeView.DefaultSelectionStyle.GetBackgroundColor ();
         }
     }
 }

@@ -111,14 +111,14 @@ namespace Majorsilence.Forms.Telerik
         //
         // Only the docked strip's: what an auto-hide popup's caption is filled with was not measured, so it
         // keeps the colour it had.
-        private static readonly SKColor CaptionEdge = new SKColor (0xDC, 0xEA, 0xFD);
-        private static readonly SKColor CaptionTop = new SKColor (0xB7, 0xD5, 0xFA);
-        private static readonly SKColor CaptionBottom = new SKColor (0xAB, 0xCA, 0xF0);
+        private static readonly Color CaptionEdge = Color.FromArgb (0xDC, 0xEA, 0xFD);
+        private static readonly Color CaptionTop = Color.FromArgb (0xB7, 0xD5, 0xFA);
+        private static readonly Color CaptionBottom = Color.FromArgb (0xAB, 0xCA, 0xF0);
 
         private static void FillCaption (Control strip, PaintEventArgs e, Rectangle band)
         {
             if (strip is AutoHideTabStrip || band.Width <= 0 || band.Height <= 0) {
-                e.Canvas.FillRectangle (band, Theme.ControlMidColorSK);
+                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
                 return;
             }
 
@@ -133,7 +133,7 @@ namespace Majorsilence.Forms.Telerik
 
             using var shader = SKShader.CreateLinearGradient (
                 new SKPoint (face.Left, face.Top), new SKPoint (face.Left, face.Bottom),
-                new[] { CaptionTop, CaptionBottom }, SKShaderTileMode.Clamp);
+                new[] { CaptionTop.ToSKColor (), CaptionBottom.ToSKColor () }, SKShaderTileMode.Clamp);
             using var paint = new SKPaint { Shader = shader };
             e.Canvas.DrawRect (new SKRect (face.Left, face.Top, face.Right, face.Bottom), paint);
         }
@@ -341,7 +341,7 @@ namespace Majorsilence.Forms.Telerik
             var font = strip.GetEffectiveFont ();
             var deviceFontSize = strip.LogicalToDeviceUnits (strip.GetEffectiveFontSize ());
             var pad = strip.LogicalToDeviceUnits (8);
-            var fore = strip.Enabled ? strip.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
+            var fore = strip.Enabled ? strip.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
 
             Rectangle Device (Rectangle r) => new (
                 strip.LogicalToDeviceUnits (r.Left), strip.LogicalToDeviceUnits (r.Top),
@@ -352,7 +352,7 @@ namespace Majorsilence.Forms.Telerik
 
             if (CaptionArea (strip) is { } area && shown is not null) {
                 var band = Device (area);
-                using var caption_border = new SKPaint { Color = new SKColor (0x9E, 0xB8, 0xDE), IsStroke = true };
+                using var caption_border = new SKPaint { Color = Color.FromArgb (0x9E, 0xB8, 0xDE).ToSKColor (), IsStroke = true };
                 FillCaption (strip, e, band);
                 e.Canvas.DrawRect (band.Left - 0.5f, band.Top - 0.5f, band.Width + 1, band.Height + 1, caption_border);
 
@@ -362,7 +362,7 @@ namespace Majorsilence.Forms.Telerik
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, text_right - band.Left - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
 
-                using var glyph = new SKPaint { Color = fore, IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
+                using var glyph = new SKPaint { Color = fore.ToSKColor (), IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
 
                 foreach (var (button, rect) in buttons) {
                     var d = Device (rect);
@@ -390,7 +390,7 @@ namespace Majorsilence.Forms.Telerik
             // The caption band: the selected window's caption across the top (a tool strip's title).
             if (shape.Caption > 0 && ws.Count > 0) {
                 var band = Device (new Rectangle (client.Left, client.Top, client.Width, shape.Caption));
-                e.Canvas.FillRectangle (band, Theme.ControlMidColorSK);
+                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
                 e.Canvas.DrawText (Caption (selected ?? ws[0]), font, deviceFontSize,
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, band.Width - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
@@ -399,9 +399,9 @@ namespace Majorsilence.Forms.Telerik
             if (ws.Count <= 1 || !shape.Headers)
                 return;
 
-            using var unselFill = new SKPaint { Color = new SKColor (0xE1, 0xE1, 0xE1) };
-            using var selFill = new SKPaint { Color = new SKColor (0xFF, 0xFF, 0xFF) };
-            using var border = new SKPaint { Color = new SKColor (0xB0, 0xB0, 0xB0), IsStroke = true };
+            using var unselFill = new SKPaint { Color = Color.FromArgb (0xE1, 0xE1, 0xE1).ToSKColor () };
+            using var selFill = new SKPaint { Color = Color.FromArgb (0xFF, 0xFF, 0xFF).ToSKColor () };
+            using var border = new SKPaint { Color = Color.FromArgb (0xB0, 0xB0, 0xB0).ToSKColor (), IsStroke = true };
 
             var flowed = FlowHeaders (strip, ws, out var rows);
             state.RowCount = rows;
@@ -436,7 +436,7 @@ namespace Majorsilence.Forms.Telerik
                 var box = new Rectangle (client.Right - CloseBoxWidth - 3, origin + ((HeaderHeight - CloseBoxWidth) / 2), CloseBoxWidth, CloseBoxWidth);
                 var d = Device (box);
                 var inset = strip.LogicalToDeviceUnits (4);
-                using var cross = new SKPaint { Color = fore, IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
+                using var cross = new SKPaint { Color = fore.ToSKColor (), IsStroke = true, StrokeWidth = Math.Max (1, strip.LogicalToDeviceUnits (1)), IsAntialias = true };
                 e.Canvas.DrawLine (d.Left + inset, d.Top + inset, d.Right - inset, d.Bottom - inset, cross);
                 e.Canvas.DrawLine (d.Right - inset, d.Top + inset, d.Left + inset, d.Bottom - inset, cross);
                 state.CloseRects.Add ((target, box));

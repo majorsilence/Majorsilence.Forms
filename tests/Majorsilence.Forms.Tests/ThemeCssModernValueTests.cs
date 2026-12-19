@@ -151,7 +151,7 @@ namespace Majorsilence.Forms.Tests
             // A green far outside sRGB. Clipping each channel would move its OKLCH lightness and hue; CSS's mapping only lowers chroma,
             // so both stay where they were written (within the 8-bit rounding of the result).
             var mapped = Color ("oklch(70% 0.35 145)");
-            var lch = ThemeCssColorSpaces.FromSKColor (mapped, CssColorSpace.Oklch);
+            var lch = ThemeCssColorSpaces.FromSKColor (mapped.ToDrawingColor (), CssColorSpace.Oklch);
 
             Assert.InRange (lch.C0, 0.69, 0.71);
             Assert.InRange (lch.C2, 142, 148);
@@ -176,8 +176,8 @@ namespace Majorsilence.Forms.Tests
         public void A_relative_colour_of_a_token_follows_the_token ()
         {
             Theme.LoadFromCss ("Button { background-color: rgb(from var(--accent-color) r g b / 50%); }");
-            Theme.AccentColorSK = new SKColor (0x10, 0x20, 0x30);
-            Near (new SKColor (0x10, 0x20, 0x30, 128), Button.DefaultStyle.BackgroundColorSK!.Value);
+            Theme.AccentColor = (new SKColor (0x10, 0x20, 0x30)).ToDrawingColor ();
+            Near (new SKColor (0x10, 0x20, 0x30, 128), Button.DefaultStyle.BackgroundPaintColor!.Value.ToSKColor ());
         }
 
         [Theory]
@@ -213,10 +213,10 @@ namespace Majorsilence.Forms.Tests
         public void Light_dark_picks_by_the_themes_background ()
         {
             Theme.LoadFromCss ("Button { color: light-dark(#111111, #eeeeee); }");
-            Assert.Equal (new SKColor (0x11, 0x11, 0x11), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0x11, 0x11, 0x11), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
 
             Theme.LoadFromCss ("@theme \"Night\" extends Dark; Button { color: light-dark(#111111, #eeeeee); }");
-            Assert.Equal (new SKColor (0xee, 0xee, 0xee), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0xee, 0xee, 0xee), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Theory]
@@ -241,7 +241,7 @@ namespace Majorsilence.Forms.Tests
         public void A_rule_can_declare_its_own_variable ()
         {
             Theme.LoadFromCss ("Button { --bg: #102030; background-color: var(--bg); }");
-            Assert.Equal (new SKColor (0x10, 0x20, 0x30), Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x10, 0x20, 0x30), Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -254,9 +254,9 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyStyleSheet (sheet);
 
-            Assert.Equal (SKColors.Black, Button.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (SKColors.White, Button.DefaultStyleHover.BackgroundColorSK);
-            Assert.Equal (SKColors.White, Button.DefaultStyleHover.Border.ColorSK);
+            Assert.Equal (SKColors.Black, Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (SKColors.White, Button.DefaultStyleHover.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (SKColors.White, Button.DefaultStyleHover.Border.Color?.ToSKColor ());
 
             // Host appliers see it as a :hover rule with the cascaded declarations, and only those (color reads no variable).
             var hover = Assert.Single (sheet.Rules, r => r.Hover);
@@ -270,7 +270,7 @@ namespace Majorsilence.Forms.Tests
                 Button { --bg: #000000; background-color: var(--bg); }
                 Button:hover { --bg: #ffffff; background-color: #ff0000; }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyleHover.BackgroundColorSK);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyleHover.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -281,8 +281,8 @@ namespace Majorsilence.Forms.Tests
                 LinkLabel { --c: #0000ff; }
                 Button, LinkLabel { color: var(--c); }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColorSK);
-            Assert.Equal (new SKColor (0, 0, 0xff), LinkLabel.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0, 0, 0xff), LinkLabel.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -292,8 +292,8 @@ namespace Majorsilence.Forms.Tests
                 :root { --a: var(--b); --b: #ff0000; }
                 Button { --b: #0000ff; color: var(--a); background-color: var(--b); }");
 
-            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundColorSK);
-            Assert.Equal (new SKColor (0, 0, 0xff), Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0xff, 0, 0), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0, 0, 0xff), Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]

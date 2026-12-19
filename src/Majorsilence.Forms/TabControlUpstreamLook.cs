@@ -12,9 +12,9 @@ namespace Majorsilence.Forms
     // the theme's tabs.
     public partial class TabControl
     {
-        internal static readonly SKColor UpstreamTabBorder = new SKColor (0xE5, 0xE5, 0xE5);
-        internal static readonly SKColor UpstreamTabFill = new SKColor (0xF3, 0xF3, 0xF3);
-        internal static readonly SKColor UpstreamSelectedTabFill = new SKColor (0xF9, 0xF9, 0xF9);
+        internal static readonly System.Drawing.Color UpstreamTabBorder = System.Drawing.Color.FromArgb (0xE5, 0xE5, 0xE5);
+        internal static readonly System.Drawing.Color UpstreamTabFill = System.Drawing.Color.FromArgb (0xF3, 0xF3, 0xF3);
+        internal static readonly System.Drawing.Color UpstreamSelectedTabFill = System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9);
 
         // Where the tabs start, and how far the page is inset from the frame's edges.
         internal const int UpstreamTabOrigin = 2;
@@ -114,12 +114,12 @@ namespace Majorsilence.Forms
                 ? new SKRect (0.5f * scale, 0.5f * scale, ScaledWidth - 0.5f * scale, ScaledHeight - strip - 0.5f * scale)
                 : new SKRect (0.5f * scale, strip + 0.5f * scale, ScaledWidth - 0.5f * scale, ScaledHeight - 0.5f * scale);
 
-            using var paint = new SKPaint { Color = UpstreamSelectedTabFill };
+            using var paint = new SKPaint { Color = UpstreamSelectedTabFill.ToSKColor () };
             e.Canvas.DrawRect (frame, paint);
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = scale;
-            paint.Color = UpstreamTabBorder;
+            paint.Color = UpstreamTabBorder.ToSKColor ();
             e.Canvas.DrawRect (frame, paint);
         }
     }

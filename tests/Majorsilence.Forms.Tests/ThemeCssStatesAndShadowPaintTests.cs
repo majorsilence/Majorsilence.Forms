@@ -77,9 +77,9 @@ namespace Majorsilence.Forms.Tests
 
             var trackBar = new TrackBar ();
 
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleActive.GetBackgroundColorSK ());
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleDisabled.GetBackgroundColorSK ());
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleFocus.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleActive.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleDisabled.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), trackBar.StyleFocus.GetBackgroundColor ().ToSKColor ());
         }
 
         [Fact]

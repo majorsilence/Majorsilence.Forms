@@ -1264,6 +1264,22 @@ namespace Majorsilence.Forms
         /// </remarks>
         internal static SKColor ToSKColor (this Color color) => Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (color);
 
+        // What a stored theme or style colour holds: the ARGB this library paints, with a system colour already
+        // resolved through SystemColorPalette and no name, as the SKColor storage it replaced did.
+        // SKColor.WithAlpha's counterpart, so code that moved off SKColor keeps reading the same (#686).
+        internal static Color WithAlpha (this Color color, byte alpha) => Color.FromArgb (alpha, color);
+
+        // Gradient stops for an SKShader. Allocates, so only for code that already built its colour array per paint.
+        internal static SKColor[] ToSKColors (this Color[] colors)
+        {
+            var result = new SKColor[colors.Length];
+            for (var i = 0; i < colors.Length; i++)
+                result[i] = colors[i].ToSKColor ();
+            return result;
+        }
+
+        internal static Color ToPaintColor (this Color color) => Color.FromArgb (Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (color).ToArgb ());
+
         /// <summary>Converts an <see cref="SKColor"/> to a <see cref="System.Drawing.Color"/>.</summary>
         internal static Color ToDrawingColor (this SKColor color) => Color.FromArgb (color.Alpha, color.Red, color.Green, color.Blue);
     }

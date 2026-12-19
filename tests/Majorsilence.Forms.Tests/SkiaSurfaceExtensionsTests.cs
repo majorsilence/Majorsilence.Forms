@@ -8,6 +8,7 @@ namespace Majorsilence.Forms.Tests;
 // Majorsilence.Forms.Skia hands back the SkiaSharp members the core stopped exposing (#686 stage 4). This assembly
 // sees the core's internals, so `e.Canvas` here binds the internal member; the static forms below are what an
 // application on C# 12 calls, and must reach the very same objects.
+[Collection ("Headless")]
 public class SkiaSurfaceExtensionsTests
 {
     [Fact]

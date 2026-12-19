@@ -26,14 +26,14 @@ namespace Majorsilence.Forms
         /// Draws a control's background.
         /// </summary>
         public static void DrawBackground (this SKCanvas canvas, Rectangle bounds, ControlStyle style)
-            => canvas.DrawBackground (bounds, style, style.GetBackgroundColorSK ());
+            => canvas.DrawBackground (bounds, style, style.GetBackgroundColor ());
 
         /// <summary>
         /// Draws a control's background with an explicitly resolved color (e.g. the WinForms-style
         /// ambient background inherited from the parent control); border geometry still comes from
         /// the style.
         /// </summary>
-        public static void DrawBackground (this SKCanvas canvas, Rectangle bounds, ControlStyle style, SKColor backgroundColor)
+        public static void DrawBackground (this SKCanvas canvas, Rectangle bounds, ControlStyle style, Color backgroundColor)
         {
             var radii = RadiiOf (style.Border);
             var shadows = style.GetBoxShadows ();
@@ -51,14 +51,14 @@ namespace Majorsilence.Forms
                 // whatever sits behind this one shows through it -- the space an app using box-shadow is
                 // expected to have reserved for it. CSS paints the first shadow on top, so they are drawn
                 // last to first.
-                canvas.Clear (SKColors.Transparent);
+                canvas.Clear (Color.FromArgb (0, 255, 255, 255).ToSKColor ());
 
                 for (var i = shadows.Count - 1; i >= 0; i--)
                     if (!shadows[i].Inset)
                         SkiaPrimitives.DrawOuterShadow (canvas, fx, fy, fw, fh, radii, ToRender (shadows[i]));
 
                 if (radii.Any)
-                    SkiaPrimitives.FillRoundedRectangle (canvas, fx, fy, fw - borderWidth, fh - borderWidth, backgroundColor, radii, borderWidth);
+                    SkiaPrimitives.FillRoundedRectangle (canvas, fx, fy, fw - borderWidth, fh - borderWidth, backgroundColor.ToSKColor (), radii, borderWidth);
                 else
                     canvas.FillRectangle (fx, fy, fw, fh, backgroundColor);
 
@@ -73,13 +73,13 @@ namespace Majorsilence.Forms
             }
 
             if (radii.Any) {
-                canvas.Clear (SKColors.Transparent);
-                SkiaPrimitives.FillRoundedRectangle (canvas, 0, 0, bounds.Width - borderWidth, bounds.Height - borderWidth, backgroundColor, radii, borderWidth);
+                canvas.Clear (Color.FromArgb (0, 255, 255, 255).ToSKColor ());
+                SkiaPrimitives.FillRoundedRectangle (canvas, 0, 0, bounds.Width - borderWidth, bounds.Height - borderWidth, backgroundColor.ToSKColor (), radii, borderWidth);
                 DrawBackgroundLayers (canvas, 0, 0, bounds.Width, bounds.Height, radii, layers);
                 return;
             }
 
-            canvas.Clear (backgroundColor);
+            canvas.Clear (backgroundColor.ToSKColor ());
             DrawBackgroundLayers (canvas, 0, 0, bounds.Width, bounds.Height, radii, layers);
         }
 
@@ -127,7 +127,7 @@ namespace Majorsilence.Forms
             var radii = RadiiOf (style.Border).Grow ((int) Math.Round (out_by));
 
             SkiaPrimitives.DrawOutlineRing (canvas, x + fx - out_by, y + fy - out_by, Math.Max (0, fw + 2 * out_by), Math.Max (0, fh + 2 * out_by),
-                radii, style.GetOutlineColorSK (), thickness, line == ControlOutlineStyle.Dashed);
+                radii, style.GetOutlineColor ().ToSKColor (), thickness, line == ControlOutlineStyle.Dashed);
         }
 
         // background-image gradient layers, over the background colour and inside the face's rounded shape; CSS paints the first
@@ -181,32 +181,32 @@ namespace Majorsilence.Forms
                 // A stroke of width 0 is not "no stroke" to Skia but a hairline, so a rounded control with no
                 // border (a CSS `border-radius` without a `border`) was drawn with a one-pixel ring.
                 if (style.Border.GetWidth () > 0)
-                    SkiaPrimitives.DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColorSK (), radii, style.Border.GetWidth (), dashed);
+                    SkiaPrimitives.DrawRoundedRectangle (canvas, fx, fy, fw - style.Border.GetWidth (), fh - style.Border.GetWidth (), style.Border.GetColor ().ToSKColor (), radii, style.Border.GetWidth (), dashed);
                 return;
             }
 
             // Left Border
             if (style.Border.Left.GetWidth () > 0) {
                 var left_offset = fx + style.Border.Left.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, left_offset, fy, left_offset, fy + fh, style.Border.Left.GetColorSK (), style.Border.Left.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, left_offset, fy, left_offset, fy + fh, style.Border.Left.GetColor ().ToSKColor (), style.Border.Left.GetWidth (), dashed);
             }
 
             // Right Border
             if (style.Border.Right.GetWidth () > 0) {
                 var right_offset = fx + fw - style.Border.Right.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, right_offset, fy, right_offset, fy + fh, style.Border.Right.GetColorSK (), style.Border.Right.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, right_offset, fy, right_offset, fy + fh, style.Border.Right.GetColor ().ToSKColor (), style.Border.Right.GetWidth (), dashed);
             }
 
             // Top Border
             if (style.Border.Top.GetWidth () > 0) {
                 var top_offset = fy + style.Border.Top.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, fx, top_offset, fx + fw, top_offset, style.Border.Top.GetColorSK (), style.Border.Top.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, fx, top_offset, fx + fw, top_offset, style.Border.Top.GetColor ().ToSKColor (), style.Border.Top.GetWidth (), dashed);
             }
 
             // Bottom Border
             if (style.Border.Bottom.GetWidth () > 0) {
                 var bottom_offset = fy + fh - style.Border.Bottom.GetWidth () / 2f;
-                SkiaPrimitives.DrawBorderLine (canvas, fx, bottom_offset, fx + fw, bottom_offset, style.Border.Bottom.GetColorSK (), style.Border.Bottom.GetWidth (), dashed);
+                SkiaPrimitives.DrawBorderLine (canvas, fx, bottom_offset, fx + fw, bottom_offset, style.Border.Bottom.GetColor ().ToSKColor (), style.Border.Bottom.GetWidth (), dashed);
             }
         }
 
@@ -220,8 +220,8 @@ namespace Majorsilence.Forms
         /// Draws an unfilled circle.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void DrawCircle (this SKCanvas canvas, int x, int y, int radius, SKColor color, int strokeWidth = 1)
-            => SkiaPrimitives.DrawCircle (canvas, x, y, radius, color, strokeWidth);
+        public static void DrawCircle (this SKCanvas canvas, int x, int y, int radius, Color color, int strokeWidth = 1)
+            => SkiaPrimitives.DrawCircle (canvas, x, y, radius, color.ToSKColor (), strokeWidth);
 
         /// <summary>
         /// Draws a focus rectangle.
@@ -239,8 +239,8 @@ namespace Majorsilence.Forms
         /// Draws a line.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void DrawLine (this SKCanvas canvas, float x1, float y1, float x2, float y2, SKColor color, int thickness = 1)
-            => SkiaPrimitives.DrawLine (canvas, x1, y1, x2, y2, color, thickness);
+        public static void DrawLine (this SKCanvas canvas, float x1, float y1, float x2, float y2, Color color, int thickness = 1)
+            => SkiaPrimitives.DrawLine (canvas, x1, y1, x2, y2, color.ToSKColor (), thickness);
 
         /// <summary>See <see cref="Majorsilence.Forms.Drawing.Rendering.RenderCanvas.TryLineAsRect"/>, where it moved (#686).</summary>
         internal static bool TryLineAsRect (SKCanvas canvas, float x1, float y1, float x2, float y2, float width, out SKRect rect)
@@ -250,54 +250,54 @@ namespace Majorsilence.Forms
         /// Draws a path.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void DrawPath (this SKCanvas canvas, SKPath path, SKColor color, int thickness = 1)
-            => SkiaPrimitives.DrawPath (canvas, path, color, thickness);
+        public static void DrawPath (this SKCanvas canvas, SKPath path, Color color, int thickness = 1)
+            => SkiaPrimitives.DrawPath (canvas, path, color.ToSKColor (), thickness);
 
         /// <summary>
         /// Draws an unfilled rectangle.
         /// </summary>
-        public static void DrawRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color, int strokeWidth = 1)
-            => SkiaPrimitives.DrawRectangle (canvas, x, y, width, height, color, strokeWidth);
+        public static void DrawRectangle (this SKCanvas canvas, int x, int y, int width, int height, Color color, int strokeWidth = 1)
+            => SkiaPrimitives.DrawRectangle (canvas, x, y, width, height, color.ToSKColor (), strokeWidth);
 
         /// <summary>
         /// Draws an unfilled rectangle.
         /// </summary>
-        public static void DrawRectangle (this SKCanvas canvas, Rectangle rectangle, SKColor color, int strokeWidth = 1)
+        public static void DrawRectangle (this SKCanvas canvas, Rectangle rectangle, Color color, int strokeWidth = 1)
             => DrawRectangle (canvas, rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, color, strokeWidth);
 
         /// <summary>
         /// Draws an unfilled rectangle with rounded corners.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void DrawRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color, int rx = 3, int ry = 3, float strokeWidth = 1)
-            => SkiaPrimitives.DrawRoundedRectangle (canvas, x, y, width, height, color, rx, ry, strokeWidth);
+        public static void DrawRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, Color color, int rx = 3, int ry = 3, float strokeWidth = 1)
+            => SkiaPrimitives.DrawRoundedRectangle (canvas, x, y, width, height, color.ToSKColor (), rx, ry, strokeWidth);
 
         /// <summary>
         /// Draws a filled circle.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void FillCircle (this SKCanvas canvas, int x, int y, int radius, SKColor color)
-            => SkiaPrimitives.FillCircle (canvas, x, y, radius, color);
+        public static void FillCircle (this SKCanvas canvas, int x, int y, int radius, Color color)
+            => SkiaPrimitives.FillCircle (canvas, x, y, radius, color.ToSKColor ());
 
         /// <summary>
         /// Draws a filled rectangle.
         /// </summary>
-        public static void FillRectangle (this SKCanvas canvas, Rectangle rectangle, SKColor color)
+        public static void FillRectangle (this SKCanvas canvas, Rectangle rectangle, Color color)
             => FillRectangle (canvas, rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, color);
 
         /// <summary>
         /// Draws a filled rectangle.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void FillRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color)
-            => SkiaPrimitives.FillRectangle (canvas, x, y, width, height, color);
+        public static void FillRectangle (this SKCanvas canvas, int x, int y, int width, int height, Color color)
+            => SkiaPrimitives.FillRectangle (canvas, x, y, width, height, color.ToSKColor ());
 
         /// <summary>
         /// Draws a filled rectangle with rounded corners.
         /// </summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public static void FillRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, SKColor color, int rx = 3, int ry = 3, float strokeWidth = 1)
-            => SkiaPrimitives.FillRoundedRectangle (canvas, x, y, width, height, color, rx, ry, strokeWidth);
+        public static void FillRoundedRectangle (this SKCanvas canvas, int x, int y, int width, int height, Color color, int rx = 3, int ry = 3, float strokeWidth = 1)
+            => SkiaPrimitives.FillRoundedRectangle (canvas, x, y, width, height, color.ToSKColor (), rx, ry, strokeWidth);
 
         /// <summary>
         /// Gets the size of the specified bitmap.

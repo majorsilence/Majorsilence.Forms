@@ -37,7 +37,7 @@ namespace Majorsilence.Forms.Renderers
                     // The themed drop-down list draws its text in WindowText whatever its ForeColor, as measured on
                     // WinForms: a DropDownList set to GrayText or Red shows black, where a DropDown shows its ForeColor.
                     SkiaTextExtensions.DrawText (e.Canvas, control.GetItemText (control.Items.SelectedItem), control.GetEffectiveFont (),
-                        control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area, SystemColors.WindowText.ToSKColor (),
+                        control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area, SystemColors.WindowText.ToPaintColor (),
                         ContentAlignment.MiddleLeft, -1, -1, null, 1, false, paintOptions: null, TextMeasurer.DecorationOf (control.Font));
                 else
                     e.Canvas.DrawText (control.GetItemText (control.Items.SelectedItem), text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
                 // Nothing selected: the empty text, dimmed (W6 mechanisms, #176). The editable region
                 // shows it itself, as its placeholder.
                 e.Canvas.DrawText (control.EmptyText, control.GetEffectiveFont (), e.LogicalToDeviceUnits (control.GetEffectiveFontSize ()),
-                    text_area, Theme.ForegroundDisabledColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
+                    text_area, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1);
             }
 
             // A Simple combo has nothing to drop down: its list is the child under the edit region.
@@ -61,7 +61,7 @@ namespace Majorsilence.Forms.Renderers
             // Draw the drop down glyph
             var button_bounds = GetDropDownButtonArea (control, e);
 
-            ControlPaint.DrawArrowGlyph (e, button_bounds, control.Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK, ArrowDirection.Down);
+            ControlPaint.DrawArrowGlyph (e, button_bounds, control.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor, ArrowDirection.Down);
         }
 
         /// <summary>

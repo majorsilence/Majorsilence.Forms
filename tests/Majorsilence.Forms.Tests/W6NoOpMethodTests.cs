@@ -20,10 +20,10 @@ public class W6NoOpMethodTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 300, Height = 200 };
         var panel = new Panel { Bounds = new Rectangle (0, 0, 120, 60) };
-        panel.Style.BackgroundColorSK = SKColors.Red;
+        panel.Style.BackgroundPaintColor = SKColors.Red.ToDrawingColor ();
 
         var child = new Panel { Bounds = new Rectangle (10, 10, 30, 20) };
-        child.Style.BackgroundColorSK = SKColors.Blue;
+        child.Style.BackgroundPaintColor = SKColors.Blue.ToDrawingColor ();
         panel.Controls.Add (child);
 
         form.Controls.Add (panel);
@@ -46,7 +46,7 @@ public class W6NoOpMethodTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 300, Height = 200 };
         var panel = new Panel { Bounds = new Rectangle (0, 0, 80, 40) };
-        panel.Style.BackgroundColorSK = SKColors.Lime;
+        panel.Style.BackgroundPaintColor = SKColors.Lime.ToDrawingColor ();
         form.Controls.Add (panel);
         form.Show ();
 

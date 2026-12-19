@@ -61,13 +61,13 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (control.UpstreamFont is not null) {
-                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, item_style.GetForegroundColorSK ());
+                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, item_style.GetForegroundColor ());
                 return;
             }
 
             var glyph = e.LogicalToDeviceUnits (10);
             var box = new Rectangle (bounds.X + (bounds.Width - glyph) / 2, bounds.Y + (bounds.Height - glyph) / 2, glyph, glyph);
-            var color = item_style.GetForegroundColorSK ();
+            var color = item_style.GetForegroundColor ();
 
             switch (item.ControlKind) {
                 case MdiControlItem.Kind.Minimize:
@@ -92,13 +92,13 @@ namespace Majorsilence.Forms.Renderers
         // buttons (measured from it): a 7 x 2 bar; two boxes with 2px tops, the front one 8px wide over
         // the back one; an X of 2px strokes, 10px square. Solid pixels in the text colour -- the 1px
         // outlines drawn for the theme read as a lighter, different set beside WinForms'.
-        private static void DrawUpstreamCaptionGlyph (PaintEventArgs e, MdiControlItem.Kind kind, Rectangle cell, SKColor color)
+        private static void DrawUpstreamCaptionGlyph (PaintEventArgs e, MdiControlItem.Kind kind, Rectangle cell, Color color)
         {
             var px = (int) Math.Max (1, Math.Round (e.Scaling));
             var ox = cell.X + (cell.Width - 24 * px) / 2;
             var oy = cell.Y + (cell.Height - 24 * px) / 2;
 
-            using var paint = new SKPaint { Color = color };
+            using var paint = new SKPaint { Color = color.ToSKColor () };
 
             // A run of whole cell pixels: x, y, width, height in the 24px cell.
             void Fill (int x, int y, int w, int h) => e.Canvas.DrawRect (SKRect.Create (ox + x * px, oy + y * px, w * px, h * px), paint);
@@ -156,8 +156,8 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Text
-            var font_color = item.Enabled ? item_style.GetForegroundColorSK ()
-                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColorSK;
+            var font_color = item.Enabled ? item_style.GetForegroundColor ()
+                : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColor;
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             e.Canvas.DrawMnemonicText (item.Text, control.ItemTypeface, font_size, item.DeviceBounds, font_color, ContentAlignment.MiddleCenter, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
@@ -184,7 +184,7 @@ namespace Majorsilence.Forms.Renderers
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColorSK : Theme.ForegroundDisabledColorSK, thickness);
+            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         /// <summary>

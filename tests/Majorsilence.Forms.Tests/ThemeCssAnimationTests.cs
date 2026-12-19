@@ -44,7 +44,7 @@ namespace Majorsilence.Forms.Tests
             return (form, panel);
         }
 
-        private static SKColor Background (Control control) => control.CurrentStyle.GetBackgroundColorSK ();
+        private static SKColor Background (Control control) => control.CurrentStyle.GetBackgroundColor ().ToSKColor ();
 
         // 60 Hz: frame 1 is time zero, frame n is (n - 1) * 16.7ms.
         private static void Frames (int count) => HeadlessRenderer.AnimationClock.Step (count);

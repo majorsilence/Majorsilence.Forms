@@ -150,8 +150,8 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("DataGridView::header { background-color: #010203; color: #040506; font-size: 19px; }");
 
-            Assert.Equal (new SKColor (1, 2, 3), DataGridView.DefaultColumnHeaderStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (4, 5, 6), DataGridView.DefaultColumnHeaderStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (1, 2, 3), DataGridView.DefaultColumnHeaderStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (4, 5, 6), DataGridView.DefaultColumnHeaderStyle.ForegroundPaintColor?.ToSKColor ());
             Assert.Equal (19, DataGridView.DefaultColumnHeaderStyle.FontSize);
             // The control's own style is untouched.
             Assert.Equal (Theme.ControlLowColor, DataGridView.DefaultStyle.BackgroundColor);
@@ -168,10 +168,10 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Menu::item:hover { background-color: #0a0b0c; } TabStrip::selected { border-bottom-color: #111213; border-bottom-width: 5px; }");
 
-            Theme.AccentColor2SK = new SKColor (9, 9, 9);   // re-runs every part's defaults; the rule must still win
+            Theme.AccentColor2 = (new SKColor (9, 9, 9)).ToDrawingColor ();   // re-runs every part's defaults; the rule must still win
 
-            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), Menu.DefaultItemHoverStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (0x11, 0x12, 0x13), TabStrip.DefaultSelectedItemStyle.Border.Bottom.ColorSK);
+            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), Menu.DefaultItemHoverStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0x11, 0x12, 0x13), TabStrip.DefaultSelectedItemStyle.Border.Bottom.Color?.ToSKColor ());
             Assert.Equal (5, TabStrip.DefaultSelectedItemStyle.Border.Bottom.Width);
 
             Theme.SetBuiltInTheme (BuiltInTheme.Dark);
@@ -186,13 +186,13 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("DataGridView::selection { background-color: #102030; color: #405060; }");
 
-            Assert.Equal (new SKColor (0x10, 0x20, 0x30), DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ());
-            Assert.Equal (new SKColor (0x40, 0x50, 0x60), DataGridView.DefaultSelectionStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0x10, 0x20, 0x30), DataGridView.DefaultSelectionStyle.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (new SKColor (0x40, 0x50, 0x60), DataGridView.DefaultSelectionStyle.ForegroundPaintColor?.ToSKColor ());
 
             Theme.SetBuiltInTheme (BuiltInTheme.Dark);
 
-            Assert.Equal (SystemColors.Highlight.ToSKColor (), DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ());
-            Assert.Equal (SystemColors.HighlightText.ToSKColor (), DataGridView.DefaultSelectionStyle.ForegroundColorSK);
+            Assert.Equal (SystemColors.Highlight.ToSKColor (), DataGridView.DefaultSelectionStyle.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (SystemColors.HighlightText.ToSKColor (), DataGridView.DefaultSelectionStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -201,8 +201,8 @@ namespace Majorsilence.Forms.Tests
             // A colour on ::item carries into ::item:hover unless the hover rule overrides it.
             Theme.LoadFromCss ("Menu::item { color: #123456; } Menu::item:hover { background-color: black; }");
 
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Menu.DefaultItemHoverStyle.GetForegroundColorSK ());
-            Assert.Equal (SKColors.Black, Menu.DefaultItemHoverStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Menu.DefaultItemHoverStyle.GetForegroundColor ().ToSKColor ());
+            Assert.Equal (SKColors.Black, Menu.DefaultItemHoverStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -210,13 +210,13 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss (":root { --control-highlight-low-color: #0f0e0d; --accent-color-2: #0c0b0a; }");
 
-            Assert.Equal (new SKColor (0x0f, 0x0e, 0x0d), TreeView.DefaultSelectionStyle.GetBackgroundColorSK ());
-            Assert.Equal (new SKColor (0x0c, 0x0b, 0x0a), TabStrip.DefaultSelectedItemStyle.Border.Bottom.GetColorSK ());
+            Assert.Equal (new SKColor (0x0f, 0x0e, 0x0d), TreeView.DefaultSelectionStyle.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (new SKColor (0x0c, 0x0b, 0x0a), TabStrip.DefaultSelectedItemStyle.Border.Bottom.GetColor ().ToSKColor ());
 
             // A grid's and a list box's selection are upstream's Highlight rather than a theme token; a
             // DataGridView::selection or ListBox::selection rule is what re-themes them.
-            Assert.Equal (SystemColors.Highlight.ToSKColor (), DataGridView.DefaultSelectionStyle.GetBackgroundColorSK ());
-            Assert.Equal (SystemColors.Highlight.ToSKColor (), ListBox.DefaultSelectionStyle.GetBackgroundColorSK ());
+            Assert.Equal (SystemColors.Highlight.ToSKColor (), DataGridView.DefaultSelectionStyle.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (SystemColors.Highlight.ToSKColor (), ListBox.DefaultSelectionStyle.GetBackgroundColor ().ToSKColor ());
         }
 
         // ---- pixels ------------------------------------------------------------------------------------

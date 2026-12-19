@@ -197,10 +197,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public DataGridViewContentAlignment Alignment { get; set; } = DataGridViewContentAlignment.NotSet;
 
-        /// <summary>
-        /// Gets or sets the background color.
-        /// </summary>
-        internal SKColor? BackgroundColorSK { get => (ScopedTwin ?? this).background_color; set { if (background_color != value) { background_color = value; edit_version++; } } }
+        // The colour painting uses: the assigned one with a system colour resolved and no name (ToPaintColor).
+        internal System.Drawing.Color? BackgroundPaintColor { get => (ScopedTwin ?? this).background_color; set { if (background_color != value) { background_color = value; edit_version++; } } }
 
         /// <summary>
         /// Gets or sets the background color, or null to take it from the parent style.
@@ -208,14 +206,14 @@ namespace Majorsilence.Forms
         /// <remarks>The <see cref="System.Drawing.Color"/> assigned is handed back while it is still the colour in effect, so a
         /// named colour compares equal to itself, as <see cref="BackColor"/> does.</remarks>
         public System.Drawing.Color? BackgroundColor {
-            get => BackgroundColorSK is null ? null : ToColor (BackgroundColorSK, assigned_back_color);
+            get => BackgroundPaintColor is null ? null : ToColor (BackgroundPaintColor, assigned_back_color);
             set {
                 assigned_back_color = value ?? System.Drawing.Color.Empty;
-                BackgroundColorSK = value?.ToSKColor ();
+                BackgroundPaintColor = value?.ToPaintColor ();
             }
         }
 
-        private SKColor? background_color;
+        private System.Drawing.Color? background_color;
 
         /// <summary>
         /// Provides access to border style properties.
@@ -268,14 +266,9 @@ namespace Majorsilence.Forms
         private ControlOutlineStyle? outline_style;
 
         /// <summary>Gets or sets the outline's colour, or null to inherit -- the CSS <c>outline-color</c>; the text colour when nothing sets it.</summary>
-        internal SKColor? OutlineColorSK { get => (ScopedTwin ?? this).outline_color; set { if (outline_color != value) { outline_color = value; edit_version++; } } }
+        public System.Drawing.Color? OutlineColor { get => (ScopedTwin ?? this).outline_color; set { var paint = value?.ToPaintColor (); if (outline_color != paint) { outline_color = paint; edit_version++; } } }
 
-        /// <summary>
-        /// Gets or sets the outline color, or null to take it from the parent style.
-        /// </summary>
-        public System.Drawing.Color? OutlineColor { get => OutlineColorSK?.ToDrawingColor (); set => OutlineColorSK = value?.ToSKColor (); }
-
-        private SKColor? outline_color;
+        private System.Drawing.Color? outline_color;
 
         /// <summary>Gets or sets how far outside the control's edge the outline is drawn (negative draws it inside), or null to inherit -- the CSS <c>outline-offset</c>.</summary>
         public int? OutlineOffset { get => (ScopedTwin ?? this).outline_offset; set { if (outline_offset != value) { outline_offset = value; edit_version++; } } }
@@ -289,14 +282,9 @@ namespace Majorsilence.Forms
         public ControlOutlineStyle GetOutlineStyle () => OutlineStyle ?? _parent?.GetOutlineStyle () ?? ControlOutlineStyle.None;
 
         /// <summary>Gets the outline colour this chain resolves to: the text colour when none sets it.</summary>
-        internal SKColor GetOutlineColorSK () => OutlineColorSK ?? _parent?.TryGetOutlineColor () ?? GetForegroundColorSK ();
+        public System.Drawing.Color GetOutlineColor () => OutlineColor ?? _parent?.TryGetOutlineColor () ?? GetForegroundColor ();
 
-        /// <summary>
-        /// Gets the outline color in effect: this style's, its parent's, or the theme's.
-        /// </summary>
-        public System.Drawing.Color GetOutlineColor () => GetOutlineColorSK ().ToDrawingColor ();
-
-        private SKColor? TryGetOutlineColor () => OutlineColorSK ?? _parent?.TryGetOutlineColor ();
+        private System.Drawing.Color? TryGetOutlineColor () => OutlineColor ?? _parent?.TryGetOutlineColor ();
 
         /// <summary>Gets the outline offset this chain resolves to: 0 when none sets it.</summary>
         public int GetOutlineOffset () => OutlineOffset ?? _parent?.GetOutlineOffset () ?? 0;
@@ -397,9 +385,9 @@ namespace Majorsilence.Forms
         private int? font_size;
 
         /// <summary>
-        /// Gets or sets the foreground color.
+        /// The colour painting uses: the assigned one with a system colour resolved and no name (ToPaintColor).
         /// </summary>
-        internal SKColor? ForegroundColorSK { get => (ScopedTwin ?? this).foreground_color; set { if (foreground_color != value) { foreground_color = value; edit_version++; } } }
+        internal System.Drawing.Color? ForegroundPaintColor { get => (ScopedTwin ?? this).foreground_color; set { if (foreground_color != value) { foreground_color = value; edit_version++; } } }
 
         /// <summary>
         /// Gets or sets the foreground color, or null to take it from the parent style.
@@ -407,24 +395,19 @@ namespace Majorsilence.Forms
         /// <remarks>The <see cref="System.Drawing.Color"/> assigned is handed back while it is still the colour in effect, so a
         /// named colour compares equal to itself, as <see cref="ForeColor"/> does.</remarks>
         public System.Drawing.Color? ForegroundColor {
-            get => ForegroundColorSK is null ? null : ToColor (ForegroundColorSK, assigned_fore_color);
+            get => ForegroundPaintColor is null ? null : ToColor (ForegroundPaintColor, assigned_fore_color);
             set {
                 assigned_fore_color = value ?? System.Drawing.Color.Empty;
-                ForegroundColorSK = value?.ToSKColor ();
+                ForegroundPaintColor = value?.ToPaintColor ();
             }
         }
 
-        private SKColor? foreground_color;
-
-        /// <summary>
-        /// Gets the computed background color.
-        /// </summary>
-        internal SKColor GetBackgroundColorSK () => BackgroundColorSK ?? _parent?.GetBackgroundColorSK () ?? Theme.ControlMidColorSK;
+        private System.Drawing.Color? foreground_color;
 
         /// <summary>
         /// Gets the background color in effect: this style's, its parent's, or the theme's.
         /// </summary>
-        public System.Drawing.Color GetBackgroundColor () => GetBackgroundColorSK ().ToDrawingColor ();
+        public System.Drawing.Color GetBackgroundColor () => BackgroundPaintColor ?? _parent?.GetBackgroundColor () ?? Theme.ControlMidColor;
 
         /// <summary>
         /// Gets the background color defined anywhere in this style chain (instance style up through
@@ -433,10 +416,10 @@ namespace Majorsilence.Forms
         /// "nothing set", so a null result lets the control resolve its WinForms-style ambient
         /// background from its parent control instead.
         /// </summary>
-        internal SKColor? TryGetBackgroundColor ()
+        internal System.Drawing.Color? TryGetBackgroundColor ()
             => ReferenceEquals (this, Control.DefaultStyle)
                 ? null
-                : BackgroundColorSK ?? _parent?.TryGetBackgroundColor ();
+                : BackgroundPaintColor ?? _parent?.TryGetBackgroundColor ();
 
         /// <summary>
         /// Gets the foreground color defined anywhere in this style chain, or null when the chain
@@ -444,10 +427,10 @@ namespace Majorsilence.Forms
         /// <see cref="TryGetBackgroundColor"/>) so the control can resolve its WinForms-style ambient
         /// foreground from its parent control instead.
         /// </summary>
-        internal SKColor? TryGetForegroundColor ()
+        internal System.Drawing.Color? TryGetForegroundColor ()
             => ReferenceEquals (this, Control.DefaultStyle)
                 ? null
-                : ForegroundColorSK ?? _parent?.TryGetForegroundColor ();
+                : ForegroundPaintColor ?? _parent?.TryGetForegroundColor ();
 
         /// <summary>
         /// Gets the font defined anywhere in this style chain, or null when the chain never sets one
@@ -473,44 +456,39 @@ namespace Majorsilence.Forms
         public int GetFontSize () => FontSize ?? _parent?.GetFontSize () ?? Theme.FontSize;
 
         /// <summary>
-        /// Gets the computed foreground color.
-        /// </summary>
-        internal SKColor GetForegroundColorSK () => ForegroundColorSK ?? _parent?.GetForegroundColorSK () ?? Theme.ForegroundColorSK;
-
-        /// <summary>
         /// Gets the foreground color in effect: this style's, its parent's, or the theme's.
         /// </summary>
-        public System.Drawing.Color GetForegroundColor () => GetForegroundColorSK ().ToDrawingColor ();
+        public System.Drawing.Color GetForegroundColor () => ForegroundPaintColor ?? _parent?.GetForegroundColor () ?? Theme.ForegroundColor;
 
         // WinForms compatibility (DataGridViewCellStyle surface): System.Drawing.Color accessors.
         // BackColor/ForeColor bridge to the underlying SkiaSharp colors; the Selection* colors are
         // stored for compatibility (Majorsilence.Forms paints selection via the theme).
         //
-        // An SKColor has no name, and Color's equality compares names, so the Color that was assigned is kept and
+        // A stored paint colour (ToPaintColor) has no name, and Color's equality compares names, so the Color that was assigned is kept and
         // handed back for as long as it is still the colour in effect: BackgroundColor may have been set since (#809).
         private System.Drawing.Color assigned_back_color;
         private System.Drawing.Color assigned_fore_color;
 
-        private static System.Drawing.Color ToColor (SKColor? color, System.Drawing.Color assigned)
+        private static System.Drawing.Color ToColor (System.Drawing.Color? color, System.Drawing.Color assigned)
             => color is not { } c ? System.Drawing.Color.Empty
-             : !assigned.IsEmpty && assigned.ToSKColor () == c ? assigned
-             : System.Drawing.Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
+             : !assigned.IsEmpty && assigned.ToPaintColor () == c ? assigned
+             : c;
 
         /// <summary>Gets or sets the background color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
         public System.Drawing.Color BackColor {
-            get => ToColor (BackgroundColorSK, assigned_back_color);
+            get => ToColor (BackgroundPaintColor, assigned_back_color);
             set {
                 assigned_back_color = value;
-                BackgroundColorSK = value.IsEmpty ? null : value.ToSKColor ();
+                BackgroundPaintColor = value.IsEmpty ? null : value.ToPaintColor ();
             }
         }
 
         /// <summary>Gets or sets the foreground color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
         public System.Drawing.Color ForeColor {
-            get => ToColor (ForegroundColorSK, assigned_fore_color);
+            get => ToColor (ForegroundPaintColor, assigned_fore_color);
             set {
                 assigned_fore_color = value;
-                ForegroundColorSK = value.IsEmpty ? null : value.ToSKColor ();
+                ForegroundPaintColor = value.IsEmpty ? null : value.ToPaintColor ();
             }
         }
 
@@ -563,8 +541,8 @@ namespace Majorsilence.Forms
             Padding = Padding,
             Font = Font,
             FontSize = FontSize,
-            BackgroundColorSK = BackgroundColorSK,
-            ForegroundColorSK = ForegroundColorSK,
+            BackgroundPaintColor = BackgroundPaintColor,
+            ForegroundPaintColor = ForegroundPaintColor,
             Transition = Transition,
         };
 

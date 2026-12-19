@@ -55,7 +55,7 @@ namespace Majorsilence.Forms.Tests
                             canvas.DrawLine (x1, y1, x2, y2, stroke);
                         }
                         using (var canvas = Prepared (actual, sx, sy, tx, ty))
-                            canvas.DrawLine (x1, y1, x2, y2, color, thickness);
+                            canvas.DrawLine (x1, y1, x2, y2, color.ToDrawingColor (), thickness);
 
                         if (!expected.Bytes.AsSpan ().SequenceEqual (actual.Bytes))
                             Assert.Fail ($"scale ({sx}, {sy}) offset ({tx}, {ty}) width {thickness}: ({x1}, {y1})-({x2}, {y2})");
@@ -91,9 +91,9 @@ namespace Majorsilence.Forms.Tests
             bitmap.Erase (SKColors.White);
             using (var canvas = new SKCanvas (bitmap)) {
                 canvas.RotateDegrees (30, 32, 32);
-                canvas.DrawLine (10, 32, 54, 32, SKColors.Black, 2);
+                canvas.DrawLine (10, 32, 54, 32, System.Drawing.Color.FromArgb (0, 0, 0), 2);
                 canvas.ResetMatrix ();
-                canvas.DrawLine (5, 5, 20, 40, SKColors.Black, 1);
+                canvas.DrawLine (5, 5, 20, 40, System.Drawing.Color.FromArgb (0, 0, 0), 1);
             }
 
             Assert.Equal (SKColors.Black, bitmap.GetPixel (32, 32));

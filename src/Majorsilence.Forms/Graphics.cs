@@ -3018,21 +3018,21 @@ namespace Majorsilence.Forms.Drawing
         // --- SKColor overloads (internal usage) ---
 
         /// <summary>Fills a rectangle with the given SKColor.</summary>
-        internal void FillRectangle (SKColor color, Rectangle rect)
+        internal void FillRectangle (Color color, Rectangle rect)
         {
             if (_render is null) return;
             _canvas!.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), PlainPaint (color, SKPaintStyle.Fill));
         }
 
         /// <summary>Draws a rectangle outline with the given SKColor.</summary>
-        internal void DrawRectangle (SKColor color, Rectangle rect)
+        internal void DrawRectangle (Color color, Rectangle rect)
         {
             if (_render is null) return;
             _canvas!.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), PlainPaint (color, SKPaintStyle.Stroke));
         }
 
         /// <summary>Draws a line with the given SKColor.</summary>
-        internal void DrawLine (SKColor color, Point p1, Point p2)
+        internal void DrawLine (Color color, Point p1, Point p2)
         {
             if (_render is null) return;
 
@@ -3053,10 +3053,10 @@ namespace Majorsilence.Forms.Drawing
         [ThreadStatic]
         private static SKPaint? t_plainPaint;
 
-        private static SKPaint PlainPaint (SKColor color, SKPaintStyle style)
+        private static SKPaint PlainPaint (Color color, SKPaintStyle style)
         {
             var paint = t_plainPaint ??= new SKPaint { StrokeWidth = 1 };
-            paint.Color = color;
+            paint.Color = color.ToSKColor ();
             paint.Style = style;
             return paint;
         }

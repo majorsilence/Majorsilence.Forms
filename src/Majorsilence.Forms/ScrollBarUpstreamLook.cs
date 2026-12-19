@@ -10,12 +10,12 @@ namespace Majorsilence.Forms
     // control beside WinForms'. Apps that have not chosen a font keep the theme's scroll bar.
     public abstract partial class ScrollBar
     {
-        internal static readonly SKColor UpstreamTrack = new SKColor (0xF0, 0xF0, 0xF0);
-        internal static readonly SKColor UpstreamThumb = new SKColor (0x85, 0x85, 0x85);
+        internal static readonly System.Drawing.Color UpstreamTrack = System.Drawing.Color.FromArgb (0xF0, 0xF0, 0xF0);
+        internal static readonly System.Drawing.Color UpstreamThumb = System.Drawing.Color.FromArgb (0x85, 0x85, 0x85);
 
         // The one-pixel line upstream draws along the bar's leading edge: the left column of a vertical bar,
         // the top row of a horizontal one. The thumb is centred on the track beside it.
-        internal static readonly SKColor UpstreamEdge = SKColors.White;
+        internal static readonly System.Drawing.Color UpstreamEdge = System.Drawing.Color.FromArgb (255, 255, 255);
 
         // Upstream's bar, measured under Windows 11 (probes/wfscrollw): SystemInformation.VerticalScrollBarWidth,
         // HorizontalScrollBarHeight and both arrow lengths are 17 at 96 DPI and 34 at 192, and so is the bar

@@ -68,9 +68,9 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // The frame's top edge, its sides, and the light band between it and the page.
-            paint.Color = TabControl.UpstreamSelectedTabFill;
+            paint.Color = TabControl.UpstreamSelectedTabFill.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, frame_top, width, control.ScaledHeight), paint);
-            paint.Color = TabControl.UpstreamTabBorder;
+            paint.Color = TabControl.UpstreamTabBorder.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, frame_top, width, frame_top + scale), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, frame_top, scale, control.ScaledHeight), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (width - scale, frame_top, width, control.ScaledHeight), paint);
@@ -110,9 +110,9 @@ namespace Majorsilence.Forms.Renderers
         {
             var frame_bottom = TabControl.UpstreamTabOrigin * scale;
 
-            paint.Color = TabControl.UpstreamSelectedTabFill;
+            paint.Color = TabControl.UpstreamSelectedTabFill.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, 0, width, frame_bottom), paint);
-            paint.Color = TabControl.UpstreamTabBorder;
+            paint.Color = TabControl.UpstreamTabBorder.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, frame_bottom - scale, width, frame_bottom), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (0, 0, scale, frame_bottom), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (width - scale, 0, width, frame_bottom), paint);
@@ -144,12 +144,12 @@ namespace Majorsilence.Forms.Renderers
         }
 
         // A tab below the page: outlined on the left, bottom and right; the selected tab's top is open.
-        private static void DrawUpstreamTabBelow (PaintEventArgs e, SkiaSharp.SKPaint paint, SkiaSharp.SKRect box, SkiaSharp.SKColor fill, float scale, bool closed)
+        private static void DrawUpstreamTabBelow (PaintEventArgs e, SkiaSharp.SKPaint paint, SkiaSharp.SKRect box, System.Drawing.Color fill, float scale, bool closed)
         {
-            paint.Color = fill;
+            paint.Color = fill.ToSKColor ();
             e.Canvas.DrawRect (box, paint);
 
-            paint.Color = TabControl.UpstreamTabBorder;
+            paint.Color = TabControl.UpstreamTabBorder.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Left, box.Bottom - scale, box.Right, box.Bottom), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Left, box.Top + (closed ? 0 : scale), box.Left + scale, box.Bottom), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Right - scale, box.Top + (closed ? 0 : scale), box.Right, box.Bottom), paint);
@@ -157,12 +157,12 @@ namespace Majorsilence.Forms.Renderers
 
         // A tab box: filled, outlined on the left, top and right. An unselected tab's bottom is the frame
         // edge it stands on; the selected tab's is open, so it runs into the page.
-        private static void DrawUpstreamTab (PaintEventArgs e, SkiaSharp.SKPaint paint, SkiaSharp.SKRect box, SkiaSharp.SKColor fill, float scale, bool closed)
+        private static void DrawUpstreamTab (PaintEventArgs e, SkiaSharp.SKPaint paint, SkiaSharp.SKRect box, System.Drawing.Color fill, float scale, bool closed)
         {
-            paint.Color = fill;
+            paint.Color = fill.ToSKColor ();
             e.Canvas.DrawRect (box, paint);
 
-            paint.Color = TabControl.UpstreamTabBorder;
+            paint.Color = TabControl.UpstreamTabBorder.ToSKColor ();
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Left, box.Top, box.Right, box.Top + scale), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Left, box.Top, box.Left + scale, box.Bottom - (closed ? 0 : scale)), paint);
             e.Canvas.DrawRect (new SkiaSharp.SKRect (box.Right - scale, box.Top, box.Right, box.Bottom - (closed ? 0 : scale)), paint);
@@ -197,13 +197,13 @@ namespace Majorsilence.Forms.Renderers
 
             e.Canvas.FillRectangle (band, control.GetEffectiveBackgroundColor ());
 
-            var colour = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
+            var colour = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
             var size = e.LogicalToDeviceUnits (4);
             var centre_y = band.Top + band.Height / 2;
             var left_x = band.Left + band.Width / 4;
             var right_x = band.Left + band.Width * 3 / 4;
 
-            using var paint = new SkiaSharp.SKPaint { Color = colour, IsAntialias = true, Style = SkiaSharp.SKPaintStyle.Fill };
+            using var paint = new SkiaSharp.SKPaint { Color = colour.ToSKColor (), IsAntialias = true, Style = SkiaSharp.SKPaintStyle.Fill };
             using var left = new SkiaSharp.SKPath ();
             left.MoveTo (left_x + size / 2f, centre_y - size);
             left.LineTo (left_x - size / 2f, centre_y);
@@ -274,12 +274,12 @@ namespace Majorsilence.Forms.Renderers
             if (item_style.TryGetBackgroundColor () is { } item_bg)
                 e.Canvas.FillRectangle (bounds, item_bg);
             else if (appearance != TabAppearance.Normal && item.Selected)
-                e.Canvas.FillRectangle (bounds, Theme.ControlLowColorSK);
+                e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
 
             if (appearance == TabAppearance.Buttons) {
                 var frame = Rectangle.Inflate (bounds, -e.LogicalToDeviceUnits (1), -e.LogicalToDeviceUnits (1));
-                var top_left = item.Selected ? Theme.BorderMidColorSK : Theme.ControlHighColorSK;
-                var bottom_right = item.Selected ? Theme.ControlHighColorSK : Theme.BorderMidColorSK;
+                var top_left = item.Selected ? Theme.BorderMidColor : Theme.ControlHighColor;
+                var bottom_right = item.Selected ? Theme.ControlHighColor : Theme.BorderMidColor;
 
                 e.Canvas.DrawLine (frame.Left, frame.Top, frame.Right - 1, frame.Top, top_left);
                 e.Canvas.DrawLine (frame.Left, frame.Top, frame.Left, frame.Bottom - 1, top_left);
@@ -295,12 +295,12 @@ namespace Majorsilence.Forms.Renderers
             // TabStripItem.GetPreferredSize measures with, so text always fits its tab. Selection
             // emphasis comes from the accent underline below rather than a bold variant.
             var font_color = !item.Enabled || !control.Enabled
-                ? Theme.ForegroundDisabledColorSK
+                ? Theme.ForegroundDisabledColor
                 : item_style.TryGetForegroundColor () ?? control.GetEffectiveForegroundColor ();
 
             // TabControl.HotTrack: the hovered tab's text takes the hot-track colour (W6).
             if (hot && control.OwnerTabControl is not null)
-                font_color = SystemColors.HotTrack.ToSKColor ();
+                font_color = SystemColors.HotTrack.ToPaintColor ();
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());
 
@@ -334,7 +334,7 @@ namespace Majorsilence.Forms.Renderers
                 var highlight_bounds = new Rectangle (bounds.Left + highlight_padding, bounds.Bottom - highlight_height, bounds.Width - (2 * highlight_padding), highlight_height);
 
                 if (highlight_height > 0)
-                    e.Canvas.FillRectangle (highlight_bounds, underline.GetColor ().ToSKColor ());
+                    e.Canvas.FillRectangle (highlight_bounds, underline.GetColor ().ToPaintColor ());
             }
         }
     }

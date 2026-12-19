@@ -55,7 +55,7 @@ namespace Majorsilence.Forms
             Css = source.Css;
             Kind = source.Kind;
             Repeating = source.Repeating;
-            Stops = source.Stops.Select (s => new ThemeCssGradientStop ((uint) s.Color, s.Position, s.Unit switch {
+            Stops = source.Stops.Select (s => new ThemeCssGradientStop ((uint) s.Color.ToArgb (), s.Position, s.Unit switch {
                 ControlGradient.StopUnit.Percent => "percent",
                 ControlGradient.StopUnit.Length => "length",
                 ControlGradient.StopUnit.Angle => "angle",

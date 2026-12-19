@@ -1183,7 +1183,7 @@ namespace Majorsilence.Forms
 
             using var device = e.DeviceSpace ();
 
-            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColorSK);
+            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColor);
             e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
         }
 

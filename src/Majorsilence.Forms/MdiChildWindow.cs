@@ -109,18 +109,18 @@ namespace Majorsilence.Forms
             var active = Client.ActiveChild == ChildForm;
 
             // Frame background + caption strip.
-            e.Canvas.Clear (Theme.BorderMidColorSK);
+            e.Canvas.Clear (Theme.BorderMidColor.ToSKColor ());
             var captionColor = MacStyleCaption
                 // Light, but a shade off the content beneath it: an exactly-matching fill made the
                 // boundary between caption and form invisible.
                 ? (active ? MacCaptionActive : MacCaptionInactive)
-                : (active ? Theme.AccentColorSK : Theme.AccentColor2SK);
+                : (active ? Theme.AccentColor : Theme.AccentColor2);
             e.Canvas.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
 
             var buttonsWidth = D (CaptionButtonSlot) * VisibleButtonCount ();
             Rectangle textRect;
             ContentAlignment textAlign;
-            SKColor textColor;
+            Color textColor;
 
             if (MacStyleCaption) {
                 // Rule under the caption: macOS separates title chrome from content with a line rather
@@ -134,12 +134,12 @@ namespace Majorsilence.Forms
                 textRect = new Rectangle (inset, border, Math.Max (0, w - (2 * inset)), caption);
                 textAlign = ContentAlignment.MiddleCenter;
                 // An unfocused macOS window dims its title rather than recolouring the bar.
-                textColor = active ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
+                textColor = active ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
             } else {
                 // Windows: title leads, buttons trail.
                 textRect = new Rectangle (border + D (4), border, w - 2 * border - buttonsWidth - D (4), caption);
                 textAlign = ContentAlignment.MiddleLeft;
-                textColor = Theme.ForegroundColorOnAccentSK;
+                textColor = Theme.ForegroundColorOnAccent;
             }
 
             if (textRect.Width > 0)
@@ -193,18 +193,18 @@ namespace Majorsilence.Forms
 
         // Caption chrome for the macOS look: light, but distinct from the form content beneath so the
         // title bar reads as its own band. The active bar is the darker of the two, as on macOS.
-        private static readonly SKColor MacCaptionActive = new SKColor (0xDE, 0xDE, 0xDE);
-        private static readonly SKColor MacCaptionInactive = new SKColor (0xF0, 0xF0, 0xF0);
+        private static readonly Color MacCaptionActive = Color.FromArgb (0xDE, 0xDE, 0xDE);
+        private static readonly Color MacCaptionInactive = Color.FromArgb (0xF0, 0xF0, 0xF0);
 
         // Frame outline: a single crisp line around the whole window and under the caption, so the
         // child's edges are unambiguous against a same-coloured MDI background.
-        private static readonly SKColor FrameOutline = new SKColor (0x8A, 0x8A, 0x8A);
+        private static readonly Color FrameOutline = Color.FromArgb (0x8A, 0x8A, 0x8A);
 
         // Traffic-light fills. An unfocused macOS window greys all three out.
-        private static readonly SKColor MacClose = new SKColor (0xFF, 0x5F, 0x57);
-        private static readonly SKColor MacMinimize = new SKColor (0xFE, 0xBC, 0x2E);
-        private static readonly SKColor MacZoom = new SKColor (0x28, 0xC8, 0x40);
-        private static readonly SKColor MacInactive = new SKColor (0xD6, 0xD6, 0xD6);
+        private static readonly Color MacClose = Color.FromArgb (0xFF, 0x5F, 0x57);
+        private static readonly Color MacMinimize = Color.FromArgb (0xFE, 0xBC, 0x2E);
+        private static readonly Color MacZoom = Color.FromArgb (0x28, 0xC8, 0x40);
+        private static readonly Color MacInactive = Color.FromArgb (0xD6, 0xD6, 0xD6);
 
         /// <summary>
         /// The visible caption buttons in the order they appear along the caption, leading edge
@@ -268,7 +268,7 @@ namespace Majorsilence.Forms
 
                 var box = CenterGlyph (cell, e);
 
-                using var dim = IsCaptionButtonEnabled (order[i]) ? null : new SKPaint { Color = SKColors.White.WithAlpha (0x60) };
+                using var dim = IsCaptionButtonEnabled (order[i]) ? null : new SKPaint { Color = Color.FromArgb (255, 255, 255).WithAlpha (0x60).ToSKColor () };
 
                 if (dim is not null)
                     e.Canvas.SaveLayer (dim);
@@ -288,7 +288,7 @@ namespace Majorsilence.Forms
                         break;
                     case CaptionHit.Help:
                         e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
-                            Theme.ForegroundColorOnAccentSK, ContentAlignment.MiddleCenter);
+                            Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
                         break;
                 }
 
@@ -323,12 +323,8 @@ namespace Majorsilence.Forms
             e.Canvas.DrawCircle (cx, cy, radius, Darken (fill), e.LogicalToDeviceUnits (1));
         }
 
-        private static SKColor Darken (SKColor color)
-            => new SKColor (
-                (byte) (color.Red * 0.82),
-                (byte) (color.Green * 0.82),
-                (byte) (color.Blue * 0.82),
-                color.Alpha);
+        private static Color Darken (Color color)
+            => Color.FromArgb (color.A, (byte) (color.R * 0.82), (byte) (color.G * 0.82), (byte) (color.B * 0.82));
 
         private static Rectangle CenterGlyph (Rectangle button, PaintEventArgs e)
         {

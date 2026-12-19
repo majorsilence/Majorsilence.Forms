@@ -19,9 +19,9 @@ public class ThemeBenchmarks
     public uint ReadValues ()
     {
         var total = (uint)Theme.FontSize + (uint)Theme.ItemFontSize;
-        total += (uint)Theme.BackgroundColorSK + (uint)Theme.ForegroundColorSK + (uint)Theme.AccentColorSK;
-        total += (uint)Theme.BorderLowColorSK + (uint)Theme.ControlLowColorSK + (uint)Theme.ControlMidColorSK;
-        total += (uint)Theme.ForegroundDisabledColorSK + (uint)Theme.TextSelectionBackgroundColorSK;
+        total += (uint)Theme.BackgroundColor.ToArgb () + (uint)Theme.ForegroundColor.ToArgb () + (uint)Theme.AccentColor.ToArgb ();
+        total += (uint)Theme.BorderLowColor.ToArgb () + (uint)Theme.ControlLowColor.ToArgb () + (uint)Theme.ControlMidColor.ToArgb ();
+        total += (uint)Theme.ForegroundDisabledColor.ToArgb () + (uint)Theme.TextSelectionBackgroundColor.ToArgb ();
         return total;
     }
 

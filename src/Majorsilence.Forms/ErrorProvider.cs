@@ -274,8 +274,8 @@ namespace Majorsilence.Forms
                 ErrorIconGlyphColor);
         }
 
-        internal static readonly SKColor ErrorIconColor = new SKColor (0xC4, 0x22, 0x1E);
-        internal static readonly SKColor ErrorIconGlyphColor = new SKColor (0xFF, 0xFF, 0xFF);
+        internal static readonly Color ErrorIconColor = Color.FromArgb (0xC4, 0x22, 0x1E);
+        internal static readonly Color ErrorIconGlyphColor = Color.FromArgb (0xFF, 0xFF, 0xFF);
 
         /// <summary>Gets the error description string for the specified control.</summary>
         public string GetError (Control control)

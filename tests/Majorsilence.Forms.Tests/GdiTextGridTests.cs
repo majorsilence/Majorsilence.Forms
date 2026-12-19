@@ -163,7 +163,7 @@ namespace Majorsilence.Forms.Tests
                 var bitmap = new SKBitmap (width, height);
                 using var canvas = new SKCanvas (bitmap);
                 canvas.Clear (SKColors.White);
-                canvas.DrawText (text, face, size, bounds, SKColors.Black, alignment);
+                canvas.DrawText (text, face, size, bounds, System.Drawing.Color.FromArgb (0, 0, 0), alignment);
                 return bitmap;
             }
         }

@@ -11,15 +11,15 @@ namespace Majorsilence.Forms
     // the DPI, as upstream's ICON_WELL_GRADIENT_WIDTH does.
     internal static class ToolStripUpstreamLook
     {
-        internal static readonly SKColor GradientBegin = new SKColor (0xFC, 0xFC, 0xFC);         // ToolStripGradientBegin
-        internal static readonly SKColor GradientMiddle = new SKColor (0xF8, 0xF8, 0xF8);        // ToolStripGradientMiddle
-        internal static readonly SKColor GradientEnd = new SKColor (0xF0, 0xF0, 0xF0);           // ToolStripGradientEnd
-        internal static readonly SKColor BorderColour = new SKColor (0xF2, 0xF2, 0xF2);                // ToolStripBorder
-        internal static readonly SKColor OverflowBegin = new SKColor (0xF5, 0xF5, 0xF5);         // OverflowButtonGradientBegin
-        internal static readonly SKColor OverflowMiddle = new SKColor (0xF2, 0xF2, 0xF2);        // OverflowButtonGradientMiddle
-        internal static readonly SKColor OverflowEnd = new SKColor (0xA0, 0xA0, 0xA0);           // OverflowButtonGradientEnd
-        internal static readonly SKColor PanelBegin = new SKColor (0xF0, 0xF0, 0xF0);            // ToolStripPanelGradientBegin
-        internal static readonly SKColor PanelEnd = new SKColor (0xFC, 0xFC, 0xFC);              // ToolStripPanelGradientEnd
+        internal static readonly Color GradientBegin = Color.FromArgb (0xFC, 0xFC, 0xFC);         // ToolStripGradientBegin
+        internal static readonly Color GradientMiddle = Color.FromArgb (0xF8, 0xF8, 0xF8);        // ToolStripGradientMiddle
+        internal static readonly Color GradientEnd = Color.FromArgb (0xF0, 0xF0, 0xF0);           // ToolStripGradientEnd
+        internal static readonly Color BorderColour = Color.FromArgb (0xF2, 0xF2, 0xF2);                // ToolStripBorder
+        internal static readonly Color OverflowBegin = Color.FromArgb (0xF5, 0xF5, 0xF5);         // OverflowButtonGradientBegin
+        internal static readonly Color OverflowMiddle = Color.FromArgb (0xF2, 0xF2, 0xF2);        // OverflowButtonGradientMiddle
+        internal static readonly Color OverflowEnd = Color.FromArgb (0xA0, 0xA0, 0xA0);           // OverflowButtonGradientEnd
+        internal static readonly Color PanelBegin = Color.FromArgb (0xF0, 0xF0, 0xF0);            // ToolStripPanelGradientBegin
+        internal static readonly Color PanelEnd = Color.FromArgb (0xFC, 0xFC, 0xFC);              // ToolStripPanelGradientEnd
 
         private const int IconWellGradientWidth = 12;
 
@@ -38,7 +38,7 @@ namespace Majorsilence.Forms
         // with rounded edges a corner pixel, the 1px edging down the far side and the corner pixels RenderToolStripCurve sets.
         internal static void Border (SKCanvas canvas, ToolStrip strip, Rectangle bounds, bool roundedEdges)
         {
-            using var paint = new SKPaint { Color = BorderColour };
+            using var paint = new SKPaint { Color = BorderColour.ToSKColor () };
             int w = bounds.Width, h = bounds.Height;
             var horizontal = strip.Orientation == Orientation.Horizontal;
 
@@ -110,13 +110,13 @@ namespace Majorsilence.Forms
 
             var display = strip.LogicalToDeviceUnits (logical);
 
-            using var paint = new SKPaint { Color = GradientMiddle };
+            using var paint = new SKPaint { Color = GradientMiddle.ToSKColor () };
 
             foreach (var (x, y) in new[] { (1, 0), (0, 1), (w - 3, 0), (w - 2, 1) })
                 if (!display.IntersectsWith (new Rectangle (x, y, 1, 1)))
                     canvas.DrawRect (SKRect.Create (x, y, 1, 1), paint);
 
-            paint.Color = GradientEnd;
+            paint.Color = GradientEnd.ToSKColor ();
 
             if (!display.Contains (new Point (1, h - 2)))
                 canvas.DrawRect (SKRect.Create (1, h - 2, 1, 1), paint);
@@ -136,7 +136,7 @@ namespace Majorsilence.Forms
                 return;
 
             var x = grip.Left + grip.Width / 2;
-            using var light = new SKPaint { Color = SKColors.White };                              // GripLight
+            using var light = new SKPaint { Color = Color.FromArgb (255, 255, 255).ToSKColor () };                              // GripLight
             using var dark = new SKPaint { Color = SystemColors.ControlText.ToSKColor () };
 
             for (var i = 0; i < count; i++) {
@@ -165,7 +165,7 @@ namespace Majorsilence.Forms
             if (width <= 0 || panel.ScaledWidth <= 0 || panel.ScaledHeight <= 0)
                 return;
 
-            using var shader = SKShader.CreateLinearGradient (new SKPoint (left, 0), new SKPoint (left + width, 0), new[] { begin, end }, SKShaderTileMode.Clamp);
+            using var shader = SKShader.CreateLinearGradient (new SKPoint (left, 0), new SKPoint (left + width, 0), new[] { begin.ToSKColor (), end.ToSKColor () }, SKShaderTileMode.Clamp);
             using var paint = new SKPaint { Shader = shader };
             canvas.DrawRect (SKRect.Create (0, 0, panel.ScaledWidth, panel.ScaledHeight), paint);
         }
@@ -173,7 +173,7 @@ namespace Majorsilence.Forms
         // Upstream's FillWithDoubleGradient: the middle colour throughout, the begin colour shaded into it over the first
         // `first` pixels, and the middle shaded into the end colour over the last `second`. A rectangle too short for both
         // gradients gets one, begin to end, across all of it.
-        private static void FillWithDoubleGradient (SKCanvas canvas, SKColor begin, SKColor middle, SKColor end, Rectangle bounds, int first, int second, bool vertical)
+        private static void FillWithDoubleGradient (SKCanvas canvas, Color begin, Color middle, Color end, Rectangle bounds, int first, int second, bool vertical)
         {
             if (bounds.Width <= 0 || bounds.Height <= 0)
                 return;
@@ -185,7 +185,7 @@ namespace Majorsilence.Forms
                 return;
             }
 
-            using (var paint = new SKPaint { Color = middle })
+            using (var paint = new SKPaint { Color = middle.ToSKColor () })
                 canvas.DrawRect (SKRect.Create (bounds.Left, bounds.Top, bounds.Width, bounds.Height), paint);
 
             // The first gradient over the first `first` pixels.
@@ -203,10 +203,10 @@ namespace Majorsilence.Forms
         }
 
         // A linear gradient laid out over `layout`, painted over `paintRect` (all of it by default).
-        private static void Gradient (SKCanvas canvas, Rectangle layout, SKColor from, SKColor to, bool vertical, Rectangle? paintRect = null)
+        private static void Gradient (SKCanvas canvas, Rectangle layout, Color from, Color to, bool vertical, Rectangle? paintRect = null)
         {
             var end = vertical ? new SKPoint (layout.Left, layout.Bottom) : new SKPoint (layout.Right, layout.Top);
-            using var shader = SKShader.CreateLinearGradient (new SKPoint (layout.Left, layout.Top), end, new[] { from, to }, SKShaderTileMode.Clamp);
+            using var shader = SKShader.CreateLinearGradient (new SKPoint (layout.Left, layout.Top), end, new[] { from.ToSKColor (), to.ToSKColor () }, SKShaderTileMode.Clamp);
             using var paint = new SKPaint { Shader = shader };
             var r = paintRect ?? layout;
             canvas.DrawRect (SKRect.Create (r.Left, r.Top, r.Width, r.Height), paint);

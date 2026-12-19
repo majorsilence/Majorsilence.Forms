@@ -118,7 +118,7 @@ namespace Majorsilence.Forms.Tests
                     var bitmap = Capture (form);
                     var accent = grid.TelerikTheme!.Accent;
 
-                    Assert.Equal (accent, At (bitmap, grid, CurrentPage (grid), 0.5));
+                    Assert.Equal (accent.ToSKColor (), At (bitmap, grid, CurrentPage (grid), 0.5));
                 }
             } finally {
                 ThemeResolutionService.ApplicationThemeName = string.Empty;

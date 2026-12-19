@@ -102,7 +102,7 @@ namespace Majorsilence.Forms.Telerik
                 };
                 canvas.DrawRect (bounds.ToSKRect (), paint);
             } else {
-                canvas.FillRectangle (bounds, background.ToSKColor ());
+                canvas.FillRectangle (bounds, background.ToPaintColor ());
             }
 
             var border = Math.Max (1, scale);
@@ -113,7 +113,7 @@ namespace Majorsilence.Forms.Telerik
 
                 if (StatusColor (appointment.StatusId) is { } status) {
                     if (appointment.StatusId == (int)AppointmentStatus.Tentative) {
-                        canvas.FillRectangle (strip, TentativeHatchBack.ToSKColor ());
+                        canvas.FillRectangle (strip, TentativeHatchBack.ToPaintColor ());
                         canvas.Save ();
                         canvas.ClipRect (strip.ToSKRect ());
                         using var hatch = new SKPaint { Color = status.ToSKColor (), StrokeWidth = scale, IsAntialias = true };
@@ -121,15 +121,15 @@ namespace Majorsilence.Forms.Telerik
                             canvas.DrawLine (strip.Left, y + strip.Width, strip.Right, y, hatch);
                         canvas.Restore ();
                     } else {
-                        canvas.FillRectangle (strip, status.ToSKColor ());
+                        canvas.FillRectangle (strip, status.ToPaintColor ());
                     }
                 }
 
-                canvas.FillRectangle (new Rectangle (strip.Right, strip.Top, border, strip.Height), BorderColor.ToSKColor ());
+                canvas.FillRectangle (new Rectangle (strip.Right, strip.Top, border, strip.Height), BorderColor.ToPaintColor ());
                 text = Rectangle.FromLTRB (strip.Right + border, text.Top, text.Right, text.Bottom);
             }
 
-            canvas.DrawRectangle (bounds, BorderColor.ToSKColor (), border);
+            canvas.DrawRectangle (bounds, BorderColor.ToPaintColor (), border);
 
             return text;
         }

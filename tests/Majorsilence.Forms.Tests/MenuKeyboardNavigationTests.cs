@@ -409,7 +409,7 @@ namespace Majorsilence.Forms.Tests
 
                 Assert.Equal ("&One", one.Text);
                 Assert.False (one.Hovered);
-                Assert.Equal (MenuDropDown.DefaultItemHoverStyle.GetBackgroundColorSK (), ItemColour (drop, one));
+                Assert.Equal (MenuDropDown.DefaultItemHoverStyle.GetBackgroundColor ().ToSKColor (), ItemColour (drop, one));
             } finally {
                 form.Close ();
             }

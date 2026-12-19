@@ -330,13 +330,13 @@ namespace Majorsilence.Forms.Telerik
             var (bands, _) = AutoHideLayout ();
             var font = TypefaceCache.Get ("Segoe UI") ?? Theme.UIFont;
             var font_size = LogicalToDeviceUnits (AutoHideTabFontSize);
-            var fore = Enabled ? GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
+            var fore = Enabled ? GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
 
             Rectangle Device (Rectangle r) => new (LogicalToDeviceUnits (r.Left), LogicalToDeviceUnits (r.Top), LogicalToDeviceUnits (r.Width), LogicalToDeviceUnits (r.Height));
 
-            using var band_fill = new SKPaint { Color = new SKColor (0xDD, 0xE2, 0xEC) };
-            using var tab_fill = new SKPaint { Color = new SKColor (0xF5, 0xF8, 0xFC) };
-            using var border = new SKPaint { Color = new SKColor (0x6F, 0x95, 0xC9), IsStroke = true };
+            using var band_fill = new SKPaint { Color = Color.FromArgb (0xDD, 0xE2, 0xEC).ToSKColor () };
+            using var tab_fill = new SKPaint { Color = Color.FromArgb (0xF5, 0xF8, 0xFC).ToSKColor () };
+            using var border = new SKPaint { Color = Color.FromArgb (0x6F, 0x95, 0xC9).ToSKColor (), IsStroke = true };
 
             foreach (var band in bands.Values) {
                 var d = Device (band);

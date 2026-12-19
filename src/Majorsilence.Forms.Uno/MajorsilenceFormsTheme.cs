@@ -46,7 +46,7 @@ namespace Majorsilence.Forms.Uno
                 Theme.SetBuiltInTheme (theme == ElementTheme.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light);
 
                 if (TryGetAccent (out var accent))
-                    Theme.AccentColorSK = accent;
+                    Theme.AccentColor = accent.ToDrawingColor ();
             } finally {
                 Theme.EndUpdate ();
             }

@@ -852,8 +852,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColorSK = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColorSK = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundPaintColor = SystemColors.Highlight.ToPaintColor ();
+                style.ForegroundPaintColor = SystemColors.HighlightText.ToPaintColor ();
                 style.Border.Color = Theme.AccentColor;
                 style.Border.Width = 2;
             });
@@ -3632,9 +3632,9 @@ namespace Majorsilence.Forms
         // while a Telerik-compatible grid's own default theme marks one differently (see RadGridView) -- so
         // which colour a bare grid uses belongs to the control rather than being a constant in the renderer.
         // A theme palette outranks both, and so does a selection colour the application set for itself.
-        internal virtual SkiaSharp.SKColor SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColorSK ();
+        internal virtual System.Drawing.Color SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColor ();
 
-        internal virtual SkiaSharp.SKColor? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundColorSK;
+        internal virtual System.Drawing.Color? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundPaintColor;
 
         // A caption broken into lines the way upstream's word-breaking header text breaks it: between words
         // only, a word too wide for the line keeping a line to itself rather than being split. The layout splits
@@ -4357,8 +4357,8 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         // Upstream's FixedSingle grid has the window border style's frame, drawn black. It was WindowFrame, the
         // (grey) grid line colour.
-        internal override SkiaSharp.SKColor? UpstreamDefaultBorderColor
-            => border_style == BorderStyle.FixedSingle ? SkiaSharp.SKColors.Black : null;
+        internal override System.Drawing.Color? UpstreamDefaultBorderColor
+            => border_style == BorderStyle.FixedSingle ? System.Drawing.Color.FromArgb (0, 0, 0) : null;
 
         /// <summary>Raised after the grid scrolls, by the user or by code, in either direction.</summary>
         /// <remarks>

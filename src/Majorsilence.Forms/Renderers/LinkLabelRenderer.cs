@@ -92,18 +92,18 @@ namespace Majorsilence.Forms.Renderers
                     var bounds = Rectangle.Round (new RectangleF (x, line_rect.Top, width, line_height));
 
                     if (link is not null) {
-                        paint.Color = control.ResolveLinkColor (link);
+                        paint.Color = control.ResolveLinkColor (link).ToSKColor ();
                         e.Canvas.DrawText (character, x, baseline, SKTextAlign.Left, font, paint);
 
                         if (control.ShouldUnderline (link)) {
                             var underline_offset = Math.Max (1, control.LogicalToDeviceUnits (1));
                             var underline_y = bounds.Bottom - underline_offset;
-                            e.Canvas.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, paint.Color);
+                            e.Canvas.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, paint.Color.ToDrawingColor ());
                         }
                     } else {
-                        paint.Color = control.Enabled
-                            ? (control.Style.ForegroundColorSK ?? Theme.ForegroundColorSK)
-                            : Theme.ForegroundDisabledColorSK;
+                        paint.Color = (control.Enabled
+                            ? (control.Style.ForegroundPaintColor ?? Theme.ForegroundColor)
+                            : Theme.ForegroundDisabledColor).ToSKColor ();
 
                         e.Canvas.DrawText (character, x, baseline, SKTextAlign.Left, font, paint);
                     }

@@ -481,8 +481,8 @@ namespace Majorsilence.Forms.Telerik
             Indent = 20;
 
             // Telerik's frame and background: a 1px #6E99D2 border round white.
-            Style.Border.ColorSK = System.Drawing.Color.FromArgb (0x6E, 0x99, 0xD2).ToSKColor ();
-            Style.BackgroundColorSK = SkiaSharp.SKColors.White;
+            Style.Border.Color = System.Drawing.Color.FromArgb (0x6E, 0x99, 0xD2).ToPaintColor ();
+            Style.BackgroundPaintColor = System.Drawing.Color.FromArgb (255, 255, 255);
         }
 
         private RadTreeNodeLayout? node_layout;

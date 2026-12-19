@@ -32,16 +32,17 @@ namespace Majorsilence.Forms.Telerik
     public partial class RadPageView
     {
         // Telerik's default theme.
-        private static readonly SKColor ExplorerBorder = new SKColor (0x65, 0x93, 0xCF);
-        private static readonly SKColor[] ExplorerTitleFill = { new SKColor (0xE3, 0xEF, 0xFF), new SKColor (0xB4, 0xD5, 0xFF) };
-        private static readonly SKColor ExplorerTitleText = new SKColor (0x15, 0x42, 0x8B);
-        private static readonly SKColor[] ExplorerItemFill = {
-            new SKColor (0xE3, 0xEF, 0xFF), new SKColor (0xC4, 0xDD, 0xFF), new SKColor (0xAD, 0xD1, 0xFF), new SKColor (0xC0, 0xDB, 0xFF) };
-        private static readonly SKColor[] ExplorerSelectedFill = {
-            new SKColor (0xFF, 0xD9, 0xAA), new SKColor (0xFF, 0xBB, 0x6E), new SKColor (0xFF, 0xAB, 0x3F), new SKColor (0xFE, 0xE1, 0x7A) };
+        private static readonly Color ExplorerBorder = Color.FromArgb (0x65, 0x93, 0xCF);
+        private static readonly Color[] ExplorerTitleFill = { Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xB4, 0xD5, 0xFF) };
+        private static readonly SkiaSharp.SKColor[] explorer_title_stops = ExplorerTitleFill.ToSKColors ();
+        private static readonly Color ExplorerTitleText = Color.FromArgb (0x15, 0x42, 0x8B);
+        private static readonly Color[] ExplorerItemFill = {
+            Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xC4, 0xDD, 0xFF), Color.FromArgb (0xAD, 0xD1, 0xFF), Color.FromArgb (0xC0, 0xDB, 0xFF) };
+        private static readonly Color[] ExplorerSelectedFill = {
+            Color.FromArgb (0xFF, 0xD9, 0xAA), Color.FromArgb (0xFF, 0xBB, 0x6E), Color.FromArgb (0xFF, 0xAB, 0x3F), Color.FromArgb (0xFE, 0xE1, 0x7A) };
         private static readonly float[] ExplorerItemStops = { 0f, 0.4f, 0.4f, 1f };
-        private static readonly SKColor ExplorerItemText = new SKColor (0x20, 0x4D, 0x89);
-        private static readonly SKColor ExplorerContentFill = SKColors.White;
+        private static readonly Color ExplorerItemText = Color.FromArgb (0x20, 0x4D, 0x89);
+        private static readonly Color ExplorerContentFill = Color.FromArgb (255, 255, 255);
 
         private static readonly Majorsilence.Forms.Drawing.Font ExplorerItemFont
             = new Majorsilence.Forms.Drawing.Font ("Segoe UI", 8.25f, Majorsilence.Forms.Drawing.FontStyle.Bold);
@@ -394,7 +395,7 @@ namespace Majorsilence.Forms.Telerik
             using var paint = new SKPaint { IsAntialias = false };
 
             // The title band: a white line inside the frame round the fill.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (-1)), new SKPoint (0, D (ExplorerStackTop)), ExplorerTitleFill, null, SKShaderTileMode.Clamp)) {
+            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (-1)), new SKPoint (0, D (ExplorerStackTop)), explorer_title_stops, null, SKShaderTileMode.Clamp)) {
                 paint.Shader = shader;
                 canvas.DrawRect (new SKRect (D (1), D (1), D (width - 1), D (ExplorerStackTop)), paint);
                 paint.Shader = null;
@@ -402,7 +403,7 @@ namespace Majorsilence.Forms.Telerik
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = one;
-            paint.Color = SKColors.White;
+            paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
             canvas.DrawRect (new SKRect (D (1) + one / 2, D (1) + one / 2, D (width - 1) - one / 2, D (ExplorerStackTop) - one / 2), paint);
             paint.Style = SKPaintStyle.Fill;
 
@@ -420,7 +421,7 @@ namespace Majorsilence.Forms.Telerik
 
             foreach (var (page, item, content) in explorer_items) {
                 if (!content.IsEmpty) {
-                    paint.Color = ExplorerContentFill;
+                    paint.Color = ExplorerContentFill.ToSKColor ();
                     canvas.DrawRect (new SKRect (D (content.Left), D (content.Top), D (content.Right), D (content.Bottom)), paint);
                 }
 
@@ -432,7 +433,7 @@ namespace Majorsilence.Forms.Telerik
             // The frame round the whole view.
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder;
+            paint.Color = ExplorerBorder.ToSKColor ();
             canvas.DrawRect (new SKRect (one / 2, one / 2, D (width) - one / 2, D (height) - one / 2), paint);
             paint.Style = SKPaintStyle.Fill;
         }
@@ -446,7 +447,7 @@ namespace Majorsilence.Forms.Telerik
             var slot = new Rectangle (item.Left, item.Bottom - 1 - step, item.Width, step + 1);
 
             // The fill runs over the item as Telerik sizes it, a row more above and below its lines.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (slot.Top - 1)), new SKPoint (0, D (slot.Bottom + 1)), fill,
+            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (slot.Top - 1)), new SKPoint (0, D (slot.Bottom + 1)), fill.ToSKColors (),
                        ExplorerItemStops, SKShaderTileMode.Clamp)) {
                 paint.Shader = shader;
                 canvas.DrawRect (new SKRect (D (item.Left), D (item.Top), D (item.Right), D (item.Bottom)), paint);
@@ -455,7 +456,7 @@ namespace Majorsilence.Forms.Telerik
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder;
+            paint.Color = ExplorerBorder.ToSKColor ();
             canvas.DrawRect (new SKRect (D (item.Left) + one / 2, D (item.Top) + one / 2, D (item.Right) - one / 2, D (item.Bottom) - one / 2), paint);
             paint.Style = SKPaintStyle.Fill;
 
@@ -475,7 +476,7 @@ namespace Majorsilence.Forms.Telerik
             var lines = page.Text.Contains ('\n') ? (int?) null : 1;
 
             canvas.DrawText (page.Text, TabStripLook.TypefaceOf (ExplorerItemFont), LogicalToDeviceUnits ((int) Math.Round (TabStripLook.PixelSizeOf (ExplorerItemFont))),
-                LogicalToDeviceUnits (text), page.Enabled ? ExplorerItemText : new SKColor (0x7B, 0x7B, 0x7B), ContentAlignment.MiddleLeft,
+                LogicalToDeviceUnits (text), page.Enabled ? ExplorerItemText : Color.FromArgb (0x7B, 0x7B, 0x7B), ContentAlignment.MiddleLeft,
                 maxLines: lines, ellipsis: lines is not null);
         }
     }

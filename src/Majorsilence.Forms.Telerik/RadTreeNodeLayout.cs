@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Telerik
         internal RadTreeNodeLayout (RadTreeView tree) => this.tree = tree;
 
         private static readonly Drawing.Font ThemeFont = new Drawing.Font ("Segoe UI", 9f);
-        private static readonly SKColor LineColour = new SKColor (0x80, 0x80, 0x80);
+        private static readonly Color LineColour = Color.FromArgb (0x80, 0x80, 0x80);
 
         // The expander, pixel by pixel: "." is the white inside.
         private static readonly string[] OpenButton = {
@@ -57,18 +57,18 @@ namespace Majorsilence.Forms.Telerik
             "8697b2 2a4671 223d66 1c355c 1b3257 10274b 0c2145 0a1f42 6f7b90",
         };
 
-        private static readonly SKColor?[,] OpenPixels = Parse (OpenButton);
-        private static readonly SKColor?[,] ClosedPixels = Parse (ClosedButton);
+        private static readonly Color?[,] OpenPixels = Parse (OpenButton);
+        private static readonly Color?[,] ClosedPixels = Parse (ClosedButton);
 
-        private static SKColor?[,] Parse (string[] rows)
+        private static Color?[,] Parse (string[] rows)
         {
-            var pixels = new SKColor?[9, 9];
+            var pixels = new Color?[9, 9];
 
             for (var y = 0; y < 9; y++) {
                 var cells = rows[y].Split (' ');
 
                 for (var x = 0; x < 9; x++)
-                    pixels[y, x] = cells[x] == "." ? null : new SKColor (0xFF000000 | Convert.ToUInt32 (cells[x], 16));
+                    pixels[y, x] = cells[x] == "." ? null : Color.FromArgb (unchecked ((int) (0xFF000000 | Convert.ToUInt32 (cells[x], 16))));
             }
 
             return pixels;
@@ -113,7 +113,7 @@ namespace Majorsilence.Forms.Telerik
 
         public override Drawing.Font? DefaultFont => ThemeFont;
 
-        public override SKColor ForeColor => SKColors.Black;
+        public override Color ForeColor => Color.FromArgb (0, 0, 0);
 
         public override void DrawImage (PaintEventArgs e, TreeNode node, SKBitmap image, bool disabled)
         {
@@ -128,7 +128,7 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // Telerik's text sits 2px further in and 1px higher than text centred down the content.
-        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SKTypeface font, int fontSize, SKColor colour)
+        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SKTypeface font, int fontSize, Color colour)
             => e.Canvas.DrawText (node.Text.Trim (), font, fontSize, new Rectangle (label.Left + Device (2), label.Top - Device (1), Math.Max (0, label.Width - Device (2)), label.Height),
                 colour, ContentAlignment.MiddleLeft, maxLines: 1);
 
@@ -139,7 +139,7 @@ namespace Majorsilence.Forms.Telerik
 
             for (var y = 0; y < 9; y++)
                 for (var x = 0; x < 9; x++)
-                    e.Canvas.FillRectangle (bounds.Left + x * unit, bounds.Top + y * unit, unit, unit, pixels[y, x] ?? SKColors.White);
+                    e.Canvas.FillRectangle (bounds.Left + x * unit, bounds.Top + y * unit, unit, unit, pixels[y, x] ?? Color.FromArgb (255, 255, 255));
         }
 
         public override void DrawLines (PaintEventArgs e, TreeNode node)

@@ -420,7 +420,7 @@ namespace Majorsilence.Forms
             var h = ScaledHeight;
 
             // The whole ring in the background first, written through (a transparent label shows its parent there).
-            using var paint = new SKPaint { Color = GetEffectiveBackgroundColor (), BlendMode = SKBlendMode.Src };
+            using var paint = new SKPaint { Color = GetEffectiveBackgroundColor ().ToSKColor (), BlendMode = SKBlendMode.Src };
             e.Canvas.DrawRect (SKRect.Create (0, 0, w, 2 * px), paint);
             e.Canvas.DrawRect (SKRect.Create (0, h - 2 * px, w, 2 * px), paint);
             e.Canvas.DrawRect (SKRect.Create (0, 0, 2 * px, h), paint);

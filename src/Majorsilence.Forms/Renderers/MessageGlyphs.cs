@@ -22,9 +22,9 @@ namespace Majorsilence.Forms.Renderers
     /// </summary>
     internal static class MessageGlyphs
     {
-        internal static readonly SKColor InformationColor = new (0x20, 0x70, 0xD0);
-        internal static readonly SKColor WarningColor = new (0xF0, 0xA0, 0x20);
-        internal static readonly SKColor ErrorColor = new (0xD0, 0x30, 0x30);
+        internal static readonly Color InformationColor = Color.FromArgb (0x20, 0x70, 0xD0);
+        internal static readonly Color WarningColor = Color.FromArgb (0xF0, 0xA0, 0x20);
+        internal static readonly Color ErrorColor = Color.FromArgb (0xD0, 0x30, 0x30);
 
         internal static MessageGlyph? For (ToolTipIcon icon) => icon switch {
             ToolTipIcon.Info => MessageGlyph.Information,
@@ -41,9 +41,9 @@ namespace Majorsilence.Forms.Renderers
             _ => null,
         };
 
-        internal static readonly SKColor ShieldColor = new (0x40, 0x60, 0x90);
+        internal static readonly Color ShieldColor = Color.FromArgb (0x40, 0x60, 0x90);
 
-        internal static SKColor ColorOf (MessageGlyph glyph) => glyph switch {
+        internal static Color ColorOf (MessageGlyph glyph) => glyph switch {
             MessageGlyph.Warning => WarningColor,
             MessageGlyph.Error => ErrorColor,
             MessageGlyph.Shield => ShieldColor,
@@ -66,8 +66,8 @@ namespace Majorsilence.Forms.Renderers
             if (box.Width <= 0 || box.Height <= 0)
                 return;
 
-            using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = ColorOf (glyph) };
-            using var ink = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, Color = SKColors.White, StrokeWidth = Math.Max (1f, box.Width / 7f), StrokeCap = SKStrokeCap.Round };
+            using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = ColorOf (glyph).ToSKColor () };
+            using var ink = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, Color = Color.FromArgb (255, 255, 255).ToSKColor (), StrokeWidth = Math.Max (1f, box.Width / 7f), StrokeCap = SKStrokeCap.Round };
             var cx = box.Left + box.Width / 2f;
             var cy = box.Top + box.Height / 2f;
             var r = Math.Min (box.Width, box.Height) / 2f;

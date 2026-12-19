@@ -40,14 +40,14 @@ namespace Majorsilence.Forms.Renderers
             var arrow = ScrollBar.DefaultArrowStyle;
 
             // Top Arrow
-            e.Canvas.FillRectangle (top_arrow_area, arrow.GetBackgroundColorSK ());
-            e.Canvas.DrawRectangle (top_arrow_area, arrow.Border.GetColorSK ());
-            ControlPaint.DrawArrowGlyph (e, top_arrow_area, arrow.GetForegroundColorSK (), GetDecrementArrowDirection (control));
+            e.Canvas.FillRectangle (top_arrow_area, arrow.GetBackgroundColor ());
+            e.Canvas.DrawRectangle (top_arrow_area, arrow.Border.GetColor ());
+            ControlPaint.DrawArrowGlyph (e, top_arrow_area, arrow.GetForegroundColor (), GetDecrementArrowDirection (control));
 
             // Bottom Arrow
-            e.Canvas.FillRectangle (bottom_arrow_area, arrow.GetBackgroundColorSK ());
-            e.Canvas.DrawRectangle (bottom_arrow_area, arrow.Border.GetColorSK ());
-            ControlPaint.DrawArrowGlyph (e, bottom_arrow_area, arrow.GetForegroundColorSK (), GetIncrementArrowDirection (control));
+            e.Canvas.FillRectangle (bottom_arrow_area, arrow.GetBackgroundColor ());
+            e.Canvas.DrawRectangle (bottom_arrow_area, arrow.Border.GetColor ());
+            ControlPaint.DrawArrowGlyph (e, bottom_arrow_area, arrow.GetForegroundColor (), GetIncrementArrowDirection (control));
 
             if (!control.Enabled)
                 return;
@@ -61,13 +61,13 @@ namespace Majorsilence.Forms.Renderers
                 var stroke = thumb.Border.GetWidth ();
 
                 if (radius > 0) {
-                    e.Canvas.FillRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.GetBackgroundColorSK (), radius, radius);
+                    e.Canvas.FillRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.GetBackgroundColor (), radius, radius);
                     if (stroke > 0)
-                        e.Canvas.DrawRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.Border.GetColorSK (), radius, radius, stroke);
+                        e.Canvas.DrawRoundedRectangle (thumb_bounds.X, thumb_bounds.Y, thumb_bounds.Width, thumb_bounds.Height, thumb.Border.GetColor (), radius, radius, stroke);
                 } else {
-                    e.Canvas.FillRectangle (thumb_bounds, thumb.GetBackgroundColorSK ());
+                    e.Canvas.FillRectangle (thumb_bounds, thumb.GetBackgroundColor ());
                     if (stroke > 0)
-                        e.Canvas.DrawRectangle (thumb_bounds, thumb.Border.GetColorSK (), stroke);
+                        e.Canvas.DrawRectangle (thumb_bounds, thumb.Border.GetColor (), stroke);
                 }
             }
         }
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms.Renderers
             var track = vertical ? new Rectangle (client.Left + edge, client.Top, client.Width - edge, client.Height)
                                  : new Rectangle (client.Left, client.Top + edge, client.Width, client.Height - edge);
             var hovered = control.IsHovering && control.Enabled;
-            var colour = control.Enabled ? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColorSK;
+            var colour = control.Enabled ? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColor;
 
             // A disabled bar -- a text box's, with nothing to scroll -- shows its arrows greyed and no thumb,
             // as Windows 11 draws it; it used to show an empty track.
@@ -127,13 +127,13 @@ namespace Majorsilence.Forms.Renderers
                 ? new Rectangle (track.Left + (track.Width - thickness) / 2, start, thickness, length)
                 : new Rectangle (start, track.Top + (track.Height - thickness) / 2, length, thickness);
 
-            using var paint = new SkiaSharp.SKPaint { Color = colour, IsAntialias = true };
+            using var paint = new SkiaSharp.SKPaint { Color = colour.ToSKColor (), IsAntialias = true };
             var radius = thickness / 2f;
             e.Canvas.DrawRoundRect (new SkiaSharp.SKRect (thumb.Left, thumb.Top, thumb.Right, thumb.Bottom), radius, radius, paint);
         }
 
         // A small filled triangle pointing along the bar, as Windows 11 shows over a hovered scroll bar.
-        private static void DrawUpstreamArrow (PaintEventArgs e, Rectangle area, SkiaSharp.SKColor colour, bool vertical, bool decrement)
+        private static void DrawUpstreamArrow (PaintEventArgs e, Rectangle area, System.Drawing.Color colour, bool vertical, bool decrement)
         {
             var half = e.LogicalToDeviceUnits (3);
             var depth = e.LogicalToDeviceUnits (3);
@@ -158,7 +158,7 @@ namespace Majorsilence.Forms.Renderers
 
             path.Close ();
 
-            using var paint = new SkiaSharp.SKPaint { Color = colour, IsAntialias = true };
+            using var paint = new SkiaSharp.SKPaint { Color = colour.ToSKColor (), IsAntialias = true };
             e.Canvas.DrawPath (path, paint);
         }
 
@@ -181,7 +181,7 @@ namespace Majorsilence.Forms.Renderers
                 : new Rectangle (bounds.X, bounds.Bottom - thickness - inset, bounds.Width, thickness);
             var radius = thickness / 2;
 
-            e.Canvas.FillRoundedRectangle (thumb.X, thumb.Y, thumb.Width, thumb.Height, new SkiaSharp.SKColor (110, 110, 118, 150), radius, radius);
+            e.Canvas.FillRoundedRectangle (thumb.X, thumb.Y, thumb.Width, thumb.Height, System.Drawing.Color.FromArgb (150, 110, 110, 118), radius, radius);
         }
 
         /// <summary>

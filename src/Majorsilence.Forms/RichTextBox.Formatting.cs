@@ -261,7 +261,7 @@ namespace Majorsilence.Forms
                         yield return new TextSpanStyle (
                             previous,
                             cut - previous,
-                            linked ? Theme.AccentColor : format.ForeColor is { } fore ? fore : fallback.ToDrawingColor (),
+                            linked ? Theme.AccentColor : format.ForeColor is { } fore ? fore : fallback,
                             format.Bold ?? false,
                             linked || (format.Underline ?? false),
                             format.Italic ?? false,

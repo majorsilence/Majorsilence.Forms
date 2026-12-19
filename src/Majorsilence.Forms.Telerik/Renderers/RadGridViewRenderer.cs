@@ -68,7 +68,7 @@ namespace Majorsilence.Forms.Renderers
             if (cell.Width < 2 * width || cell.Height < 2 * width)
                 return;
 
-            using var paint = new SKPaint { Color = colour, IsAntialias = false, Style = SKPaintStyle.Fill };
+            using var paint = new SKPaint { Color = colour.ToSKColor (), IsAntialias = false, Style = SKPaintStyle.Fill };
             e.Canvas.DrawRect (new SKRect (cell.Left, cell.Top, cell.Right, cell.Top + width), paint);
             e.Canvas.DrawRect (new SKRect (cell.Left, cell.Bottom - width, cell.Right, cell.Bottom), paint);
             e.Canvas.DrawRect (new SKRect (cell.Left, cell.Top + width, cell.Left + width, cell.Bottom - width), paint);
@@ -82,7 +82,7 @@ namespace Majorsilence.Forms.Renderers
 
             // In the grid's own font, as Telerik's: a 12pt grid said so in the theme's small item font.
             e.Canvas.DrawText (RadGridView.NoDataText, grid.GetEffectiveFont (), grid.LogicalToDeviceUnits (grid.GetEffectiveFontSize ()), area,
-                grid.Enabled ? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK, ContentAlignment.MiddleCenter, maxLines: 1);
+                grid.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor, ContentAlignment.MiddleCenter, maxLines: 1);
         }
 
         // ── Paging panel ──
@@ -99,15 +99,15 @@ namespace Majorsilence.Forms.Renderers
             var last = grid.PageCount - 1;
 
             var theme = grid.TelerikTheme;
-            var line = theme?.Grid.GridLine ?? Theme.BorderMidColorSK;
+            var line = theme?.Grid.GridLine ?? Theme.BorderMidColor;
 
-            e.Canvas.FillRectangle (band, theme?.PagerBackground ?? Theme.ControlLowColorSK);
+            e.Canvas.FillRectangle (band, theme?.PagerBackground ?? Theme.ControlLowColor);
             e.Canvas.DrawLine (band.Left, band.Top, band.Right, band.Top, line);
 
             foreach (var separator in layout.Separators)
                 e.Canvas.DrawLine (separator.Left, separator.Top, separator.Left, separator.Bottom, line);
 
-            SKColor Ink (bool enabled) => enabled && grid.Enabled ? theme?.PagerForeground ?? Theme.ForegroundColorSK : Theme.ForegroundDisabledColorSK;
+            Color Ink (bool enabled) => enabled && grid.Enabled ? theme?.PagerForeground ?? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
 
             // With no rows to page, Telerik's next, last and second "..." show enabled.
             var empty = grid.PagesNoRows;
@@ -131,7 +131,7 @@ namespace Majorsilence.Forms.Renderers
                         FillDefaultThemeCurrentPage (grid, e, bounds);
                 }
 
-                var ink = current ? theme?.AccentForeground ?? SKColors.Black : Ink (true);
+                var ink = current ? theme?.AccentForeground ?? Color.FromArgb (0, 0, 0) : Ink (true);
                 e.Canvas.DrawText ((number + 1).ToString (System.Globalization.CultureInfo.CurrentCulture), font, scaled, bounds, ink, ContentAlignment.MiddleCenter, maxLines: 1);
             }
 
@@ -140,7 +140,7 @@ namespace Majorsilence.Forms.Renderers
             e.Canvas.DrawText (grid.PageCount.ToString (System.Globalization.CultureInfo.CurrentCulture), font, scaled, layout.CountLabel, Ink (true), ContentAlignment.MiddleCenter, maxLines: 1);
 
             var box = layout.PageBox;
-            e.Canvas.FillRectangle (box, theme?.PagerBackground ?? Theme.BackgroundColorSK);
+            e.Canvas.FillRectangle (box, theme?.PagerBackground ?? Theme.BackgroundColor);
             e.Canvas.DrawRectangle (box, line);
 
             if (!grid.EditingPageBox) {
@@ -168,13 +168,16 @@ namespace Majorsilence.Forms.Renderers
         // than asking the grid.
         //
         // A named theme is unaffected: it fills the button flat in its own accent, as it did before.
-        private static readonly SKColor PagerBorder = new SKColor (0xFF, 0xBE, 0x6A);
-        private static readonly SKColor PagerHighlight = new SKColor (0xFE, 0xF5, 0xC3);
+        private static readonly Color PagerBorder = Color.FromArgb (0xFF, 0xBE, 0x6A);
+        private static readonly Color PagerHighlight = Color.FromArgb (0xFE, 0xF5, 0xC3);
 
-        private static readonly SKColor[] PagerFace = {
-            new SKColor (0xFF, 0xCD, 0x91), new SKColor (0xFF, 0xBD, 0x71),
-            new SKColor (0xFF, 0xB2, 0x43), new SKColor (0xFE, 0xDB, 0x68),
+        private static readonly Color[] PagerFace = {
+            Color.FromArgb (0xFF, 0xCD, 0x91), Color.FromArgb (0xFF, 0xBD, 0x71),
+            Color.FromArgb (0xFF, 0xB2, 0x43), Color.FromArgb (0xFE, 0xDB, 0x68),
         };
+
+        // Converted once, after PagerFace (static initialisers run in order): the shader wants SkiaSharp colours.
+        private static readonly SkiaSharp.SKColor[] pager_face_stops = PagerFace.ToSKColors ();
 
         // Where the fold falls in the face: y11 and y13 of the twenty rows y2 to y21.
         private static readonly float[] PagerFaceStops = { 0f, 9f / 19f, 11f / 19f, 1f };
@@ -203,13 +206,13 @@ namespace Majorsilence.Forms.Renderers
 
             using var shader = SKShader.CreateLinearGradient (
                 new SKPoint (face.Left, face.Top), new SKPoint (face.Left, face.Bottom),
-                PagerFace, PagerFaceStops, SKShaderTileMode.Clamp);
+                pager_face_stops, PagerFaceStops, SKShaderTileMode.Clamp);
             using var paint = new SKPaint { Shader = shader };
             e.Canvas.DrawRect (new SKRect (face.Left, face.Top, face.Right, face.Bottom), paint);
         }
 
         // One or two 4 x 7 arrowheads, a pixel apart, centred in a button.
-        private static void DrawArrows (RadGridView grid, PaintEventArgs e, Rectangle button, bool left, int count, SKColor colour)
+        private static void DrawArrows (RadGridView grid, PaintEventArgs e, Rectangle button, bool left, int count, Color colour)
         {
             var w = grid.LogicalToDeviceUnits (4);
             var h = grid.LogicalToDeviceUnits (7);
@@ -218,7 +221,7 @@ namespace Majorsilence.Forms.Renderers
             var x = button.Left + (button.Width - total) / 2;
             var y = button.Top + (button.Height - h) / 2;
 
-            using var paint = new SKPaint { Color = colour, IsAntialias = false, Style = SKPaintStyle.Fill };
+            using var paint = new SKPaint { Color = colour.ToSKColor (), IsAntialias = false, Style = SKPaintStyle.Fill };
 
             for (var i = 0; i < count; i++, x += w + spacing) {
                 using var path = new SKPath ();
@@ -255,8 +258,8 @@ namespace Majorsilence.Forms.Renderers
             var band = new Rectangle (content.Left, y, content.Width, h);
 
             var theme = grid.TelerikTheme;
-            e.Canvas.FillRectangle (band, theme?.FilterRowBackground ?? Theme.ControlLowColorSK);
-            e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, theme?.Grid.GridLine ?? Theme.BorderMidColorSK);
+            e.Canvas.FillRectangle (band, theme?.FilterRowBackground ?? Theme.ControlLowColor);
+            e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, theme?.Grid.GridLine ?? Theme.BorderMidColor);
 
             var left0 = content.Left + (grid.RowHeadersVisible ? grid.ScaledRowHeadersWidth : 0);
             var leftEnd = left0 + grid.FrozenColumnsWidth;
@@ -304,7 +307,7 @@ namespace Majorsilence.Forms.Renderers
             var scaled = grid.LogicalToDeviceUnits (size);
             // A Telerik theme's filter cells show their operator and value in the accent, undivided when its cells are.
             var theme = grid.TelerikTheme;
-            var ink = !grid.Enabled ? Theme.ForegroundDisabledColorSK : theme?.FilterRowForeground ?? Theme.ForegroundColorSK;
+            var ink = !grid.Enabled ? Theme.ForegroundDisabledColor : theme?.FilterRowForeground ?? Theme.ForegroundColor;
 
             for (var i = 0; i < grid.Columns.Count; i++) {
                 var column = grid.Columns[i];
@@ -315,7 +318,7 @@ namespace Majorsilence.Forms.Renderers
                 var w = grid.LogicalToDeviceUnits (column.Width);
                 var cell = new Rectangle (x, y, w, h);
                 if (theme is null || theme.Grid.VerticalGridLines)
-                    e.Canvas.DrawLine (cell.Right - 1, cell.Top, cell.Right - 1, cell.Bottom, theme?.Grid.GridLine ?? Theme.BorderLowColorSK);
+                    e.Canvas.DrawLine (cell.Right - 1, cell.Top, cell.Right - 1, cell.Bottom, theme?.Grid.GridLine ?? Theme.BorderLowColor);
 
                 if (i == grid.FilterEditColumn || !RadGridView.ColumnAllowsFiltering (column))
                     continue;   // editor overlays this cell, or filtering not allowed
@@ -340,7 +343,7 @@ namespace Majorsilence.Forms.Renderers
                 var glyph = grid.LogicalToDeviceUnits (12);
                 var glyph_rect = new Rectangle (button.Left + (button.Width - glyph) / 2, button.Top + (button.Height - glyph) / 2, glyph, glyph);
                 var active = grid.ColumnHasActiveFilter (column);
-                DrawFunnel (e, glyph_rect, active ? theme?.Accent ?? Theme.AccentColorSK : theme?.FilterButtonForeground ?? Theme.BorderHighColorSK, active);
+                DrawFunnel (e, glyph_rect, active ? theme?.Accent ?? Theme.AccentColor : theme?.FilterButtonForeground ?? Theme.BorderHighColor, active);
             }
 
             e.Canvas.Restore ();
@@ -373,7 +376,7 @@ namespace Majorsilence.Forms.Renderers
             grid.FilterGlyphRects[columnIndex] = glyphRect;
 
             var active = grid.ColumnHasActiveFilter (column);
-            DrawFunnel (e, glyphRect, active ? grid.TelerikTheme?.Accent ?? Theme.AccentColorSK : Theme.BorderHighColorSK, active);
+            DrawFunnel (e, glyphRect, active ? grid.TelerikTheme?.Accent ?? Theme.AccentColor : Theme.BorderHighColor, active);
         }
 
         private RadGridView? painting_header;
@@ -390,10 +393,10 @@ namespace Majorsilence.Forms.Renderers
         // It sits in the same place whatever the column's width -- on a 260px header and a 54px one alike,
         // its centre is the cell's centre. The upstream glyph this replaces is a 6 x 6 triangle against the
         // right edge, vertically centred, which is where a WinForms grid puts it but not a Telerik one.
-        private static readonly SKColor SortGlyph = new SKColor (0x15, 0x42, 0x8B);
+        private static readonly Color SortGlyph = Color.FromArgb (0x15, 0x42, 0x8B);
 
         /// <inheritdoc/>
-        internal override void RenderSortGlyph (PaintEventArgs e, Rectangle bounds, SortOrder sortOrder, SKColor color)
+        internal override void RenderSortGlyph (PaintEventArgs e, Rectangle bounds, SortOrder sortOrder, System.Drawing.Color color)
         {
             if (painting_header is not { } grid) {
                 base.RenderSortGlyph (e, bounds, sortOrder, color);
@@ -419,7 +422,7 @@ namespace Majorsilence.Forms.Renderers
 
             path.Close ();
 
-            using var paint = new SKPaint { Color = grid.ThemePalette?.HeaderForeground ?? SortGlyph, IsAntialias = true };
+            using var paint = new SKPaint { Color = (grid.ThemePalette?.HeaderForeground ?? SortGlyph).ToSKColor (), IsAntialias = true };
             e.Canvas.DrawPath (path, paint);
         }
 
@@ -542,19 +545,19 @@ namespace Majorsilence.Forms.Renderers
             // Validation error indicator: a red bar at the row's left edge.
             if (!string.IsNullOrEmpty (row.ErrorText)) {
                 var w = control.LogicalToDeviceUnits (3);
-                e.Canvas.FillRectangle (new Rectangle (bounds.Left, bounds.Top, w, bounds.Height), new SKColor (200, 0, 0));
+                e.Canvas.FillRectangle (new Rectangle (bounds.Left, bounds.Top, w, bounds.Height), (Color.FromArgb (200, 0, 0)));
             }
         }
 
         private static void RenderNewRow (DataGridView control, Rectangle bounds, PaintEventArgs e)
         {
-            e.Canvas.FillRectangle (bounds, Theme.ControlLowColorSK);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColorSK);
+            e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
+            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColor);
 
             var rect = bounds;
             rect.Inflate (-control.LogicalToDeviceUnits (8), 0);
             e.Canvas.DrawText ("Click here to add a new row", Theme.UIFont, control.LogicalToDeviceUnits (Theme.ItemFontSize),
-                rect, Theme.ForegroundDisabledColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
+                rect, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // ── Master-detail ──
@@ -565,27 +568,27 @@ namespace Majorsilence.Forms.Renderers
             var left = bounds.Left + (control.RowHeadersVisible ? control.ScaledRowHeadersWidth : 0) + control.LogicalToDeviceUnits (4);
             var box = new Rectangle (left, bounds.Top + (bounds.Height - size) / 2, size, size);
 
-            e.Canvas.DrawRectangle (box, Theme.BorderHighColorSK);
+            e.Canvas.DrawRectangle (box, Theme.BorderHighColor);
             // horizontal stroke (always) + vertical stroke (when collapsed) → +/- glyph
             var cy = box.Top + box.Height / 2;
-            e.Canvas.DrawLine (box.Left + 2, cy, box.Right - 2, cy, Theme.ForegroundColorSK);
+            e.Canvas.DrawLine (box.Left + 2, cy, box.Right - 2, cy, Theme.ForegroundColor);
             if (!expanded) {
                 var cx = box.Left + box.Width / 2;
-                e.Canvas.DrawLine (cx, box.Top + 2, cx, box.Bottom - 2, Theme.ForegroundColorSK);
+                e.Canvas.DrawLine (cx, box.Top + 2, cx, box.Bottom - 2, Theme.ForegroundColor);
             }
         }
 
         private static void RenderDetailRow (DataGridView control, GridDetailRow detail, Rectangle bounds, PaintEventArgs e)
         {
             var child = detail.Child;
-            e.Canvas.FillRectangle (bounds, Theme.ControlLowColorSK);
+            e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
 
             var indent = control.LogicalToDeviceUnits (24);
             var area = new Rectangle (bounds.Left + indent, bounds.Top + control.LogicalToDeviceUnits (4),
                                       Math.Max (0, bounds.Width - indent - control.LogicalToDeviceUnits (8)),
                                       bounds.Height - control.LogicalToDeviceUnits (8));
 
-            e.Canvas.DrawRectangle (area, Theme.BorderMidColorSK);
+            e.Canvas.DrawRectangle (area, Theme.BorderMidColor);
 
             if (child.Columns.Count == 0)
                 return;
@@ -600,13 +603,13 @@ namespace Majorsilence.Forms.Renderers
 
             // Child header row.
             var headerRect = new Rectangle (area.Left, area.Top, area.Width, headerH);
-            e.Canvas.FillRectangle (headerRect, Theme.ControlMidColorSK);
+            e.Canvas.FillRectangle (headerRect, Theme.ControlMidColor);
             for (var c = 0; c < child.Columns.Count; c++) {
                 var cell = new Rectangle (area.Left + c * colW, area.Top, colW, headerH);
                 cell.Inflate (-4, 0);
-                e.Canvas.DrawText (child.Columns[c], Theme.UIFontBold, fontSize, cell, Theme.ForegroundColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Canvas.DrawText (child.Columns[c], Theme.UIFontBold, fontSize, cell, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
             }
-            e.Canvas.DrawLine (area.Left, area.Top + headerH, area.Right, area.Top + headerH, Theme.BorderLowColorSK);
+            e.Canvas.DrawLine (area.Left, area.Top + headerH, area.Right, area.Top + headerH, Theme.BorderLowColor);
 
             // Child data rows.
             var y = area.Top + headerH;
@@ -615,7 +618,7 @@ namespace Majorsilence.Forms.Renderers
                     var text = c < childRow.Length ? childRow[c] : string.Empty;
                     var cell = new Rectangle (area.Left + c * colW, y, colW, rowH);
                     cell.Inflate (-4, 0);
-                    e.Canvas.DrawText (text, Theme.UIFont, fontSize, cell, Theme.ForegroundColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Canvas.DrawText (text, Theme.UIFont, fontSize, cell, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
                 }
                 y += rowH;
             }
@@ -627,9 +630,9 @@ namespace Majorsilence.Forms.Renderers
 
         private static void RenderSummaryRow (DataGridView control, GridSummaryRow summary, Rectangle bounds, PaintEventArgs e)
         {
-            e.Canvas.FillRectangle (bounds, Theme.ControlMidHighColorSK);
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right, bounds.Top, Theme.BorderMidColorSK);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderMidColorSK);
+            e.Canvas.FillRectangle (bounds, Theme.ControlMidHighColor);
+            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right, bounds.Top, Theme.BorderMidColor);
+            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderMidColor);
 
             var fontSize = control.LogicalToDeviceUnits (Theme.ItemFontSize);
 
@@ -642,7 +645,7 @@ namespace Majorsilence.Forms.Renderers
                     var colWidth = control.LogicalToDeviceUnits (column.Width);
                     var textRect = new Rectangle (control.GetColumnDeviceLeft (i), bounds.Top, colWidth, bounds.Height);
                     textRect.Inflate (-4, 0);
-                    e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColorSK, column.DefaultCellStyleAlignment, maxLines: 1);
+                    e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColor, column.DefaultCellStyleAlignment, maxLines: 1);
                 }
             }
         }
@@ -651,8 +654,8 @@ namespace Majorsilence.Forms.Renderers
 
         private static void RenderGroupRow (DataGridView control, GridGroupRow group, Rectangle bounds, PaintEventArgs e)
         {
-            e.Canvas.FillRectangle (bounds, Theme.ControlMidColorSK);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderMidColorSK);
+            e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
+            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderMidColor);
 
             var indent = control.LogicalToDeviceUnits (8 + group.Level * 18);
             var glyphSize = control.LogicalToDeviceUnits (8);
@@ -671,7 +674,7 @@ namespace Majorsilence.Forms.Renderers
                     path.LineTo (glyphX + glyphSize / 2, glyphY + glyphSize);
                 }
                 path.Close ();
-                using var paint = new SKPaint { Color = Theme.ForegroundColorSK, IsAntialias = true };
+                using var paint = new SKPaint { Color = Theme.ForegroundColor.ToSKColor (), IsAntialias = true };
                 e.Canvas.DrawPath (path, paint);
             }
 
@@ -680,7 +683,7 @@ namespace Majorsilence.Forms.Renderers
             var fontSize = control.LogicalToDeviceUnits (Theme.ItemFontSize);
             var label = group.HeaderText;
 
-            e.Canvas.DrawText (label, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColorSK, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Canvas.DrawText (label, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // ── Group panel band ──
@@ -695,8 +698,8 @@ namespace Majorsilence.Forms.Renderers
             if (grid.TelerikTheme is { } theme) {
                 e.Canvas.FillRectangle (band, theme.GroupPanelBackground);
             } else {
-                e.Canvas.FillRectangle (band, Theme.ControlLowColorSK);
-                e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColorSK);
+                e.Canvas.FillRectangle (band, Theme.ControlLowColor);
+                e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
             }
 
             var fontSize = grid.LogicalToDeviceUnits (Theme.ItemFontSize);
@@ -710,7 +713,7 @@ namespace Majorsilence.Forms.Renderers
                 // left edge here. The colour stays the theme's disabled foreground: Telerik's own #575D64 is
                 // a darker grey, but this is the one thing on the panel that a theme should get to recolour.
                 e.Canvas.DrawText ("Drag a column here to group by this column.",
-                    Theme.UIFont, fontSize, hintRect, Theme.ForegroundDisabledColorSK, ContentAlignment.MiddleCenter, maxLines: 1);
+                    Theme.UIFont, fontSize, hintRect, Theme.ForegroundDisabledColor, ContentAlignment.MiddleCenter, maxLines: 1);
                 return;
             }
 
@@ -729,17 +732,17 @@ namespace Majorsilence.Forms.Renderers
                 var pillWidth = textWidth + closeSize + grid.LogicalToDeviceUnits (24);
                 var pill = new Rectangle (x, pillY, pillWidth, pillHeight);
 
-                using (var paint = new SKPaint { Color = Theme.AccentColorSK, IsAntialias = true })
+                using (var paint = new SKPaint { Color = Theme.AccentColor.ToSKColor (), IsAntialias = true })
                     e.Canvas.DrawRoundRect (new SKRect (pill.Left, pill.Top, pill.Right, pill.Bottom),
                         grid.LogicalToDeviceUnits (4), grid.LogicalToDeviceUnits (4), paint);
 
                 var textRect = new Rectangle (pill.Left + grid.LogicalToDeviceUnits (8), pill.Top,
                     textWidth + grid.LogicalToDeviceUnits (4), pill.Height);
-                e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColorOnAccentSK, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, textRect, Theme.ForegroundColorOnAccent, ContentAlignment.MiddleLeft, maxLines: 1);
 
                 var closeRect = new Rectangle (pill.Right - closeSize - grid.LogicalToDeviceUnits (6),
                     pill.Top + (pill.Height - closeSize) / 2, closeSize, closeSize);
-                e.Canvas.DrawText ("✕", Theme.UIFont, fontSize, closeRect, Theme.ForegroundColorOnAccentSK, ContentAlignment.MiddleCenter, maxLines: 1);
+                e.Canvas.DrawText ("✕", Theme.UIFont, fontSize, closeRect, Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter, maxLines: 1);
 
                 grid.GroupPillLayouts.Add (new GroupPillLayout { Descriptor = descriptor, Bounds = pill, CloseBounds = closeRect });
 
@@ -765,14 +768,14 @@ namespace Majorsilence.Forms.Renderers
                 var target = grid.Columns[grid.DragTargetColumn];
                 if (!target.HeaderBounds.IsEmpty) {
                     var lineX = target.HeaderBounds.Left;
-                    e.Canvas.DrawLine (lineX, target.HeaderBounds.Top, lineX, grid.DeviceClientRectangle.Bottom, Theme.AccentColorSK, 2);
+                    e.Canvas.DrawLine (lineX, target.HeaderBounds.Top, lineX, grid.DeviceClientRectangle.Bottom, Theme.AccentColor, 2);
                 }
             }
 
             // Highlight the group panel when a header is dragged over it.
             if (grid.DragOverGroupPanel) {
                 var band = new Rectangle (grid.DeviceClientRectangle.Left, grid.DeviceClientRectangle.Top, grid.DeviceClientRectangle.Width, grid.GroupPanelBandHeight);
-                e.Canvas.DrawRectangle (band, Theme.AccentColorSK, 2);
+                e.Canvas.DrawRectangle (band, Theme.AccentColor, 2);
             }
 
             // Floating label of the column being dragged.
@@ -784,18 +787,18 @@ namespace Majorsilence.Forms.Renderers
                                           grid.DragLocation.Y - grid.LogicalToDeviceUnits (10),
                                           width, grid.LogicalToDeviceUnits (22));
 
-                using (var paint = new SKPaint { Color = Theme.ControlVeryHighColorSK.WithAlpha (230), IsAntialias = true })
+                using (var paint = new SKPaint { Color = Theme.ControlVeryHighColor.WithAlpha (230).ToSKColor (), IsAntialias = true })
                     e.Canvas.DrawRoundRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom),
                         grid.LogicalToDeviceUnits (3), grid.LogicalToDeviceUnits (3), paint);
-                e.Canvas.DrawRectangle (rect, Theme.AccentColorSK, 1);
-                e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, rect, Theme.ForegroundColorSK, ContentAlignment.MiddleCenter, maxLines: 1);
+                e.Canvas.DrawRectangle (rect, Theme.AccentColor, 1);
+                e.Canvas.DrawText (text, Theme.UIFontBold, fontSize, rect, Theme.ForegroundColor, ContentAlignment.MiddleCenter, maxLines: 1);
             }
         }
 
         // Small funnel/filter glyph.
-        private static void DrawFunnel (PaintEventArgs e, Rectangle r, SKColor color, bool filled)
+        private static void DrawFunnel (PaintEventArgs e, Rectangle r, Color color, bool filled)
         {
-            using var paint = new SKPaint { Color = color, IsAntialias = true, IsStroke = !filled, StrokeWidth = 1 };
+            using var paint = new SKPaint { Color = color.ToSKColor (), IsAntialias = true, IsStroke = !filled, StrokeWidth = 1 };
             using var path = new SKPath ();
             path.MoveTo (r.Left, r.Top);
             path.LineTo (r.Right, r.Top);

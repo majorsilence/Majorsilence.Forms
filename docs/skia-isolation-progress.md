@@ -285,3 +285,44 @@ Open items:
   first, and it has to agree with `FontSize`, which is a separate pixel size.
 - `TextSpanStyle`, `TextSelection` and `ControlBoxShadow` store `Color` now, so painting them converts
   with `ToSKColor ()` on each paint. That allocates nothing, and the allocation gate covers it.
+
+### Step 3: the core's colours are `Color` inside too
+
+Step 2 changed the public colour members to `Color` but kept `SKColor` storage behind internal `…SK` twins.
+This step removes the twins, so the core holds every colour as `System.Drawing.Color`. `SKColor` now appears
+only where a value is handed to a raw SkiaSharp call. Skia references in the core fell from 1,432 to 799.
+
+- **What is stored.** Theme, scope and style colours hold the *paint colour*: `ToPaintColor ()` runs the
+  value through `SystemColorPalette.Resolve` and drops the name, which is the ARGB the `SKColor` storage held.
+  Values read back are therefore unchanged, and channel arithmetic never sees a system colour's BCL value.
+  `ControlStyle.BackgroundColor` and `ForegroundColor` still return the `Color` that was assigned. Their
+  resolved twins stay internal as `BackgroundPaintColor` and `ForegroundPaintColor`. Every other twin
+  (`Theme.AccentColorSK`, `ControlStyle.GetBackgroundColorSK ()`, `Border.ColorSK`, …) merged into its
+  public member, which already returned the resolved value.
+- **How the edit was made.**
+  - Every `SKColor` in a type position in the core was swapped for `Color` in one pass, along with the
+    literals.
+  - The compiler then flagged the boundaries, which a script fixed: a Skia call gets `.ToSKColor ()`, a
+    value from Skia gets `.ToDrawingColor ()`, a `.ToSKColor ()` whose target became `Color` turns into
+    `.ToPaintColor ()`, channel names change (`Red` to `R`), and `(uint) color` becomes `ToArgb ()`.
+  - About 60 sites, mostly mixed ternaries, were fixed by hand.
+  - Telerik's overrides and local colours got the same treatment. The tests now compare in `SKColor`
+    space, converting the `Color` side, so they compare exactly what they compared before.
+- **A value trap, caught by `ThemeCssTests.Tokens_SetThemeProperties`.** SkiaSharp's `SKColors.Transparent`
+  is `#00FFFFFF`, transparent *white*, not `#00000000`. The first mapping used `Color.FromArgb (0)` and
+  changed the CSS `transparent` token and 16 other sites. Painting would only differ where the colour is
+  blended or interpolated, but that is a behaviour change, so every such site now uses
+  `Color.FromArgb (0, 255, 255, 255)`. Step 2's sample ports had the same slip in two ControlGallery
+  panels, which are fixed here.
+- **Allocations.** Converting a gradient's stops for an `SKShader` needs an `SKColor[]`. Where the code
+  already built its array on every paint, it now builds the `SKColor[]` instead (GradientStyle, two
+  ToolStrip looks). Static stop arrays in Telerik are converted once. Only `MenuUpstreamLook.FillGradient`,
+  which takes `params Color[]`, allocates a second array per call; it goes when gradients move onto
+  `RenderCanvas.FillLinearGradient`.
+- A test from step 2 (`SkiaSurfaceExtensionsTests`) was missing `[Collection ("Headless")]`. It was only
+  ever run on its own, so the convention test caught it in the full run. It is fixed here.
+
+Checks: the solution builds in Release, and the Windows-only projects compile with
+`-p:OS=Windows_NT -p:EnableWindowsTargeting=true`. The main suite shows only its 7 known failures, and the
+other suites pass apart from the 2 known Charting failures. ApiDiff reports no new gaps. The Skia inventory
+was regenerated. The allocation gate passes (63 benchmarks against the Stage 0 baseline).

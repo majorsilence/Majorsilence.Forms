@@ -11,7 +11,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Draws an arrow glyph, as seen on ComboBoxes and TreeView dropdowns.
         /// </summary>
-        internal static void DrawArrowGlyph (PaintEventArgs e, Rectangle rectangle, SKColor color, ArrowDirection direction)
+        internal static void DrawArrowGlyph (PaintEventArgs e, Rectangle rectangle, Color color, ArrowDirection direction)
         {
             var lines = e.LogicalToDeviceUnits (4);
 
@@ -71,7 +71,7 @@ namespace Majorsilence.Forms
             var unit_1 = e.LogicalToDeviceUnits (1);
 
             // Draw the border
-            e.Canvas.DrawRectangle (rectangle, color.ToSKColor (), unit_1);
+            e.Canvas.DrawRectangle (rectangle, color.ToPaintColor (), unit_1);
 
             // Draw the checked glyph if needed
             if (state == CheckState.Checked) {
@@ -79,7 +79,7 @@ namespace Majorsilence.Forms
                 var unit_5 = e.LogicalToDeviceUnits (5);
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, rectangle.Top + 1 + unit_2, rectangle.Width - unit_5, rectangle.Height - unit_5);
 
-                e.Canvas.FillRectangle (fill_bounds, color.ToSKColor ());
+                e.Canvas.FillRectangle (fill_bounds, color.ToPaintColor ());
             }
 
             // Draw the indeterminate glyph if needed
@@ -90,7 +90,7 @@ namespace Majorsilence.Forms
 
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, center_y, rectangle.Width - unit_5, unit_1 + unit_2);
 
-                e.Canvas.FillRectangle (fill_bounds, color.ToSKColor ());
+                e.Canvas.FillRectangle (fill_bounds, color.ToPaintColor ());
             }
         }
 
@@ -99,8 +99,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccentSK);
-            e.Canvas.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccentSK);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawRectangle (rectangle, Theme.ForegroundColorOnAccentSK);
+            e.Canvas.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            var color = Theme.ForegroundColorOnAccentSK;
+            var color = Theme.ForegroundColorOnAccent;
             var offset = e.LogicalToDeviceUnits (2);
 
             var back = new Rectangle (
@@ -151,7 +151,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccentSK);
+            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -167,14 +167,14 @@ namespace Majorsilence.Forms
             // Sized for the 13px GDI-parity glyph box (see RadioButtonRenderer.GlyphSize).
             var outer_radius = e.LogicalToDeviceUnits (6);
             var inner_radius = e.LogicalToDeviceUnits (3);
-            var border_color = disabled ? Theme.ForegroundDisabledColorSK :
-                               state == CheckState.Checked ? Theme.AccentColor2SK :
-                               Theme.BorderLowColorSK;
+            var border_color = disabled ? Theme.ForegroundDisabledColor :
+                               state == CheckState.Checked ? Theme.AccentColor2 :
+                               Theme.BorderLowColor;
 
             e.Canvas.DrawCircle (origin.X, origin.Y, outer_radius, border_color, e.LogicalToDeviceUnits (1));
 
             if (state == CheckState.Checked)
-                e.Canvas.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColorSK : Theme.AccentColor2SK);
+                e.Canvas.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColor : Theme.AccentColor2);
         }
 
         // ── Upstream's glyphs ──────────────────────────────────────────────────────
@@ -187,11 +187,11 @@ namespace Majorsilence.Forms
         // face #F9F9F9: they were drawn #A0A0A0 on the enabled face, a darker glyph than WinForms'.
         // Apps that have not chosen a font keep the theme's glyphs.
 
-        private static readonly SKColor UpstreamAccent = new SKColor (0x00, 0x5F, 0xB8);
-        private static readonly SKColor UpstreamOutline = new SKColor (0x62, 0x62, 0x62);
-        private static readonly SKColor UpstreamClearFill = new SKColor (0xF3, 0xF3, 0xF3);
-        private static readonly SKColor UpstreamDisabled = new SKColor (0xC3, 0xC3, 0xC3);
-        private static readonly SKColor UpstreamDisabledClearFill = new SKColor (0xF9, 0xF9, 0xF9);
+        private static readonly Color UpstreamAccent = Color.FromArgb (0x00, 0x5F, 0xB8);
+        private static readonly Color UpstreamOutline = Color.FromArgb (0x62, 0x62, 0x62);
+        private static readonly Color UpstreamClearFill = Color.FromArgb (0xF3, 0xF3, 0xF3);
+        private static readonly Color UpstreamDisabled = Color.FromArgb (0xC3, 0xC3, 0xC3);
+        private static readonly Color UpstreamDisabledClearFill = Color.FromArgb (0xF9, 0xF9, 0xF9);
 
         internal static bool UsesUpstreamGlyphs => SystemFonts.HasDefaultFontOverride;
 
@@ -204,22 +204,22 @@ namespace Majorsilence.Forms
             using var paint = new SKPaint { IsAntialias = true };
 
             if (state == CheckState.Unchecked) {
-                paint.Color = disabled ? UpstreamDisabledClearFill : UpstreamClearFill;
+                paint.Color = (disabled ? UpstreamDisabledClearFill : UpstreamClearFill).ToSKColor ();
                 e.Canvas.DrawRoundRect (box, radius, radius, paint);
 
                 // The outline inside the box, on pixel centres, so a 1px line stays crisp.
                 var half = 0.5f * scale;
                 paint.Style = SKPaintStyle.Stroke;
                 paint.StrokeWidth = scale;
-                paint.Color = disabled ? UpstreamDisabled : UpstreamOutline;
+                paint.Color = (disabled ? UpstreamDisabled : UpstreamOutline).ToSKColor ();
                 e.Canvas.DrawRoundRect (new SKRect (box.Left + half, box.Top + half, box.Right - half, box.Bottom - half), radius - half, radius - half, paint);
                 return;
             }
 
-            paint.Color = disabled ? UpstreamDisabled : UpstreamAccent;
+            paint.Color = (disabled ? UpstreamDisabled : UpstreamAccent).ToSKColor ();
             e.Canvas.DrawRoundRect (box, radius, radius, paint);
 
-            paint.Color = SKColors.White;
+            paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = 1.2f * scale;
             paint.StrokeCap = SKStrokeCap.Round;
@@ -252,20 +252,20 @@ namespace Majorsilence.Forms
             using var paint = new SKPaint { IsAntialias = true };
 
             if (state == CheckState.Checked) {
-                paint.Color = disabled ? UpstreamDisabled : UpstreamAccent;
+                paint.Color = (disabled ? UpstreamDisabled : UpstreamAccent).ToSKColor ();
                 e.Canvas.DrawCircle (cx, cy, radius, paint);
 
-                paint.Color = SKColors.White;
+                paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
                 e.Canvas.DrawCircle (cx, cy, 2.75f * scale, paint);
                 return;
             }
 
-            paint.Color = disabled ? UpstreamDisabledClearFill : UpstreamClearFill;
+            paint.Color = (disabled ? UpstreamDisabledClearFill : UpstreamClearFill).ToSKColor ();
             e.Canvas.DrawCircle (cx, cy, radius, paint);
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = scale;
-            paint.Color = disabled ? UpstreamDisabled : UpstreamOutline;
+            paint.Color = (disabled ? UpstreamDisabled : UpstreamOutline).ToSKColor ();
             e.Canvas.DrawCircle (cx, cy, radius - 0.5f * scale, paint);
         }
 

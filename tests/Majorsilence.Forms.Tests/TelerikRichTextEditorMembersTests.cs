@@ -131,12 +131,12 @@ public class TelerikRichTextEditorMembersTests
         var box = editor.FallbackTextBox!;
 
         Assert.Equal (Color.FromArgb (128, 78, 158, 255), editor.SelectionFill);
-        Assert.Equal (new SKColor (78, 158, 255, 128), box.document.SelectionColor);
+        Assert.Equal (new SKColor (78, 158, 255, 128), box.document.SelectionColor.ToSKColor ());
 
         editor.SelectionFill = Color.FromArgb (200, 10, 20, 30);
 
         Assert.Equal (Color.FromArgb (200, 10, 20, 30), editor.SelectionFill);
-        Assert.Equal (new SKColor (10, 20, 30, 200), box.document.SelectionColor);
+        Assert.Equal (new SKColor (10, 20, 30, 200), box.document.SelectionColor.ToSKColor ());
     }
 
     // ── ScaleFactor ─────────────────────────────────────────────────────────────────────────────────

@@ -11,33 +11,33 @@ namespace Majorsilence.Forms
     internal static class UpstreamDisabledLook
     {
         // A button's: #A0A0A0 for a Standard one, themed or not, and #838383 for the native FlatStyle.System one.
-        internal static readonly SKColor ButtonText = new SKColor (0xA0, 0xA0, 0xA0);
-        internal static readonly SKColor SystemButtonText = new SKColor (0x83, 0x83, 0x83);
+        internal static readonly System.Drawing.Color ButtonText = System.Drawing.Color.FromArgb (0xA0, 0xA0, 0xA0);
+        internal static readonly System.Drawing.Color SystemButtonText = System.Drawing.Color.FromArgb (0x83, 0x83, 0x83);
 
         internal static bool Applies => ControlPaint.UsesUpstreamGlyphs;
 
         // TextRenderer.DisabledTextColor: on a background darker than Control a darker shade of it, otherwise ControlDark.
-        internal static SKColor TextOn (System.Drawing.Color back)
+        internal static System.Drawing.Color TextOn (System.Drawing.Color back)
         {
             var darker = new ControlPaint.HLSColor (back).Luminosity < new ControlPaint.HLSColor (SystemColors.Control).Luminosity;
-            return (darker ? ControlPaint.Dark (back) : SystemColors.ControlDark).ToSKColor ();
+            return (darker ? ControlPaint.Dark (back) : SystemColors.ControlDark).ToPaintColor ();
         }
 
         // A check box's or radio button's: the shadow colour of its background, as ButtonBase paints one -- ControlDark
         // on Control, otherwise ControlPaint.Dark of it -- and the native control's GrayText for a FlatStyle.System one.
         // Measured (.NET 10, Windows 11): #A0A0A0 on a form, #555555 on a themed (white) tab page, and #234A7E on a
         // tab page coloured (233, 240, 249); Standard, Flat and Popup alike, themed or not.
-        internal static SKColor CheckTextOn (System.Drawing.Color back, FlatStyle style)
+        internal static System.Drawing.Color CheckTextOn (System.Drawing.Color back, FlatStyle style)
         {
             if (style == FlatStyle.System)
-                return SystemColors.GrayText.ToSKColor ();
+                return SystemColors.GrayText.ToPaintColor ();
 
             // Control as it is painted, as ControlPaint's own test of it: the system colour's raw value can differ
             // from the palette's, and the background here is the painted one.
             var control = Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (SystemColors.Control).ToArgb ();
             var is_control = back == SystemColors.Control || Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (back).ToArgb () == control;
 
-            return (is_control ? SystemColors.ControlDark : ControlPaint.Dark (back)).ToSKColor ();
+            return (is_control ? SystemColors.ControlDark : ControlPaint.Dark (back)).ToPaintColor ();
         }
     }
 
@@ -47,41 +47,41 @@ namespace Majorsilence.Forms
         /// The colour this control's text is drawn in while it is disabled: the theme's, or under the upstream look
         /// the colour upstream draws the type's disabled text in (see UpstreamDisabledLook).
         /// </summary>
-        internal virtual SKColor DisabledForeColor => Theme.ForegroundDisabledColorSK;
+        internal virtual System.Drawing.Color DisabledForeColor => Theme.ForegroundDisabledColor;
     }
 
     public partial class Label
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.TextOn (GetEffectiveBackgroundColor ().ToDrawingColor ()) : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.TextOn (GetEffectiveBackgroundColor ()) : base.DisabledForeColor;
     }
 
     public partial class GroupBox
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.TextOn (GetEffectiveBackgroundColor ().ToDrawingColor ()) : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.TextOn (GetEffectiveBackgroundColor ()) : base.DisabledForeColor;
     }
 
     public partial class CheckBox
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.CheckTextOn (GetEffectiveBackgroundColor ().ToDrawingColor (), FlatStyle) : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.CheckTextOn (GetEffectiveBackgroundColor (), FlatStyle) : base.DisabledForeColor;
     }
 
     public partial class RadioButton
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.CheckTextOn (GetEffectiveBackgroundColor ().ToDrawingColor (), FlatStyle) : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? UpstreamDisabledLook.CheckTextOn (GetEffectiveBackgroundColor (), FlatStyle) : base.DisabledForeColor;
     }
 
     public partial class Button
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
+        internal override System.Drawing.Color DisabledForeColor
             => !UpstreamDisabledLook.Applies ? base.DisabledForeColor
                 : FlatStyle == FlatStyle.System ? UpstreamDisabledLook.SystemButtonText
                 : UpstreamDisabledLook.ButtonText;
@@ -90,14 +90,14 @@ namespace Majorsilence.Forms
     public partial class TextBoxBase
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? SystemColors.GrayText.ToSKColor () : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? SystemColors.GrayText.ToPaintColor () : base.DisabledForeColor;
     }
 
     public partial class ComboBox
     {
         /// <inheritdoc/>
-        internal override SKColor DisabledForeColor
-            => UpstreamDisabledLook.Applies ? SystemColors.GrayText.ToSKColor () : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => UpstreamDisabledLook.Applies ? SystemColors.GrayText.ToPaintColor () : base.DisabledForeColor;
     }
 }

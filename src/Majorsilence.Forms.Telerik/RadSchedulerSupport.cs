@@ -357,7 +357,7 @@ namespace Majorsilence.Forms.Telerik
                 var culture = Culture;
 
                 if (appointment is null) {
-                    e.Canvas.FillRectangle (bounds, Theme.ControlMidColorSK);
+                    e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
                     var text_bounds = bounds;
                     text_bounds.Inflate (-6, 0);
                     e.Canvas.DrawText (day.ToString ("D", culture), text_bounds, this, ContentAlignment.MiddleLeft, maxLines: 1);
@@ -374,9 +374,9 @@ namespace Majorsilence.Forms.Telerik
                     var summary_bounds = AppointmentStyles.Paint (e.Canvas, block, appointment, Math.Max (1, (int)Math.Round (Scaling)));
                     summary_bounds.Inflate (-3, 0);
                     e.Canvas.DrawText (appointment.Summary, this.GetEffectiveFont (), LogicalToDeviceUnits (this.GetEffectiveFontSize ()), summary_bounds,
-                        SkiaSharp.SKColors.Black, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
+                        System.Drawing.Color.FromArgb (0, 0, 0), ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
 
-                    e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColorSK);
+                    e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColor);
                 }
             }
         }

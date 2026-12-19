@@ -68,7 +68,7 @@ namespace Majorsilence.Forms
 
         /// <inheritdoc/>
         public override string ToString ()
-            => $"{(Inset ? "inset " : "")}{OffsetX}px {OffsetY}px{(Blur != 0 || Spread != 0 ? $" {Blur}px" : "")}{(Spread != 0 ? $" {Spread}px" : "")} {ThemeCssValues.FormatColor (Color.ToSKColor ())}";
+            => $"{(Inset ? "inset " : "")}{OffsetX}px {OffsetY}px{(Blur != 0 || Spread != 0 ? $" {Blur}px" : "")}{(Spread != 0 ? $" {Spread}px" : "")} {ThemeCssValues.FormatColor (Color.ToPaintColor ())}";
 
         /// <summary>Equality.</summary>
         public static bool operator == (ControlBoxShadow left, ControlBoxShadow right) => left.Equals (right);

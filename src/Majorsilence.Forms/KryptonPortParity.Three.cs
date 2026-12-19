@@ -205,7 +205,7 @@ namespace Majorsilence.Forms
                 // Nothing to sample: the root ControlAdapter paints straight into the window surface
                 // rather than into a buffer. The parent's resolved background colour is then the best
                 // answer, and the correct one whenever that parent is a plain fill.
-                e.Canvas.Clear (parent.GetEffectiveBackgroundColor ());
+                e.Canvas.Clear (parent.GetEffectiveBackgroundColor ().ToSKColor ());
             } finally {
                 e.Canvas.Restore ();
             }

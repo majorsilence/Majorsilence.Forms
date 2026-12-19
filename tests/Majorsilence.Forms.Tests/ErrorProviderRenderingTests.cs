@@ -44,7 +44,7 @@ namespace Majorsilence.Forms.Tests
                 for (var y = Math.Max (0, area.Top); y < Math.Min (bitmap.Height, area.Bottom); y++) {
                     var p = bitmap.GetPixel (x, y);
 
-                    if (p.Red == colour.Red && p.Green == colour.Green && p.Blue == colour.Blue)
+                    if (p.Red == colour.R && p.Green == colour.G && p.Blue == colour.B)
                         count++;
                 }
 

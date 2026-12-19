@@ -84,12 +84,12 @@ namespace Majorsilence.Forms.Tests
                     --item-font-size: 11;
                 }");
 
-            Assert.Equal (new SKColor (0x1e, 0x90, 0xff), Theme.AccentColorSK);
-            Assert.Equal (new SKColor (0, 105, 148), Theme.AccentColor2SK);
-            Assert.Equal (new SKColor (10, 25, 41, 128), Theme.BackgroundColorSK);
-            Assert.Equal (SKColors.White, Theme.ForegroundColorSK);
-            Assert.Equal (SKColors.Transparent, Theme.BorderLowColorSK);
-            Assert.Equal (new SKColor (255, 0, 0), Theme.WarningHighlightColorSK);
+            Assert.Equal (new SKColor (0x1e, 0x90, 0xff), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (new SKColor (0, 105, 148), Theme.AccentColor2.ToSKColor ());
+            Assert.Equal (new SKColor (10, 25, 41, 128), Theme.BackgroundColor.ToSKColor ());
+            Assert.Equal (SKColors.White, Theme.ForegroundColor.ToSKColor ());
+            Assert.Equal (SKColors.Transparent, Theme.BorderLowColor.ToSKColor ());
+            Assert.Equal (new SKColor (255, 0, 0), Theme.WarningHighlightColor.ToSKColor ());
             Assert.Equal (17, Theme.FontSize);
             Assert.Equal (11, Theme.ItemFontSize);
         }
@@ -99,11 +99,11 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss (":root { --accent-color: #f00; --accent-color-2: #0f08; --background-color: #11223380; }");
 
-            Assert.Equal (new SKColor (255, 0, 0), Theme.AccentColorSK);
-            Assert.Equal (new SKColor (0, 255, 0, 0x88), Theme.AccentColor2SK);
+            Assert.Equal (new SKColor (255, 0, 0), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (new SKColor (0, 255, 0, 0x88), Theme.AccentColor2.ToSKColor ());
             // CSS puts alpha LAST (#rrggbbaa); the XML themes use SkiaSharp's #AARRGGBB. Mixing them up
             // silently produces a near-invisible colour, so this is the one place the order is pinned.
-            Assert.Equal (new SKColor (0x11, 0x22, 0x33, 0x80), Theme.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x11, 0x22, 0x33, 0x80), Theme.BackgroundColor.ToSKColor ());
         }
 
         [Fact]
@@ -121,7 +121,7 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss (":root { --accent-color: red; } :root { --accent-color: blue; }");
 
-            Assert.Equal (new SKColor (0, 0, 255), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (0, 0, 255), Theme.AccentColor.ToSKColor ());
         }
 
         [Fact]
@@ -140,8 +140,8 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss (":root { --brand: #336699; --accent-color: var(--brand); --accent-color-2: var(--brand); }");
 
-            Assert.Equal (new SKColor (0x33, 0x66, 0x99), Theme.AccentColorSK);
-            Assert.Equal (new SKColor (0x33, 0x66, 0x99), Theme.AccentColor2SK);
+            Assert.Equal (new SKColor (0x33, 0x66, 0x99), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (new SKColor (0x33, 0x66, 0x99), Theme.AccentColor2.ToSKColor ());
         }
 
         [Fact]
@@ -149,7 +149,7 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss (":root { --accent-color: var(--nope, #010203); }");
 
-            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColor.ToSKColor ());
         }
 
         [Fact]
@@ -161,9 +161,9 @@ namespace Majorsilence.Forms.Tests
 
             // The rule is compiled against the token, not its value: a later change to the token is
             // picked up when the theme change re-runs the type defaults.
-            Theme.AccentColorSK = new SKColor (9, 8, 7);
+            Theme.AccentColor = (new SKColor (9, 8, 7)).ToDrawingColor ();
 
-            Assert.Equal (new SKColor (9, 8, 7), TextBox.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (9, 8, 7), TextBox.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -201,15 +201,15 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Button { background-color: #ff0000; color: #00ff00; border-color: #0000ff; border-width: 3px; border-radius: 6; }");
 
-            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (0, 255, 0), Button.DefaultStyle.ForegroundColorSK);
-            Assert.Equal (new SKColor (0, 0, 255), Button.DefaultStyle.Border.ColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0, 255, 0), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0, 0, 255), Button.DefaultStyle.Border.Color?.ToSKColor ());
             Assert.Equal (3, Button.DefaultStyle.Border.Width);
             Assert.Equal (6, Button.DefaultStyle.Border.Radius);
 
             // ...and an instance without its own values resolves through the type default.
             using var button = new Button ();
-            Assert.Equal (new SKColor (255, 0, 0), button.Style.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (255, 0, 0), button.Style.GetBackgroundColor ().ToSKColor ());
             Assert.Equal (3, button.Style.Border.GetWidth ());
         }
 
@@ -218,7 +218,7 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Button:hover { background-color: #123456; }");
 
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Button.DefaultStyleHover.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Button.DefaultStyleHover.BackgroundPaintColor?.ToSKColor ());
             // The normal style is untouched.
             Assert.Null (Button.DefaultStyle.BackgroundColor);
         }
@@ -228,9 +228,9 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Button, TextBox, ListBox { color: #abcdef; }");
 
-            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), Button.DefaultStyle.ForegroundColorSK);
-            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), TextBox.DefaultStyle.ForegroundColorSK);
-            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), ListBox.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), TextBox.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), ListBox.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -238,7 +238,7 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("button { color: red; }");
 
-            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -247,7 +247,7 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss ("Panel { border-left-width: 2px; border-left-color: red; border-bottom-width: 1px; }");
 
             Assert.Equal (2, Panel.DefaultStyle.Border.Left.Width);
-            Assert.Equal (new SKColor (255, 0, 0), Panel.DefaultStyle.Border.Left.ColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), Panel.DefaultStyle.Border.Left.Color?.ToSKColor ());
             Assert.Equal (1, Panel.DefaultStyle.Border.Bottom.Width);
             Assert.Null (Panel.DefaultStyle.Border.Top.Width);
         }
@@ -258,10 +258,10 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss ("TextBox { border: 2px solid #ff00ff; } Label { border: none; } ListBox { border: red 4px; }");
 
             Assert.Equal (2, TextBox.DefaultStyle.Border.Width);
-            Assert.Equal (new SKColor (255, 0, 255), TextBox.DefaultStyle.Border.ColorSK);
+            Assert.Equal (new SKColor (255, 0, 255), TextBox.DefaultStyle.Border.Color?.ToSKColor ());
             Assert.Equal (0, Label.DefaultStyle.Border.Width);
             Assert.Equal (4, ListBox.DefaultStyle.Border.Width);
-            Assert.Equal (new SKColor (255, 0, 0), ListBox.DefaultStyle.Border.ColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), ListBox.DefaultStyle.Border.Color?.ToSKColor ());
         }
 
         [Fact]
@@ -294,8 +294,8 @@ namespace Majorsilence.Forms.Tests
             using var flow = new FlowLayoutPanel ();
             using var page = new TabPage ();
 
-            Assert.Equal (new SKColor (1, 2, 3), flow.Style.GetBackgroundColorSK ());
-            Assert.Equal (new SKColor (1, 2, 3), page.Style.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (1, 2, 3), flow.Style.GetBackgroundColor ().ToSKColor ());
+            Assert.Equal (new SKColor (1, 2, 3), page.Style.GetBackgroundColor ().ToSKColor ());
         }
 
         [Fact]
@@ -341,8 +341,8 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss ("TextBox { color: green; }");
 
             // Button is no longer mentioned, so it returns to its declared default (no colour of its own).
-            Assert.Null (Button.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (0, 128, 0), TextBox.DefaultStyle.ForegroundColorSK);
+            Assert.Null (Button.DefaultStyle.BackgroundPaintColor);
+            Assert.Equal (new SKColor (0, 128, 0), TextBox.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -362,7 +362,7 @@ namespace Majorsilence.Forms.Tests
         public void SetBuiltInTheme_ClearsControlRules ()
         {
             Theme.LoadFromCss ("Button { background-color: red; } Button:hover { border-radius: 9px; }");
-            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
 
             Theme.SetBuiltInTheme (BuiltInTheme.Dark);
 
@@ -379,9 +379,9 @@ namespace Majorsilence.Forms.Tests
             // stylesheet rule has to keep winning after that re-run, or the theme "forgets" the CSS.
             Theme.LoadFromCss ("Button:hover { background-color: #0a0b0c; }");
 
-            Theme.AccentColorSK = new SKColor (1, 1, 1);
+            Theme.AccentColor = (new SKColor (1, 1, 1)).ToDrawingColor ();
 
-            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), Button.DefaultStyleHover.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), Button.DefaultStyleHover.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -390,8 +390,8 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss ("Button { background-color: red; }");
             Theme.LoadFromXml ("<Theme><AccentColor>1,2,3</AccentColor></Theme>");
 
-            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColor.ToSKColor ());
         }
 
         // ---- registration and inheritance ---------------------------------------------------------
@@ -406,8 +406,8 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyTheme ("Ocean");
 
-            Assert.Equal (new SKColor (0x1e, 0x90, 0xff), Theme.AccentColorSK);
-            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColorSK);   // from Dark
+            Assert.Equal (new SKColor (0x1e, 0x90, 0xff), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColor.ToSKColor ());   // from Dark
             Assert.Equal (4, Button.DefaultStyle.Border.Radius);
         }
 
@@ -434,7 +434,7 @@ namespace Majorsilence.Forms.Tests
         {
             Assert.Throws<ThemeCssException> (() => Theme.LoadFromCss (":root { --accent-color: #010203; } Button { colour: red; }"));
 
-            Assert.NotEqual (new SKColor (1, 2, 3), Theme.AccentColorSK);
+            Assert.NotEqual (new SKColor (1, 2, 3), Theme.AccentColor.ToSKColor ());
         }
 
         [Fact]
@@ -445,9 +445,9 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyStyleSheet (sheet);
 
-            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (1, 2, 3), Theme.AccentColor.ToSKColor ());
             Assert.Equal (14, Theme.FontSize);   // the bad declaration was dropped, Light's value stays
-            Assert.Equal (new SKColor (0, 0, 255), Button.DefaultStyle.ForegroundColorSK);
+            Assert.Equal (new SKColor (0, 0, 255), Button.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -458,11 +458,11 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyTheme ("Derived");
 
-            Assert.Equal (new SKColor (1, 1, 1), Theme.AccentColorSK);                  // from Base
-            Assert.Equal (new SKColor (2, 2, 2), Theme.AccentColor2SK);                 // from Derived
-            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColorSK);        // from Dark via Base
+            Assert.Equal (new SKColor (1, 1, 1), Theme.AccentColor.ToSKColor ());                  // from Base
+            Assert.Equal (new SKColor (2, 2, 2), Theme.AccentColor2.ToSKColor ());                 // from Derived
+            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColor.ToSKColor ());        // from Dark via Base
             Assert.Equal (3, Button.DefaultStyle.Border.Radius);                       // Base rule kept
-            Assert.Equal (new SKColor (0, 0, 255), TextBox.DefaultStyle.ForegroundColorSK);   // Derived wins
+            Assert.Equal (new SKColor (0, 0, 255), TextBox.DefaultStyle.ForegroundPaintColor?.ToSKColor ());   // Derived wins
         }
 
         [Fact]
@@ -474,9 +474,9 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyTheme ("XmlOnCss");
 
-            Assert.Equal (new SKColor (10, 10, 10), Theme.AccentColorSK);
-            Assert.Equal (new SKColor (3, 3, 3), Theme.AccentColor2SK);
-            Assert.Equal (new SKColor (4, 4, 4), Theme.ForegroundColorSK);
+            Assert.Equal (new SKColor (10, 10, 10), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (new SKColor (3, 3, 3), Theme.AccentColor2.ToSKColor ());
+            Assert.Equal (new SKColor (4, 4, 4), Theme.ForegroundColor.ToSKColor ());
             Assert.Equal (2, Button.DefaultStyle.Border.Radius);   // the CSS link in the chain still applied its rules
         }
 
@@ -702,8 +702,8 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Button:active { background-color: #123456; }");
 
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Button.DefaultStyleActive.BackgroundColorSK);
-            Assert.Null (Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Button.DefaultStyleActive.BackgroundPaintColor?.ToSKColor ());
+            Assert.Null (Button.DefaultStyle.BackgroundPaintColor);
 
             // Button's hover background is its own built-in accent-coloured look (Button.cs), not CSS-driven --
             // a :active-only rule must not disturb it.
@@ -715,8 +715,8 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("Button:disabled { background-color: #abcdef; }");
 
-            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), Button.DefaultStyleDisabled.BackgroundColorSK);
-            Assert.Null (Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0xab, 0xcd, 0xef), Button.DefaultStyleDisabled.BackgroundPaintColor?.ToSKColor ());
+            Assert.Null (Button.DefaultStyle.BackgroundPaintColor);
         }
 
         [Fact]
@@ -724,8 +724,8 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromCss ("TrackBar:focus { background-color: #0a0b0c; }");
 
-            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), TrackBar.DefaultStyleFocus.BackgroundColorSK);
-            Assert.Null (TrackBar.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (new SKColor (0x0a, 0x0b, 0x0c), TrackBar.DefaultStyleFocus.BackgroundPaintColor?.ToSKColor ());
+            Assert.Null (TrackBar.DefaultStyle.BackgroundPaintColor);
         }
 
         [Fact]

@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.Renderers
 
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());
-            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
+            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
 
             var text_area = buttons_left
                 ? new Rectangle (inc_area.Right + 3, client.Y, client.Width - button_width - 3, client.Height)
@@ -39,17 +39,17 @@ namespace Majorsilence.Forms.Renderers
             e.Canvas.DrawText (control.DisplayText, font, font_size, text_area, foreground, alignment, maxLines: 1);
 
             var separator_x = buttons_left ? inc_area.Right : inc_area.Left;
-            e.Canvas.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColorSK);
+            e.Canvas.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColor);
 
-            e.Canvas.FillRectangle (inc_area, Theme.ControlMidColorSK);
+            e.Canvas.FillRectangle (inc_area, Theme.ControlMidColor);
             var inc_center = inc_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (inc_center.X - 4, inc_center.Y - 3, 8, 6), foreground, ArrowDirection.Up);
 
-            e.Canvas.FillRectangle (dec_area, Theme.ControlMidColorSK);
+            e.Canvas.FillRectangle (dec_area, Theme.ControlMidColor);
             var dec_center = dec_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (dec_center.X - 4, dec_center.Y - 2, 8, 6), foreground, ArrowDirection.Down);
 
-            e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColorSK);
+            e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColor);
         }
     }
 }

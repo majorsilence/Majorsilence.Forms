@@ -46,8 +46,8 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyTheme ("Ocean");
 
-            Assert.Equal (SKColor.Parse ("#FF1E90FF"), Theme.AccentColorSK);
-            Assert.Equal (new SKColor (10, 25, 41), Theme.BackgroundColorSK);
+            Assert.Equal (SKColor.Parse ("#FF1E90FF"), Theme.AccentColor.ToSKColor ());
+            Assert.Equal (new SKColor (10, 25, 41), Theme.BackgroundColor.ToSKColor ());
             Assert.Equal (17, Theme.FontSize);
         }
 
@@ -62,9 +62,9 @@ namespace Majorsilence.Forms.Tests
             Theme.ApplyTheme ("DarkOcean");
 
             // The override wins...
-            Assert.Equal (SKColor.Parse ("#FF1E90FF"), Theme.AccentColorSK);
+            Assert.Equal (SKColor.Parse ("#FF1E90FF"), Theme.AccentColor.ToSKColor ());
             // ...and an un-overridden property comes from the Dark base, not the Light starting state.
-            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColorSK);
+            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColor.ToSKColor ());
         }
 
         [Fact]
@@ -75,9 +75,9 @@ namespace Majorsilence.Forms.Tests
 
             Theme.ApplyTheme ("Derived");
 
-            Assert.Equal (new SKColor (10, 10, 10), Theme.AccentColorSK);   // from Base
-            Assert.Equal (new SKColor (1, 2, 3), Theme.ForegroundColorSK);  // from Derived
-            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColorSK); // from Dark via Base
+            Assert.Equal (new SKColor (10, 10, 10), Theme.AccentColor.ToSKColor ());   // from Base
+            Assert.Equal (new SKColor (1, 2, 3), Theme.ForegroundColor.ToSKColor ());  // from Derived
+            Assert.Equal (SKColor.Parse ("#FF282828"), Theme.BackgroundColor.ToSKColor ()); // from Dark via Base
         }
 
         [Fact]
@@ -125,7 +125,7 @@ namespace Majorsilence.Forms.Tests
         {
             Theme.LoadFromXml ("<Theme><AccentColor>5,6,7</AccentColor></Theme>");
 
-            Assert.Equal (new SKColor (5, 6, 7), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (5, 6, 7), Theme.AccentColor.ToSKColor ());
             Assert.Empty (Theme.RegisteredThemes);
         }
 
@@ -139,7 +139,7 @@ namespace Majorsilence.Forms.Tests
             Theme.ApplyTheme (name);
 
             Assert.Equal ("Streamed", name);
-            Assert.Equal (new SKColor (9, 9, 9), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (9, 9, 9), Theme.AccentColor.ToSKColor ());
         }
 
         [Fact]
@@ -151,7 +151,7 @@ namespace Majorsilence.Forms.Tests
             Theme.ApplyTheme ("Dup");
 
             Assert.Single (Theme.RegisteredThemes, n => n == "Dup");
-            Assert.Equal (new SKColor (2, 2, 2), Theme.AccentColorSK);
+            Assert.Equal (new SKColor (2, 2, 2), Theme.AccentColor.ToSKColor ());
         }
 
         [Fact]

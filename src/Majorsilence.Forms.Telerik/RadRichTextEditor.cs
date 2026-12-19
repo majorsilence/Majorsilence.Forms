@@ -261,7 +261,7 @@ namespace Majorsilence.Forms.Telerik
         {
             // Telerik frames the editor in a 1px border of BorderColor, inside which the document sits.
             Style.Border.Width = 1;
-            Style.Border.ColorSK = DefaultBorderColor.ToSKColor ();
+            Style.Border.Color = DefaultBorderColor.ToPaintColor ();
 
             _host = Controls.AddImplicitControl (new WebViewHost { Dock = DockStyle.Fill });
 
@@ -272,7 +272,7 @@ namespace Majorsilence.Forms.Telerik
                 _fallbackTextBox = Controls.AddImplicitControl (new Majorsilence.Forms.RichTextBox {
                     Dock = DockStyle.Fill,
                 });
-                _fallbackTextBox.document.SelectionColor = _selectionFill.ToSKColor ();
+                _fallbackTextBox.document.SelectionColor = _selectionFill.ToPaintColor ();
 
                 // Note: Majorsilence.Forms.TextBox mutates its document directly for both programmatic and
                 // typed edits and never raises TextChanged (see TextBox.cs's Text override and its
@@ -363,7 +363,7 @@ namespace Majorsilence.Forms.Telerik
                 _selectionFill = value;
 
                 if (_fallbackTextBox != null)
-                    _fallbackTextBox.document.SelectionColor = value.ToSKColor ();
+                    _fallbackTextBox.document.SelectionColor = value.ToPaintColor ();
                 else if (_pageReady)
                     _ = ExecuteScriptAsyncSafe (SelectionFillScript ());
             }

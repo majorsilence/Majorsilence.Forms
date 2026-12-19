@@ -34,14 +34,14 @@ namespace Majorsilence.Forms
 
         internal readonly struct Stop
         {
-            public Stop (SKColor color, double position, StopUnit unit)
+            public Stop (System.Drawing.Color color, double position, StopUnit unit)
             {
                 Color = color;
                 Position = position;
                 Unit = unit;
             }
 
-            public SKColor Color { get; }
+            public System.Drawing.Color Color { get; }
             public double Position { get; }
             public StopUnit Unit { get; }
         }
@@ -168,7 +168,7 @@ namespace Majorsilence.Forms
             var (rx, ry) = Radii (box, cx, cy);
 
             if (rx <= 0 || ry <= 0)
-                return SkiaShaders.Solid (Stops[Stops.Count - 1].Color);
+                return SkiaShaders.Solid (Stops[Stops.Count - 1].Color.ToSKColor ());
 
             var (colors, positions, first, last) = Resolve (rx);
             var inner = (float) (first * rx);
@@ -301,22 +301,22 @@ namespace Majorsilence.Forms
 
                 // CSS interpolates in premultiplied colour and Skia does not, so a fully transparent stop takes its neighbours'
                 // colour (at zero alpha) on each side: fading to 'transparent' then fades the colour out instead of through black.
-                if (color.Alpha == 0) {
-                    var before = i > 0 ? Stops[i - 1].Color.WithAlpha (0) : (SKColor?) null;
-                    var after = i < count - 1 ? Stops[i + 1].Color.WithAlpha (0) : (SKColor?) null;
+                if (color.A == 0) {
+                    var before = i > 0 ? Stops[i - 1].Color.WithAlpha (0) : (System.Drawing.Color?) null;
+                    var after = i < count - 1 ? Stops[i + 1].Color.WithAlpha (0) : (System.Drawing.Color?) null;
 
-                    colors.Add (before ?? after ?? color);
+                    colors.Add ((before ?? after ?? color).ToSKColor ());
                     positions.Add (position);
 
                     if (before is not null && after is not null && before != after) {
-                        colors.Add (after.Value);
+                        colors.Add (after.Value.ToSKColor ());
                         positions.Add (position);
                     }
 
                     continue;
                 }
 
-                colors.Add (color);
+                colors.Add (color.ToSKColor ());
                 positions.Add (position);
             }
 

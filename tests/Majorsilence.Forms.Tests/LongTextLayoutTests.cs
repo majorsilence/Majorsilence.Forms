@@ -64,13 +64,13 @@ namespace Majorsilence.Forms.Tests
             var text = Xml (12_000, "\n");
             var font = Theme.UIFont;
             var unbounded = new System.Drawing.Size (int.MaxValue, int.MaxValue);
-            var block = TextMeasurer.CreateTextBlock (text, font, 13, unbounded, TextAlignment.Left, SKColors.Black);
+            var block = TextMeasurer.CreateTextBlock (text, font, 13, unbounded, TextAlignment.Left, SKColors.Black.ToDrawingColor ());
             var lines = text.Split ('\n');
 
             Assert.Equal (lines.Length, block.Lines.Count);
 
             for (var i = 0; i < lines.Length - 1; i += 13) {
-                var alone = TextMeasurer.CreateTextBlock (lines[i], font, 13, unbounded, TextAlignment.Left, SKColors.Black);
+                var alone = TextMeasurer.CreateTextBlock (lines[i], font, 13, unbounded, TextAlignment.Left, SKColors.Black.ToDrawingColor ());
                 var start = block.Lines[i].Start;
 
                 foreach (var offset in new[] { 5, 40, lines[i].Length }) {

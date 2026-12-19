@@ -120,8 +120,8 @@ public class W6DoubleClickAndHotTrackTests
 
         list.RaiseMouseMove (Move (second.Left + 5, second.Top + second.Height / 2));
         Assert.Same (list.Items[1], list.HotItem);
-        Assert.Equal (SystemColors.HotTrack.ToSKColor (), Renderers.ListViewRenderer.ItemForeColour (list, list.Items[1], SkiaSharp.SKColors.Black));
-        Assert.Equal (SkiaSharp.SKColors.Black, Renderers.ListViewRenderer.ItemForeColour (list, list.Items[0], SkiaSharp.SKColors.Black));
+        Assert.Equal (SystemColors.HotTrack.ToSKColor (), Renderers.ListViewRenderer.ItemForeColour (list, list.Items[1], SkiaSharp.SKColors.Black.ToDrawingColor ()).ToSKColor ());
+        Assert.Equal (SkiaSharp.SKColors.Black, Renderers.ListViewRenderer.ItemForeColour (list, list.Items[0], SkiaSharp.SKColors.Black.ToDrawingColor ()).ToSKColor ());
 
         list.RaiseMouseLeave (EventArgs.Empty);
         Assert.Null (list.HotItem);

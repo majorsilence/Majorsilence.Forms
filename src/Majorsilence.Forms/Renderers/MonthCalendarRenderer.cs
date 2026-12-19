@@ -29,7 +29,7 @@ namespace Majorsilence.Forms.Renderers
         {
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());
-            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColorSK;
+            var foreground = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
 
             for (var index = 0; index < control.MonthsShown; index++) {
                 var geometry = control.GetMonthGeometry (index);
@@ -45,17 +45,17 @@ namespace Majorsilence.Forms.Renderers
 
         private static void RenderTitle (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize)
         {
-            e.Canvas.FillRectangle (geometry.Title, Resolve (control.TitleBackColor, Theme.ControlHighlightLowColorSK));
+            e.Canvas.FillRectangle (geometry.Title, Resolve (control.TitleBackColor, Theme.ControlHighlightLowColor));
 
             // Shared with HitTest, which finds the month and year runs inside this same caption.
             var caption = MonthCalendar.TitleCaptionOf (geometry.Month);
             var text_area = MonthCalendar.TitleTextArea (geometry);
 
             e.Canvas.DrawText (caption, font, fontSize, text_area,
-                               Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccentSK),
+                               Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccent),
                                ContentAlignment.MiddleCenter, maxLines: 1);
 
-            var arrow_colour = Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccentSK);
+            var arrow_colour = Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccent);
 
             if (!geometry.PrevButton.IsEmpty)
                 ControlPaint.DrawArrowGlyph (e, Glyph (geometry.PrevButton, e), arrow_colour, ArrowDirection.Left);
@@ -64,7 +64,7 @@ namespace Majorsilence.Forms.Renderers
                 ControlPaint.DrawArrowGlyph (e, Glyph (geometry.NextButton, e), arrow_colour, ArrowDirection.Right);
         }
 
-        private static void RenderDayHeader (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, SKColor foreground)
+        private static void RenderDayHeader (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
         {
             var names = CultureInfo.CurrentCulture.DateTimeFormat.ShortestDayNames;
             var first = (int)control.FirstDayOfWeekAsDayOfWeek;
@@ -77,7 +77,7 @@ namespace Majorsilence.Forms.Renderers
                                    foreground, ContentAlignment.MiddleCenter, maxLines: 1);
 
             e.Canvas.DrawLine (geometry.DayHeader.Left, geometry.DayHeader.Bottom,
-                               geometry.DayHeader.Right, geometry.DayHeader.Bottom, Theme.BorderLowColorSK);
+                               geometry.DayHeader.Right, geometry.DayHeader.Bottom, Theme.BorderLowColor);
         }
 
         private static void RenderWeekNumbers (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize)
@@ -93,18 +93,18 @@ namespace Majorsilence.Forms.Renderers
                                                      control.FirstDayOfWeekAsDayOfWeek);
 
                 e.Canvas.DrawText (number.ToString (CultureInfo.CurrentCulture), font, fontSize,
-                                   MonthCalendar.GetWeekNumberBounds (geometry, week), Theme.ForegroundDisabledColorSK,
+                                   MonthCalendar.GetWeekNumberBounds (geometry, week), Theme.ForegroundDisabledColor,
                                    ContentAlignment.MiddleCenter, maxLines: 1);
             }
 
             e.Canvas.DrawLine (geometry.WeekNumberColumn.Right, geometry.WeekNumberColumn.Top,
-                               geometry.WeekNumberColumn.Right, geometry.WeekNumberColumn.Bottom, Theme.BorderLowColorSK);
+                               geometry.WeekNumberColumn.Right, geometry.WeekNumberColumn.Bottom, Theme.BorderLowColor);
         }
 
-        private static void RenderDays (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, SKColor foreground)
+        private static void RenderDays (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
         {
             var displayed = geometry.Month;
-            var trailing = Resolve (control.TrailingForeColor, Theme.ForegroundDisabledColorSK);
+            var trailing = Resolve (control.TrailingForeColor, Theme.ForegroundDisabledColor);
             var selection_start = control.SelectionStart.Date;
             var selection_end = control.SelectionEnd.Date;
             var today = control.TodayDate.Date;
@@ -120,10 +120,10 @@ namespace Majorsilence.Forms.Renderers
                         continue;
 
                     if (date >= selection_start && date <= selection_end)
-                        e.Canvas.FillRectangle (cell, Theme.ControlHighlightMidColorSK);
+                        e.Canvas.FillRectangle (cell, Theme.ControlHighlightMidColor);
 
                     if (control.ShowTodayCircle && date == today)
-                        e.Canvas.DrawRectangle (cell, Theme.AccentColorSK);
+                        e.Canvas.DrawRectangle (cell, Theme.AccentColor);
 
                     e.Canvas.DrawText (date.Day.ToString (CultureInfo.CurrentCulture),
                                        control.IsBoldedDate (date) ? Theme.UIFontBold : font, fontSize, cell,
@@ -132,7 +132,7 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        private static void RenderTodayBand (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, SKColor foreground)
+        private static void RenderTodayBand (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, SKTypeface font, int fontSize, Color foreground)
         {
             if (geometry.TodayBand.IsEmpty)
                 return;
@@ -143,8 +143,8 @@ namespace Majorsilence.Forms.Renderers
 
         // Color.Empty is the "not set, use the theme" sentinel these MonthCalendar colour properties
         // default to, matching how ListViewRenderer treats a per-item ForeColor.
-        private static SKColor Resolve (Color color, SKColor fallback)
-            => color == Color.Empty ? fallback : color.ToSKColor ();
+        private static Color Resolve (Color color, Color fallback)
+            => color == Color.Empty ? fallback : color.ToPaintColor ();
 
         // A small centred box inside a scroll-arrow band; ControlPaint draws the chevron within it.
         private static Rectangle Glyph (Rectangle band, PaintEventArgs e)

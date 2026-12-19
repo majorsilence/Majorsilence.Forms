@@ -98,7 +98,7 @@ namespace Majorsilence.Forms
         private bool use_visual_style_back_color;
 
         // The Windows 11 theme's tab body, as measured from upstream.
-        internal static readonly SkiaSharp.SKColor ThemedBodyColor = new SkiaSharp.SKColor (0xF9, 0xF9, 0xF9);
+        internal static readonly System.Drawing.Color ThemedBodyColor = System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9);
 
         private bool PaintsThemedBody
             => use_visual_style_back_color && ControlPaint.UsesUpstreamGlyphs && BackgroundImage is null
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms
         // default (unset, or SystemColors.Control), so the labels, check boxes and group boxes that inherit it show the
         // body through. Here they inherited Control and stood on the body in grey boxes.
         private bool BodyIsAmbient
-            => PaintsThemedBody && (Style.BackgroundColorSK is not { } own || own == SystemColors.Control.ToSKColor ());
+            => PaintsThemedBody && (Style.BackgroundPaintColor is not { } own || own == SystemColors.Control.ToPaintColor ());
 
         /// <inheritdoc/>
         /// <remarks>Color.Transparent while the page paints the themed tab body over a default BackColor, as upstream's;
@@ -118,7 +118,7 @@ namespace Majorsilence.Forms
             set => base.BackColor = value;
         }
 
-        internal override SkiaSharp.SKColor? UpstreamAmbientBackColor => BodyIsAmbient ? ThemedBodyColor : null;
+        internal override System.Drawing.Color? UpstreamAmbientBackColor => BodyIsAmbient ? ThemedBodyColor : null;
 
         /// <inheritdoc/>
         protected override void OnPaintBackground (PaintEventArgs e)
@@ -129,7 +129,7 @@ namespace Majorsilence.Forms
             }
 
             using var device = e.DeviceSpace ();
-            e.Canvas.Clear (ThemedBodyColor);
+            e.Canvas.Clear (ThemedBodyColor.ToSKColor ());
         }
     }
 }

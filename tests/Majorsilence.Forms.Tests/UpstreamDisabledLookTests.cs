@@ -149,7 +149,7 @@ namespace Majorsilence.Forms.Tests
                 var label = Make ("Label");
                 form.Controls.Add (label);
 
-                Assert.Equal (Theme.ForegroundDisabledColorSK, Darkest (form, label));
+                Assert.Equal (Theme.ForegroundDisabledColor.ToSKColor (), Darkest (form, label));
                 return 0;
             });
 

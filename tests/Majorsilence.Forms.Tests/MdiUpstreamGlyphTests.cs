@@ -34,12 +34,12 @@ namespace Majorsilence.Forms.Tests
                 using var bitmap = SKBitmap.Decode (HeadlessRenderer.CapturePng (parent, 600, 300));
                 var scale = bitmap.Width / 600f;
                 var item = menu.Items.OfType<MdiControlItem> ().Single (i => i.ControlKind == kind);
-                var colour = Menu.DefaultItemStyle.GetForegroundColorSK ();
+                var colour = Menu.DefaultItemStyle.GetForegroundColor ();
                 var count = 0;
 
                 for (var x = (int) (item.Bounds.Left * scale); x < (int) (item.Bounds.Right * scale); x++)
                     for (var y = (int) (item.Bounds.Top * scale); y < (int) (item.Bounds.Bottom * scale); y++)
-                        if (bitmap.GetPixel (x, y) == colour)
+                        if (bitmap.GetPixel (x, y) == colour.ToSKColor ())
                             count++;
 
                 return (int) System.Math.Round (count / (scale * scale));

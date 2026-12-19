@@ -11,82 +11,82 @@ namespace Majorsilence.Forms
     // font keep the theme's fields.
     internal static class FieldUpstreamLook
     {
-        internal static readonly SKColor Window = SKColors.White;
-        internal static readonly SKColor Control = new SKColor (0xF0, 0xF0, 0xF0);
-        internal static readonly SKColor TextBoxOutline = new SKColor (0xEC, 0xEC, 0xEC);
-        internal static readonly SKColor TextBoxBottom = new SKColor (0x83, 0x83, 0x83);
+        internal static readonly System.Drawing.Color Window = System.Drawing.Color.FromArgb (255, 255, 255);
+        internal static readonly System.Drawing.Color Control = System.Drawing.Color.FromArgb (0xF0, 0xF0, 0xF0);
+        internal static readonly System.Drawing.Color TextBoxOutline = System.Drawing.Color.FromArgb (0xEC, 0xEC, 0xEC);
+        internal static readonly System.Drawing.Color TextBoxBottom = System.Drawing.Color.FromArgb (0x83, 0x83, 0x83);
 
         // A disabled text box: the light outline all round (its bottom a shade lighter) with a near-white line inside
         // it, round the Control face. It kept the enabled box's dark bottom line, and on a Control background showed
         // nothing else.
-        internal static readonly SKColor TextBoxDisabledBottom = new SKColor (0xED, 0xED, 0xED);
-        internal static readonly SKColor TextBoxDisabledInner = new SKColor (0xFB, 0xFB, 0xFB);
+        internal static readonly System.Drawing.Color TextBoxDisabledBottom = System.Drawing.Color.FromArgb (0xED, 0xED, 0xED);
+        internal static readonly System.Drawing.Color TextBoxDisabledInner = System.Drawing.Color.FromArgb (0xFB, 0xFB, 0xFB);
 
         // A read-only box on the Control face keeps the enabled box's frame with a near-white line just inside it.
-        internal static readonly SKColor TextBoxReadOnlyInner = new SKColor (0xFE, 0xFE, 0xFE);
+        internal static readonly System.Drawing.Color TextBoxReadOnlyInner = System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE);
 
         // A line one device unit wide just inside a field's 1px outline.
-        internal static void InnerLine (PaintEventArgs e, int width, int height, SKColor colour)
+        internal static void InnerLine (PaintEventArgs e, int width, int height, System.Drawing.Color colour)
         {
             var px = (float) e.Scaling;
-            using var inner = new SKPaint { Color = colour, IsStroke = true, StrokeWidth = px };
+            using var inner = new SKPaint { Color = colour.ToSKColor (), IsStroke = true, StrokeWidth = px };
             e.Canvas.DrawRect (new SKRect (px * 1.5f, px * 1.5f, width - px * 1.5f, height - px * 1.5f), inner);
         }
 
         // A focused text box's bottom edge: two pixels of the accent, in place of the grey line.
-        internal static readonly SKColor TextBoxFocusBottom = new SKColor (0x00, 0x67, 0xC0);
-        internal static readonly SKColor ListBoxOutline = new SKColor (0x82, 0x87, 0x90);
+        internal static readonly System.Drawing.Color TextBoxFocusBottom = System.Drawing.Color.FromArgb (0x00, 0x67, 0xC0);
+        internal static readonly System.Drawing.Color ListBoxOutline = System.Drawing.Color.FromArgb (0x82, 0x87, 0x90);
 
         // A FixedSingle tree's outline: the native control's WS_BORDER line.
-        internal static readonly SKColor SingleOutline = new SKColor (0x64, 0x64, 0x64);
+        internal static readonly System.Drawing.Color SingleOutline = System.Drawing.Color.FromArgb (0x64, 0x64, 0x64);
 
         // A FixedSingle list box's outline, lighter when the list box is disabled.
-        internal static readonly SKColor ListBoxSingleOutline = new SKColor (0x7A, 0x7A, 0x7A);
-        internal static readonly SKColor ListBoxSingleDisabledOutline = new SKColor (0xCC, 0xCC, 0xCC);
+        internal static readonly System.Drawing.Color ListBoxSingleOutline = System.Drawing.Color.FromArgb (0x7A, 0x7A, 0x7A);
+        internal static readonly System.Drawing.Color ListBoxSingleDisabledOutline = System.Drawing.Color.FromArgb (0xCC, 0xCC, 0xCC);
 
         // A drop-down list is drawn like a push button: near-white face, light outline, darker bottom.
-        internal static readonly SKColor ComboListFace = new SKColor (0xFD, 0xFD, 0xFD);
-        internal static readonly SKColor ComboListOutline = new SKColor (0xD2, 0xD2, 0xD2);
-        internal static readonly SKColor ComboListBottom = new SKColor (0xBC, 0xBC, 0xBC);
-        internal static readonly SKColor Chevron = new SKColor (0x6E, 0x6E, 0x6E);
+        internal static readonly System.Drawing.Color ComboListFace = System.Drawing.Color.FromArgb (0xFD, 0xFD, 0xFD);
+        internal static readonly System.Drawing.Color ComboListOutline = System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2);
+        internal static readonly System.Drawing.Color ComboListBottom = System.Drawing.Color.FromArgb (0xBC, 0xBC, 0xBC);
+        internal static readonly System.Drawing.Color Chevron = System.Drawing.Color.FromArgb (0x6E, 0x6E, 0x6E);
         // A grid's combo box cell draws the same field, a separator before its button, and a slightly lighter chevron.
-        internal static readonly SKColor ComboCellChevron = new SKColor (0x6F, 0x6F, 0x6F);
+        internal static readonly System.Drawing.Color ComboCellChevron = System.Drawing.Color.FromArgb (0x6F, 0x6F, 0x6F);
 
         // Disabled, a drop-down list keeps a near-white face inside one light outline all round, and an editable
         // drop-down a white one inside a mid-grey outline; the chevron of either is pale grey.
-        internal static readonly SKColor ComboListDisabledFace = new SKColor (0xFA, 0xFA, 0xFA);
-        internal static readonly SKColor ComboListDisabledOutline = new SKColor (0xEA, 0xEA, 0xEA);
-        internal static readonly SKColor ComboEditDisabledOutline = new SKColor (0xC8, 0xC8, 0xC8);
-        internal static readonly SKColor ChevronDisabled = new SKColor (0xBD, 0xBD, 0xBD);
+        internal static readonly System.Drawing.Color ComboListDisabledFace = System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA);
+        internal static readonly System.Drawing.Color ComboListDisabledOutline = System.Drawing.Color.FromArgb (0xEA, 0xEA, 0xEA);
+        internal static readonly System.Drawing.Color ComboEditDisabledOutline = System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8);
+        internal static readonly System.Drawing.Color ChevronDisabled = System.Drawing.Color.FromArgb (0xBD, 0xBD, 0xBD);
 
         // A date picker is the native control's: one darker line all round, and (ShowUpDown) spin buttons with a
         // near-white face in a pale outline.
-        internal static readonly SKColor PickerFrame = new SKColor (0x8D, 0x8D, 0x8D);
+        internal static readonly System.Drawing.Color PickerFrame = System.Drawing.Color.FromArgb (0x8D, 0x8D, 0x8D);
 
         // The native picker's chevron is darker than a combo box's; disabled, the picker is a near-white field in a pale
         // frame with a pale chevron, where it kept the enabled frame on the Control face.
-        internal static readonly SKColor PickerChevron = new SKColor (0x4D, 0x4D, 0x4D);
-        internal static readonly SKColor PickerDisabledFrame = new SKColor (0xC8, 0xC8, 0xC8);
-        internal static readonly SKColor PickerDisabledFace = new SKColor (0xFE, 0xFE, 0xFE);
-        internal static readonly SKColor PickerDisabledChevron = new SKColor (0xC9, 0xC9, 0xC9);
-        internal static readonly SKColor SpinFace = new SKColor (0xFA, 0xFA, 0xFA);
-        internal static readonly SKColor SpinOutline = new SKColor (0xD2, 0xD2, 0xD2);
+        internal static readonly System.Drawing.Color PickerChevron = System.Drawing.Color.FromArgb (0x4D, 0x4D, 0x4D);
+        internal static readonly System.Drawing.Color PickerDisabledFrame = System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8);
+        internal static readonly System.Drawing.Color PickerDisabledFace = System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE);
+        internal static readonly System.Drawing.Color PickerDisabledChevron = System.Drawing.Color.FromArgb (0xC9, 0xC9, 0xC9);
+        internal static readonly System.Drawing.Color SpinFace = System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA);
+        internal static readonly System.Drawing.Color SpinOutline = System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2);
 
         internal static bool Applies => ControlPaint.UsesUpstreamGlyphs;
 
         // Fills the field and draws its 1px outline; bottom, when given, is the colour of the bottom edge.
-        internal static void Paint (PaintEventArgs e, int width, int height, SKColor face, SKColor outline, SKColor? bottom)
+        internal static void Paint (PaintEventArgs e, int width, int height, System.Drawing.Color face, System.Drawing.Color outline, System.Drawing.Color? bottom)
         {
             var scale = (float) e.Scaling;
 
-            e.Canvas.Clear (face);
+            e.Canvas.Clear (face.ToSKColor ());
 
-            using var paint = new SKPaint { Color = outline };
+            using var paint = new SKPaint { Color = outline.ToSKColor () };
             e.Canvas.DrawRect (new SKRect (0, 0, width, scale), paint);
             e.Canvas.DrawRect (new SKRect (0, 0, scale, height), paint);
             e.Canvas.DrawRect (new SKRect (width - scale, 0, width, height), paint);
 
-            paint.Color = bottom ?? outline;
+            paint.Color = (bottom ?? outline).ToSKColor ();
             e.Canvas.DrawRect (new SKRect (0, height - scale, width, height), paint);
         }
     }
@@ -94,7 +94,7 @@ namespace Majorsilence.Forms
     public partial class TextBox
     {
         /// <inheritdoc/>
-        internal override SKColor? UpstreamDefaultBackColor
+        internal override System.Drawing.Color? UpstreamDefaultBackColor
             => FieldUpstreamLook.Applies && (Enabled || IsEmbeddedEdit) && !ReadOnly ? FieldUpstreamLook.Window : null;
 
         // A combo box's edit region: the combo paints the field round it, and upstream's edit is a borderless child
@@ -133,7 +133,7 @@ namespace Majorsilence.Forms
 
             // With the keyboard focus, upstream's box underlines itself in the accent, two pixels deep.
             if (Selected && Enabled) {
-                using var paint = new SKPaint { Color = FieldUpstreamLook.TextBoxFocusBottom };
+                using var paint = new SKPaint { Color = FieldUpstreamLook.TextBoxFocusBottom.ToSKColor () };
                 var line = 2 * (float) e.Scaling;
                 e.Canvas.DrawRect (new SKRect (0, ScaledHeight - line, ScaledWidth, ScaledHeight), paint);
             }
@@ -152,7 +152,7 @@ namespace Majorsilence.Forms
     public partial class ComboBox
     {
         /// <inheritdoc/>
-        internal override SKColor? UpstreamDefaultBackColor
+        internal override System.Drawing.Color? UpstreamDefaultBackColor
             => FieldUpstreamLook.Applies && Enabled
                 ? DropDownStyle == ComboBoxStyle.DropDownList ? FieldUpstreamLook.ComboListFace : FieldUpstreamLook.Window
                 : null;
@@ -193,13 +193,13 @@ namespace Majorsilence.Forms
         internal static void DrawUpstreamChevron (PaintEventArgs e, int width, int height, bool enabled)
             => DrawUpstreamChevron (e, width, height, enabled ? FieldUpstreamLook.Chevron : FieldUpstreamLook.ChevronDisabled);
 
-        internal static void DrawUpstreamChevron (PaintEventArgs e, int width, int height, SKColor colour)
+        internal static void DrawUpstreamChevron (PaintEventArgs e, int width, int height, System.Drawing.Color colour)
         {
             var px = (int) System.Math.Max (1, System.Math.Round (e.Scaling));
             var left = width - 13 * px;
             var top = (height - 4 * px + 1) / 2;
 
-            using var paint = new SKPaint { Color = colour };
+            using var paint = new SKPaint { Color = colour.ToSKColor () };
 
             for (var step = 0; step < 4; step++) {
                 e.Canvas.DrawRect (SKRect.Create (left + step * px, top + step * px, px, px), paint);
@@ -217,7 +217,7 @@ namespace Majorsilence.Forms
     public partial class ListBox
     {
         /// <inheritdoc/>
-        internal override SKColor? UpstreamDefaultBackColor
+        internal override System.Drawing.Color? UpstreamDefaultBackColor
             => FieldUpstreamLook.Applies && (Enabled || UsesUpstreamFieldEdge) ? FieldUpstreamLook.Window : null;
 
         // A combo box's drop-down or suggestion list, kept off the list box's field: the native drop-down is a window
@@ -237,7 +237,7 @@ namespace Majorsilence.Forms
         internal virtual bool UpstreamDropDownFocusCue => false;
 
         // The colour of an unhighlighted row's text in the drop-down.
-        internal virtual SKColor UpstreamDropDownForeColor => GetEffectiveForegroundColor ();
+        internal virtual System.Drawing.Color UpstreamDropDownForeColor => GetEffectiveForegroundColor ();
 
         // The row the drop-down highlights: the one under the mouse, else the selected one.
         internal int UpstreamDropDownHighlight => Items.HoveredIndex >= 0 ? Items.HoveredIndex : SelectedIndex;
@@ -314,7 +314,7 @@ namespace Majorsilence.Forms
     public partial class TreeView
     {
         /// <inheritdoc/>
-        internal override SKColor? UpstreamDefaultBackColor => PaintsUpstreamFieldLook ? FieldUpstreamLook.Window : null;
+        internal override System.Drawing.Color? UpstreamDefaultBackColor => PaintsUpstreamFieldLook ? FieldUpstreamLook.Window : null;
 
         // Whether this tree is a native field: a derived tree with a look of its own (Telerik's) says no.
         internal virtual bool PaintsUpstreamFieldLook => FieldUpstreamLook.Applies;

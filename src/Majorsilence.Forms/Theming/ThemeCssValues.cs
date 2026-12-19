@@ -107,7 +107,7 @@ namespace Majorsilence.Forms
 
         // ---- colors ------------------------------------------------------------------------------
 
-        public static bool TryParseColor (List<CssComponent> components, out Func<SKColor> color, out string? error)
+        public static bool TryParseColor (List<CssComponent> components, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
             error = null;
@@ -130,7 +130,7 @@ namespace Majorsilence.Forms
 
                 case CssIdent ident:
                     if (string.Equals (ident.Name, "transparent", StringComparison.OrdinalIgnoreCase)) {
-                        color = Constant (SKColors.Transparent);
+                        color = Constant (System.Drawing.Color.FromArgb (0, 255, 255, 255));
                         return true;
                     }
                     if (NamedColors.TryGetValue (ident.Name, out var named)) {
@@ -154,7 +154,7 @@ namespace Majorsilence.Forms
                         return false;
                     }
                     var token = tokenRef.Token;
-                    color = () => (SKColor) Theme.GetTokenValue (token);
+                    color = () => ((System.Drawing.Color) Theme.GetTokenValue (token)).ToPaintColor ();
                     return true;
 
                 default:
@@ -163,14 +163,14 @@ namespace Majorsilence.Forms
             }
         }
 
-        private static bool TryParseColorFunction (CssFunction fn, out Func<SKColor> color, out string? error)
+        private static bool TryParseColorFunction (CssFunction fn, out Func<System.Drawing.Color> color, out string? error)
             => ThemeCssColorFunctions.TryParse (fn, out color, out error);
 
         private static byte ClampByte (double value) => (byte) MathCompat.Clamp (Math.Round (value), 0, 255);
 
-        public static bool TryParseHexColor (string hex, out SKColor color)
+        public static bool TryParseHexColor (string hex, out System.Drawing.Color color)
         {
-            color = SKColor.Empty;
+            color = System.Drawing.Color.Empty;
 
             if (hex.Length is not (3 or 4 or 6 or 8) || !hex.All (Uri.IsHexDigit))
                 return false;
@@ -187,7 +187,7 @@ namespace Majorsilence.Forms
             var b = HexByte (hex, 4);
             var a = hex.Length == 8 ? HexByte (hex, 6) : (byte) 255;
 
-            color = new SKColor (r, g, b, a);
+            color = System.Drawing.Color.FromArgb (a, r, g, b);
             return true;
         }
 
@@ -196,10 +196,10 @@ namespace Majorsilence.Forms
             => (byte) ((Uri.FromHex (hex[index]) << 4) | Uri.FromHex (hex[index + 1]));
 
         /// <summary>Formats a color the way the stylesheet would spell it: #rrggbb, or #rrggbbaa when translucent.</summary>
-        public static string FormatColor (SKColor color)
-            => color.Alpha == 255
-                ? $"#{color.Red:x2}{color.Green:x2}{color.Blue:x2}"
-                : $"#{color.Red:x2}{color.Green:x2}{color.Blue:x2}{color.Alpha:x2}";
+        public static string FormatColor (System.Drawing.Color color)
+            => color.A == 255
+                ? $"#{color.R:x2}{color.G:x2}{color.B:x2}"
+                : $"#{color.R:x2}{color.G:x2}{color.B:x2}{color.A:x2}";
 
         // ---- lengths -----------------------------------------------------------------------------
 
@@ -328,7 +328,7 @@ namespace Majorsilence.Forms
             }
 
             var inset = false;
-            Func<SKColor>? color = null;
+            Func<System.Drawing.Color>? color = null;
             var lengths = new List<Func<int>> ();
             var lengthsDone = false;
 
@@ -400,7 +400,7 @@ namespace Majorsilence.Forms
             var spread = lengths.Count > 3 ? lengths[3] : null;
             var c = color;
 
-            shadow = () => new ControlBoxShadow (x (), y (), blur?.Invoke () ?? 0, spread?.Invoke () ?? 0, c ().ToDrawingColor (), inset);
+            shadow = () => new ControlBoxShadow (x (), y (), blur?.Invoke () ?? 0, spread?.Invoke () ?? 0, c (), inset);
             return true;
         }
 
@@ -758,7 +758,7 @@ namespace Majorsilence.Forms
 
         // ---- helpers -----------------------------------------------------------------------------
 
-        private static Func<SKColor> Constant (SKColor color) => () => color;
+        private static Func<System.Drawing.Color> Constant (System.Drawing.Color color) => () => color;
 
         public static string Join (IEnumerable<CssComponent> components) => string.Join (" ", components.Select (c => c.Raw));
 
@@ -840,13 +840,13 @@ namespace Majorsilence.Forms
         // The CSS Color Module Level 4 named colors (148 including rebeccapurple; the gray/grey pairs
         // are both present). Kept as a table rather than reflected off SKColors so the set is exactly
         // the documented CSS one and trimming/AOT never has to preserve SKColors' fields.
-        public static readonly IReadOnlyDictionary<string, SKColor> NamedColors = BuildNamedColors ();
+        public static readonly IReadOnlyDictionary<string, System.Drawing.Color> NamedColors = BuildNamedColors ();
 
-        private static Dictionary<string, SKColor> BuildNamedColors ()
+        private static Dictionary<string, System.Drawing.Color> BuildNamedColors ()
         {
-            var table = new Dictionary<string, SKColor> (StringComparer.OrdinalIgnoreCase);
+            var table = new Dictionary<string, System.Drawing.Color> (StringComparer.OrdinalIgnoreCase);
 
-            void Add (string name, uint rgb) => table[name] = new SKColor ((byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb, 255);
+            void Add (string name, uint rgb) => table[name] = System.Drawing.Color.FromArgb (255, (byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb);
 
             Add ("aliceblue", 0xf0f8ff); Add ("antiquewhite", 0xfaebd7); Add ("aqua", 0x00ffff); Add ("aquamarine", 0x7fffd4);
             Add ("azure", 0xf0ffff); Add ("beige", 0xf5f5dc); Add ("bisque", 0xffe4c4); Add ("black", 0x000000);

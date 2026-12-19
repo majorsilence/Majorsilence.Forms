@@ -201,12 +201,12 @@ namespace Majorsilence.Forms.Tests
             // Focus from the mouse: no cues, so :focus.
             button.Focus ();
             Assert.Same (button.StyleFocus, button.CurrentStyle);
-            Assert.Equal (new SKColor (0, 0, 0xff), button.CurrentStyle.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (0, 0, 0xff), button.CurrentStyle.GetBackgroundColor ().ToSKColor ());
 
             // The keyboard turns the window's cues on: now :focus-visible, which layers on :focus.
             form.ShowFocusCues = true;
             Assert.Same (button.StyleFocusVisible, button.CurrentStyle);
-            Assert.Equal (new SKColor (0, 0xff, 0), button.CurrentStyle.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (0, 0xff, 0), button.CurrentStyle.GetBackgroundColor ().ToSKColor ());
         }
 
         [Fact]
@@ -348,16 +348,16 @@ namespace Majorsilence.Forms.Tests
                 }
                 Panel { background-color: var(--page); }");
 
-            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundColorSK);
-            Assert.NotEqual (new SKColor (0x12, 0x34, 0x56), Theme.AccentColorSK);
+            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.NotEqual (new SKColor (0x12, 0x34, 0x56), Theme.AccentColor.ToSKColor ());
 
             // The operating system goes dark: the sheet applies again, the dark variables and tokens with it.
             HeadlessRenderer.PrefersDarkColorScheme = true;
-            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Theme.AccentColorSK);
+            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SKColor (0x12, 0x34, 0x56), Theme.AccentColor.ToSKColor ());
 
             HeadlessRenderer.PrefersDarkColorScheme = false;
-            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -370,20 +370,20 @@ namespace Majorsilence.Forms.Tests
 
             // Dark by choice while the system is light: the sheet applies again with its dark block.
             Theme.ColorScheme = ThemeColorScheme.Dark;
-            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
 
             // A system change does not override the choice.
             HeadlessRenderer.PrefersDarkColorScheme = false;
-            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
 
             // Light by choice while the system is dark.
             HeadlessRenderer.PrefersDarkColorScheme = true;
             Theme.ColorScheme = ThemeColorScheme.Light;
-            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.White, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
 
             // Back to following the system, which is dark.
             Theme.ColorScheme = ThemeColorScheme.System;
-            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (SKColors.Black, Panel.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]

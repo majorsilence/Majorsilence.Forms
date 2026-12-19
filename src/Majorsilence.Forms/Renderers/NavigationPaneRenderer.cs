@@ -26,13 +26,13 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
         var bounds = control.LogicalToDeviceUnits (item.Bounds);
 
         if (item.Hovered && item.Enabled)
-            e.Canvas.FillRectangle (bounds, Theme.ControlLowColorSK);
+            e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
 
         // Draw focus rectangle
         if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == control.Items.IndexOf (item))
             e.Canvas.DrawFocusRectangle (bounds, e.LogicalToDeviceUnits (1));
 
-        var font_color = !item.Enabled ? Theme.ForegroundDisabledColorSK : Theme.ForegroundColorSK;
+        var font_color = !item.Enabled ? Theme.ForegroundDisabledColor : Theme.ForegroundColor;
         var font = item.Selected || item.Hovered ? Theme.UIFontBold : Theme.UIFont;
         var font_size = e.LogicalToDeviceUnits (Theme.FontSize);
 
@@ -55,7 +55,7 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
             var highlight_padding = e.LogicalToDeviceUnits (3);
             var highlight_bounds = new Rectangle (bounds.Left - highlight_width, bounds.Top + highlight_padding, highlight_width, bounds.Height - (2 * highlight_padding));
 
-            e.Canvas.FillRectangle (highlight_bounds, Theme.AccentColor2SK);
+            e.Canvas.FillRectangle (highlight_bounds, Theme.AccentColor2);
         }
     }
 }

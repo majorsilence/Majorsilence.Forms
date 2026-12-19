@@ -37,7 +37,7 @@ namespace ControlGallery.Panels
             Controls.Add (menu);
 
             var label = Controls.Add (new Label { Left = 250, Top = 10, Width = 200, Height = 50 });
-            label.Style.BackgroundColor = System.Drawing.Color.FromArgb (0, 0, 0, 0);
+            label.Style.BackgroundColor = System.Drawing.Color.FromArgb (0, 255, 255, 255);
 
             foreach (var item in menu.Items)
                 HookUpEvent (item, label);

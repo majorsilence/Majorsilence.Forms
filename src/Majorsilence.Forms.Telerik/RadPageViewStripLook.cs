@@ -38,25 +38,25 @@ namespace Majorsilence.Forms.Telerik
 
         private sealed class Palette
         {
-            public SKColor Strip, ContentFill, Border, Shadow, Text, Arrow, Close;
-            public SKColor[]? Selected;
+            public Color Strip, ContentFill, Border, Shadow, Text, Arrow, Close;
+            public Color[]? Selected;
         }
 
         private static readonly Palette Enabled = new Palette {
-            Strip = new SKColor (0xBF, 0xDB, 0xFF), ContentFill = new SKColor (0xE9, 0xF0, 0xF9), Border = new SKColor (0x6E, 0x99, 0xD2),
-            Shadow = new SKColor (0xD4, 0xE5, 0xFC), Text = new SKColor (0x15, 0x42, 0x8B), Arrow = new SKColor (0xDC, 0xE8, 0xFF),
-            Close = new SKColor (0x15, 0x42, 0x8B),
-            Selected = new[] { new SKColor (0xEB, 0xF2, 0xFA), new SKColor (0xE9, 0xF0, 0xF9), new SKColor (0xD8, 0xE6, 0xF9), new SKColor (0xE9, 0xF0, 0xF9) },
+            Strip = Color.FromArgb (0xBF, 0xDB, 0xFF), ContentFill = Color.FromArgb (0xE9, 0xF0, 0xF9), Border = Color.FromArgb (0x6E, 0x99, 0xD2),
+            Shadow = Color.FromArgb (0xD4, 0xE5, 0xFC), Text = Color.FromArgb (0x15, 0x42, 0x8B), Arrow = Color.FromArgb (0xDC, 0xE8, 0xFF),
+            Close = Color.FromArgb (0x15, 0x42, 0x8B),
+            Selected = new[] { Color.FromArgb (0xEB, 0xF2, 0xFA), Color.FromArgb (0xE9, 0xF0, 0xF9), Color.FromArgb (0xD8, 0xE6, 0xF9), Color.FromArgb (0xE9, 0xF0, 0xF9) },
         };
 
         private static readonly Palette Disabled = new Palette {
-            Strip = new SKColor (0xCB, 0xCB, 0xCB), ContentFill = new SKColor (0xD9, 0xD9, 0xD9), Border = new SKColor (0xA7, 0xA7, 0xA7),
-            Shadow = new SKColor (0xD2, 0xD2, 0xD2), Text = new SKColor (0x7B, 0x7B, 0x7B), Arrow = new SKColor (0xD5, 0xD5, 0xD5),
-            Close = new SKColor (0x7B, 0x7B, 0x7B),
+            Strip = Color.FromArgb (0xCB, 0xCB, 0xCB), ContentFill = Color.FromArgb (0xD9, 0xD9, 0xD9), Border = Color.FromArgb (0xA7, 0xA7, 0xA7),
+            Shadow = Color.FromArgb (0xD2, 0xD2, 0xD2), Text = Color.FromArgb (0x7B, 0x7B, 0x7B), Arrow = Color.FromArgb (0xD5, 0xD5, 0xD5),
+            Close = Color.FromArgb (0x7B, 0x7B, 0x7B),
         };
 
         // The arrows once the tabs overflow and they scroll them: the close cross's colour.
-        private static readonly SKColor ActiveArrow = new SKColor (0x15, 0x42, 0x8B);
+        private static readonly Color ActiveArrow = Color.FromArgb (0x15, 0x42, 0x8B);
 
         internal Majorsilence.Forms.Drawing.Font CaptionFont => view.HasOwnFont ? view.Font : ThemeFont;
 
@@ -157,7 +157,7 @@ namespace Majorsilence.Forms.Telerik
 
             using var paint = new SKPaint { IsAntialias = true };
 
-            paint.Color = palette.Strip;
+            paint.Color = palette.Strip.ToSKColor ();
             canvas.DrawRect (new SKRect (0, 0, D (Width), D (Height)), paint);
 
             // The content: its outside line, then its fill and frame over it.
@@ -167,15 +167,15 @@ namespace Majorsilence.Forms.Telerik
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = one;
-            paint.Color = palette.Shadow;
+            paint.Color = palette.Shadow.ToSKColor ();
             canvas.DrawRoundRect (new SKRect (frame.Left + one, frame.Top + one, frame.Right + one, frame.Bottom + one), radius, radius, paint);
 
             paint.Style = SKPaintStyle.Fill;
-            paint.Color = palette.ContentFill;
+            paint.Color = palette.ContentFill.ToSKColor ();
             canvas.DrawRoundRect (frame, radius, radius, paint);
 
             paint.Style = SKPaintStyle.Stroke;
-            paint.Color = palette.Border;
+            paint.Color = palette.Border.ToSKColor ();
             canvas.DrawRoundRect (frame, radius, radius, paint);
 
             var strip = view.TabStrip;
@@ -209,7 +209,7 @@ namespace Majorsilence.Forms.Telerik
         private static readonly float[] SelectedStops = { 0f, 0.15f, 0.15f, 1f };
 
         // The selected tab: open at the bottom, where it runs into the content, its top corners rounded.
-        private static void PaintSelectedTab (SKCanvas canvas, SKPaint paint, Rectangle bounds, SKColor[] fill, SKColor border, Func<float, float> D)
+        private static void PaintSelectedTab (SKCanvas canvas, SKPaint paint, Rectangle bounds, Color[] fill, Color border, Func<float, float> D)
         {
             var one = D (1);
             var left = D (bounds.Left) + one / 2;
@@ -228,7 +228,7 @@ namespace Majorsilence.Forms.Telerik
 
             var inside = new SKRect (D (bounds.Left) + one, D (bounds.Top) + one, D (bounds.Right) - one, bottom);
 
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, inside.Top), new SKPoint (0, inside.Bottom), fill,
+            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, inside.Top), new SKPoint (0, inside.Bottom), fill.ToSKColors (),
                        SelectedStops, SKShaderTileMode.Clamp)) {
                 paint.Style = SKPaintStyle.Fill;
                 paint.Shader = shader;
@@ -241,12 +241,12 @@ namespace Majorsilence.Forms.Telerik
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = one;
-            paint.Color = border;
+            paint.Color = border.ToSKColor ();
             canvas.DrawPath (path, paint);
         }
 
         // The caption, left-aligned and centred down the tab inside its padding.
-        private void PaintCaption (PaintEventArgs e, Majorsilence.Forms.TabStripItem tab, Rectangle bounds, SKColor colour)
+        private void PaintCaption (PaintEventArgs e, Majorsilence.Forms.TabStripItem tab, Rectangle bounds, Color colour)
         {
             if (string.IsNullOrEmpty (tab.Text))
                 return;
@@ -259,7 +259,7 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // A 4 x 8 triangle pointing back or forward, in the middle of its button.
-        private static void PaintArrow (SKCanvas canvas, SKPaint paint, Rectangle button, bool back, SKColor colour, Func<float, float> D)
+        private static void PaintArrow (SKCanvas canvas, SKPaint paint, Rectangle button, bool back, Color colour, Func<float, float> D)
         {
             var x = button.Left + 6f;
             var y = button.Top + 4f;
@@ -278,19 +278,19 @@ namespace Majorsilence.Forms.Telerik
 
             path.Close ();
             paint.Style = SKPaintStyle.Fill;
-            paint.Color = colour;
+            paint.Color = colour.ToSKColor ();
             canvas.DrawPath (path, paint);
         }
 
         // An 8 x 8 cross in the middle of its button.
-        private static void PaintClose (SKCanvas canvas, SKPaint paint, Rectangle button, SKColor colour, Func<float, float> D)
+        private static void PaintClose (SKCanvas canvas, SKPaint paint, Rectangle button, Color colour, Func<float, float> D)
         {
             var x = button.Left + 4.5f;
             var y = button.Top + 4.5f;
 
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = D (1.5f);
-            paint.Color = colour;
+            paint.Color = colour.ToSKColor ();
             canvas.DrawLine (D (x), D (y), D (x + 7), D (y + 7), paint);
             canvas.DrawLine (D (x + 7), D (y), D (x), D (y + 7), paint);
         }

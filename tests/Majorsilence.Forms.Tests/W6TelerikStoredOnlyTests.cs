@@ -61,7 +61,7 @@ public class W6TelerikStoredOnlyTests
 
             style.ForeColor = Color.Red;
             PaintSurface.Render (grid).Dispose ();
-            Assert.Equal (new SKColor (255, 0, 0), ((DataGridView) grid).Rows[1].Cells[0].Style.ForegroundColorSK);
+            Assert.Equal (new SKColor (255, 0, 0), (((DataGridView) grid).Rows[1].Cells[0].Style.ForegroundPaintColor)?.ToSKColor ());
 
             style.Reset ();
             Assert.False (IsMagenta (CellFill (grid)), "Reset should take the fill away again");
@@ -235,7 +235,7 @@ public class W6TelerikStoredOnlyTests
         // theme that colours ToolBar -- the toolbar is how the bar is built, not a second surface.
         bar.Width = 600;
         bar.Height = 46;
-        bar.Style.BackgroundColorSK = new SKColor (255, 0, 255);
+        bar.Style.BackgroundPaintColor = (new SKColor (255, 0, 255)).ToDrawingColor ();
         Theme.LoadFromCss ("ToolBar { background-color: #00ff00; }");
         try {
             using (var bitmap = PaintSurface.RenderOnForm (bar)) {

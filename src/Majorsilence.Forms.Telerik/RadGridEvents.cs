@@ -67,9 +67,9 @@ namespace Majorsilence.Forms.Telerik
         internal void ApplyTo (DataGridViewCell cell)
         {
             if (customize_fill && draw_fill && back_color != Color.Empty)
-                cell.Style.BackgroundColorSK = back_color.ToSKColor ();
+                cell.Style.BackgroundPaintColor = back_color.ToPaintColor ();
             if (fore_color != Color.Empty)
-                cell.Style.ForegroundColorSK = fore_color.ToSKColor ();
+                cell.Style.ForegroundPaintColor = fore_color.ToPaintColor ();
             if (alignment_set)
                 cell.Style.Alignment = (DataGridViewContentAlignment) (int) alignment;
 

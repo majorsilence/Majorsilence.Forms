@@ -377,92 +377,58 @@ namespace Majorsilence.Forms
         // --- typed tokens (one per Theme property) -----------------------------------------------
 
         /// <summary>See <see cref="Theme.AccentColor"/>.</summary>
-        public System.Drawing.Color AccentColor { get => AccentColorSK.ToDrawingColor (); set => AccentColorSK = value.ToSKColor (); }
-
-        internal SKColor AccentColorSK { get => Get<SKColor> (nameof (AccentColor)); set => Set (nameof (AccentColor), value); }
+        public System.Drawing.Color AccentColor { get => Get<System.Drawing.Color> (nameof (AccentColor)); set => Set (nameof (AccentColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.AccentColor2"/>.</summary>
-        public System.Drawing.Color AccentColor2 { get => AccentColor2SK.ToDrawingColor (); set => AccentColor2SK = value.ToSKColor (); }
-
-        internal SKColor AccentColor2SK { get => Get<SKColor> (nameof (AccentColor2)); set => Set (nameof (AccentColor2), value); }
+        public System.Drawing.Color AccentColor2 { get => Get<System.Drawing.Color> (nameof (AccentColor2)); set => Set (nameof (AccentColor2), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.BackgroundColor"/>.</summary>
-        public System.Drawing.Color BackgroundColor { get => BackgroundColorSK.ToDrawingColor (); set => BackgroundColorSK = value.ToSKColor (); }
-
-        internal SKColor BackgroundColorSK { get => Get<SKColor> (nameof (BackgroundColor)); set => Set (nameof (BackgroundColor), value); }
+        public System.Drawing.Color BackgroundColor { get => Get<System.Drawing.Color> (nameof (BackgroundColor)); set => Set (nameof (BackgroundColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.BorderLowColor"/>.</summary>
-        public System.Drawing.Color BorderLowColor { get => BorderLowColorSK.ToDrawingColor (); set => BorderLowColorSK = value.ToSKColor (); }
-
-        internal SKColor BorderLowColorSK { get => Get<SKColor> (nameof (BorderLowColor)); set => Set (nameof (BorderLowColor), value); }
+        public System.Drawing.Color BorderLowColor { get => Get<System.Drawing.Color> (nameof (BorderLowColor)); set => Set (nameof (BorderLowColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.BorderMidColor"/>.</summary>
-        public System.Drawing.Color BorderMidColor { get => BorderMidColorSK.ToDrawingColor (); set => BorderMidColorSK = value.ToSKColor (); }
-
-        internal SKColor BorderMidColorSK { get => Get<SKColor> (nameof (BorderMidColor)); set => Set (nameof (BorderMidColor), value); }
+        public System.Drawing.Color BorderMidColor { get => Get<System.Drawing.Color> (nameof (BorderMidColor)); set => Set (nameof (BorderMidColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.BorderHighColor"/>.</summary>
-        public System.Drawing.Color BorderHighColor { get => BorderHighColorSK.ToDrawingColor (); set => BorderHighColorSK = value.ToSKColor (); }
-
-        internal SKColor BorderHighColorSK { get => Get<SKColor> (nameof (BorderHighColor)); set => Set (nameof (BorderHighColor), value); }
+        public System.Drawing.Color BorderHighColor { get => Get<System.Drawing.Color> (nameof (BorderHighColor)); set => Set (nameof (BorderHighColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlLowColor"/>.</summary>
-        public System.Drawing.Color ControlLowColor { get => ControlLowColorSK.ToDrawingColor (); set => ControlLowColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlLowColorSK { get => Get<SKColor> (nameof (ControlLowColor)); set => Set (nameof (ControlLowColor), value); }
+        public System.Drawing.Color ControlLowColor { get => Get<System.Drawing.Color> (nameof (ControlLowColor)); set => Set (nameof (ControlLowColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlMidColor"/>.</summary>
-        public System.Drawing.Color ControlMidColor { get => ControlMidColorSK.ToDrawingColor (); set => ControlMidColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlMidColorSK { get => Get<SKColor> (nameof (ControlMidColor)); set => Set (nameof (ControlMidColor), value); }
+        public System.Drawing.Color ControlMidColor { get => Get<System.Drawing.Color> (nameof (ControlMidColor)); set => Set (nameof (ControlMidColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlMidHighColor"/>.</summary>
-        public System.Drawing.Color ControlMidHighColor { get => ControlMidHighColorSK.ToDrawingColor (); set => ControlMidHighColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlMidHighColorSK { get => Get<SKColor> (nameof (ControlMidHighColor)); set => Set (nameof (ControlMidHighColor), value); }
+        public System.Drawing.Color ControlMidHighColor { get => Get<System.Drawing.Color> (nameof (ControlMidHighColor)); set => Set (nameof (ControlMidHighColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlHighColor"/>.</summary>
-        public System.Drawing.Color ControlHighColor { get => ControlHighColorSK.ToDrawingColor (); set => ControlHighColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlHighColorSK { get => Get<SKColor> (nameof (ControlHighColor)); set => Set (nameof (ControlHighColor), value); }
+        public System.Drawing.Color ControlHighColor { get => Get<System.Drawing.Color> (nameof (ControlHighColor)); set => Set (nameof (ControlHighColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlVeryHighColor"/>.</summary>
-        public System.Drawing.Color ControlVeryHighColor { get => ControlVeryHighColorSK.ToDrawingColor (); set => ControlVeryHighColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlVeryHighColorSK { get => Get<SKColor> (nameof (ControlVeryHighColor)); set => Set (nameof (ControlVeryHighColor), value); }
+        public System.Drawing.Color ControlVeryHighColor { get => Get<System.Drawing.Color> (nameof (ControlVeryHighColor)); set => Set (nameof (ControlVeryHighColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlHighlightLowColor"/>.</summary>
-        public System.Drawing.Color ControlHighlightLowColor { get => ControlHighlightLowColorSK.ToDrawingColor (); set => ControlHighlightLowColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlHighlightLowColorSK { get => Get<SKColor> (nameof (ControlHighlightLowColor)); set => Set (nameof (ControlHighlightLowColor), value); }
+        public System.Drawing.Color ControlHighlightLowColor { get => Get<System.Drawing.Color> (nameof (ControlHighlightLowColor)); set => Set (nameof (ControlHighlightLowColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlHighlightMidColor"/>.</summary>
-        public System.Drawing.Color ControlHighlightMidColor { get => ControlHighlightMidColorSK.ToDrawingColor (); set => ControlHighlightMidColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlHighlightMidColorSK { get => Get<SKColor> (nameof (ControlHighlightMidColor)); set => Set (nameof (ControlHighlightMidColor), value); }
+        public System.Drawing.Color ControlHighlightMidColor { get => Get<System.Drawing.Color> (nameof (ControlHighlightMidColor)); set => Set (nameof (ControlHighlightMidColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ControlHighlightHighColor"/>.</summary>
-        public System.Drawing.Color ControlHighlightHighColor { get => ControlHighlightHighColorSK.ToDrawingColor (); set => ControlHighlightHighColorSK = value.ToSKColor (); }
-
-        internal SKColor ControlHighlightHighColorSK { get => Get<SKColor> (nameof (ControlHighlightHighColor)); set => Set (nameof (ControlHighlightHighColor), value); }
+        public System.Drawing.Color ControlHighlightHighColor { get => Get<System.Drawing.Color> (nameof (ControlHighlightHighColor)); set => Set (nameof (ControlHighlightHighColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.FontSize"/>.</summary>
         public int FontSize { get => Get<int> (nameof (FontSize)); set => Set (nameof (FontSize), value); }
 
         /// <summary>See <see cref="Theme.ForegroundColor"/>.</summary>
-        public System.Drawing.Color ForegroundColor { get => ForegroundColorSK.ToDrawingColor (); set => ForegroundColorSK = value.ToSKColor (); }
-
-        internal SKColor ForegroundColorSK { get => Get<SKColor> (nameof (ForegroundColor)); set => Set (nameof (ForegroundColor), value); }
+        public System.Drawing.Color ForegroundColor { get => Get<System.Drawing.Color> (nameof (ForegroundColor)); set => Set (nameof (ForegroundColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ForegroundColorOnAccent"/>.</summary>
-        public System.Drawing.Color ForegroundColorOnAccent { get => ForegroundColorOnAccentSK.ToDrawingColor (); set => ForegroundColorOnAccentSK = value.ToSKColor (); }
-
-        internal SKColor ForegroundColorOnAccentSK { get => Get<SKColor> (nameof (ForegroundColorOnAccent)); set => Set (nameof (ForegroundColorOnAccent), value); }
+        public System.Drawing.Color ForegroundColorOnAccent { get => Get<System.Drawing.Color> (nameof (ForegroundColorOnAccent)); set => Set (nameof (ForegroundColorOnAccent), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ForegroundDisabledColor"/>.</summary>
-        public System.Drawing.Color ForegroundDisabledColor { get => ForegroundDisabledColorSK.ToDrawingColor (); set => ForegroundDisabledColorSK = value.ToSKColor (); }
-
-        internal SKColor ForegroundDisabledColorSK { get => Get<SKColor> (nameof (ForegroundDisabledColor)); set => Set (nameof (ForegroundDisabledColor), value); }
+        public System.Drawing.Color ForegroundDisabledColor { get => Get<System.Drawing.Color> (nameof (ForegroundDisabledColor)); set => Set (nameof (ForegroundDisabledColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.ItemFontSize"/>.</summary>
         public int ItemFontSize { get => Get<int> (nameof (ItemFontSize)); set => Set (nameof (ItemFontSize), value); }
@@ -471,14 +437,10 @@ namespace Majorsilence.Forms
         public int RootFontSize { get => Get<int> (nameof (RootFontSize)); set => Set (nameof (RootFontSize), value); }
 
         /// <summary>See <see cref="Theme.TextSelectionBackgroundColor"/>.</summary>
-        public System.Drawing.Color TextSelectionBackgroundColor { get => TextSelectionBackgroundColorSK.ToDrawingColor (); set => TextSelectionBackgroundColorSK = value.ToSKColor (); }
-
-        internal SKColor TextSelectionBackgroundColorSK { get => Get<SKColor> (nameof (TextSelectionBackgroundColor)); set => Set (nameof (TextSelectionBackgroundColor), value); }
+        public System.Drawing.Color TextSelectionBackgroundColor { get => Get<System.Drawing.Color> (nameof (TextSelectionBackgroundColor)); set => Set (nameof (TextSelectionBackgroundColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.WarningHighlightColor"/>.</summary>
-        public System.Drawing.Color WarningHighlightColor { get => WarningHighlightColorSK.ToDrawingColor (); set => WarningHighlightColorSK = value.ToSKColor (); }
-
-        internal SKColor WarningHighlightColorSK { get => Get<SKColor> (nameof (WarningHighlightColor)); set => Set (nameof (WarningHighlightColor), value); }
+        public System.Drawing.Color WarningHighlightColor { get => Get<System.Drawing.Color> (nameof (WarningHighlightColor)); set => Set (nameof (WarningHighlightColor), value.ToPaintColor ()); }
 
         /// <summary>See <see cref="Theme.UIFont"/>. A typeface the system cannot find by name is registered privately, as there.</summary>
         internal SKTypeface UIFont { get => Get<SKTypeface> (nameof (UIFont)); set => Set (nameof (UIFont), Theme.RegisterScopedFont (value)); }

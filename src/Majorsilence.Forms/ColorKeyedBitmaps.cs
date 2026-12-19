@@ -14,14 +14,14 @@ namespace Majorsilence.Forms
 
         private sealed class Entry
         {
-            internal SKColor Key;
+            internal System.Drawing.Color Key;
             internal SKBitmap? Keyed;
         }
 
         /// <summary>The bitmap with every pixel of <paramref name="key"/> made transparent; the source itself when the key is transparent.</summary>
-        internal static SKBitmap Apply (SKBitmap source, SKColor key)
+        internal static SKBitmap Apply (SKBitmap source, System.Drawing.Color key)
         {
-            if (key.Alpha == 0)
+            if (key.A == 0)
                 return source;
 
             var entry = cache.GetValue (source, _ => new Entry ());
@@ -35,7 +35,7 @@ namespace Majorsilence.Forms
             return entry.Keyed;
         }
 
-        private static SKBitmap Build (SKBitmap source, SKColor key)
+        private static SKBitmap Build (SKBitmap source, System.Drawing.Color key)
         {
             // Read once: each read is a call into Skia, and in a 32-bit process an inlined one costs stack
             // until this method returns (see SkiaCalls).
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms
             for (var y = 0; y < height; y++)
                 for (var x = 0; x < width; x++) {
                     var pixel = SkiaCalls.GetPixel (source, x, y);
-                    SkiaCalls.SetPixel (result, x, y, pixel.Red == key.Red && pixel.Green == key.Green && pixel.Blue == key.Blue ? SKColors.Transparent : pixel);
+                    SkiaCalls.SetPixel (result, x, y, pixel.Red == key.R && pixel.Green == key.G && pixel.Blue == key.B ? SKColors.Transparent : pixel);
                 }
 
             return result;

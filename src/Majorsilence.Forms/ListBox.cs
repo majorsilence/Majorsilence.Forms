@@ -100,8 +100,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColorSK = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColorSK = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundPaintColor = SystemColors.Highlight.ToPaintColor ();
+                style.ForegroundPaintColor = SystemColors.HighlightText.ToPaintColor ();
             });
 
         // Upstream's list box scrolls a selection set in code into view, the least distance: measured on WinForms, a
@@ -885,7 +885,7 @@ namespace Majorsilence.Forms
 
                 canvas.Save ();
                 canvas.ClipRect (exposed.ToSKRect ());
-                canvas.Clear (GetEffectiveBackgroundColor ());
+                canvas.Clear (GetEffectiveBackgroundColor ().ToSKColor ());
 
                 var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
                 RenderManager.Render (this, new PaintEventArgs (info, canvas, paint.Render, Scaling));

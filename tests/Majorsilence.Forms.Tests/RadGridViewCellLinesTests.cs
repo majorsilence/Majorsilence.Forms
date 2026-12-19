@@ -40,7 +40,7 @@ namespace Majorsilence.Forms.Tests
         private static (SKColor Line, System.Func<int, int, SKColor> At, SKBitmap Bitmap) Capture (Form form)
         {
             var bitmap = SKBitmap.Decode (HeadlessRenderer.CapturePng (form, 400, 200));
-            return (Theme.BorderLowColorSK, (x, y) => bitmap.GetPixel (x, y), bitmap);
+            return (Theme.BorderLowColor.ToSKColor (), (x, y) => bitmap.GetPixel (x, y), bitmap);
         }
 
         [Fact]

@@ -188,7 +188,7 @@ namespace Majorsilence.Forms
 
             // Upstream's OriginalOptions.CustomTransparentColor: this colour replaces the list's own key.
             Store (null, PixelsOf (value), bitmap => {
-                var keyed = ColorKeyedBitmaps.Apply (bitmap, key);
+                var keyed = ColorKeyedBitmaps.Apply (bitmap, key.ToDrawingColor ());
                 return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.BitmapCopy.Of (keyed)!;
             });
 

@@ -46,7 +46,7 @@ namespace Majorsilence.Forms
                     return;
 
                 if (Alpha < 255) {
-                    using var layer = new SKPaint { Color = new SKColor (0, 0, 0, Alpha) };
+                    using var layer = new SKPaint { Color = Color.FromArgb (Alpha, 0, 0, 0).ToSKColor () };
                     e.Canvas.SaveLayer (layer);
                 } else
                     e.Canvas.Save ();
@@ -557,8 +557,8 @@ namespace Majorsilence.Forms
                     text = ToolTipTitle + Environment.NewLine + text;
 
                 popup_label.Text = text;
-                popup_label.Style.BackgroundColorSK = BackColor.ToSKColor ();
-                popup_label.Style.ForegroundColorSK = ForeColor.ToSKColor ();
+                popup_label.Style.BackgroundPaintColor = BackColor.ToPaintColor ();
+                popup_label.Style.ForegroundPaintColor = ForeColor.ToPaintColor ();
 
                 // ToolTipIcon (W6 mechanisms): the glyph takes a band at the leading edge.
                 popup_label.Icon = ToolTipIcon;

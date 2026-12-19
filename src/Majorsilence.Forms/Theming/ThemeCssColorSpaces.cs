@@ -84,16 +84,16 @@ namespace Majorsilence.Forms
 
         // ---- to and from SKColor ------------------------------------------------------------------
 
-        public static CssColor FromSKColor (SKColor color, CssColorSpace space)
+        public static CssColor FromSKColor (System.Drawing.Color color, CssColorSpace space)
         {
-            var srgb = new CssColor (color.Red / 255.0, color.Green / 255.0, color.Blue / 255.0, color.Alpha / 255.0);
+            var srgb = new CssColor (color.R / 255.0, color.G / 255.0, color.B / 255.0, color.A / 255.0);
             return space == CssColorSpace.Srgb ? srgb : Convert (srgb, CssColorSpace.Srgb, space);
         }
 
-        public static SKColor ToSKColor (CssColor color, CssColorSpace space)
+        public static System.Drawing.Color ToSKColor (CssColor color, CssColorSpace space)
         {
             var srgb = GamutMapToSrgb (color, space);
-            return new SKColor (Byte (srgb.C0 * 255), Byte (srgb.C1 * 255), Byte (srgb.C2 * 255), Byte (color.Alpha * 255));
+            return System.Drawing.Color.FromArgb (Byte (color.Alpha * 255), Byte (srgb.C0 * 255), Byte (srgb.C1 * 255), Byte (srgb.C2 * 255));
         }
 
         private static byte Byte (double value) => (byte) MathCompat.Clamp (Math.Round (value), 0, 255);

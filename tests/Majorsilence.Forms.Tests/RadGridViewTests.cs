@@ -873,7 +873,7 @@ namespace Majorsilence.Forms.Tests
             var dave = dgv.Rows[3];     // 105000 → matches
             grid.RaiseRowFormatting (dave, 3);
             grid.RaiseCellFormatting (dave, 3, col);
-            Assert.Equal (new SkiaSharp.SKColor (255, 0, 0), dave.Cells[col].Style.BackgroundColorSK);
+            Assert.Equal (new SkiaSharp.SKColor (255, 0, 0), dave.Cells[col].Style.BackgroundPaintColor?.ToSKColor ());
 
             var bob = dgv.Rows[1];      // 48000 → no match
             grid.RaiseRowFormatting (bob, 1);
@@ -897,7 +897,7 @@ namespace Majorsilence.Forms.Tests
 
             var yellow = new SkiaSharp.SKColor (255, 255, 0);
             foreach (DataGridViewCell cell in dave.Cells)
-                Assert.Equal (yellow, cell.Style.BackgroundColorSK);
+                Assert.Equal (yellow, cell.Style.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]

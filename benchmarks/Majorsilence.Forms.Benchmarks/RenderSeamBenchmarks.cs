@@ -160,7 +160,7 @@ public class RenderSeamBenchmarks
         var skColor = SystemColorPalette.ToSKColor (color);
         for (var i = 0; i < Iterations / 10; i++)
             rawCanvas.DrawText ("Customer 4821 \u00e9t\u00e9 \u65e5\u672c", typeface, 16,
-                new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20), skColor, ContentAlignment.TopLeft);
+                new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20), skColor.ToDrawingColor (), ContentAlignment.TopLeft);
     }
 
     [Benchmark, BenchmarkCategory ("RichText")]
@@ -174,7 +174,7 @@ public class RenderSeamBenchmarks
     [System.Runtime.CompilerServices.MethodImpl (System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void SeamTextBlock (SKCanvas canvas, string text, Font font, Color color, System.Drawing.Rectangle bounds)
         => canvas.DrawText (text, font.GetSKTypeface (), (int)Math.Round (font.PixelSize), bounds,
-            SystemColorPalette.ToSKColor (color), ContentAlignment.TopLeft);
+            SystemColorPalette.Resolve (color), ContentAlignment.TopLeft);
 
     // Neutral enum to SkiaSharp enum: a cast (same layout, pinned by RenderSeamTests) against the switch a
     // differently numbered neutral enum would need. The sum keeps the JIT from discarding the loop.

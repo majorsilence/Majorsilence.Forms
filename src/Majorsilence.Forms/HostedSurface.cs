@@ -69,7 +69,7 @@ namespace Majorsilence.Forms
             (style) => {
                 // Transparent by default so the host's own background shows through; callers can set a
                 // solid colour (e.g. Theme.BackgroundColor) on the instance Style for an opaque panel.
-                style.BackgroundColorSK = SkiaSharp.SKColors.Transparent;
+                style.BackgroundPaintColor = System.Drawing.Color.FromArgb (0, 255, 255, 255);
             });
 
         /// <summary>Gets the ControlStyle properties for this instance of the surface.</summary>

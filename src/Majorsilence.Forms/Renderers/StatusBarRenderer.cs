@@ -62,8 +62,8 @@ namespace Majorsilence.Forms.Renderers
 
             // Sunken: dark top-left, light bottom-right. Raised is the reverse.
             var sunken = panel.BorderStyle == StatusBarPanelBorderStyle.Sunken;
-            var top_left = sunken ? Theme.BorderMidColorSK : Theme.ControlHighColorSK;
-            var bottom_right = sunken ? Theme.ControlHighColorSK : Theme.BorderMidColorSK;
+            var top_left = sunken ? Theme.BorderMidColor : Theme.ControlHighColor;
+            var bottom_right = sunken ? Theme.ControlHighColor : Theme.BorderMidColor;
 
             e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
             e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms.Renderers
                     var x = client.Right - step * (run + 1) + step * n;
                     var y = client.Bottom - step * (n + 1);
 
-                    e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColorSK);
+                    e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
                 }
             }
         }

@@ -1979,7 +1979,7 @@ namespace Majorsilence.Forms
                 return null;
 
             var paint = t_child_paint ??= new SKPaint ();
-            paint.Color = SKColors.White.WithAlpha ((byte) Math.Round (Math.Max (0f, opacity) * 255));
+            paint.Color = Color.FromArgb (255, 255, 255).WithAlpha ((byte) Math.Round (Math.Max (0f, opacity) * 255)).ToSKColor ();
             return paint;
         }
 
@@ -2039,7 +2039,7 @@ namespace Majorsilence.Forms
 
             // As for the background: upstream's frame colour for this type when the control has none of its own.
             if (Style.Border.Color is null && UpstreamDefaultBorderColor is { } frame)
-                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { ColorSK = frame } });
+                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
             else
                 e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
         }
@@ -2048,7 +2048,7 @@ namespace Majorsilence.Forms
         /// The border colour upstream gives this control when it has none of its own, where that differs
         /// from the theme's: a grid's FixedSingle frame (SystemColors.WindowFrame). Null takes the theme's.
         /// </summary>
-        internal virtual SKColor? UpstreamDefaultBorderColor => null;
+        internal virtual Color? UpstreamDefaultBorderColor => null;
 
         /// <summary>
         /// Resolves the control's effective background the way WinForms' ambient BackColor does: an
@@ -2057,16 +2057,16 @@ namespace Majorsilence.Forms
         /// window's background (WinForms ambience terminates at Form.BackColor) and only then the
         /// theme default.
         /// </summary>
-        internal SKColor GetEffectiveBackgroundColor () => EffectiveBackgroundColorFor (CurrentStyle);
+        internal Color GetEffectiveBackgroundColor () => EffectiveBackgroundColorFor (CurrentStyle);
 
         // Whether this control's background covers its back buffer opaquely, so text drawn on it can take subpixel
         // edging (BufferCanvas.Open). A transparent control, or one whose background resolves to a translucent
         // colour, leaves the buffer see-through.
         internal bool PaintsOpaqueBackground
-            => !behaviors.HasFlag (ControlBehaviors.Transparent) && GetEffectiveBackgroundColor ().Alpha == 255;
+            => !behaviors.HasFlag (ControlBehaviors.Transparent) && GetEffectiveBackgroundColor ().A == 255;
 
         // The same resolution for a given current style, so a transition can resolve both of its ends the way painting will.
-        private SKColor EffectiveBackgroundColorFor (ControlStyle current)
+        private Color EffectiveBackgroundColorFor (ControlStyle current)
         {
             // Where upstream's colour stands in for the control's own as well (see UpstreamAmbientBackColor).
             if (UpstreamAmbientBackColor is { } ambient)
@@ -2081,7 +2081,7 @@ namespace Majorsilence.Forms
             // the type default, not to this instance, so a focused button with an explicit BackColor drew the
             // default face instead.
             if (Style.BackgroundColor is { } own_back && IsFocusStyle (current))
-                return own_back.ToSKColor ();
+                return own_back.ToPaintColor ();
 
             var chain = current.TryGetBackgroundColor ();
             if (chain is not null)
@@ -2093,11 +2093,11 @@ namespace Majorsilence.Forms
             // Ambience terminates at the hosting window (WinForms: Form.BackColor) -- but a fully
             // transparent window background is an embedding artifact (HostedSurface composites over
             // its host), not an ambient color; fall through to the theme for it.
-            var window = FindWindow ()?.CurrentStyle.GetBackgroundColorSK ();
-            if (window is { Alpha: > 0 })
+            var window = FindWindow ()?.CurrentStyle.GetBackgroundColor ();
+            if (window is { A: > 0 })
                 return window.Value;
 
-            return Theme.BackgroundColorSK;
+            return Theme.BackgroundColor;
         }
 
         /// <summary>
@@ -2105,13 +2105,13 @@ namespace Majorsilence.Forms
         /// from the theme's: a text or list box's white field (SystemColors.Window) once the app has
         /// chosen a font. Null takes the theme's.
         /// </summary>
-        internal virtual SKColor? UpstreamDefaultBackColor => null;
+        internal virtual Color? UpstreamDefaultBackColor => null;
 
         /// <summary>
         /// The background upstream paints this control with, and its children inherit, even where its own
         /// colour is the default one assigned explicitly: a themed TabPage's body. Null where there is none.
         /// </summary>
-        internal virtual SKColor? UpstreamAmbientBackColor => null;
+        internal virtual Color? UpstreamAmbientBackColor => null;
 
         /// <summary>
         /// Resolves the control's effective foreground the way WinForms' ambient ForeColor does: an
@@ -2121,13 +2121,13 @@ namespace Majorsilence.Forms
         /// default. Drawing resolves through here too, so what <see cref="ForeColor"/> reports and
         /// what is painted cannot disagree.
         /// </summary>
-        internal SKColor GetEffectiveForegroundColor () => EffectiveForegroundColorFor (CurrentStyle);
+        internal Color GetEffectiveForegroundColor () => EffectiveForegroundColorFor (CurrentStyle);
 
-        private SKColor EffectiveForegroundColorFor (ControlStyle current)
+        private Color EffectiveForegroundColorFor (ControlStyle current)
         {
             // As for BackColor: the control's own ForeColor outlasts focus.
             if (Style.ForegroundColor is { } own_fore && IsFocusStyle (current))
-                return own_fore.ToSKColor ();
+                return own_fore.ToPaintColor ();
 
             var chain = current.TryGetForegroundColor ();
             if (chain is not null)
@@ -2136,7 +2136,7 @@ namespace Majorsilence.Forms
             if (Parent is not null)
                 return Parent.GetEffectiveForegroundColor ();
 
-            return FindWindow ()?.CurrentStyle.TryGetForegroundColor () ?? Theme.ForegroundColorSK;
+            return FindWindow ()?.CurrentStyle.TryGetForegroundColor () ?? Theme.ForegroundColor;
         }
 
         /// <summary>
@@ -3519,16 +3519,16 @@ namespace Majorsilence.Forms
         public virtual System.Drawing.Color BackColor {
             // Ambient like WinForms: with no explicit color anywhere in the style chain, the value
             // reflects the parent control's effective background.
-            get => GetEffectiveBackgroundColor ().ToDrawingColor ();
+            get => GetEffectiveBackgroundColor ();
             set {
-                var color = value.ToSKColor ();
+                var color = value.ToPaintColor ();
 
                 // Only a real change notifies -- assigning the same color again must not fire
                 // BackColorChanged (nor re-cascade it to every child).
-                if (Style.BackgroundColorSK == color)
+                if (Style.BackgroundPaintColor == color)
                     return;
 
-                Style.BackgroundColorSK = color;
+                Style.BackgroundPaintColor = color;
                 OnBackColorChanged (EventArgs.Empty);
             }
         }
@@ -3540,14 +3540,14 @@ namespace Majorsilence.Forms
         public virtual System.Drawing.Color ForeColor {
             // Ambient like WinForms: with no explicit color anywhere in the style chain, the value
             // reflects the parent control's effective foreground.
-            get => GetEffectiveForegroundColor ().ToDrawingColor ();
+            get => GetEffectiveForegroundColor ();
             set {
-                var color = value.ToSKColor ();
+                var color = value.ToPaintColor ();
 
-                if (Style.ForegroundColorSK == color)
+                if (Style.ForegroundPaintColor == color)
                     return;
 
-                Style.ForegroundColorSK = color;
+                Style.ForegroundPaintColor = color;
                 OnForeColorChanged (EventArgs.Empty);
             }
         }

@@ -50,7 +50,7 @@ public class SelectedTextClipTests
         var font = new Font ("Microsoft Sans Serif", 22f, FontStyle.Regular);
         var block = TextMeasurer.CreateTextBlock ("Customer Code", font.GetSKTypeface (),
             (int) System.Math.Round (font.PixelSize), new System.Drawing.Size (180, int.MaxValue),
-            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black,
+            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black.ToDrawingColor (),
             maxLines: 1, ellipsis: false);
         var measured = (int) block.MeasuredHeight;
 
@@ -140,7 +140,7 @@ public class SelectedTextClipTests
         var refFont = new Font ("Microsoft Sans Serif", FontPoints, FontStyle.Regular);
         var refBlock = TextMeasurer.CreateTextBlock ("Customer Code", refFont.GetSKTypeface (),
             (int) System.Math.Round (refFont.PixelSize), new System.Drawing.Size (180, int.MaxValue),
-            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black,
+            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black.ToDrawingColor (),
             maxLines: 1, ellipsis: false);
         var measured = (int) refBlock.MeasuredHeight;
 

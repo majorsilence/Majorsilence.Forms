@@ -228,8 +228,8 @@ namespace Majorsilence.Forms
         /// Gets or sets the color of the splitter.
         /// </summary>
         public System.Drawing.Color SplitterColor {
-            get => splitter.Style.GetBackgroundColorSK ().ToDrawingColor ();
-            set => splitter.Style.BackgroundColorSK = value.ToSKColor ();
+            get => splitter.Style.GetBackgroundColor ();
+            set => splitter.Style.BackgroundPaintColor = value.ToPaintColor ();
         }
 
         /// <summary>

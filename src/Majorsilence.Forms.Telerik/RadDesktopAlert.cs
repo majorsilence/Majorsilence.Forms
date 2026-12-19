@@ -194,7 +194,7 @@ namespace Majorsilence.Forms.Telerik
             }
 
             if (!AlertElement.BorderColor.IsEmpty) {
-                Style.Border.ColorSK = AlertElement.BorderColor.ToSKColor ();
+                Style.Border.Color = AlertElement.BorderColor.ToPaintColor ();
                 Style.Border.Width = 2;
             }
         }

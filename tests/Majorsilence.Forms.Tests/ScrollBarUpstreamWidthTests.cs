@@ -177,7 +177,7 @@ namespace Majorsilence.Forms.Tests
                 // The thumb sits at the top of the track, 17..33 logical; read the rows at 25 and at 150.
                 char Kind (int x, int y) {
                     var c = bitmap.GetPixel (x, y);
-                    return c == SKColors.White ? 'e' : c == ScrollBar.UpstreamTrack ? 't' : c == ScrollBar.UpstreamThumb ? 'T' : '?';
+                    return c == SKColors.White ? 'e' : c == ScrollBar.UpstreamTrack.ToSKColor () ? 't' : c == ScrollBar.UpstreamThumb.ToSKColor () ? 'T' : '?';
                 }
 
                 var top = (int) Math.Round (origin.Y * scale);
@@ -211,7 +211,7 @@ namespace Majorsilence.Forms.Tests
                 var scale = bitmap.Width / 100f;
                 var x = (int) Math.Round ((bar.Left + 8) * scale);
                 var rows = Enumerable.Range ((int) Math.Round (bar.Top * scale), bar.ScaledHeight)
-                    .Where (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack && c != SKColors.White)
+                    .Where (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack.ToSKColor () && c != SKColors.White)
                     .ToArray ();
                 var hit = RenderManager.GetRenderer<ScrollBarRenderer> ()!.GetThumbDragBounds (bar);
                 return ((rows.First () - bar.Top * scale) / scale, rows.Length / scale, (hit.Y + (hit.Height + 1) / 2f) / scale, 196 - 17);

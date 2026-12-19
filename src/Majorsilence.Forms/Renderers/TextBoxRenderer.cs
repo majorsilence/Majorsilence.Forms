@@ -14,7 +14,7 @@ namespace Majorsilence.Forms.Renderers
         // squiggle most word processors and browsers use for spelling errors.
         private const float SquiggleAmplitude = 1.5f;
         private const float SquigglePeriod = 4f;
-        private static readonly SKColor SquiggleColor = new SKColor (0xE8, 0x1E, 0x1E);
+        private static readonly Color SquiggleColor = Color.FromArgb (0xE8, 0x1E, 0x1E);
 
         /// <inheritdoc/>
         protected override void Render (TextBox control, PaintEventArgs e)
@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.Selected) {
                 var caret = control.CaretRectangle (GetCursorIndex (control));
-                e.Canvas.DrawRectangle (caret, Theme.ForegroundColorSK);
+                e.Canvas.DrawRectangle (caret, Theme.ForegroundColor);
             }
 
             e.Canvas.Restore ();

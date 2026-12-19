@@ -67,42 +67,24 @@ namespace Majorsilence.Forms
         /// The primary color uses for accents.
         /// </summary>
         public static System.Drawing.Color AccentColor {
-            get => AccentColorSK.ToDrawingColor ();
-            set => AccentColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor AccentColorSK {
-            get => GetValue<SKColor> (nameof (AccentColor));
-            set => SetValue (nameof (AccentColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (AccentColor));
+            set => SetValue (nameof (AccentColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The secondary color uses for accents.
         /// </summary>
         public static System.Drawing.Color AccentColor2 {
-            get => AccentColor2SK.ToDrawingColor ();
-            set => AccentColor2SK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor AccentColor2SK {
-            get => GetValue<SKColor> (nameof (AccentColor2));
-            set => SetValue (nameof (AccentColor2), value);
+            get => GetValue<System.Drawing.Color> (nameof (AccentColor2));
+            set => SetValue (nameof (AccentColor2), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The default background color of a Form and Control.
         /// </summary>
         public static System.Drawing.Color BackgroundColor {
-            get => BackgroundColorSK.ToDrawingColor ();
-            set => BackgroundColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor BackgroundColorSK {
-            get => GetValue<SKColor> (nameof (BackgroundColor));
-            set => SetValue (nameof (BackgroundColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (BackgroundColor));
+            set => SetValue (nameof (BackgroundColor), value.ToPaintColor ());
         }
 
         /// <summary>
@@ -120,154 +102,88 @@ namespace Majorsilence.Forms
         /// The low color used for Control borders.
         /// </summary>
         public static System.Drawing.Color BorderLowColor {
-            get => BorderLowColorSK.ToDrawingColor ();
-            set => BorderLowColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor BorderLowColorSK {
-            get => GetValue<SKColor> (nameof (BorderLowColor));
-            set => SetValue (nameof (BorderLowColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (BorderLowColor));
+            set => SetValue (nameof (BorderLowColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The mid color used for Control borders.
         /// </summary>
         public static System.Drawing.Color BorderMidColor {
-            get => BorderMidColorSK.ToDrawingColor ();
-            set => BorderMidColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor BorderMidColorSK {
-            get => GetValue<SKColor> (nameof (BorderMidColor));
-            set => SetValue (nameof (BorderMidColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (BorderMidColor));
+            set => SetValue (nameof (BorderMidColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The high color used for Control borders.
         /// </summary>
         public static System.Drawing.Color BorderHighColor {
-            get => BorderHighColorSK.ToDrawingColor ();
-            set => BorderHighColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor BorderHighColorSK {
-            get => GetValue<SKColor> (nameof (BorderHighColor));
-            set => SetValue (nameof (BorderHighColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (BorderHighColor));
+            set => SetValue (nameof (BorderHighColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The low color used for Controls.
         /// </summary>
         public static System.Drawing.Color ControlLowColor {
-            get => ControlLowColorSK.ToDrawingColor ();
-            set => ControlLowColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlLowColorSK {
-            get => GetValue<SKColor> (nameof (ControlLowColor));
-            set => SetValue (nameof (ControlLowColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlLowColor));
+            set => SetValue (nameof (ControlLowColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The mid color used for Controls.
         /// </summary>
         public static System.Drawing.Color ControlMidColor {
-            get => ControlMidColorSK.ToDrawingColor ();
-            set => ControlMidColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlMidColorSK {
-            get => GetValue<SKColor> (nameof (ControlMidColor));
-            set => SetValue (nameof (ControlMidColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlMidColor));
+            set => SetValue (nameof (ControlMidColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The mid-high color used for Controls.
         /// </summary>
         public static System.Drawing.Color ControlMidHighColor {
-            get => ControlMidHighColorSK.ToDrawingColor ();
-            set => ControlMidHighColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlMidHighColorSK {
-            get => GetValue<SKColor> (nameof (ControlMidHighColor));
-            set => SetValue (nameof (ControlMidHighColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlMidHighColor));
+            set => SetValue (nameof (ControlMidHighColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The high color used for Controls.
         /// </summary>
         public static System.Drawing.Color ControlHighColor {
-            get => ControlHighColorSK.ToDrawingColor ();
-            set => ControlHighColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlHighColorSK {
-            get => GetValue<SKColor> (nameof (ControlHighColor));
-            set => SetValue (nameof (ControlHighColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlHighColor));
+            set => SetValue (nameof (ControlHighColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The very high color used for Controls.
         /// </summary>
         public static System.Drawing.Color ControlVeryHighColor {
-            get => ControlVeryHighColorSK.ToDrawingColor ();
-            set => ControlVeryHighColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlVeryHighColorSK {
-            get => GetValue<SKColor> (nameof (ControlVeryHighColor));
-            set => SetValue (nameof (ControlVeryHighColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlVeryHighColor));
+            set => SetValue (nameof (ControlVeryHighColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The low color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
         public static System.Drawing.Color ControlHighlightLowColor {
-            get => ControlHighlightLowColorSK.ToDrawingColor ();
-            set => ControlHighlightLowColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlHighlightLowColorSK {
-            get => GetValue<SKColor> (nameof (ControlHighlightLowColor));
-            set => SetValue (nameof (ControlHighlightLowColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlHighlightLowColor));
+            set => SetValue (nameof (ControlHighlightLowColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The mid color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
         public static System.Drawing.Color ControlHighlightMidColor {
-            get => ControlHighlightMidColorSK.ToDrawingColor ();
-            set => ControlHighlightMidColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlHighlightMidColorSK {
-            get => GetValue<SKColor> (nameof (ControlHighlightMidColor));
-            set => SetValue (nameof (ControlHighlightMidColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlHighlightMidColor));
+            set => SetValue (nameof (ControlHighlightMidColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The high color used for highlighted elements, like hovered tabs or buttons.
         /// </summary>
         public static System.Drawing.Color ControlHighlightHighColor {
-            get => ControlHighlightHighColorSK.ToDrawingColor ();
-            set => ControlHighlightHighColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ControlHighlightHighColorSK {
-            get => GetValue<SKColor> (nameof (ControlHighlightHighColor));
-            set => SetValue (nameof (ControlHighlightHighColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ControlHighlightHighColor));
+            set => SetValue (nameof (ControlHighlightHighColor), value.ToPaintColor ());
         }
 
         /// <summary>
@@ -304,42 +220,24 @@ namespace Majorsilence.Forms
         /// The foreground color used for text.
         /// </summary>
         public static System.Drawing.Color ForegroundColor {
-            get => ForegroundColorSK.ToDrawingColor ();
-            set => ForegroundColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ForegroundColorSK {
-            get => GetValue<SKColor> (nameof (ForegroundColor));
-            set => SetValue (nameof (ForegroundColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ForegroundColor));
+            set => SetValue (nameof (ForegroundColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// A text color that is visible on an AccentColor background.
         /// </summary>
         public static System.Drawing.Color ForegroundColorOnAccent {
-            get => ForegroundColorOnAccentSK.ToDrawingColor ();
-            set => ForegroundColorOnAccentSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ForegroundColorOnAccentSK {
-            get => GetValue<SKColor> (nameof (ForegroundColorOnAccent));
-            set => SetValue (nameof (ForegroundColorOnAccent), value);
+            get => GetValue<System.Drawing.Color> (nameof (ForegroundColorOnAccent));
+            set => SetValue (nameof (ForegroundColorOnAccent), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The color used for disabled text.
         /// </summary>
         public static System.Drawing.Color ForegroundDisabledColor {
-            get => ForegroundDisabledColorSK.ToDrawingColor ();
-            set => ForegroundDisabledColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor ForegroundDisabledColorSK {
-            get => GetValue<SKColor> (nameof (ForegroundDisabledColor));
-            set => SetValue (nameof (ForegroundDisabledColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (ForegroundDisabledColor));
+            set => SetValue (nameof (ForegroundDisabledColor), value.ToPaintColor ());
         }
 
         // A ThemeScope made current by the control tree being painted, laid out or handling input wins
@@ -371,28 +269,16 @@ namespace Majorsilence.Forms
         /// The color used as the background for selected text.
         /// </summary>
         public static System.Drawing.Color TextSelectionBackgroundColor {
-            get => TextSelectionBackgroundColorSK.ToDrawingColor ();
-            set => TextSelectionBackgroundColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor TextSelectionBackgroundColorSK {
-            get => GetValue<SKColor> (nameof (TextSelectionBackgroundColor));
-            set => SetValue (nameof (TextSelectionBackgroundColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (TextSelectionBackgroundColor));
+            set => SetValue (nameof (TextSelectionBackgroundColor), value.ToPaintColor ());
         }
 
         /// <summary>
         /// The color used to highlight a potentially destructive action.
         /// </summary>
         public static System.Drawing.Color WarningHighlightColor {
-            get => WarningHighlightColorSK.ToDrawingColor ();
-            set => WarningHighlightColorSK = value.ToSKColor ();
-        }
-
-        // What painting reads: the stored value, without a round trip through System.Drawing.Color.
-        internal static SKColor WarningHighlightColorSK {
-            get => GetValue<SKColor> (nameof (WarningHighlightColor));
-            set => SetValue (nameof (WarningHighlightColor), value);
+            get => GetValue<System.Drawing.Color> (nameof (WarningHighlightColor));
+            set => SetValue (nameof (WarningHighlightColor), value.ToPaintColor ());
         }
 
         /// <summary>
@@ -434,130 +320,130 @@ namespace Majorsilence.Forms
             // TODO: BuiltInTheme.Default should detect the OS setting. Currently it just uses Light.
             switch (theme) {
                 case BuiltInTheme.Dark:
-                    values[nameof (BackgroundColor)] = SKColor.Parse ("#FF282828");
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FF505050");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FFA0A0A0");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FF282828");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FF505050");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FF686868");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FFEFEBEF");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFA8A8A8");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FF828282");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FF505050");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FFDEDEDE");
-                    values[nameof (ForegroundDisabledColor)] = new SKColor (150, 150, 150);
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.White;
-                    values[nameof (AccentColor)] = SKColor.Parse ("#FF096085");
-                    values[nameof (AccentColor2)] = new SKColor (0, 120, 212);
-                    values[nameof (TextSelectionBackgroundColor)] = new SKColor (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = new SKColor (232, 17, 35);
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF282828));
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFA0A0A0));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF282828));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF686868));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFEFEBEF));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFA8A8A8));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF828282));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDEDEDE));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (150, 150, 150);
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF096085));
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (0, 120, 212);
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
                     break;
                 case BuiltInTheme.Classic:
-                    values[nameof (BackgroundColor)] = SKColor.Parse ("#FFC0C0C0");
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FF404040");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FF000000");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FFC0C0C0");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FFDFDFDF");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FF404040");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FFC0C0C0");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FF000000");
-                    values[nameof (ForegroundDisabledColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.White;
-                    values[nameof (AccentColor)] = SKColor.Parse ("#FF000080");
-                    values[nameof (AccentColor2)] = SKColor.Parse ("#FF0000FF");
-                    values[nameof (TextSelectionBackgroundColor)] = SKColor.Parse ("#FF000080");
-                    values[nameof (WarningHighlightColor)] = SKColor.Parse ("#FFFF0000");
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF404040));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDFDFDF));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF404040));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000080));
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0000FF));
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000080));
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFF0000));
                     break;
                 case BuiltInTheme.Aero:
-                    values[nameof (BackgroundColor)] = SKColor.Parse ("#FFE8EEF4");
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FF9EB6CE");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FF5A7EA8");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FF3C556E");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FFDCE9F7");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FFBFD8F2");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FF9AC0E8");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FF5A7EA8");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFDDF0FE");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FFB8E0FB");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FF3C7FB1");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FF000000");
-                    values[nameof (ForegroundDisabledColor)] = new SKColor (160, 160, 160);
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.White;
-                    values[nameof (AccentColor)] = SKColor.Parse ("#FF1C7CC7");
-                    values[nameof (AccentColor2)] = SKColor.Parse ("#FF0058A8");
-                    values[nameof (TextSelectionBackgroundColor)] = new SKColor (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = new SKColor (232, 17, 35);
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE8EEF4));
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF9EB6CE));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF5A7EA8));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3C556E));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDCE9F7));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFBFD8F2));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF9AC0E8));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF5A7EA8));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDDF0FE));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB8E0FB));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3C7FB1));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (160, 160, 160);
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF1C7CC7));
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0058A8));
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
                     break;
                 case BuiltInTheme.PointOfSale:
-                    values[nameof (BackgroundColor)] = SKColor.Parse ("#FF002147");
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FF0059B3");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FF3385FF");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FF002147");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FF0059B3");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FF0072C6");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FF3385FF");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFFFC107");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FFFFA000");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FFFF6F00");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FFFFFFFF");
-                    values[nameof (ForegroundDisabledColor)] = new SKColor (140, 160, 190);
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.Black;
-                    values[nameof (AccentColor)] = SKColor.Parse ("#FFFFC107");
-                    values[nameof (AccentColor2)] = SKColor.Parse ("#FF43A047");
-                    values[nameof (TextSelectionBackgroundColor)] = SKColor.Parse ("#FFFFC107");
-                    values[nameof (WarningHighlightColor)] = SKColor.Parse ("#FFE53935");
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF002147));
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0059B3));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3385FF));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF002147));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0059B3));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0072C6));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3385FF));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFA000));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFF6F00));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (140, 160, 190);
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF43A047));
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE53935));
                     break;
                 case BuiltInTheme.HotDog:
-                    values[nameof (BackgroundColor)] = SKColor.Parse ("#FFF3D18B");
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FFFFC72C");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FFD62828");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FF7B3F00");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FFFFF3D6");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FFF3D18B");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FFE8B04B");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FFC0722A");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FF7B3F00");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFFFDD57");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FFFFC72C");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FFD62828");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FF4A2C0F");
-                    values[nameof (ForegroundDisabledColor)] = new SKColor (180, 150, 110);
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.White;
-                    values[nameof (AccentColor)] = SKColor.Parse ("#FFD62828");
-                    values[nameof (AccentColor2)] = SKColor.Parse ("#FFFFC72C");
-                    values[nameof (TextSelectionBackgroundColor)] = new SKColor (124, 181, 24);
-                    values[nameof (WarningHighlightColor)] = SKColor.Parse ("#FFB00020");
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3D18B));
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF7B3F00));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFF3D6));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3D18B));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE8B04B));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0722A));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF7B3F00));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFDD57));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF4A2C0F));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (180, 150, 110);
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (124, 181, 24);
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB00020));
                     break;
                 default:
-                    values[nameof (BackgroundColor)] = new SKColor (240, 240, 240);
-                    values[nameof (BorderLowColor)] = SKColor.Parse ("#FFABABAB");
-                    values[nameof (BorderMidColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (BorderHighColor)] = SKColor.Parse ("#FF333333");
-                    values[nameof (ControlLowColor)] = SKColor.Parse ("#FFFBFBFB");
-                    values[nameof (ControlMidColor)] = SKColor.Parse ("#FFF3F3F3");
-                    values[nameof (ControlMidHighColor)] = SKColor.Parse ("#FFE1E1E1");
-                    values[nameof (ControlHighColor)] = SKColor.Parse ("#FFC2C3C9");
-                    values[nameof (ControlVeryHighColor)] = SKColor.Parse ("#FF686868");
-                    values[nameof (ControlHighlightLowColor)] = SKColor.Parse ("#FFC6C6C6");
-                    values[nameof (ControlHighlightMidColor)] = SKColor.Parse ("#FFB0B0B0");
-                    values[nameof (ControlHighlightHighColor)] = SKColor.Parse ("#FF808080");
-                    values[nameof (ForegroundColor)] = SKColor.Parse ("#FF000000");
-                    values[nameof (ForegroundDisabledColor)] = new SKColor (170, 170, 170);
-                    values[nameof (ForegroundColorOnAccent)] = SKColors.White;
-                    values[nameof (AccentColor)] = new SKColor (42, 138, 208);
-                    values[nameof (AccentColor2)] = new SKColor (0, 120, 212);
-                    values[nameof (TextSelectionBackgroundColor)] = new SKColor (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = new SKColor (232, 17, 35);
+                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (240, 240, 240);
+                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFABABAB));
+                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF333333));
+                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFBFBFB));
+                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3F3F3));
+                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE1E1E1));
+                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC2C3C9));
+                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF686868));
+                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC6C6C6));
+                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB0B0B0));
+                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (170, 170, 170);
+                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (42, 138, 208);
+                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (0, 120, 212);
+                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
+                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
                     break;
             }
         }

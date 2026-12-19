@@ -84,15 +84,15 @@ namespace Majorsilence.Forms.Renderers
             // All three were stored and never read at paint, so bold "unread" and red "error" nodes
             // were silently ignored (LST-26).
             var foreground_color = upstream_disabled
-                ? (item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor : SystemColors.GrayText).ToSKColor ()
+                ? (item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor : SystemColors.GrayText).ToPaintColor ()
                 : !control.Enabled
-                ? Theme.ForegroundDisabledColorSK
-                : item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor.ToSKColor ()
-                : upstream_selection ? (control.Focused ? SystemColors.HighlightText : SystemColors.ControlText).ToSKColor ()
-                : is_selected && TreeView.DefaultSelectionStyle.ForegroundColorSK is { } selection_fg ? selection_fg
-                : control.HotTracking && ReferenceEquals (control.HotNode, item) ? SystemColors.HotTrack.ToSKColor () // W6
+                ? Theme.ForegroundDisabledColor
+                : item.ForeColor != System.Drawing.Color.Empty ? item.ForeColor.ToPaintColor ()
+                : upstream_selection ? (control.Focused ? SystemColors.HighlightText : SystemColors.ControlText).ToPaintColor ()
+                : is_selected && TreeView.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg ? selection_fg
+                : control.HotTracking && ReferenceEquals (control.HotNode, item) ? SystemColors.HotTrack.ToPaintColor () // W6
                 : control.NodeLayout is { } own_layout ? own_layout.ForeColor
-                : Theme.ForegroundColorSK;
+                : Theme.ForegroundColor;
 
             // A ported app's tree draws a node's own BackColor, its disabled fill and its highlight as upstream
             // does: behind the label only, or across the whole row with FullRowSelect -- which upstream ignores
@@ -102,9 +102,9 @@ namespace Majorsilence.Forms.Renderers
 
             if (upstream_disabled) {
                 var label = full_row ? item.DeviceBounds : GetTextBounds (control, item, e);
-                e.Canvas.FillRectangle (label, (item.BackColor != System.Drawing.Color.Empty ? item.BackColor : SystemColors.Control).ToSKColor ());
+                e.Canvas.FillRectangle (label, (item.BackColor != System.Drawing.Color.Empty ? item.BackColor : SystemColors.Control).ToPaintColor ());
             } else if (item.BackColor != System.Drawing.Color.Empty && !is_selected)
-                e.Canvas.FillRectangle (upstream_rows && !full_row ? GetTextBounds (control, item, e) : item.DeviceBounds, item.BackColor.ToSKColor ());
+                e.Canvas.FillRectangle (upstream_rows && !full_row ? GetTextBounds (control, item, e) : item.DeviceBounds, item.BackColor.ToPaintColor ());
 
             // FullRowSelect: the whole row, or just the label. It was read by nothing, so every tree
             // highlighted the full row -- which is what FullRowSelect = TRUE means, while the property
@@ -112,20 +112,20 @@ namespace Majorsilence.Forms.Renderers
             var highlight = !is_selected ? Rectangle.Empty : full_row ? item.DeviceBounds : GetTextBounds (control, item, e);
 
             if (upstream_selection)
-                e.Canvas.FillRectangle (highlight, (control.Focused ? SystemColors.Highlight : SystemColors.Control).ToSKColor ());
+                e.Canvas.FillRectangle (highlight, (control.Focused ? SystemColors.Highlight : SystemColors.Control).ToPaintColor ());
             else if (is_selected) {
 #if NETSTANDARD2_0
                 // Style's static return type is the base ControlStyle here (no covariant returns on
                 // netstandard2.0); the instance is a TreeViewControlStyle.
-                e.Canvas.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColorSK ());
+                e.Canvas.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColor ());
 #else
-                e.Canvas.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColorSK ());
+                e.Canvas.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColor ());
 #endif
             }
 
             if (is_selected && control.Focused && control.ShowFocusCues) {
                 if (upstream_selection)
-                    DrawUpstreamFocusRectangle (e, highlight, SystemColors.Highlight.ToSKColor ());
+                    DrawUpstreamFocusRectangle (e, highlight, SystemColors.Highlight.ToPaintColor ());
                 else
                     e.Canvas.DrawFocusRectangle (item.DeviceBounds, e.LogicalToDeviceUnits (1));
             }
@@ -220,13 +220,13 @@ namespace Majorsilence.Forms.Renderers
         // Upstream's focus cue on the selected node, measured: a one-pixel border round the highlighted
         // label, a checkerboard of black and the inverse of the highlight (#FF8728 on #0078D7), black at
         // the top left.
-        private static void DrawUpstreamFocusRectangle (PaintEventArgs e, Rectangle bounds, SkiaSharp.SKColor background)
+        private static void DrawUpstreamFocusRectangle (PaintEventArgs e, Rectangle bounds, System.Drawing.Color background)
         {
             var dot = e.LogicalToDeviceUnits (1);
-            var inverse = new SkiaSharp.SKColor ((byte) (255 - background.Red), (byte) (255 - background.Green), (byte) (255 - background.Blue));
+            var inverse = System.Drawing.Color.FromArgb ((byte) (255 - background.R), (byte) (255 - background.G), (byte) (255 - background.B));
 
             void Dot (int x, int y)
-                => e.Canvas.FillRectangle (x, y, dot, dot, ((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 0 ? SkiaSharp.SKColors.Black : inverse);
+                => e.Canvas.FillRectangle (x, y, dot, dot, ((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 0 ? System.Drawing.Color.FromArgb (0, 0, 0) : inverse);
 
             var right = bounds.Right - dot;
             var bottom = bounds.Bottom - dot;
@@ -318,8 +318,8 @@ namespace Majorsilence.Forms.Renderers
             }
 
             var colour = control.LineColor != System.Drawing.Color.Empty
-                ? control.LineColor.ToSKColor ()
-                : Theme.BorderMidColorSK;
+                ? control.LineColor.ToPaintColor ()
+                : Theme.BorderMidColor;
 
             var thickness = System.Math.Max (1, (int) System.Math.Round (e.LogicalToDeviceUnits (1) * control.LineThickness));
             var step = control.LogicalToDeviceUnits (control.Indent > 0 ? control.Indent : INDENT_SIZE);
@@ -476,15 +476,15 @@ namespace Majorsilence.Forms.Renderers
         protected virtual bool GetShouldDrawDropdownGlyph (TreeView control, TreeNode item) => control.ShowDropdownGlyph && (item.HasChildren || (control.VirtualMode && item.items == null));
 
         // Upstream's lines are GrayText under the Windows 11 theme.
-        private static readonly SkiaSharp.SKColor UpstreamLineColor = new SkiaSharp.SKColor (0x6D, 0x6D, 0x6D);
+        private static readonly System.Drawing.Color UpstreamLineColor = System.Drawing.Color.FromArgb (0x6D, 0x6D, 0x6D);
 
         // The themed button, measured: a 9px box with #BABBBC corners and #919191 edges, filled with a
         // grey that darkens downwards (in different steps for the open and the closed glyph), a 5px #4B63A7
         // minus, and for a plus a 5px #294272 upright through its centre.
-        private static readonly SkiaSharp.SKColor ButtonCorner = new SkiaSharp.SKColor (0xBA, 0xBB, 0xBC);
-        private static readonly SkiaSharp.SKColor ButtonEdge = new SkiaSharp.SKColor (0x91, 0x91, 0x91);
-        private static readonly SkiaSharp.SKColor ButtonMinus = new SkiaSharp.SKColor (0x4B, 0x63, 0xA7);
-        private static readonly SkiaSharp.SKColor ButtonUpright = new SkiaSharp.SKColor (0x29, 0x42, 0x72);
+        private static readonly System.Drawing.Color ButtonCorner = System.Drawing.Color.FromArgb (0xBA, 0xBB, 0xBC);
+        private static readonly System.Drawing.Color ButtonEdge = System.Drawing.Color.FromArgb (0x91, 0x91, 0x91);
+        private static readonly System.Drawing.Color ButtonMinus = System.Drawing.Color.FromArgb (0x4B, 0x63, 0xA7);
+        private static readonly System.Drawing.Color ButtonUpright = System.Drawing.Color.FromArgb (0x29, 0x42, 0x72);
         private static readonly uint[] OpenButtonFill = { 0xFAFBFB, 0xFAFBFB, 0xFAFBFB, 0xEDEDEC, 0xEDEDEC, 0xE3E3E3, 0xE3E3E3 };
         private static readonly uint[] ClosedButtonFill = { 0xFCFCFC, 0xFCFCFC, 0xFAFBFB, 0xFAFBFB, 0xEDEDEC, 0xE3E3E3, 0xE3E3E3 };
 
@@ -493,13 +493,13 @@ namespace Majorsilence.Forms.Renderers
             // One logical pixel of the 9px glyph.
             var unit = System.Math.Max (1, bounds.Width / 9);
 
-            void Cell (int column, int row, int columns, int rows, SkiaSharp.SKColor colour)
+            void Cell (int column, int row, int columns, int rows, System.Drawing.Color colour)
                 => e.Canvas.FillRectangle (bounds.Left + column * unit, bounds.Top + row * unit, columns * unit, rows * unit, colour);
 
             var fill = expanded ? OpenButtonFill : ClosedButtonFill;
 
             for (var row = 0; row < 7; row++)
-                Cell (1, row + 1, 7, 1, new SkiaSharp.SKColor (0xFF000000 | fill[row]));
+                Cell (1, row + 1, 7, 1, System.Drawing.Color.FromArgb (unchecked ((int) (0xFF000000 | fill[row]))));
 
             Cell (1, 0, 7, 1, ButtonEdge);
             Cell (1, 8, 7, 1, ButtonEdge);
@@ -524,7 +524,7 @@ namespace Majorsilence.Forms.Renderers
         // every ancestor that has a sibling still to come. The button, drawn after, covers them.
         private static void RenderUpstreamLines (TreeView control, TreeNode item, PaintEventArgs e)
         {
-            var colour = control.LineColor != System.Drawing.Color.Empty ? control.LineColor.ToSKColor () : UpstreamLineColor;
+            var colour = control.LineColor != System.Drawing.Color.Empty ? control.LineColor.ToPaintColor () : UpstreamLineColor;
             var dot = e.LogicalToDeviceUnits (1);
             var step = 2 * dot;
             var top = item.DeviceBounds.Top;

@@ -69,17 +69,17 @@ namespace Majorsilence.Forms
                 StyleHover.Border.Width = FlatAppearance.BorderSize;
 
                 if (FlatAppearance.BorderColor != System.Drawing.Color.Empty) {
-                    Style.Border.ColorSK = FlatAppearance.BorderColor.ToSKColor ();
-                    StyleHover.Border.ColorSK = FlatAppearance.BorderColor.ToSKColor ();
+                    Style.Border.Color = FlatAppearance.BorderColor.ToPaintColor ();
+                    StyleHover.Border.Color = FlatAppearance.BorderColor.ToPaintColor ();
                 }
 
                 // MouseDownBackColor (W6 mechanisms) while the button is held down, else the hover
                 // colour; a configured down colour is cleared again on release so the chain's own
                 // hover background returns.
                 if (IsPressed && FlatAppearance.MouseDownBackColor != System.Drawing.Color.Empty)
-                    StyleHover.BackgroundColorSK = FlatAppearance.MouseDownBackColor.ToSKColor ();
+                    StyleHover.BackgroundPaintColor = FlatAppearance.MouseDownBackColor.ToPaintColor ();
                 else if (FlatAppearance.MouseOverBackColor != System.Drawing.Color.Empty)
-                    StyleHover.BackgroundColorSK = FlatAppearance.MouseOverBackColor.ToSKColor ();
+                    StyleHover.BackgroundPaintColor = FlatAppearance.MouseOverBackColor.ToPaintColor ();
                 else if (FlatAppearance.MouseDownBackColor != System.Drawing.Color.Empty)
                     StyleHover.BackgroundColor = null;
             }
@@ -92,8 +92,8 @@ namespace Majorsilence.Forms
         // colours, so leaving the "on" state must restore those rather than null them. Clearing them
         // unconditionally (before every paint) discarded the explicit colours of every plain Button:
         // ForeColor = ControlText under a container whose ForeColor is White drew an invisible caption.
-        private SkiaSharp.SKColor? unlatched_back_color;
-        private SkiaSharp.SKColor? unlatched_fore_color;
+        private System.Drawing.Color? unlatched_back_color;
+        private System.Drawing.Color? unlatched_fore_color;
         private bool latched_colors_applied;
 
         // The "on" background, from two sources that agree about what they mean: the application's own
@@ -110,14 +110,14 @@ namespace Majorsilence.Forms
             }
 
             if (!latched_colors_applied) {
-                unlatched_back_color = Style.BackgroundColorSK;
-                unlatched_fore_color = Style.ForegroundColorSK;
+                unlatched_back_color = Style.BackgroundPaintColor;
+                unlatched_fore_color = Style.ForegroundPaintColor;
                 latched_colors_applied = true;
             }
 
             if (has_checked_back) {
-                Style.BackgroundColorSK = FlatAppearance.CheckedBackColor.ToSKColor ();
-                Style.ForegroundColorSK = unlatched_fore_color;
+                Style.BackgroundPaintColor = FlatAppearance.CheckedBackColor.ToPaintColor ();
+                Style.ForegroundPaintColor = unlatched_fore_color;
                 return;
             }
 
@@ -130,8 +130,8 @@ namespace Majorsilence.Forms
             if (!latched_colors_applied)
                 return;
 
-            Style.BackgroundColorSK = unlatched_back_color;
-            Style.ForegroundColorSK = unlatched_fore_color;
+            Style.BackgroundPaintColor = unlatched_back_color;
+            Style.ForegroundPaintColor = unlatched_fore_color;
             latched_colors_applied = false;
         }
 

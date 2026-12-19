@@ -25,8 +25,8 @@ namespace Majorsilence.Forms.Renderers
             // counts: ForeColor is ambient here, and inheriting a parent's black text colour would turn
             // every bar black. BackColor needs nothing -- the trough is the control's background.
             var fill = control.Enabled
-                ? control.CurrentStyle.TryGetForegroundColor () ?? Theme.AccentColor2SK
-                : Theme.ForegroundDisabledColorSK;
+                ? control.CurrentStyle.TryGetForegroundColor () ?? Theme.AccentColor2
+                : Theme.ForegroundDisabledColor;
 
             // SMP-26: Marquee is indeterminate -- it says "working", not "this far through", so it is
             // driven by the animation phase and not by Value. Drawn from Value like everything else, a
@@ -56,7 +56,7 @@ namespace Majorsilence.Forms.Renderers
 
         // Blocks -- the WinForms default -- is a row of discrete chunks, not a solid fill. Drawing it
         // solid is why a Blocks bar and a Continuous one were indistinguishable.
-        private static void RenderBlocks (ProgressBar control, PaintEventArgs e, Rectangle clientArea, int filledPixels, SkiaSharp.SKColor fill)
+        private static void RenderBlocks (ProgressBar control, PaintEventArgs e, Rectangle clientArea, int filledPixels, System.Drawing.Color fill)
         {
             var block = control.LogicalToDeviceUnits (BlockWidth);
             var gap = control.LogicalToDeviceUnits (BlockGap);
@@ -75,7 +75,7 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        private static void RenderMarquee (ProgressBar control, PaintEventArgs e, Rectangle clientArea, SkiaSharp.SKColor fill)
+        private static void RenderMarquee (ProgressBar control, PaintEventArgs e, Rectangle clientArea, System.Drawing.Color fill)
         {
             var block_width = Math.Max (1, Math.Min (clientArea.Width, control.MarqueeBlockWidth (clientArea.Width)));
 

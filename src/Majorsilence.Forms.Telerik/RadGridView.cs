@@ -501,14 +501,14 @@ namespace Majorsilence.Forms.Telerik
         // Not matched: Telerik fills the CURRENT row with a vertical gradient around #FFE3A2, a shade darker
         // than the selection. There is no current-row style in the model underneath and no per-row gradient,
         // so a current row takes this same flat fill.
-        internal override SkiaSharp.SKColor SelectionBackgroundFallback
+        internal override System.Drawing.Color SelectionBackgroundFallback
             => DefaultCellStyle.SelectionBackColor.IsEmpty
-                ? new SkiaSharp.SKColor (0xFF, 0xE7, 0xAE)
+                ? System.Drawing.Color.FromArgb (0xFF, 0xE7, 0xAE)
                 : base.SelectionBackgroundFallback;
 
-        internal override SkiaSharp.SKColor? SelectionForegroundFallback
+        internal override System.Drawing.Color? SelectionForegroundFallback
             => DefaultCellStyle.SelectionForeColor.IsEmpty
-                ? SkiaSharp.SKColors.Black
+                ? System.Drawing.Color.FromArgb (0, 0, 0)
                 : base.SelectionForegroundFallback;
 
         /// <summary>Gets the root element of the grid (stub).</summary>
@@ -3662,13 +3662,13 @@ namespace Majorsilence.Forms.Telerik
             if (element.BackColor != Color.Empty) {
                 var sk = ToSK (element.BackColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.BackgroundColorSK = sk;
+                    cell.Style.BackgroundPaintColor = sk;
             }
 
             if (element.ForeColor != Color.Empty) {
                 var sk = ToSK (element.ForeColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.ForegroundColorSK = sk;
+                    cell.Style.ForegroundPaintColor = sk;
             }
         }
 
@@ -3721,9 +3721,9 @@ namespace Majorsilence.Forms.Telerik
 
                 // Cell formatting overrides any row-level color for this specific cell.
                 if (element.BackColor != Color.Empty)
-                    cell.Style.BackgroundColorSK = ToSK (element.BackColor);
+                    cell.Style.BackgroundPaintColor = ToSK (element.BackColor);
                 if (element.ForeColor != Color.Empty)
-                    cell.Style.ForegroundColorSK = ToSK (element.ForeColor);
+                    cell.Style.ForegroundPaintColor = ToSK (element.ForeColor);
 
                 // Alignment and wrapping reach the cell too (W6 mechanisms, #176). The element starts at
                 // MiddleLeft and no wrap, so only a change a handler made is applied -- otherwise every
@@ -3780,12 +3780,12 @@ namespace Majorsilence.Forms.Telerik
         private static void SetRuleColors (DataGridViewCell cell, ConditionalFormattingObject rule, Color back, Color fore)
         {
             if (back != Color.Empty) {
-                cell.Style.BackgroundColorSK = ToSK (back);
+                cell.Style.BackgroundPaintColor = ToSK (back);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionBackColor = back;
             }
             if (fore != Color.Empty) {
-                cell.Style.ForegroundColorSK = ToSK (fore);
+                cell.Style.ForegroundPaintColor = ToSK (fore);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionForeColor = fore;
             }
@@ -3836,7 +3836,7 @@ namespace Majorsilence.Forms.Telerik
             }
         }
 
-        private static SKColor ToSK (Color c) => c.ToSKColor ();
+        private static Color ToSK (Color c) => c.ToPaintColor ();
 
         // Builds a Telerik cell-event-args from row/column indices, reading the underlying grid.
         private GridViewCellEventArgs BuildCellArgs (int columnIndex, int rowIndex)

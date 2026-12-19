@@ -138,8 +138,8 @@ namespace Majorsilence.Forms.Tests
                         darkest = Math.Min (darkest, c.Red + c.Green + c.Blue);
                     }
 
-                var disabled = Theme.ForegroundDisabledColorSK;
-                Assert.True (darkest < disabled.Red + disabled.Green + disabled.Blue, $"darkest {darkest}");
+                var disabled = Theme.ForegroundDisabledColor;
+                Assert.True (darkest < disabled.R + disabled.G + disabled.B, $"darkest {darkest}");
             }
         }
     }

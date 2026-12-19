@@ -205,20 +205,20 @@ public class W6ControlFeaturesTests
         var inset = tc.LogicalToDeviceUnits (1);
 
         using (var normal = PaintSurface.RenderOnForm (tc))
-            Assert.True (CountIn (normal, selected, Theme.AccentColor2SK) > 0, "Normal draws the accent underline");
+            Assert.True (CountIn (normal, selected, Theme.AccentColor2.ToSKColor ()) > 0, "Normal draws the accent underline");
 
         tc.Appearance = TabAppearance.Buttons;
 
         using (var buttons = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2SK));
-            Assert.Equal (Theme.ControlHighColorSK, buttons.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2.ToSKColor ()));
+            Assert.Equal (Theme.ControlHighColor.ToSKColor (), buttons.GetPixel (other.Left + inset, other.Top + inset));
         }
 
         tc.Appearance = TabAppearance.FlatButtons;
 
         using (var flat = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2SK));
-            Assert.NotEqual (Theme.ControlHighColorSK, flat.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2.ToSKColor ()));
+            Assert.NotEqual (Theme.ControlHighColor.ToSKColor (), flat.GetPixel (other.Left + inset, other.Top + inset));
         }
     }
 
@@ -252,13 +252,13 @@ public class W6ControlFeaturesTests
 
             using var with_icon = RenderTip (tip);
             var glyph = new Rectangle (0, 0, 20, with_icon.Height);
-            Assert.True (CountIn (with_icon, glyph, MessageGlyphs.InformationColor) > 0, "no information glyph in the leading band");
+            Assert.True (CountIn (with_icon, glyph, MessageGlyphs.InformationColor.ToSKColor ()) > 0, "no information glyph in the leading band");
 
             tip.ToolTipIcon = ToolTipIcon.None;
             tip.ShowItemTip (button, "hello again", new Point (5, 5));
 
             using var without = RenderTip (tip);
-            Assert.Equal (0, CountIn (without, glyph, MessageGlyphs.InformationColor));
+            Assert.Equal (0, CountIn (without, glyph, MessageGlyphs.InformationColor.ToSKColor ()));
         }
     }
 
@@ -323,12 +323,12 @@ public class W6ControlFeaturesTests
         var y = group.LogicalToDeviceUnits (group.CaptionHeight) / 2 + 1;
 
         using (var standard = PaintSurface.RenderOnForm (group))
-            Assert.Equal (Theme.ControlHighColorSK, standard.GetPixel (2, y));
+            Assert.Equal (Theme.ControlHighColor.ToSKColor (), standard.GetPixel (2, y));
 
         group.FlatStyle = FlatStyle.Flat;
 
         using (var flat = PaintSurface.RenderOnForm (group))
-            Assert.NotEqual (Theme.ControlHighColorSK, flat.GetPixel (2, y));
+            Assert.NotEqual (Theme.ControlHighColor.ToSKColor (), flat.GetPixel (2, y));
     }
 
     [Fact]
@@ -455,19 +455,19 @@ public class W6ControlFeaturesTests
         using (form) {
             var header = new Rectangle (grid.GetContentArea ().Left, grid.Rows[0].Bounds.Top, grid.ScaledRowHeadersWidth, grid.Rows[0].Bounds.Height);
             var box = DataGridViewRenderer.EditingPencilBox (header, grid.LogicalToDeviceUnits (8));
-            var ink = DataGridView.DefaultRowHeaderStyle.GetForegroundColorSK ();
+            var ink = DataGridView.DefaultRowHeaderStyle.GetForegroundColor ();
 
             Assert.True (grid.BeginEdit (true));
 
             // Rendered where it stands: moving the grid onto another form takes the focus out of its
             // editor, which ends the edit (EVT-21).
             using (var editing = PaintSurface.Render (grid))
-                Assert.Equal (ink, editing.GetPixel (box.Right - 1, box.Top));
+                Assert.Equal (ink.ToSKColor (), editing.GetPixel (box.Right - 1, box.Top));
 
             grid.ShowEditingIcon = false;
 
             using (var plain = PaintSurface.Render (grid))
-                Assert.NotEqual (ink, plain.GetPixel (box.Right - 1, box.Top));
+                Assert.NotEqual (ink.ToSKColor (), plain.GetPixel (box.Right - 1, box.Top));
         }
     }
 
@@ -643,15 +643,15 @@ public class W6ControlFeaturesTests
         form.Show ();
 
         button.Hover ();
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
 
         button.RaiseMouseDown (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.True (button.IsPressed);
-        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
+        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
 
         button.RaiseMouseUp (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.False (button.IsPressed);
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColorSK);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
     }
 
     // ── Images ──────────────────────────────────────────────────────────────────────────────────────

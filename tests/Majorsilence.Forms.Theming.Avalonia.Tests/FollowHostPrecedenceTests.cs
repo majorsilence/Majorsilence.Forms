@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
 
         [Fact]
         public Task A_sheet_without_extends_survives_a_variant_change_and_follows_it () => Headless.Run (() => {
-            var dark = BuiltIn (MF.BuiltInTheme.Dark, () => MF.Theme.BackgroundColorSK);
+            var dark = BuiltIn (MF.BuiltInTheme.Dark, () => MF.Theme.BackgroundColor.ToSKColor ());
             MF.Theme.SetBuiltInTheme (MF.BuiltInTheme.Light);
 
             MF.Theme.ApplyStyleSheet (MF.ThemeStyleSheet.Parse (":root { --accent-color: #123456; } Button { background-color: #FF00FF; }"));
@@ -41,33 +41,33 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             MF.MajorsilenceFormsTheme.Apply (Application.Current);
 
             Assert.NotEmpty (MF.Theme.CurrentStyleSheets);
-            Assert.Equal (new SkiaSharp.SKColor (0xFF, 0x00, 0xFF), MF.Button.DefaultStyle.BackgroundColorSK);
-            Assert.Equal (new SkiaSharp.SKColor (0x12, 0x34, 0x56), MF.Theme.AccentColorSK);   // the sheet's, not the host's
-            Assert.Equal (dark, MF.Theme.BackgroundColorSK);                                   // what the sheet leaves follows the host
+            Assert.Equal (new SkiaSharp.SKColor (0xFF, 0x00, 0xFF), MF.Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
+            Assert.Equal (new SkiaSharp.SKColor (0x12, 0x34, 0x56), MF.Theme.AccentColor.ToSKColor ());   // the sheet's, not the host's
+            Assert.Equal (dark, MF.Theme.BackgroundColor.ToSKColor ());                                   // what the sheet leaves follows the host
         });
 
         [Fact]
         public Task A_sheet_that_extends_a_built_in_theme_pins_its_variant () => Headless.Run (() => {
-            var light = BuiltIn (MF.BuiltInTheme.Light, () => MF.Theme.BackgroundColorSK);
+            var light = BuiltIn (MF.BuiltInTheme.Light, () => MF.Theme.BackgroundColor.ToSKColor ());
 
             MF.Theme.ApplyStyleSheet (MF.ThemeStyleSheet.Parse ("@theme \"Pinned\" extends Light; Button { background-color: #FF00FF; }"));
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             MF.MajorsilenceFormsTheme.Apply (Application.Current);
 
-            Assert.Equal (light, MF.Theme.BackgroundColorSK);
-            Assert.Equal (new SkiaSharp.SKColor (0xFF, 0x00, 0xFF), MF.Button.DefaultStyle.BackgroundColorSK);
+            Assert.Equal (light, MF.Theme.BackgroundColor.ToSKColor ());
+            Assert.Equal (new SkiaSharp.SKColor (0xFF, 0x00, 0xFF), MF.Button.DefaultStyle.BackgroundPaintColor?.ToSKColor ());
         });
 
         [Fact]
         public Task Without_a_sheet_the_host_variant_is_followed_as_before () => Headless.Run (() => {
-            var dark = BuiltIn (MF.BuiltInTheme.Dark, () => MF.Theme.BackgroundColorSK);
+            var dark = BuiltIn (MF.BuiltInTheme.Dark, () => MF.Theme.BackgroundColor.ToSKColor ());
             MF.Theme.SetBuiltInTheme (MF.BuiltInTheme.Light);
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             MF.MajorsilenceFormsTheme.Apply (Application.Current);
 
-            Assert.Equal (dark, MF.Theme.BackgroundColorSK);
+            Assert.Equal (dark, MF.Theme.BackgroundColor.ToSKColor ());
             Assert.Empty (MF.Theme.CurrentStyleSheets);
         });
     }

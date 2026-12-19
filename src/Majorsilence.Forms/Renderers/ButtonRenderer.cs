@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Renderers
             // white for the accent-filled face, which the upstream face (Button.PaintsUpstreamLook) is not.
             if (control.PaintsUpstreamLook) {
                 var colour = !control.Enabled ? control.DisabledForeColor
-                    : control.Style.ForegroundColorSK ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColorSK;
+                    : control.Style.ForegroundPaintColor ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColor;
 
                 e.Canvas.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
                 return;

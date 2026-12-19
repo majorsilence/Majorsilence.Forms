@@ -3625,14 +3625,14 @@ namespace Majorsilence.Forms
         /// <see cref="ControlStyle.BackgroundColor"/>, mirroring <see cref="Control.BackColor"/>.
         /// </summary>
         public virtual System.Drawing.Color BackColor {
-            get => Style.BackgroundColorSK?.ToDrawingColor () ?? Style.GetBackgroundColorSK ().ToDrawingColor ();
+            get => Style.BackgroundPaintColor ?? Style.GetBackgroundColor ();
             set {
                 // Compare the stored SKColor, not the System.Drawing.Color: Color.Red and the same ARGB read
                 // back from the style are not Equal (named vs. unnamed), so the Color compare never matched.
-                if (Style.BackgroundColorSK == value.ToSKColor ())
+                if (Style.BackgroundPaintColor == value.ToPaintColor ())
                     return;
 
-                Style.BackgroundColorSK = value.ToSKColor ();
+                Style.BackgroundPaintColor = value.ToPaintColor ();
                 Invalidate ();
                 back_color_changed?.Invoke (this, EventArgs.Empty);
             }
@@ -3643,12 +3643,12 @@ namespace Majorsilence.Forms
         /// <see cref="ControlStyle.ForegroundColor"/>, mirroring <see cref="Control.ForeColor"/>.
         /// </summary>
         public virtual System.Drawing.Color ForeColor {
-            get => Style.ForegroundColorSK?.ToDrawingColor () ?? Style.GetForegroundColorSK ().ToDrawingColor ();
+            get => Style.ForegroundPaintColor ?? Style.GetForegroundColor ();
             set {
-                if (Style.ForegroundColorSK == value.ToSKColor ())
+                if (Style.ForegroundPaintColor == value.ToPaintColor ())
                     return;
 
-                Style.ForegroundColorSK = value.ToSKColor ();
+                Style.ForegroundPaintColor = value.ToPaintColor ();
                 Invalidate ();
                 fore_color_changed?.Invoke (this, EventArgs.Empty);
             }

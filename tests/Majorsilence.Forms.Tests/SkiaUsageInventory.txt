@@ -83,7 +83,6 @@ src/Majorsilence.Forms.Skia: SKTypeface
 src/Majorsilence.Forms.Telerik: SKBitmap
 src/Majorsilence.Forms.Telerik: SKCanvas
 src/Majorsilence.Forms.Telerik: SKColor
-src/Majorsilence.Forms.Telerik: SKColors
 src/Majorsilence.Forms.Telerik: SKFont
 src/Majorsilence.Forms.Telerik: SKPaint
 src/Majorsilence.Forms.Telerik: SKPaintStyle

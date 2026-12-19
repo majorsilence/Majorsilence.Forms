@@ -21,11 +21,11 @@ namespace Majorsilence.Forms
 
         internal static int DecorationOf (Majorsilence.Forms.Drawing.Font? font) => TextLayoutEngine.DecorationOf (font);
 
-        internal static TextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, SKColor color = new SKColor (), int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
-            => TextLayoutEngine.CreateTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines, ellipsis, mnemonicIndex, rasterisation, decoration, direction);
+        internal static TextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, Color color = default, int? maxLines = null, bool ellipsis = false, int mnemonicIndex = -1, int rasterisation = -1, int decoration = 0, TextDirection direction = TextDirection.Auto)
+            => TextLayoutEngine.CreateTextBlock (text, font, fontSize, maxSize, alignment, color.ToSKColor (), maxLines, ellipsis, mnemonicIndex, rasterisation, decoration, direction);
 
-        internal static TextBlock CreateUnsharedTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment, SKColor color, int? maxLines)
-            => TextLayoutEngine.CreateUnsharedTextBlock (text, font, fontSize, maxSize, alignment, color, maxLines);
+        internal static TextBlock CreateUnsharedTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment, Color color, int? maxLines)
+            => TextLayoutEngine.CreateUnsharedTextBlock (text, font, fontSize, maxSize, alignment, color.ToSKColor (), maxLines);
 
         internal static int CachedBlockCount => TextLayoutEngine.CachedBlockCount;
 

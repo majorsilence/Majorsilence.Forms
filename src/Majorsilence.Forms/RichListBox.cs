@@ -238,17 +238,17 @@ namespace Majorsilence.Forms
 
             foreach (var row in LayoutRow (e.Index, TextWidth ())) {
                 var height = LogicalToDeviceUnits (row.Height);
-                var color = row.Line.Muted ? SoftForeground () : Theme.ForegroundColorSK;
+                var color = row.Line.Muted ? SoftForeground () : Theme.ForegroundColor;
                 canvas.DrawText (row.Line.Text, row.Typeface, LogicalToDeviceUnits (row.FontSize), new Rectangle (x, y, width, height), color,
                                  ContentAlignment.TopLeft, maxLines: row.Line.MaxLines > 0 ? row.Line.MaxLines : null, ellipsis: row.Line.MaxLines > 0);
                 y += height + LogicalToDeviceUnits (LineGap);
             }
         }
 
-        private static SKColor SoftForeground ()
+        private static Color SoftForeground ()
         {
             var c = Theme.ForegroundColor;
-            return c.ToSKColor ().WithAlpha ((byte) (c.ToSKColor ().Alpha * 0.62));
+            return c.ToSKColor ().WithAlpha ((byte) (c.ToSKColor ().Alpha * 0.62)).ToDrawingColor ();
         }
     }
 }

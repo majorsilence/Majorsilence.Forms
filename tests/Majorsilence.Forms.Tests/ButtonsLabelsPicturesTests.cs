@@ -269,7 +269,7 @@ namespace Majorsilence.Forms.Tests
             button.FlatAppearance.BorderColor = Color.Red;
 
             Assert.Equal (2, button.CurrentStyle.Border.GetWidth ());
-            Assert.Equal (new SKColor (Color.Red.R, Color.Red.G, Color.Red.B, Color.Red.A), button.CurrentStyle.Border.GetColorSK ());
+            Assert.Equal (new SKColor (Color.Red.R, Color.Red.G, Color.Red.B, Color.Red.A), button.CurrentStyle.Border.GetColor ().ToSKColor ());
         }
 
         [Fact]
@@ -278,7 +278,7 @@ namespace Majorsilence.Forms.Tests
             using var box = new CheckBox { FlatStyle = FlatStyle.Flat, Width = 90, Height = 28, Checked = true };
             box.FlatAppearance.CheckedBackColor = Color.Red;
 
-            Assert.Equal (new SKColor (Color.Red.R, Color.Red.G, Color.Red.B, Color.Red.A), box.CurrentStyle.GetBackgroundColorSK ());
+            Assert.Equal (new SKColor (Color.Red.R, Color.Red.G, Color.Red.B, Color.Red.A), box.CurrentStyle.GetBackgroundColor ().ToSKColor ());
         }
 
         [Fact]
@@ -742,11 +742,11 @@ namespace Majorsilence.Forms.Tests
         private static int FirstFilledColumn (ProgressBar bar)
         {
             using var bitmap = Render (bar);
-            var fill = bar.Enabled ? Theme.AccentColor2SK : Theme.ForegroundDisabledColorSK;
+            var fill = bar.Enabled ? Theme.AccentColor2 : Theme.ForegroundDisabledColor;
 
             for (var x = 0; x < bitmap.Width; x++)
                 for (var y = 0; y < bitmap.Height; y++)
-                    if (bitmap.GetPixel (x, y) == fill)
+                    if (bitmap.GetPixel (x, y) == fill.ToSKColor ())
                         return x;
 
             return -1;
@@ -755,12 +755,12 @@ namespace Majorsilence.Forms.Tests
         private static int Filled (ProgressBar bar)
         {
             using var bitmap = Render (bar);
-            var fill = bar.Enabled ? Theme.AccentColor2SK : Theme.ForegroundDisabledColorSK;
+            var fill = bar.Enabled ? Theme.AccentColor2 : Theme.ForegroundDisabledColor;
             var filled = 0;
 
             for (var y = 0; y < bitmap.Height; y++)
                 for (var x = 0; x < bitmap.Width; x++)
-                    if (bitmap.GetPixel (x, y) == fill)
+                    if (bitmap.GetPixel (x, y) == fill.ToSKColor ())
                         filled++;
 
             return filled;

@@ -317,7 +317,7 @@ namespace Majorsilence.Forms
         }
 
         // Accepts "#AARRGGBB"/"#RRGGBB" (with or without '#') and comma-separated "r,g,b" / "r,g,b,a".
-        private static SKColor ParseColor (string property, string raw)
+        private static System.Drawing.Color ParseColor (string property, string raw)
         {
             var text = raw?.Trim () ?? string.Empty;
 
@@ -334,14 +334,14 @@ namespace Majorsilence.Forms
                     var a = (byte) 255;
                     if (parts.Length == 4 && !byte.TryParse (parts[3].Trim (), out a))
                         throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
-                    return new SKColor (r, g, b, a);
+                    return System.Drawing.Color.FromArgb (a, r, g, b);
                 }
 
                 throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
             }
 
             if (SKColor.TryParse (text, out var parsed))
-                return parsed;
+                return parsed.ToDrawingColor ();
 
             throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
         }

@@ -50,8 +50,8 @@ namespace Majorsilence.Forms
         private SKTypeface font => font_override ?? textbox.GetEffectiveFont ();
         private TextAlignment alignment = TextAlignment.Left;
         // null until set: the theme's colour, read when used so a later theme or a ThemeScope applies
-        private SKColor? placeholder_font_color;
-        private SKColor? selection_color;
+        private Color? placeholder_font_color;
+        private Color? selection_color;
 
         private static readonly string[] invalid_singleline_characters = ["\r", "\n"];
 
@@ -380,7 +380,7 @@ namespace Majorsilence.Forms
         // Selection ends are UTF-16 indices; the block paints a selection by code point. -1 is "none" and stays so.
         public TextSelection GetTextSelection ()
             => new TextSelection (selection_start < 0 ? selection_start : CodePointFromCharIndex (selection_start),
-                                  selection_end < 0 ? selection_end : CodePointFromCharIndex (selection_end), SelectionColor.ToDrawingColor ()) {
+                                  selection_end < 0 ? selection_end : CodePointFromCharIndex (selection_end), SelectionColor) {
                 TextColor = selection_color is null && FieldUpstreamLook.Applies ? SystemColors.HighlightText : null,
             };
 
@@ -465,7 +465,7 @@ namespace Majorsilence.Forms
         }
 
         // The size the text is laid out in and the colour it is laid out in.
-        private (Size MaxSize, SKColor Color) LayoutParameters ()
+        private (Size MaxSize, Color Color) LayoutParameters ()
         {
             // A single line normally lays out in an unbounded width, so long text scrolls sideways
             // instead of wrapping. Centre/right alignment needs a real right edge to measure from --
@@ -514,7 +514,7 @@ namespace Majorsilence.Forms
         // Builds a TextBlock from multiple styled runs, instead of TextMeasurer's single-style cache (per-instance colorizer
         // output isn't safe to share across controls/keys the way the plain-text cache is). The spans are those of this text,
         // in order and inside it (see ColorizerSpans); the gaps between them take the default style.
-        private TextBlock LayOutColorized (string text, IReadOnlyList<TextSpanStyle> spans, Size max_size, SKColor defaultColor)
+        private TextBlock LayOutColorized (string text, IReadOnlyList<TextSpanStyle> spans, Size max_size, Color defaultColor)
         {
             var tb = TextBlockAppender.CreateBlock (text.Length);
             tb.MaxWidth = max_size.Width;
@@ -526,7 +526,7 @@ namespace Majorsilence.Forms
             // are appended through this (#683).
             var appender = new TextBlockAppender (tb, text);
 
-            var defaultStyle = new Style { FontFamily = font.FamilyName, FontSize = textbox.CurrentFontSize, TextColor = defaultColor, FontWeight = font.FontWeight, LetterSpacing = TextMeasurer.GdiBoldSpacing (font, textbox.CurrentFontSize) };
+            var defaultStyle = new Style { FontFamily = font.FamilyName, FontSize = textbox.CurrentFontSize, TextColor = defaultColor.ToSKColor (), FontWeight = font.FontWeight, LetterSpacing = TextMeasurer.GdiBoldSpacing (font, textbox.CurrentFontSize) };
             var next = 0;
 
             foreach (var span in spans) {
@@ -875,8 +875,8 @@ namespace Majorsilence.Forms
             }
         }
 
-        public SKColor PlaceholderFontColor {
-            get => placeholder_font_color ?? Theme.ForegroundDisabledColorSK;
+        public Color PlaceholderFontColor {
+            get => placeholder_font_color ?? Theme.ForegroundDisabledColor;
             set {
                 if (placeholder_font_color != value) {
                     placeholder_font_color = value;
@@ -920,8 +920,8 @@ namespace Majorsilence.Forms
 
         // Under the upstream look (an app that chose its font) a box selects as upstream's edit control does: Highlight
         // behind HighlightText. It was the theme's pale blue behind the text's own colour.
-        public SKColor SelectionColor {
-            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToSKColor () : Theme.TextSelectionBackgroundColorSK);
+        public Color SelectionColor {
+            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToPaintColor () : Theme.TextSelectionBackgroundColor);
             set {
                 if (selection_color != value) {
                     selection_color = value;

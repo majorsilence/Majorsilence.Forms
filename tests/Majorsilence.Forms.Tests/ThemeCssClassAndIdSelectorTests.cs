@@ -36,7 +36,7 @@ namespace Majorsilence.Forms.Tests
 
         private static void Hover (Control control) => control.RaiseMouseEnter (new MouseEventArgs (MouseButtons.None, 0, 5, 5, System.Drawing.Point.Empty));
 
-        private static SKColor Background (Control control) => control.CurrentStyle.GetBackgroundColorSK ();
+        private static SKColor Background (Control control) => control.CurrentStyle.GetBackgroundColor ().ToSKColor ();
 
         // ---- parsing and the model ------------------------------------------------------------------
 
@@ -223,8 +223,8 @@ namespace Majorsilence.Forms.Tests
 
             Theme.LoadFromCss (".danger { color: red; }");
 
-            Assert.Equal (Red, button.CurrentStyle.GetForegroundColorSK ());
-            Assert.Equal (Red, label.CurrentStyle.GetForegroundColorSK ());
+            Assert.Equal (Red, button.CurrentStyle.GetForegroundColor ().ToSKColor ());
+            Assert.Equal (Red, label.CurrentStyle.GetForegroundColor ().ToSKColor ());
         }
 
         [Fact]
@@ -300,7 +300,7 @@ namespace Majorsilence.Forms.Tests
             Hover (button);
             Assert.Equal (Navy, Background (button));
             // what :hover does not set comes from the base class rule, not from the type's hover style
-            Assert.Equal (Red, button.CurrentStyle.GetForegroundColorSK ());
+            Assert.Equal (Red, button.CurrentStyle.GetForegroundColor ().ToSKColor ());
 
             button.RaiseMouseLeave (EventArgs.Empty);
             Assert.Equal (Blue, Background (button));
@@ -314,7 +314,7 @@ namespace Majorsilence.Forms.Tests
 
             Assert.Equal (Blue, Background (button));
             Assert.Equal (7, button.CurrentStyle.Border.GetTopLeftRadius ());
-            Assert.Equal (Red, button.CurrentStyle.GetForegroundColorSK ());
+            Assert.Equal (Red, button.CurrentStyle.GetForegroundColor ().ToSKColor ());
         }
 
         // ---- specificity and cascade order ------------------------------------------------------------
@@ -391,9 +391,9 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss ("#btnSave { background-color: blue; color: red; }");
             Assert.Equal (Blue, Background (button));
 
-            button.Style.BackgroundColorSK = Green;
+            button.Style.BackgroundPaintColor = Green.ToDrawingColor ();
             Assert.Equal (Green, Background (button));
-            Assert.Equal (Red, button.CurrentStyle.GetForegroundColorSK ());
+            Assert.Equal (Red, button.CurrentStyle.GetForegroundColor ().ToSKColor ());
 
             button.Style.BackgroundColor = null;
             Assert.Equal (Blue, Background (button));
@@ -425,7 +425,7 @@ namespace Majorsilence.Forms.Tests
             Theme.LoadFromCss (":root { --accent-color: blue; } .primary { background-color: var(--accent-color); }");
             Assert.Equal (Blue, Background (button));
 
-            Theme.AccentColorSK = Red;
+            Theme.AccentColor = Red.ToDrawingColor ();
             Assert.Equal (Red, Background (button));
         }
 

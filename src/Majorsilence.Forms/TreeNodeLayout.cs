@@ -26,13 +26,13 @@ namespace Majorsilence.Forms
         public abstract Drawing.Font? DefaultFont { get; }
 
         /// <summary>The colour of a node's text when neither the node nor the selection sets one.</summary>
-        public abstract SkiaSharp.SKColor ForeColor { get; }
+        public abstract System.Drawing.Color ForeColor { get; }
 
         /// <summary>Draws the node's image into <see cref="ImageBounds"/>.</summary>
         public abstract void DrawImage (PaintEventArgs e, TreeNode node, SkiaSharp.SKBitmap image, bool disabled);
 
         /// <summary>Draws the node's text into its label.</summary>
-        public abstract void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SkiaSharp.SKTypeface font, int fontSize, SkiaSharp.SKColor colour);
+        public abstract void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SkiaSharp.SKTypeface font, int fontSize, System.Drawing.Color colour);
 
         /// <summary>Draws the expand/collapse button.</summary>
         public abstract void DrawButton (PaintEventArgs e, Rectangle bounds, bool expanded);
