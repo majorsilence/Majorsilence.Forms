@@ -142,7 +142,6 @@ src/Majorsilence.Forms: SKColorType
 src/Majorsilence.Forms: SKColors
 src/Majorsilence.Forms: SKControl
 src/Majorsilence.Forms: SKCubicResampler
-src/Majorsilence.Forms: SKDocument
 src/Majorsilence.Forms: SKEncodedImageFormat
 src/Majorsilence.Forms: SKFilterMode
 src/Majorsilence.Forms: SKFont
@@ -160,8 +159,6 @@ src/Majorsilence.Forms: SKPaintGLSurfaceEventArgs
 src/Majorsilence.Forms: SKPaintStyle
 src/Majorsilence.Forms: SKPaintSurfaceEventArgs
 src/Majorsilence.Forms: SKPath
-src/Majorsilence.Forms: SKPicture
-src/Majorsilence.Forms: SKPictureRecorder
 src/Majorsilence.Forms: SKPoint
 src/Majorsilence.Forms: SKRect
 src/Majorsilence.Forms: SKSamplingOptions

@@ -131,7 +131,7 @@ namespace Majorsilence.Forms
         /// WinForms compatibility: gets a <see cref="Graphics"/> object wrapping the Skia canvas.
         /// Allows WinForms-style drawing code to compile without changes.
         /// </summary>
-        public Graphics Graphics => _graphics ??= new Graphics (Canvas, Render);
+        public Graphics Graphics => _graphics ??= new Graphics (Render);
 
         /// <summary>
         /// Gets information about the image canvas.

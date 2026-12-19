@@ -14,7 +14,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
     /// paint property any call on the shared paint changes, as <c>Graphics</c>' and <c>SkiaExtensions</c>' pooled
     /// paints do today, so a call never sees a neighbour's state.
     /// </remarks>
-    internal sealed partial class RenderCanvas
+    internal sealed partial class RenderCanvas : IDisposable
     {
         private readonly SKCanvas canvas;
 
@@ -37,8 +37,35 @@ namespace Majorsilence.Forms.Drawing.Rendering
         private static readonly float[] two_stops = [0f, 1f];
 
         internal RenderCanvas (SKCanvas canvas)
+            : this (canvas, ownsCanvas: false)
+        {
+        }
+
+        /// <param name="canvas">The Skia canvas to draw onto.</param>
+        /// <param name="ownsCanvas">Whether <see cref="Dispose"/> disposes <paramref name="canvas"/>.</param>
+        internal RenderCanvas (SKCanvas canvas, bool ownsCanvas)
         {
             this.canvas = canvas ?? throw new ArgumentNullException (nameof (canvas));
+            owns_canvas = ownsCanvas;
+        }
+
+        private readonly bool owns_canvas;
+
+        /// <summary>A canvas, owned by the result, that draws straight into <paramref name="image"/>'s pixels; null when it has none.</summary>
+        internal static RenderCanvas? ForImage (Image image)
+            => image.GetSKBitmap () is { } bitmap ? new RenderCanvas (new SKCanvas (bitmap), ownsCanvas: true) : null;
+
+        /// <summary>
+        /// The Skia canvas underneath, for the code that still names Skia until #686 stage 4 moves it to
+        /// <c>Majorsilence.Forms.Skia</c>. New code draws through this class instead.
+        /// </summary>
+        internal SKCanvas SkiaCanvas => canvas;
+
+        /// <summary>Disposes the Skia canvas if this was made owning it; a borrowed canvas is left alone.</summary>
+        public void Dispose ()
+        {
+            if (owns_canvas)
+                canvas.Dispose ();
         }
 
         // System.Drawing's Pen.MiterLimit default; Skia's own is 4, which bevels a thick pen's corners (GFX-23).

@@ -161,3 +161,23 @@ Decisions:
   `DrawIconBitmap` keeps that.
 - **`Graphics.DrawImage (image, x, y)` draws at the bitmap's pixel size** (`DrawImageAt`), not at
   `Image.Size`, as it did before.
+
+### Step 3: `Graphics` is built on a `RenderCanvas`, and printing moves to the seam
+
+`Graphics` now holds only a `RenderCanvas`. Its constructors take one, and the `SKCanvas` is read
+through `RenderCanvas.SkiaCanvas` by the few members that still name Skia until Stage 4. `RenderCanvas`
+can own its canvas (`ForImage`, used by `Graphics.FromImage`), and disposing it disposes that canvas.
+
+Printing no longer touches Skia in the core:
+
+- `RenderDocument` (a PDF written page by page), `RenderRecorder` and `RenderPicture` (recorded pages)
+  replace `SKDocument`, `SKPictureRecorder` and `SKPicture` in `PrintDocument` and `WinSpool`.
+- `WinSpool`'s band raster is a `RenderBuffer` in `Bgra8888`. `RenderBuffer` gained a constructor that
+  takes a `RenderPixelFormat`, and a `PixelBytes` span.
+- `PrintPageEventArgs` has an internal constructor over the page's `RenderCanvas`. The public one that
+  takes a `SkiaGraphics` stays until Stage 4 moves `SkiaGraphics` out.
+
+Checks: the main suite shows only the 7 known failures. Removing the `OriginAtMargins` translate fails
+`OriginAtMargins_moves_the_page_origin_to_the_margin_corner`. Skipping the recorded page's playback into
+the PDF fails nothing on Linux: that path (`PrintToPdf` with `pageOut`) runs only when spooling to a
+Windows printer. `WindowsPrintJobTests` covers it there, behind `MAJORSILENCE_PRINT_TO_PDF_PRINTER=1`.

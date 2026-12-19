@@ -25,6 +25,20 @@ namespace Majorsilence.Forms.Printing
             PageSettings = pageSettings;
         }
 
+        // The print pipeline's own: the page canvas behind the seam, at dpi canvas units to the inch (#686 stage 3).
+        internal PrintPageEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderCanvas page, float dpi, RectangleF marginBounds, RectangleF pageBounds, PageSettings pageSettings)
+        {
+            Page = page;
+            SkiaGraphics = new SkiaGraphics (page.SkiaCanvas) { DpiX = dpi, DpiY = dpi };
+            Graphics = new Graphics (page) { UnitsPerInch = dpi };
+            MarginBounds = Round (marginBounds);
+            PageBounds = Round (pageBounds);
+            PageSettings = pageSettings;
+        }
+
+        // The page canvas, when the print pipeline built these args; null when application code did.
+        internal Majorsilence.Forms.Drawing.Rendering.RenderCanvas? Page { get; }
+
         /// <summary>Gets the drawing surface for the page (in pixels at the page DPI).</summary>
         /// <remarks>
         /// The same <c>Majorsilence.Forms.Graphics</c> a control receives in OnPaint, because

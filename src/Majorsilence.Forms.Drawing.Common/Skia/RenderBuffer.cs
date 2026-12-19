@@ -38,6 +38,15 @@ namespace Majorsilence.Forms.Drawing.Rendering
             bitmap = new SKBitmap (width, height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
         }
 
+        /// <summary>A transparent premultiplied buffer in a given byte order, for a device that needs that one (a printer's DIB).</summary>
+        public RenderBuffer (int width, int height, RenderPixelFormat format)
+        {
+            bitmap = new SKBitmap (new SKImageInfo (width, height, format.ToSkia (), SKAlphaType.Premul));
+        }
+
+        /// <summary>All the pixel bytes, row after row.</summary>
+        public ReadOnlySpan<byte> PixelBytes => bitmap.GetPixelSpan ();
+
         /// <summary>The width in pixels.</summary>
         public int Width => bitmap.Width;
 
