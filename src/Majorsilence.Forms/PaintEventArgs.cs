@@ -12,10 +12,17 @@ namespace Majorsilence.Forms
         ///  Initializes a new instance of the PaintEventArgs class.
         /// </summary>
         public PaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling)
+            : this (info, canvas, null, scaling)
+        {
+        }
+
+        // A paint of a RenderBuffer, which hands over the canvas it keeps for its lifetime, so no paint makes one.
+        internal PaintEventArgs (SKImageInfo info, SKCanvas canvas, Majorsilence.Forms.Drawing.Rendering.RenderCanvas? render, double scaling)
         {
             Info = info;
             Canvas = canvas;
             Scaling = scaling;
+            _render = render;
             device_matrix = canvas.TotalMatrix;
         }
 

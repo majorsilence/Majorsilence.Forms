@@ -198,7 +198,7 @@ namespace Majorsilence.Forms
                     && behind.Width == parent.ScaledSize.Width
                     && behind.Height == parent.ScaledSize.Height) {
                     var offset = parent.ChildPaintOffset;
-                    e.Canvas.DrawBitmap (behind, -(offset.X + ScaledLeft), -(offset.Y + ScaledTop));
+                    e.Canvas.DrawBitmap (behind.Bitmap, -(offset.X + ScaledLeft), -(offset.Y + ScaledTop));
                     return;
                 }
 

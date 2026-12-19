@@ -658,13 +658,11 @@ namespace Majorsilence.Forms
             var size = ScaledSize;
             var info = new SKImageInfo (size.Width, size.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
 
-            using (var canvas = new SKCanvas (GetBackBuffer ())) {
-                var args = new PaintEventArgs (info, canvas, Scaling);
+            using (var paint = GetRenderBuffer ().Open (subpixelText: false)) {
+                var args = new PaintEventArgs (info, paint.Canvas, paint.Render, Scaling);
 
                 RaisePaintBackground (args);
                 RaisePaint (args);
-
-                canvas.Flush ();
             }
 
             // Every ancestor composites this surface into its own, and would otherwise reuse a copy

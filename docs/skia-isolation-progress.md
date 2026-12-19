@@ -98,3 +98,26 @@ Decisions:
 - **What "leaf helper" means here:** code that calls Skia's factories and draw calls. The core still
   carries Skia values (`SKColor`, `SKRect`, `SKTypeface`) through these helpers' signatures. Changing
   those values is Stages 3 and 4.
+
+## Stage 3: `Graphics` and the paint pipeline on Drawing.Common
+
+### Step 1: back buffers that keep their canvas (`RenderBuffer`)
+
+`RenderBuffer` (Drawing.Common) replaces the `SKBitmap` back buffers of `Control`, `FormHost` and
+`MdiChildWindow`, and the per-paint `BufferCanvas.Open`. It keeps one canvas, and one `RenderCanvas`
+over it, for its whole life. Each paint saves that canvas and restores it to the same count, so it starts
+with an identity matrix and no clip, exactly as a new canvas did. This is option 2 from the spike report
+("Stage 3: no allocation per paint at all"): a repaint now makes no canvas and no `RenderCanvas`.
+`PaintEventArgs` takes the buffer's `RenderCanvas`, so every `Graphics` in a paint uses the buffer's own.
+
+The subpixel-text surface (opaque buffers on Windows in a ported app) is kept the same way, made the
+first time it is needed. `BufferCanvas` is left with only the rule for when a paint uses subpixel text.
+
+Tests: `RenderBufferTests` checks three things. A paint that translates and clips without restoring
+doesn't affect the next paint (with both kinds of canvas). Paints reuse one `RenderCanvas`. Both kinds of
+canvas draw into the same pixels. Removing the restore fails two of the tests. The main suite has no new
+failures, and the allocation gate passes.
+
+Decision: **`GetBackBuffer ()` stays, test-only, returning the `SKBitmap`.** About 40 tests read a
+control's pixels through it by reflection. The core itself uses `GetRenderBuffer ()`. The shim goes in
+Stage 4, when the tests read `RenderBuffer` instead.

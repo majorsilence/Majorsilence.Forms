@@ -23,7 +23,7 @@ namespace Majorsilence.Forms
         private Drag drag = Drag.None;
         private Point drag_start;            // logical px, MDI-client-relative (stable while the frame moves)
         private Rectangle drag_origin;       // logical bounds at drag start
-        private SKBitmap? content_buffer;
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? content_buffer;
 
         public MdiChildWindow (MdiClient client, Form child)
         {
@@ -97,11 +97,9 @@ namespace Majorsilence.Forms
             if (ChromeMerged) {
                 if (w > 0 && h > 0) {
                     EnsureContentBuffer (w, h);
-                    using (var buffer_canvas = BufferCanvas.Open (content_buffer!)) {
-                        ChildForm.RenderFrame (buffer_canvas.Canvas, w, h, scaling);
-                        buffer_canvas.Canvas.Flush ();
-                    }
-                    e.Canvas.DrawBitmap (content_buffer, 0, 0);
+                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
+                        ChildForm.RenderFrame (paint.Canvas, w, h, scaling);
+                    e.Canvas.DrawBitmap (content_buffer.Bitmap, 0, 0);
                 }
                 return;
             }
@@ -158,11 +156,9 @@ namespace Majorsilence.Forms
                 var ch = h - caption - 2 * border;
                 if (cw > 0 && ch > 0) {
                     EnsureContentBuffer (cw, ch);
-                    using (var buffer_canvas = BufferCanvas.Open (content_buffer!)) {
-                        ChildForm.RenderFrame (buffer_canvas.Canvas, cw, ch, scaling);
-                        buffer_canvas.Canvas.Flush ();
-                    }
-                    e.Canvas.DrawBitmap (content_buffer, border, caption + border);
+                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
+                        ChildForm.RenderFrame (paint.Canvas, cw, ch, scaling);
+                    e.Canvas.DrawBitmap (content_buffer.Bitmap, border, caption + border);
                 }
             }
 
@@ -361,7 +357,7 @@ namespace Majorsilence.Forms
         {
             if (content_buffer is null || content_buffer.Width != w || content_buffer.Height != h) {
                 content_buffer?.Dispose ();
-                content_buffer = new SKBitmap (new SKImageInfo (w, h, SKImageInfo.PlatformColorType, SKAlphaType.Premul));
+                content_buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (w, h);
             }
         }
 

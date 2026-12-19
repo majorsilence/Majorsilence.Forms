@@ -1588,11 +1588,13 @@ namespace Majorsilence.Forms
             LayoutItems ();
 
             var contentRect = new Rectangle (client.Left, client.Top, contentWidth, contentHeight);
-            using var snapshot = Majorsilence.Forms.Drawing.BitmapCopy.Of (buffer)!;
+            using var snapshot = Majorsilence.Forms.Drawing.BitmapCopy.Of (buffer.Bitmap)!;
             if (snapshot is null)
                 return false;
 
-            using (var canvas = new SKCanvas (buffer)) {
+            using (var paint = buffer.Open (subpixelText: false)) {
+                var canvas = paint.Canvas;
+
                 canvas.Save ();
                 canvas.ClipRect (contentRect.ToSKRect ());
                 canvas.DrawBitmap (snapshot, 0, shiftPx);
@@ -1606,9 +1608,8 @@ namespace Majorsilence.Forms
                 canvas.ClipRect (exposed.ToSKRect ());
                 canvas.Clear (GetEffectiveBackgroundColor ());
                 var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                RenderManager.Render (this, new PaintEventArgs (info, canvas, Scaling));
+                RenderManager.Render (this, new PaintEventArgs (info, canvas, paint.Render, Scaling));
                 canvas.Restore ();
-                canvas.Flush ();
             }
 
             _invalidatingForFastScroll = true;

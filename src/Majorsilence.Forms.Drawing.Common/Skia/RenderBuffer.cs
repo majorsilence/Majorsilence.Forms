@@ -1,0 +1,107 @@
+using System;
+using SkiaSharp;
+
+namespace Majorsilence.Forms.Drawing.Rendering
+{
+    /// <summary>
+    /// A control's or window's back buffer: premultiplied pixels in the platform's byte order, with a canvas that
+    /// lives as long as the buffer, so a repaint opens no new canvas and makes no new <see cref="RenderCanvas"/>
+    /// (#686 stage 3).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Before this, every paint of every control made a new <c>SKCanvas</c> over its bitmap (<c>BufferCanvas.Open</c>)
+    /// and, with the render seam, a <see cref="RenderCanvas"/> over that. Each paint now saves the long-lived canvas and
+    /// restores it to that count when it ends, which puts the matrix and clip back exactly as a fresh canvas had them:
+    /// identity and the whole buffer.
+    /// </para>
+    /// <para>
+    /// An opaque buffer on Windows in a ported app is painted through a surface with horizontal RGB pixel geometry, so
+    /// its text gets subpixel (ClearType-style) antialiasing as upstream's does; a translucent one cannot, because
+    /// subpixel coverage over transparent pixels fringes. That is a property of the paint, not the buffer, so the buffer
+    /// keeps one canvas of each kind and makes the second only when it is first asked for.
+    /// </para>
+    /// </remarks>
+    internal sealed class RenderBuffer : IDisposable
+    {
+        private readonly SKBitmap bitmap;
+
+        private SKCanvas? plain;
+        private RenderCanvas? plain_render;
+
+        private SKSurface? subpixel;
+        private RenderCanvas? subpixel_render;
+
+        /// <summary>A transparent buffer of the given size in pixels.</summary>
+        public RenderBuffer (int width, int height)
+        {
+            bitmap = new SKBitmap (width, height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+        }
+
+        /// <summary>The width in pixels.</summary>
+        public int Width => bitmap.Width;
+
+        /// <summary>The height in pixels.</summary>
+        public int Height => bitmap.Height;
+
+        /// <summary>Bytes from the start of one row to the next.</summary>
+        public int RowBytes => bitmap.RowBytes;
+
+        /// <summary>The first pixel; rows follow every <see cref="RowBytes"/>.</summary>
+        public IntPtr Pixels => bitmap.GetPixels ();
+
+        /// <summary>The pixels as a Skia bitmap, for code inside the seam (compositing, readback).</summary>
+        internal SKBitmap Bitmap => bitmap;
+
+        /// <summary>
+        /// Starts a paint. Dispose the result to end it, which restores the canvas and flushes it.
+        /// </summary>
+        /// <param name="subpixelText">Whether text in this paint may use subpixel antialiasing (an opaque buffer only).</param>
+        public Paint Open (bool subpixelText)
+        {
+            if (subpixelText) {
+                subpixel ??= SKSurface.Create (bitmap.Info, bitmap.GetPixels (), bitmap.RowBytes, new SKSurfaceProperties (SKPixelGeometry.RgbHorizontal));
+
+                if (subpixel is not null)
+                    return new Paint (subpixel.Canvas, subpixel_render ??= new RenderCanvas (subpixel.Canvas));
+            }
+
+            plain ??= new SKCanvas (bitmap);
+            return new Paint (plain, plain_render ??= new RenderCanvas (plain));
+        }
+
+        /// <summary>One paint into a <see cref="RenderBuffer"/>; see <see cref="Open"/>.</summary>
+        internal readonly struct Paint : IDisposable
+        {
+            private readonly int save_count;
+
+            internal Paint (SKCanvas canvas, RenderCanvas render)
+            {
+                Canvas = canvas;
+                Render = render;
+                save_count = canvas.Save ();
+            }
+
+            /// <summary>The Skia canvas, for code not yet on the seam.</summary>
+            internal SKCanvas Canvas { get; }
+
+            /// <summary>The canvas to draw on.</summary>
+            public RenderCanvas Render { get; }
+
+            /// <summary>Ends the paint: restores the matrix and clip the paint started with and flushes.</summary>
+            public void Dispose ()
+            {
+                Canvas.RestoreToCount (save_count);
+                Canvas.Flush ();
+            }
+        }
+
+        /// <inheritdoc/>
+        public void Dispose ()
+        {
+            subpixel?.Dispose ();
+            plain?.Dispose ();
+            bitmap.Dispose ();
+        }
+    }
+}

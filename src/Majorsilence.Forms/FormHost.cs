@@ -27,7 +27,7 @@ namespace Majorsilence.Forms
     /// </remarks>
     internal sealed class FormHost : Control
     {
-        private SKBitmap? content_buffer;
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? content_buffer;
 
         public FormHost (Form child)
         {
@@ -70,19 +70,17 @@ namespace Majorsilence.Forms
             // an isolated buffer rather than straight onto the shared one.
             EnsureContentBuffer (w, h);
 
-            using (var buffer_canvas = BufferCanvas.Open (content_buffer!)) {
-                ChildForm.RenderFrame (buffer_canvas.Canvas, w, h, e.Scaling);
-                buffer_canvas.Canvas.Flush ();
-            }
+            using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
+                ChildForm.RenderFrame (paint.Canvas, w, h, e.Scaling);
 
-            e.Canvas.DrawBitmap (content_buffer, 0, 0);
+            e.Canvas.DrawBitmap (content_buffer.Bitmap, 0, 0);
         }
 
         private void EnsureContentBuffer (int w, int h)
         {
             if (content_buffer is null || content_buffer.Width != w || content_buffer.Height != h) {
                 content_buffer?.Dispose ();
-                content_buffer = new SKBitmap (new SKImageInfo (w, h, SKImageInfo.PlatformColorType, SKAlphaType.Premul));
+                content_buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (w, h);
             }
         }
 

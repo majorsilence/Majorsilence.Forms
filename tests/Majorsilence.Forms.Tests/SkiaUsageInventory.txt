@@ -167,7 +167,6 @@ src/Majorsilence.Forms: SKPathEffect
 src/Majorsilence.Forms: SKPathFillType
 src/Majorsilence.Forms: SKPicture
 src/Majorsilence.Forms: SKPictureRecorder
-src/Majorsilence.Forms: SKPixelGeometry
 src/Majorsilence.Forms: SKPixmap
 src/Majorsilence.Forms: SKPoint
 src/Majorsilence.Forms: SKRect
@@ -180,7 +179,6 @@ src/Majorsilence.Forms: SKSizeI
 src/Majorsilence.Forms: SKStrokeCap
 src/Majorsilence.Forms: SKStrokeJoin
 src/Majorsilence.Forms: SKSurface
-src/Majorsilence.Forms: SKSurfaceProperties
 src/Majorsilence.Forms: SKTextAlign
 src/Majorsilence.Forms: SKTypeface
 tests/Majorsilence.Forms.Charting.Tests: SKBitmap

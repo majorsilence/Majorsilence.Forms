@@ -41,7 +41,7 @@ namespace Majorsilence.Forms
         // re-snapshot anchored children against the display rectangle they never saw.
         private bool _resizedWhileLayoutSuspended;
 
-        private SKBitmap? back_buffer;
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? back_buffer;
         private Control? current_mouse_in;
 
         private bool is_captured;
@@ -860,21 +860,25 @@ namespace Majorsilence.Forms
         /// to READ the pixels already painted there needs (see
         /// <c>PaintTransparentBackground</c>): rebuilding the buffer would discard them.
         /// </summary>
-        internal SKBitmap? BackBufferPixels => back_buffer;
+        internal Majorsilence.Forms.Drawing.Rendering.RenderBuffer? BackBufferPixels => back_buffer;
 
         /// <summary>
         /// Gets or creates a back buffer for rendering the control.
         /// </summary>
-        internal SKBitmap GetBackBuffer ()
+        internal Majorsilence.Forms.Drawing.Rendering.RenderBuffer GetRenderBuffer ()
         {
             if (back_buffer is null || back_buffer.Width != ScaledSize.Width || back_buffer.Height != ScaledSize.Height) {
                 FreeBackBuffer ();
-                back_buffer = new SKBitmap (ScaledSize.Width, ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                back_buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (ScaledSize.Width, ScaledSize.Height);
                 SetState (States.IsDirty, true);
             }
 
             return back_buffer;
         }
+
+        // The back buffer's pixels as a Skia bitmap. Only the tests use this, by reflection, to read what a control
+        // painted; it goes when they read RenderBuffer instead (#686 stage 4).
+        internal SKBitmap GetBackBuffer () => GetRenderBuffer ().Bitmap;
 
         /// <summary>
         ///  Returns the closest ContainerControl in the control's chain of parent controls
@@ -1917,19 +1921,14 @@ namespace Majorsilence.Forms
                     continue;
 
                 var info = new SKImageInfo (control.ScaledSize.Width, control.ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                var buffer = control.GetBackBuffer ();
+                var buffer = control.GetRenderBuffer ();
 
                 if (control.NeedsPaint) {
-                    using (var buffer_canvas = BufferCanvas.Open (buffer, control.PaintsOpaqueBackground)) {
-                        var canvas = buffer_canvas.Canvas;
-
-                        // start drawing
-                        var args = new PaintEventArgs (info, canvas, Scaling);
+                    using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
+                        var args = new PaintEventArgs (info, paint.Canvas, paint.Render, Scaling);
 
                         control.RaisePaintBackground (args);
                         control.RaisePaint (args);
-
-                        canvas.Flush ();
                     }
                 }
 
@@ -1954,13 +1953,13 @@ namespace Majorsilence.Forms
                         e.Canvas.ClipPath (path, SKClipOperation.Intersect, antialias: true);
                     }
 
-                    e.Canvas.DrawBitmap (buffer, left, top, ChildPaint (control));
+                    e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
                     e.Canvas.Restore ();
                     e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
                     continue;
                 }
 
-                e.Canvas.DrawBitmap (buffer, left, top, ChildPaint (control));
+                e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
 
                 // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
                 e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
