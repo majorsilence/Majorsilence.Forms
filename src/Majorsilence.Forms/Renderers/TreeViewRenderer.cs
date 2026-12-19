@@ -251,7 +251,7 @@ namespace Majorsilence.Forms.Renderers
         /// plus per-node <c>ImageIndex</c> -- showed no icons at all, and the compatibility matrix
         /// claimed index-based images worked.
         /// </remarks>
-        internal virtual SkiaSharp.SKBitmap? ResolveImage (TreeView control, TreeNode item, bool isSelected)
+        internal virtual Majorsilence.Forms.Drawing.Bitmap? ResolveImage (TreeView control, TreeNode item, bool isSelected)
         {
             if (item.ImageSK is { } own)
                 return own;

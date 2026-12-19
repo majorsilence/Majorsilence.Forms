@@ -97,14 +97,14 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // The image element: the image's width plus 2, down the content.
-        private Rectangle ImageElement (TreeNode node, SKBitmap? image)
+        private Rectangle ImageElement (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
             => new Rectangle (ContentLeft (node) + tree.ScaledCheckWidth, node.DeviceBounds.Top + Device (1),
                 Device ((image?.Width ?? 0) + 2), Device (RowHeight - 2));
 
-        public override Rectangle ImageBounds (TreeNode node, SKBitmap? image)
+        public override Rectangle ImageBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
             => image is null ? Rectangle.Empty : ImageElement (node, image);
 
-        public override Rectangle LabelBounds (TreeNode node, SKBitmap? image)
+        public override Rectangle LabelBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
         {
             var element = ImageElement (node, image);
 
@@ -115,7 +115,7 @@ namespace Majorsilence.Forms.Telerik
 
         public override Color ForeColor => Color.FromArgb (0, 0, 0);
 
-        public override void DrawImage (PaintEventArgs e, TreeNode node, SKBitmap image, bool disabled)
+        public override void DrawImage (PaintEventArgs e, TreeNode node, Majorsilence.Forms.Drawing.Bitmap image, bool disabled)
         {
             var element = ImageElement (node, image);
             var width = Device (image.Width);

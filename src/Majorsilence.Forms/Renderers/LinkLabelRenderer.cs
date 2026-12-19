@@ -57,7 +57,7 @@ namespace Majorsilence.Forms.Renderers
 
         private static void DrawImage (LinkLabel control, PaintEventArgs e, LinkLabelTextLayout layout)
         {
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
                 e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
         }
 

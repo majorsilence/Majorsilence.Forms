@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Renderers
 
             // Draw the image
             // At its own size, clipped to the field: a 23x21 glyph on a 25x25 button shows its middle 17x17, as upstream.
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image) {
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image) {
                 var clip = layout.ImageClip;
                 e.Render.Save ();
                 e.Render.ClipRect (clip);

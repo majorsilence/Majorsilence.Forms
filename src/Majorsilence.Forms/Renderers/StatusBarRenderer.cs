@@ -81,7 +81,7 @@ namespace Majorsilence.Forms.Renderers
                 var side = System.Math.Min (e.LogicalToDeviceUnits (panel.Icon.Height), bounds.Height - inset * 2);
                 var icon_bounds = new Rectangle (content.Left, bounds.Top + (bounds.Height - side) / 2, side, side);
 
-                e.Render.DrawBitmap (icon, icon_bounds);
+                e.Render.DrawPixels (icon, icon_bounds);
 
                 content = new Rectangle (icon_bounds.Right + inset, content.Top, System.Math.Max (0, content.Right - icon_bounds.Right - inset), content.Height);
             }

@@ -3427,37 +3427,37 @@ namespace Majorsilence.Forms.Telerik
             var menu = new ContextMenu ();
 
             if (EnableSorting && column.Sortable) {
-                menu.Items.Add (new MenuItem ("Sort Ascending", (SKBitmap?)null, (_, _) => SetSort (name, ListSortDirection.Ascending)));
-                menu.Items.Add (new MenuItem ("Sort Descending", (SKBitmap?)null, (_, _) => SetSort (name, ListSortDirection.Descending)));
-                menu.Items.Add (new MenuItem ("Clear Sorting", (SKBitmap?)null, (_, _) => { SortDescriptors.Clear (); SyncSortGlyphs (); }));
+                menu.Items.Add (new MenuItem ("Sort Ascending", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetSort (name, ListSortDirection.Ascending)));
+                menu.Items.Add (new MenuItem ("Sort Descending", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetSort (name, ListSortDirection.Descending)));
+                menu.Items.Add (new MenuItem ("Clear Sorting", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => { SortDescriptors.Clear (); SyncSortGlyphs (); }));
             }
 
             if (EnableGrouping && ColumnAllowsGrouping (column)) {
                 var isGrouped = GroupDescriptors.Any (g => NameMatches (g.PropertyName, name));
-                menu.Items.Add (new MenuItem (isGrouped ? "Ungroup This Column" : "Group By This Column", (SKBitmap?)null,
+                menu.Items.Add (new MenuItem (isGrouped ? "Ungroup This Column" : "Group By This Column", (Majorsilence.Forms.Drawing.Bitmap?)null,
                     (_, _) => { if (isGrouped) UngroupColumn (name); else GroupByColumn (name); }));
                 if (GroupDescriptors.Count > 0)
-                    menu.Items.Add (new MenuItem ("Clear Grouping", (SKBitmap?)null, (_, _) => ClearGrouping ()));
+                    menu.Items.Add (new MenuItem ("Clear Grouping", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ClearGrouping ()));
             }
 
             if (EnableFiltering && ColumnAllowsFiltering (column)) {
-                menu.Items.Add (new MenuItem ("Filter…", (SKBitmap?)null, (_, _) => ShowFilterPopup (columnIndex)));
+                menu.Items.Add (new MenuItem ("Filter…", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ShowFilterPopup (columnIndex)));
                 if (FilterDescriptors.Any (f => NameMatches (f.PropertyName, name)))
-                    menu.Items.Add (new MenuItem ("Clear Filter", (SKBitmap?)null, (_, _) => ClearColumnFilter (name)));
+                    menu.Items.Add (new MenuItem ("Clear Filter", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ClearColumnFilter (name)));
             }
 
             // Pin submenu-style entries (the API exists via PinPosition; expose it in the UI).
             if (column.Frozen || column.PinnedRight)
-                menu.Items.Add (new MenuItem ("Unpin Column", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.None)));
+                menu.Items.Add (new MenuItem ("Unpin Column", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.None)));
             if (!column.Frozen)
-                menu.Items.Add (new MenuItem ("Pin Left", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Left)));
+                menu.Items.Add (new MenuItem ("Pin Left", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Left)));
             if (!column.PinnedRight)
-                menu.Items.Add (new MenuItem ("Pin Right", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Right)));
+                menu.Items.Add (new MenuItem ("Pin Right", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Right)));
 
-            menu.Items.Add (new MenuItem ("Best Fit Columns", (SKBitmap?)null, (_, _) => BestFitColumns ()));
+            menu.Items.Add (new MenuItem ("Best Fit Columns", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => BestFitColumns ()));
 
             if (AllowColumnChooser)
-                menu.Items.Add (new MenuItem ("Column Chooser…", (SKBitmap?)null, (_, _) => RadGridColumnChooser.Show (this, PointToScreen (location))));
+                menu.Items.Add (new MenuItem ("Column Chooser…", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => RadGridColumnChooser.Show (this, PointToScreen (location))));
 
             if (menu.Items.Count > 0)
                 menu.Show (this, PointToScreen (location));

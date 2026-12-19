@@ -23,8 +23,8 @@ namespace Majorsilence.Forms.Tests
             ("FillCircle", c => SkiaExtensions.FillCircle (c, 20, 20, 9, SKColors.Orange.ToDrawingColor ())),
             ("DrawRoundedRectangle", c => SkiaExtensions.DrawRoundedRectangle (c, 3, 3, 34, 24, SKColors.Teal.ToDrawingColor (), 6, 6, 2)),
             ("FillRoundedRectangle", c => SkiaExtensions.FillRoundedRectangle (c, 3, 3, 34, 24, SKColors.Teal.ToDrawingColor (), 6, 6, 3)),
-            ("DrawBitmap disabled", c => SkiaExtensions.DrawBitmap (c, Sample, 2, 2, disabled: true)),
-            ("DrawBitmap", c => SkiaExtensions.DrawBitmap (c, Sample, 2, 2)),
+            ("DrawBitmap disabled", c => SkiaExtensions.DrawBitmap (c, Majorsilence.Forms.Drawing.Bitmap.Own (Sample), 2, 2, disabled: true)),
+            ("DrawBitmap", c => SkiaExtensions.DrawBitmap (c, Majorsilence.Forms.Drawing.Bitmap.Own (Sample), 2, 2)),
         ];
 
         private static SKBitmap MakeSample ()

@@ -75,7 +75,7 @@ public class W6SweepTests
 
         Assert.True (box.IsErrored);
         Assert.NotNull (box.SKImage);
-        Assert.Equal (SKColors.Magenta, box.SKImage!.GetPixel (2, 2));
+        Assert.Equal (SKColors.Magenta, box.SKImage!.GetSKBitmap ()!.GetPixel (2, 2));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class W6SweepTests
             };
 
             background.ImageLocation = file;
-            Assert.Equal (SKColors.Blue, background.SKImage!.GetPixel (1, 1));
+            Assert.Equal (SKColors.Blue, background.SKImage!.GetSKBitmap ()!.GetPixel (1, 1));
             background.CancelAsync ();
         } finally {
             // The background load may still hold the file: CancelAsync stops the decode and the

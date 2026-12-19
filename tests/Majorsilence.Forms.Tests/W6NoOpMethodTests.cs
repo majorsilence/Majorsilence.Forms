@@ -179,17 +179,17 @@ public class W6NoOpMethodTests
         var blue = new SKBitmap (8, 8);
         blue.Erase (SKColors.Blue);
 
-        list.Images.Add ("first", red);
-        list.Images.Add ("second", blue);
+        list.Images.Add ("first", Majorsilence.Forms.Drawing.Bitmap.Own (red));
+        list.Images.Add ("second", Majorsilence.Forms.Drawing.Bitmap.Own (blue));
 
         list.Images.SetKeyName (1, "renamed");
 
         // The image answers to the new key, keeps its index, and the old key is gone.
         Assert.True (list.Images.ContainsKey ("renamed"));
         Assert.False (list.Images.ContainsKey ("second"));
-        Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("renamed")!.GetPixel (1, 1));
-        Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetPixel (1, 1));
-        Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetPixel (1, 1));
+        Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("renamed")!.GetSKBitmap ()!.GetPixel (1, 1));
+        Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetSKBitmap ()!.GetPixel (1, 1));
+        Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (1, 1));
 
         // Upstream throws IndexOutOfRangeException here (ImageList.ImageCollection.SetKeyName).
         Assert.Throws<IndexOutOfRangeException> (() => list.Images.SetKeyName (5, "nope"));

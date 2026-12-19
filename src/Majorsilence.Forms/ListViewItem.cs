@@ -87,7 +87,7 @@ namespace Majorsilence.Forms
         internal Rectangle DeviceBounds { get; private set; }
 
         private Majorsilence.Forms.Drawing.Image? _image;
-        private SKBitmap? _imageSK;
+        private Majorsilence.Forms.Drawing.Bitmap? _imageSK;
 
         /// <summary>
         /// Gets or sets the image displayed on the item. Accepts <see cref="Majorsilence.Forms.Drawing.Image"/> for WinForms compatibility.
@@ -104,10 +104,10 @@ namespace Majorsilence.Forms
 #pragma warning restore CA1416
 
         /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-        internal SKBitmap? ImageSK => _imageSK;
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageSK => _imageSK;
 
         /// <summary>Sets the image directly from an SKBitmap (internal use).</summary>
-        internal void SetImageSK (SKBitmap? bmp) { _image = null; _imageSK = bmp; }
+        internal void SetImageSK (Majorsilence.Forms.Drawing.Bitmap? bmp) { _image = null; _imageSK = bmp; }
 
         /// <summary>Gets or sets the index into the ImageList of the image for this item.</summary>
         public int ImageIndex { get; set; } = -1;

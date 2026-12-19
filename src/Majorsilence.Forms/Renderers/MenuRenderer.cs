@@ -52,7 +52,7 @@ namespace Majorsilence.Forms.Renderers
                         var size = Math.Min (e.LogicalToDeviceUnits (16), Math.Min (bounds.Width, bounds.Height));
                         var x = bounds.X + (bounds.Width - size) / 2;
                         var y = bounds.Y + (bounds.Height - size) / 2;
-                        using var small = bitmap.Resize (new SKSizeI (size, size), new SKSamplingOptions (SKCubicResampler.Mitchell));
+                        using var small = bitmap.GetSKBitmap ()!.Resize (new SKSizeI (size, size), new SKSamplingOptions (SKCubicResampler.Mitchell));
                         if (small is not null)
                             e.Canvas.DrawBitmap (small, x, y);
                     }

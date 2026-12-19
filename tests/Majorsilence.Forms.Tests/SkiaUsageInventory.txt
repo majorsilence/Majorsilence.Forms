@@ -80,7 +80,6 @@ src/Majorsilence.Forms.Skia: SKRect
 src/Majorsilence.Forms.Skia: SKSurface
 src/Majorsilence.Forms.Skia: SKTextAlign
 src/Majorsilence.Forms.Skia: SKTypeface
-src/Majorsilence.Forms.Telerik: SKBitmap
 src/Majorsilence.Forms.Telerik: SKCanvas
 src/Majorsilence.Forms.Telerik: SKColor
 src/Majorsilence.Forms.Telerik: SKFont
@@ -114,19 +113,16 @@ src/Majorsilence.Forms.Theming.WinForms: SKPathFillType
 src/Majorsilence.Forms.Theming.WinForms: SKPoint
 src/Majorsilence.Forms.Theming.WinForms: SKRect
 src/Majorsilence.Forms.Theming.WinForms: SKRoundRect
-src/Majorsilence.Forms.Uno: SKBitmap
 src/Majorsilence.Forms.Uno: SKColor
 src/Majorsilence.Forms.Uno: SKColors
 src/Majorsilence.Forms.Uno: SKPaintSurfaceEventArgs
 src/Majorsilence.Forms.Uno: SKXamlCanvas
 src/Majorsilence.Forms.WinForms: SKAlphaType
-src/Majorsilence.Forms.WinForms: SKBitmap
 src/Majorsilence.Forms.WinForms: SKColor
 src/Majorsilence.Forms.WinForms: SKColorType
 src/Majorsilence.Forms.WinForms: SKImageInfo
 src/Majorsilence.Forms.WinForms: SKSurface
 src/Majorsilence.Forms.Wpf: SKAlphaType
-src/Majorsilence.Forms.Wpf: SKBitmap
 src/Majorsilence.Forms.Wpf: SKColor
 src/Majorsilence.Forms.Wpf: SKColorType
 src/Majorsilence.Forms.Wpf: SKImageInfo

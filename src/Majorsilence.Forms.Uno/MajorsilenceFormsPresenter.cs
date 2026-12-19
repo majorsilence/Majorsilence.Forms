@@ -467,7 +467,7 @@ namespace Majorsilence.Forms.Uno
         // app; there is no cursor made from a bitmap at run time, so a cursor loaded from .cur/.ico data
         // shows the arrow (SVC-38).
         /// <inheritdoc/>
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
             => _canvas.SetCursorShape (UnoKeyInterop.ToCursorShape (CursorType.Arrow));
 
         /// <inheritdoc/>

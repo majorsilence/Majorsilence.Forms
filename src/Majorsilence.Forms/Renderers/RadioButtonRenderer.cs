@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Renderers
             ControlPaint.DrawRadioButton (e, layout.GlyphBounds.GetCenter (), control.Checked ? CheckState.Checked : CheckState.Unchecked, !control.Enabled);
 
             // Draw the image
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
                 e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
 
             // Draw the focus rectangle

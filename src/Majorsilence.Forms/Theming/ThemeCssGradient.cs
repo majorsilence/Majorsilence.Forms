@@ -127,13 +127,13 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <param name="width">The width in pixels.</param>
         /// <param name="height">The height in pixels.</param>
-        internal SKBitmap Render (int width, int height)
+        internal Majorsilence.Forms.Drawing.Bitmap Render (int width, int height)
         {
             if (width <= 0 || height <= 0)
-                return new SKBitmap ();
+                return Majorsilence.Forms.Drawing.Bitmap.Own (new SKBitmap ());
 
             using var shader = source.CreateShader (new SKRect (0, 0, width, height));
-            return SkiaPrimitives.ShaderBitmap (width, height, shader);
+            return Majorsilence.Forms.Drawing.Bitmap.Own (SkiaPrimitives.ShaderBitmap (width, height, shader));
         }
 
         /// <inheritdoc/>

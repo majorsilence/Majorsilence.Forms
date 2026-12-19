@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Renderers
             var layout = TextImageLayoutEngine.Layout (control);
 
             // Draw the image
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
                 e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
 
             // Draw the text. A Label interprets the '&' mnemonic prefix only when UseMnemonic is set

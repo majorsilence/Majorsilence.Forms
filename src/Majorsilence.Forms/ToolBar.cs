@@ -80,7 +80,7 @@ namespace Majorsilence.Forms
         }
 
         // The image a button names, by key first then by index, from the bar's ImageList.
-        internal SkiaSharp.SKBitmap? ImageFor (ToolBarButton button)
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageFor (ToolBarButton button)
         {
             if (ImageList is not { } images)
                 return null;

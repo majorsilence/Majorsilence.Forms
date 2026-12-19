@@ -280,7 +280,7 @@ namespace Majorsilence.Forms
                 return null;
 
             using var ms = new System.IO.MemoryStream ();
-            sk.Encode (ms, SKEncodedImageFormat.Png, 100);
+            sk.GetSKBitmap ()!.Encode (ms, SKEncodedImageFormat.Png, 100);
             return ms.ToArray ();
         }
 

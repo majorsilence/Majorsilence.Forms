@@ -30,7 +30,7 @@ namespace Majorsilence.Forms
 
         // The decoded frame of a cursor loaded from data. Shared, not copied, by a cursor rebuilt from its
         // handle; only the loading cursor owns it, as only upstream's loading cursor frees its HCURSOR.
-        private SKBitmap? image;
+        private Majorsilence.Forms.Drawing.Bitmap? image;
         private readonly bool owns_image;
         private readonly Point hot_spot;
 
@@ -158,7 +158,7 @@ namespace Majorsilence.Forms
 
         // The image and hotspot a custom cursor id stands for, or null once the loading cursor is disposed
         // (or collected) -- upstream's HCURSOR is destroyed then too, and the window shows the arrow.
-        internal static SKBitmap? CustomImage (CursorType type, out Point hotSpot)
+        internal static Majorsilence.Forms.Drawing.Bitmap? CustomImage (CursorType type, out Point hotSpot)
         {
             var owner = IsCustom (type) ? Owner (type) : null;
             hotSpot = owner?.hot_spot ?? Point.Empty;
@@ -166,7 +166,7 @@ namespace Majorsilence.Forms
         }
 
         // The loaded image, for tests and for drawing.
-        internal SKBitmap? Image => image;
+        internal Majorsilence.Forms.Drawing.Bitmap? Image => image;
 
         /// <summary>Gets or sets arbitrary data associated with this cursor.</summary>
         public object? Tag { get; set; }

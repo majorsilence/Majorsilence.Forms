@@ -32,7 +32,7 @@ public partial class ImageList : Component
 
     // The colour key is applied as an image is added, which is when upstream applies it too: a
     // change to TransparentColor affects images added afterwards.
-    private SKBitmap ApplyTransparentColor (SKBitmap bitmap)
+    private Majorsilence.Forms.Drawing.Bitmap ApplyTransparentColor (Majorsilence.Forms.Drawing.Bitmap bitmap)
     {
         var key = TransparentColor;
 
@@ -42,7 +42,7 @@ public partial class ImageList : Component
         var keyed = ColorKeyedBitmaps.Apply (bitmap, key.ToPaintColor ());
 
         // Apply returns a cached copy tied to the source; the collection owns what it stores.
-        return ReferenceEquals (keyed, bitmap) ? bitmap : keyed.Copy ();
+        return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.Bitmap.Own (keyed.GetSKBitmap ()!.Copy ());
     }
 
     /// <summary>
@@ -124,7 +124,7 @@ public partial class ImageList : Component
     public void Draw (Graphics g, int x, int y, int index)
     {
         ThrowIfBadIndex (index);
-        g.DrawImage (Images.GetBitmap (index), x, y);
+        g.DrawBitmapPixels (Images.GetBitmap (index), x, y);
     }
 
     /// <summary>Draws the image at the specified index scaled to the given size.</summary>
@@ -132,7 +132,7 @@ public partial class ImageList : Component
     public void Draw (Graphics g, int x, int y, int width, int height, int index)
     {
         ThrowIfBadIndex (index);
-        g.DrawImage (Images.GetBitmap (index), new System.Drawing.Rectangle (x, y, width, height));
+        g.DrawBitmapPixels (Images.GetBitmap (index), new System.Drawing.Rectangle (x, y, width, height));
     }
 
     // Upstream ImageList.Draw throws for a bad index (Controls/ImageList/ImageList.cs). Painting nothing
@@ -162,17 +162,17 @@ public partial class ImageList : Component
 public sealed partial class ImageListStreamer
 {
     /// <summary>Initializes a new, empty instance of the ImageListStreamer class.</summary>
-    public ImageListStreamer () => Frames = Array.Empty<SKBitmap> ();
+    public ImageListStreamer () => Frames = Array.Empty<Majorsilence.Forms.Drawing.Bitmap> ();
 
     /// <summary>Initializes a streamer carrying frames decoded from a WinForms ImageStream resource.</summary>
-    internal ImageListStreamer (IReadOnlyList<SKBitmap> frames, System.Drawing.Size frameSize)
+    internal ImageListStreamer (IReadOnlyList<Majorsilence.Forms.Drawing.Bitmap> frames, System.Drawing.Size frameSize)
     {
         Frames = frames;
         FrameSize = frameSize;
     }
 
     /// <summary>The decoded frames (empty when the streamer was constructed without a resource).</summary>
-    internal IReadOnlyList<SKBitmap> Frames { get; }
+    internal IReadOnlyList<Majorsilence.Forms.Drawing.Bitmap> Frames { get; }
 
     /// <summary>The native frame size of the image list, or empty when unknown.</summary>
     internal System.Drawing.Size FrameSize { get; }

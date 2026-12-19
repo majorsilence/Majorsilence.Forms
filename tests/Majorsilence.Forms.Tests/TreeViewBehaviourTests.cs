@@ -310,7 +310,7 @@ namespace Majorsilence.Forms.Tests
             var red = new SkiaSharp.SKBitmap (16, 16);
             using (var canvas = new SkiaSharp.SKCanvas (red))
                 canvas.Clear (new SkiaSharp.SKColor (255, 0, 0));
-            images.Images.Add (red);
+            images.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (red));
 
             var tree = Tree ("");
             tree.Left = 0;

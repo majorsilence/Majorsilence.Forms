@@ -782,7 +782,7 @@ namespace Majorsilence.Forms.Uno
         // WinUI's pointer cursors are the InputSystemCursorShape set or a cursor resource compiled into the
         // app; there is no cursor made from a bitmap at run time, so a cursor loaded from .cur/.ico data
         // shows the arrow (SVC-38).
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
             => _canvas.SetCursorShape (UnoKeyInterop.ToCursorShape (CursorType.Arrow));
 
         public void SetIcon (byte[]? iconPng)

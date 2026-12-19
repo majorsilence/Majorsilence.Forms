@@ -45,7 +45,7 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
 
         e.Render.DrawText (item.Text, font, font_size, content, font_color, ContentAlignment.MiddleCenter);
 
-        if (item.ImageSK is SKBitmap image) {
+        if (item.ImageSK is Majorsilence.Forms.Drawing.Bitmap image) {
             var image_rect = content.CenterSquare (e.LogicalToDeviceUnits (20));
             e.Render.DrawBitmap (image, image_rect, !item.Enabled);
         }

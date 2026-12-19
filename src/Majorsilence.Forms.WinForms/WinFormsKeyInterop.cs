@@ -50,15 +50,15 @@ namespace Majorsilence.Forms.WinForms
 
         // One native cursor per loaded image: the core hands the same SKBitmap back each time that cursor
         // is shown, which is every mouse move over its control.
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SkiaSharp.SKBitmap, WF.Cursor> custom_cursors
-            = new System.Runtime.CompilerServices.ConditionalWeakTable<SkiaSharp.SKBitmap, WF.Cursor> ();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Majorsilence.Forms.Drawing.Bitmap, WF.Cursor> custom_cursors
+            = new System.Runtime.CompilerServices.ConditionalWeakTable<Majorsilence.Forms.Drawing.Bitmap, WF.Cursor> ();
 
         /// <summary>
         /// Shows a cursor loaded from .cur/.ico data over <paramref name="target"/> (SVC-38), through the real
         /// <c>WF.Cursor (Stream)</c>: the image is written back as a one-frame .cur with its hotspot. Undoes
         /// this backend's <c>WF.Cursor.Hide</c> first, as any visible cursor does in <see cref="ApplyCursor"/>.
         /// </summary>
-        internal static void ApplyCustomCursor (WF.Control target, SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        internal static void ApplyCustomCursor (WF.Control target, Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
         {
             if (cursor_hidden) {
                 WF.Cursor.Show ();

@@ -15,15 +15,15 @@ namespace Majorsilence.Forms.Backends
     public interface IImageClipboardBackend
     {
         /// <summary>Replaces the clipboard's contents with a picture. The bitmap stays the caller's.</summary>
-        bool TrySetImage (SKBitmap image);
+        bool TrySetImage (Majorsilence.Forms.Drawing.Bitmap image);
 
         /// <summary>Says whether the clipboard holds a picture, without reading it.</summary>
         bool TryContainsImage (out bool contains);
 
         /// <summary>Reads the clipboard's picture; null when it holds none. The caller owns the bitmap.</summary>
-        bool TryGetImage (out SKBitmap? image);
+        bool TryGetImage (out Majorsilence.Forms.Drawing.Bitmap? image);
 
         /// <summary>Reads the clipboard's picture without blocking.</summary>
-        Task<(bool Read, SKBitmap? Image)> GetImageAsync ();
+        Task<(bool Read, Majorsilence.Forms.Drawing.Bitmap? Image)> GetImageAsync ();
     }
 }

@@ -16,11 +16,11 @@ namespace Majorsilence.Forms
         public abstract Rectangle ButtonBounds (TreeNode node);
 
         /// <summary>The area the node's image is drawn in, or empty when it has none.</summary>
-        public abstract Rectangle ImageBounds (TreeNode node, SkiaSharp.SKBitmap? image);
+        public abstract Rectangle ImageBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image);
 
         /// <summary>The node's label: where its text is drawn and its highlight goes when the row is not
         /// selected in full.</summary>
-        public abstract Rectangle LabelBounds (TreeNode node, SkiaSharp.SKBitmap? image);
+        public abstract Rectangle LabelBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image);
 
         /// <summary>The font a node without its own is drawn in, or null for the tree's.</summary>
         public abstract Drawing.Font? DefaultFont { get; }
@@ -29,7 +29,7 @@ namespace Majorsilence.Forms
         public abstract System.Drawing.Color ForeColor { get; }
 
         /// <summary>Draws the node's image into <see cref="ImageBounds"/>.</summary>
-        public abstract void DrawImage (PaintEventArgs e, TreeNode node, SkiaSharp.SKBitmap image, bool disabled);
+        public abstract void DrawImage (PaintEventArgs e, TreeNode node, Majorsilence.Forms.Drawing.Bitmap image, bool disabled);
 
         /// <summary>Draws the node's text into its label.</summary>
         public abstract void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, RenderTypeface font, int fontSize, System.Drawing.Color colour);

@@ -2968,17 +2968,17 @@ namespace Majorsilence.Forms.Drawing
         // despite nothing in the call ever mentioning Skia.
 
         /// <summary>Draws an SKBitmap image at the given rectangle.</summary>
-        internal void DrawImage (SKBitmap image, Rectangle destRect)
+        internal void DrawBitmapPixels (Majorsilence.Forms.Drawing.Bitmap image, Rectangle destRect)
         {
             if (_render is null || image is null) return;
-            _render!.DrawBitmap (image, null, destRect, Images);
+            _render!.DrawBitmap (image.GetSKBitmap ()!, null, destRect, Images);
         }
 
         /// <summary>Draws an SKBitmap image at the given position.</summary>
-        internal void DrawImage (SKBitmap image, int x, int y)
+        internal void DrawBitmapPixels (Majorsilence.Forms.Drawing.Bitmap image, int x, int y)
         {
             if (_render is null || image is null) return;
-            _render!.DrawBitmap (image, null, new RectangleF (x, y, image.Width, image.Height), Images);
+            _render!.DrawBitmap (image.GetSKBitmap ()!, null, new RectangleF (x, y, image.Width, image.Height), Images);
         }
 
         /// <summary>Draws a focus rectangle (stub — draws a dotted border).</summary>
@@ -3041,26 +3041,26 @@ namespace Majorsilence.Forms.Drawing
         }
 
         /// <summary>Draws an SKBitmap at its original size at the given position.</summary>
-        internal void DrawImageUnscaled (SKBitmap image, int x, int y) => DrawImage (image, x, y);
+        internal void DrawBitmapPixelsUnscaled (Majorsilence.Forms.Drawing.Bitmap image, int x, int y) => DrawBitmapPixels (image, x, y);
 
         /// <summary>Draws an SKBitmap at its original size at the given point.</summary>
-        internal void DrawImageUnscaled (SKBitmap image, Point point) => DrawImage (image, point.X, point.Y);
+        internal void DrawBitmapPixelsUnscaled (Majorsilence.Forms.Drawing.Bitmap image, Point point) => DrawBitmapPixels (image, point.X, point.Y);
 
         /// <summary>Draws an SKBitmap at its original size, clipped to the given rectangle.</summary>
-        internal void DrawImageUnscaled (SKBitmap image, Rectangle rect) => DrawImage (image, rect);
+        internal void DrawBitmapPixelsUnscaled (Majorsilence.Forms.Drawing.Bitmap image, Rectangle rect) => DrawBitmapPixels (image, rect);
 
         /// <summary>Draws an SKBitmap clipped to the destination rectangle from a source rectangle.</summary>
-        internal void DrawImage (SKBitmap image, Rectangle destRect, Rectangle srcRect, Majorsilence.Forms.Drawing.GraphicsUnit srcUnit)
+        internal void DrawBitmapPixels (Majorsilence.Forms.Drawing.Bitmap image, Rectangle destRect, Rectangle srcRect, Majorsilence.Forms.Drawing.GraphicsUnit srcUnit)
         {
             if (_render is null || image is null) return;
-            _render!.DrawBitmap (image, srcRect, destRect, Images);
+            _render!.DrawBitmap (image.GetSKBitmap ()!, srcRect, destRect, Images);
         }
 
         /// <summary>Draws an SKBitmap scaled to fill the destination rectangle.</summary>
-        internal void DrawImage (SKBitmap image, float x, float y, float width, float height)
+        internal void DrawBitmapPixels (Majorsilence.Forms.Drawing.Bitmap image, float x, float y, float width, float height)
         {
             if (_render is null || image is null) return;
-            _render!.DrawBitmap (image, null, new RectangleF (x, y, width, height), Images);
+            _render!.DrawBitmap (image.GetSKBitmap ()!, null, new RectangleF (x, y, width, height), Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at the specified location.</summary>

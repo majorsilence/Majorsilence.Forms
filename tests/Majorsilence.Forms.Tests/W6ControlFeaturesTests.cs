@@ -369,7 +369,7 @@ public class W6ControlFeaturesTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 400, Height = 320 };
         var pane = new NavigationPane { Width = 120, Height = 200 };
-        var item = new NavigationPaneItem (new SKBitmap (16, 16), "One") { Padding = Padding.Empty };
+        var item = new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SKBitmap (16, 16)), "One") { Padding = Padding.Empty };
         pane.Items.Add (item);
         form.Controls.Add (pane);
         form.Show ();
@@ -671,13 +671,13 @@ public class W6ControlFeaturesTests
     public void TransparentColor_keys_images_added_to_an_ImageList ()
     {
         using var plain = new ImageList ();
-        plain.Images.Add (HalfRedHalfMagenta ());
-        Assert.Equal (255, plain.Images.GetBitmap (0).GetPixel (12, 8).Alpha);
+        plain.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
+        Assert.Equal (255, plain.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (12, 8).Alpha);
 
         using var keyed = new ImageList { TransparentColor = Color.Magenta };
-        keyed.Images.Add (HalfRedHalfMagenta ());
-        Assert.Equal (0, keyed.Images.GetBitmap (0).GetPixel (12, 8).Alpha);
-        Assert.Equal (SKColors.Red, keyed.Images.GetBitmap (0).GetPixel (3, 8));
+        keyed.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
+        Assert.Equal (0, keyed.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (12, 8).Alpha);
+        Assert.Equal (SKColors.Red, keyed.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (3, 8));
     }
 
     private static ToolStripButton ImagedItem (out Form form, out ToolStrip strip, int stripHeight = 30)
@@ -686,7 +686,7 @@ public class W6ControlFeaturesTests
         form = new Form { Width = 400, Height = 200 };
         strip = new ToolStrip { Width = 300, Height = stripHeight };
         var item = new ToolStripButton { ImageScaling = ToolStripItemImageScaling.None, DisplayStyle = ToolStripItemDisplayStyle.Image };
-        ((MenuItem) item).SetImageSK (HalfRedHalfMagenta ());
+        ((MenuItem) item).SetImageSK (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
         strip.Items.Add (item);
         form.Controls.Add (strip);
         form.Show ();

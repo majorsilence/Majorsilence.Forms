@@ -100,7 +100,7 @@ namespace Majorsilence.Forms.Terminal
 
         // A terminal has no pointer image to replace, so a cursor loaded from .cur/.ico data changes nothing,
         // as the standard cursors do not (SVC-38).
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot) { }
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot) { }
         public void SetIcon (byte[]? iconPng) { }
         public Size MinimumSize { set { } }
         public Size MaximumSize { set { } }

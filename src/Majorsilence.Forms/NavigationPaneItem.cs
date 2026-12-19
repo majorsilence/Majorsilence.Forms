@@ -11,12 +11,12 @@ public class NavigationPaneItem : ILayoutable
     private bool enabled = true;
     private string text;
     private Majorsilence.Forms.Drawing.Image? _image;
-    private SKBitmap? _imageSK;
+    private Majorsilence.Forms.Drawing.Bitmap? _imageSK;
 
     /// <summary>
     /// Initializes a new instance of the NavigationPaneItem class.
     /// </summary>
-    internal NavigationPaneItem (SKBitmap image, string? text = null)
+    internal NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap image, string? text = null)
     {
         _imageSK = image;
         this.text = text ?? string.Empty;
@@ -87,7 +87,7 @@ public class NavigationPaneItem : ILayoutable
 #pragma warning restore CA1416
 
     /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-    internal SKBitmap? ImageSK => _imageSK;
+    internal Majorsilence.Forms.Drawing.Bitmap? ImageSK => _imageSK;
 
     // Gets the current index in the parent NavigationPane, if parented to a NavigationPane.
     private int Index => Parent?.Items.IndexOf (this) ?? -1;

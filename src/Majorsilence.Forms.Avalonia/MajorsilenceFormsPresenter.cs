@@ -376,8 +376,8 @@ namespace Majorsilence.Forms
 
         void IWindowBackend.SetCursor (CursorType cursor) => Cursor = MapCursor (cursor);
 
-        void IWindowBackend.SetCustomCursor (SKBitmap image, System.Drawing.Point hotSpot)
-            => Cursor = AvaloniaCustomCursor.From (image, hotSpot);
+        void IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
+            => Cursor = AvaloniaCustomCursor.From (image.GetSKBitmap ()!, hotSpot);
 
         // Cursor property is Avalonia.Input.Cursor (aliased AvCursor below to avoid the Majorsilence.Forms.Cursor collision).
 

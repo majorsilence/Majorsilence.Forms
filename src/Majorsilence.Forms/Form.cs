@@ -890,7 +890,7 @@ namespace Majorsilence.Forms
                     using var sk = value.ToSKBitmap ();
                     if (sk is not null) {
                         using var ms = new System.IO.MemoryStream ();
-                        sk.Encode (ms, SKEncodedImageFormat.Png, 100);
+                        sk.GetSKBitmap ()!.Encode (ms, SKEncodedImageFormat.Png, 100);
                         Backend.SetIcon (ms.ToArray ());
                     }
                 }

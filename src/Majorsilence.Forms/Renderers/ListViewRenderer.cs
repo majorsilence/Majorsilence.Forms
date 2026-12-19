@@ -193,7 +193,7 @@ namespace Majorsilence.Forms.Renderers
 
         // The group header's image: by key first, then by index, which is the order every other image
         // pair in this renderer resolves in.
-        private static SkiaSharp.SKBitmap? TitleImage (ListView control, ListViewGroup group)
+        private static Majorsilence.Forms.Drawing.Bitmap? TitleImage (ListView control, ListViewGroup group)
         {
             if (control.GroupImageList is not { } images)
                 return null;
@@ -407,7 +407,7 @@ namespace Majorsilence.Forms.Renderers
         /// a list that disagree is an application mistake, and a painting path is the worst place to
         /// surface it.
         /// </remarks>
-        internal static SkiaSharp.SKBitmap? StateImage (ImageList? images, int index)
+        internal static Majorsilence.Forms.Drawing.Bitmap? StateImage (ImageList? images, int index)
             => images is { } list && index >= 0 && index < list.Images.Count ? list.Images.GetBitmap (index) : null;
 
         // A per-item or per-subitem ForeColor overrides the theme; Color.Empty means "use the theme".

@@ -273,7 +273,7 @@ namespace Majorsilence.Forms
         public bool HasChildren => (items?.Count ?? 0) > 0;
 
         private Majorsilence.Forms.Drawing.Image? _image;
-        private SKBitmap? _imageSK;
+        private Majorsilence.Forms.Drawing.Bitmap? _imageSK;
 
         /// <summary>
         /// Gets or sets the image of the item. Accepts <see cref="Majorsilence.Forms.Drawing.Image"/> for WinForms compatibility.
@@ -290,10 +290,10 @@ namespace Majorsilence.Forms
 #pragma warning restore CA1416
 
         /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-        internal SKBitmap? ImageSK => _imageSK;
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageSK => _imageSK;
 
         /// <summary>Sets the image directly from an SKBitmap (internal use).</summary>
-        internal void SetImageSK (SKBitmap? bmp) { _image = null; _imageSK = bmp; }
+        internal void SetImageSK (Majorsilence.Forms.Drawing.Bitmap? bmp) { _image = null; _imageSK = bmp; }
 
         /// <summary>
         /// Gets a value indicating how many levels this item is nested from the root.

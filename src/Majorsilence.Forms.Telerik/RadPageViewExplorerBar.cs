@@ -465,7 +465,7 @@ namespace Majorsilence.Forms.Telerik
 
             if (page.ImageBitmap is { } image) {
                 var top = slot.Top + (slot.Height - image.Height) / 2;
-                canvas.SkiaCanvas.DrawBitmap (image, new SKRect (D (5), D (top), D (5 + image.Width), D (top + image.Height)));
+                canvas.SkiaCanvas.DrawBitmap (image.GetSKBitmap ()!, new SKRect (D (5), D (top), D (5 + image.Width), D (top + image.Height)));
                 text_left += image.Width;
             }
 

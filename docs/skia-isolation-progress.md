@@ -453,3 +453,44 @@ device matrix). Each goes with the step that owns it.
 
 Checked: every suite shows only the known failures, the allocation gate passes, and the Skia inventory was
 regenerated.
+
+### Step 9: the core holds bitmaps as `Bitmap`
+
+Every `SKBitmap` the core held is now Drawing.Common's own `Bitmap`. That covers the image properties of
+controls, menu items, list and tree items and tabs, the image list's frames and streamer, cursors and the
+`.cur` codec, the clipboard, and the renderers' parameters. About 140 type positions changed, plus the
+compiler-driven fixes at their boundaries. This step also moves the backend contracts that took
+`SKBitmap` (`IWindowBackend.SetCustomCursor` and the three `IImageClipboardBackend` members). That empties
+`SkiaPublicSurface.txt` of its last four entries: the core's public API names no Skia type.
+
+Decisions:
+
+- **Ownership is explicit.** `Bitmap.Own (SKBitmap?)` takes ownership of pixels the core just made, from a
+  copy, a decode or a resize, and keeps null as null. The `Bitmap (SKBitmap?)` constructor turns null into
+  1x1. Copy-at-set semantics are unchanged: `ToSKBitmap` still copies and now returns the copy as a `Bitmap`.
+  Pixels lent by an `Image` or `Icon` (`GetSKBitmap`) are never wrapped to be stored or disposed. The three
+  renderers that draw an icon's own pixels go through `RenderCanvas.DrawPixels`, and the two places that wrap
+  a lent bitmap only to copy from it say so.
+- **No per-paint allocation.** Drawing a `Bitmap` reads its backing bitmap. Nothing wraps or copies during a
+  paint (the allocation gate passes).
+- **`Graphics`' internal pixel overloads are renamed.** The internal `DrawImage (SKBitmap, …)` overloads became
+  `DrawImage (Bitmap, …)` after the swap, which collided with the public ones. They are now
+  `DrawBitmapPixels`/`DrawBitmapPixelsUnscaled`. The public overloads call `PrepareForDraw` (animation frames,
+  metafiles) and the internal ones never did, so merging them would change behaviour.
+- **`GetBackBuffer` stays `SKBitmap`.** About 35 tests call it by reflection and cast the result. A compile
+  check cannot see that, so it is kept until the tests read `RenderBuffer`.
+- **Backends get internals access to Drawing.Common.** The seven backends and Theming.WinForms reach the
+  `Bitmap`'s pixels (`GetSKBitmap`) the way they already reach the core's internals. Stage 5 needs this anyway
+  for `RenderBuffer`. The WinForms and WPF cursor caches are keyed on the cursor's `Bitmap`, because they
+  encode it through the core's `CursorFile`. Avalonia and GTK 4 convert pixels natively and still take the
+  `SKBitmap` inside, until Stage 5.
+- **A silent break caught by the tests.** `HeadlessWindowHost.CustomCursor` still held the `SKBitmap`, so
+  `Assert.Same (cursor.Image, host.CustomCursor)` compared a `Bitmap` with an `SKBitmap` and failed. It now
+  holds the `Bitmap`. A search for other identity checks on images found none affected.
+- **Tests.** Tests that pass their own `SKBitmap` to an internal API wrap it in `Bitmap.Own`. Tests that read
+  pixels off a returned `Bitmap` read them through `GetSKBitmap ()` and keep comparing `SKColor`s. The public
+  implicit `SKBitmap` to `Image` conversion in Drawing.Common would otherwise bind them to the public `Image`
+  overloads.
+
+Checked: the solution builds; every suite shows only the known failures; the allocation gate passes; the Windows-only projects build; the Skia
+inventory was regenerated.

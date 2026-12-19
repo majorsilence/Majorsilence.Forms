@@ -250,7 +250,7 @@ namespace Majorsilence.Forms
             // Icon (W6 mechanisms): the application's own glyph when it supplied one, else the drawn
             // one below. It was stored and read by nothing, so a branded error icon never appeared.
             if (icon?.GetSKBitmap () is { } bitmap) {
-                e.Render.DrawBitmap (bitmap, bounds);
+                e.Render.DrawPixels (bitmap, bounds);
                 return;
             }
 

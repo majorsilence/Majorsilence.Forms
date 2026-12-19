@@ -152,7 +152,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             for (var i = layers.Count - 1; i >= 0; i--) {
                 using var layer = layers[i].Render (bitmap.Width, bitmap.Height);
                 if (layer.Width > 0)
-                    canvas.DrawBitmap (layer, 0, 0);
+                    canvas.DrawBitmap (layer.GetSKBitmap ()!, 0, 0);
             }
 
             return ToBitmap (bitmap);

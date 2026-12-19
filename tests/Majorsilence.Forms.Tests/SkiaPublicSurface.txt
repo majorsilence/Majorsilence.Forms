@@ -3,7 +3,3 @@
 # an application can still reach Skia through. Format:
 #   <declaring type>.<member>: <first Skia type in its signature>
 # Regenerate with MAJORSILENCE_WRITE_SKIA_BASELINE=1.
-Majorsilence.Forms.Backends.IImageClipboardBackend.GetImageAsync: SKBitmap
-Majorsilence.Forms.Backends.IImageClipboardBackend.TryGetImage: SKBitmap
-Majorsilence.Forms.Backends.IImageClipboardBackend.TrySetImage: SKBitmap
-Majorsilence.Forms.Backends.IWindowBackend.SetCustomCursor: SKBitmap

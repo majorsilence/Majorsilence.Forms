@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Renderers
             ControlPaint.DrawCheckBox (e, layout.GlyphBounds, control.CheckState, !control.Enabled);
 
             // Draw the image
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
                 e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
 
             // Draw the focus rectangle

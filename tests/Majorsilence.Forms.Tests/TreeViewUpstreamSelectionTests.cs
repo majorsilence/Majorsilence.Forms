@@ -47,8 +47,8 @@ namespace Majorsilence.Forms.Tests
 
                 using var form = new Form { FormBorderStyle = FormBorderStyle.None, ClientSize = new Size (300, 80) };
                 var images = new ImageList { ImageSize = new Size (16, 16) };
-                images.Images.Add (Solid (Red));
-                images.Images.Add (Solid (Green));
+                images.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (Solid (Red)));
+                images.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (Solid (Green)));
 
                 var tree = new TreeView {
                     Location = new Point (0, 0), Size = new Size (240, 80), BorderStyle = BorderStyle.None,

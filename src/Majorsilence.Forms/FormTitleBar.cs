@@ -257,9 +257,9 @@ namespace Majorsilence.Forms
         }
 #pragma warning restore CA1416
 
-        internal SKBitmap? SKImage => form_image.SKImage;
+        internal Majorsilence.Forms.Drawing.Bitmap? SKImage => form_image.SKImage;
 
-        internal void SetSKImage (SKBitmap? bmp)
+        internal void SetSKImage (Majorsilence.Forms.Drawing.Bitmap? bmp)
         {
             form_image.SetSKImage (bmp);
             form_image.Visible = form_image.SKImage is not null && show_image;

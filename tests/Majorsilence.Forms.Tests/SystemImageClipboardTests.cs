@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Tests
         private static SKColor FirstPixel (Image image)
         {
             using var bitmap = image.ToSKBitmap ()!;
-            return bitmap.GetPixel (0, 0);
+            return bitmap.GetSKBitmap ()!.GetPixel (0, 0);
         }
 
         [Fact]
@@ -41,13 +41,13 @@ namespace Majorsilence.Forms.Tests
             Clipboard.SetImage (new Bitmap (Picture (SKColors.Red)));
 
             Assert.True (System.TryGetImage (out var onSystem));
-            Assert.Equal (SKColors.Red, onSystem!.GetPixel (0, 0));
+            Assert.Equal (SKColors.Red, onSystem!.GetSKBitmap ()!.GetPixel (0, 0));
         }
 
         [Fact]
         public void APicturePutThereByAnotherApplication_IsPasted ()
         {
-            Assert.True (System.TrySetImage (Picture (SKColors.Lime)));
+            Assert.True (System.TrySetImage (Majorsilence.Forms.Drawing.Bitmap.Own (Picture (SKColors.Lime))));
 
             Assert.True (Clipboard.ContainsImage ());
             Assert.Equal (SKColors.Lime, FirstPixel (Clipboard.GetImage ()!));
@@ -57,7 +57,7 @@ namespace Majorsilence.Forms.Tests
         public void ALaterCopyElsewhere_BeatsTheOneWeMade ()
         {
             Clipboard.SetImage (new Bitmap (Picture (SKColors.Red)));
-            System.TrySetImage (Picture (SKColors.Blue));
+            System.TrySetImage (Majorsilence.Forms.Drawing.Bitmap.Own (Picture (SKColors.Blue)));
 
             Assert.Equal (SKColors.Blue, FirstPixel (Clipboard.GetImage ()!));
 
@@ -106,7 +106,7 @@ namespace Majorsilence.Forms.Tests
             var backend = (HeadlessPlatformBackend)Platform.Backend;
 
             if (olderPictureThere)
-                System.TrySetImage (Picture (SKColors.Blue));
+                System.TrySetImage (Majorsilence.Forms.Drawing.Bitmap.Own (Picture (SKColors.Blue)));
 
             backend.DropsClipboardImages = true;
 
@@ -124,7 +124,7 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public async global::System.Threading.Tasks.Task GetImageAsync_ReadsTheSystemClipboard ()
         {
-            System.TrySetImage (Picture (SKColors.Lime));
+            System.TrySetImage (Majorsilence.Forms.Drawing.Bitmap.Own (Picture (SKColors.Lime)));
 
             var image = await Clipboard.GetImageAsync ();
 

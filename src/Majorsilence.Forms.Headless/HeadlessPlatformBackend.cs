@@ -410,13 +410,13 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public bool TrySetImage (SkiaSharp.SKBitmap image)
+        public bool TrySetImage (Majorsilence.Forms.Drawing.Bitmap image)
         {
             if (DropsClipboardImages)
                 return true;
 
             ClearClipboard ();
-            _clipboard_image = image.Copy ();
+            _clipboard_image = image.GetSKBitmap ()!.Copy ();
             return true;
         }
 
@@ -431,15 +431,15 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public bool TryGetImage (out SkiaSharp.SKBitmap? image)
+        public bool TryGetImage (out Majorsilence.Forms.Drawing.Bitmap? image)
         {
-            image = _clipboard_image?.Copy ();
+            image = Majorsilence.Forms.Drawing.Bitmap.Own (_clipboard_image?.Copy ());
             return true;
         }
 
         /// <inheritdoc/>
-        public System.Threading.Tasks.Task<(bool Read, SkiaSharp.SKBitmap? Image)> GetImageAsync ()
-            => System.Threading.Tasks.Task.FromResult<(bool, SkiaSharp.SKBitmap?)> ((true, _clipboard_image?.Copy ()));
+        public System.Threading.Tasks.Task<(bool Read, Majorsilence.Forms.Drawing.Bitmap? Image)> GetImageAsync ()
+            => System.Threading.Tasks.Task.FromResult<(bool, Majorsilence.Forms.Drawing.Bitmap?)> ((true, Majorsilence.Forms.Drawing.Bitmap.Own (_clipboard_image?.Copy ())));
 
         /// <summary>
         /// Test seam: the displays <see cref="GetScreens"/> reports instead of the single fixed one, so a

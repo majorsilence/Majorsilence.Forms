@@ -265,7 +265,7 @@ namespace Majorsilence.Forms.Tests
             using (var canvas = new SkiaSharp.SKCanvas (bitmap))
                 canvas.Clear (new SkiaSharp.SKColor (255, 0, 0));
 
-            list.Images.Add (key, bitmap);
+            list.Images.Add (key, Majorsilence.Forms.Drawing.Bitmap.Own (bitmap));
 
             return list;
         }

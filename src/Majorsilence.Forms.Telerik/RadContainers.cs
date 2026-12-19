@@ -222,9 +222,9 @@ namespace Majorsilence.Forms.Telerik
         }
 
         private Majorsilence.Forms.Drawing.Image? image;
-        private SkiaSharp.SKBitmap? image_bitmap;
+        private Majorsilence.Forms.Drawing.Bitmap? image_bitmap;
 
-        internal SkiaSharp.SKBitmap? ImageBitmap => image_bitmap;
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageBitmap => image_bitmap;
 
         /// <summary>Gets or sets whether the page's content shows under its item: in the <see cref="PageViewMode.ExplorerBar"/>
         /// mode, whether the page is expanded. False by default, as Telerik's.</summary>

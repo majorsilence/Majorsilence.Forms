@@ -183,14 +183,14 @@ namespace Majorsilence.Forms.Wpf
 
         // One native cursor per loaded image: the core hands the same SKBitmap back each time that cursor
         // is shown, which is every mouse move over its control.
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SkiaSharp.SKBitmap, WI.Cursor> custom_cursors
-            = new System.Runtime.CompilerServices.ConditionalWeakTable<SkiaSharp.SKBitmap, WI.Cursor> ();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Majorsilence.Forms.Drawing.Bitmap, WI.Cursor> custom_cursors
+            = new System.Runtime.CompilerServices.ConditionalWeakTable<Majorsilence.Forms.Drawing.Bitmap, WI.Cursor> ();
 
         /// <summary>
         /// The WPF cursor for a cursor loaded from .cur/.ico data (SVC-38). WPF reads .cur data directly
         /// (<c>WI.Cursor (Stream)</c>), so the image is written back as a one-frame .cur with its hotspot.
         /// </summary>
-        internal static WI.Cursor ToCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        internal static WI.Cursor ToCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
             => custom_cursors.GetValue (image, i => new WI.Cursor (new System.IO.MemoryStream (CursorFile.Encode (i, hotSpot))));
 
         /// <summary>

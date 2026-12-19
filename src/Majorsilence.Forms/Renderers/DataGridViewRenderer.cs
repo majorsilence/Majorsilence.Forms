@@ -1048,7 +1048,7 @@ namespace Majorsilence.Forms.Renderers
                 target = new Rectangle (box.Left + ((box.Width - w) / 2), box.Top + ((box.Height - h) / 2), w, h);
             }
 
-            e.Render.DrawBitmap (bitmap, target, disabled: !control.Enabled);
+            e.Render.DrawPixels (bitmap, target, disabled: !control.Enabled);
         }
 
         private static void RenderCheckBoxCell (PaintEventArgs e, Rectangle bounds, CheckState state, bool flat = false)

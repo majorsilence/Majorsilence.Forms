@@ -78,7 +78,7 @@
       "sourceAssembly": "Majorsilence.Forms.Drawing.Common",
       "assembly": "Majorsilence.Forms.WinFormsShims.Compat.Drawing",
       "output": "src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/generated",
-      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat", "Majorsilence.Forms.WinFormsShims.Compat.Skia", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
+      "internalsVisibleTo": [ "Majorsilence.Forms.WinFormsShims.Compat", "Majorsilence.Forms.WinFormsShims.Compat.Avalonia", "Majorsilence.Forms.WinFormsShims.Compat.Skia", "Majorsilence.Forms.WinFormsShims.Compat.Tests" ]
     },
     "core": {
       "source": "src/Majorsilence.Forms",

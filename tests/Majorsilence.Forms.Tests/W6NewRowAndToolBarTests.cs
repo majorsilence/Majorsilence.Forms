@@ -338,7 +338,7 @@ public class W6NewRowAndToolBarTests
         var bar = Bar (out var form);
         using var _ = form;
         using var images = new ImageList ();
-        images.Images.Add ("disk", new SkiaSharp.SKBitmap (16, 16));
+        images.Images.Add ("disk", Majorsilence.Forms.Drawing.Bitmap.Own (new SkiaSharp.SKBitmap (16, 16)));
         bar.ImageList = images;
         var open = new ToolBarButton { Text = "Open", ImageKey = "disk" };
         bar.Buttons.Add (open);

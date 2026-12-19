@@ -227,17 +227,17 @@ namespace Majorsilence.Forms
 
             switch (BackgroundImageLayout) {
                 case ImageLayout.None: {
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (0, 0, image_w, image_h));
+                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (0, 0, image_w, image_h));
                         break;
                     }
                 case ImageLayout.Center: {
                         var x = (width - image_w) / 2f;
                         var y = (height - image_h) / 2f;
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + image_w, y + image_h));
+                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + image_w, y + image_h));
                         break;
                     }
                 case ImageLayout.Stretch: {
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (0, 0, width, height));
+                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (0, 0, width, height));
                         break;
                     }
                 case ImageLayout.Zoom: {
@@ -246,14 +246,14 @@ namespace Majorsilence.Forms
                         var h = skBmp.Height * scale;
                         var x = (width - w) / 2f;
                         var y = (height - h) / 2f;
-                        e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + w, y + h));
+                        e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + w, y + h));
                         break;
                     }
                 case ImageLayout.Tile:
                 default: {
                         for (var y = 0; y < height; y += image_h)
                             for (var x = 0; x < width; x += image_w)
-                                e.Canvas.DrawBitmap (skBmp, new SKRect (x, y, x + image_w, y + image_h));
+                                e.Canvas.DrawBitmap (skBmp.GetSKBitmap ()!, new SKRect (x, y, x + image_w, y + image_h));
                         break;
                     }
             }
@@ -1288,11 +1288,11 @@ namespace Majorsilence.Forms
     internal static class BitmapCompatExtensions
     {
         /// <summary>Returns a copy of the SkiaSharp bitmap backing the given <see cref="Majorsilence.Forms.Drawing.Bitmap"/>.</summary>
-        internal static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Bitmap bitmap)
-            => Majorsilence.Forms.Drawing.BitmapCopy.Of (bitmap?.GetSKBitmap ());
+        internal static Majorsilence.Forms.Drawing.Bitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Bitmap bitmap)
+            => Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (bitmap?.GetSKBitmap ()));
 
         /// <summary>Returns a copy of the SkiaSharp bitmap backing the given <see cref="Majorsilence.Forms.Drawing.Image"/>.</summary>
-        internal static SkiaSharp.SKBitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Image image)
-            => Majorsilence.Forms.Drawing.BitmapCopy.Of (image?.GetSKBitmap ());
+        internal static Majorsilence.Forms.Drawing.Bitmap? ToSKBitmap (this Majorsilence.Forms.Drawing.Image image)
+            => Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (image?.GetSKBitmap ()));
     }
 }

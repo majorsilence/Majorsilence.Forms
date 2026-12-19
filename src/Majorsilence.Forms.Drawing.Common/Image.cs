@@ -571,6 +571,11 @@ namespace Majorsilence.Forms.Drawing
             backing = bitmap ?? new SKBitmap (1, 1);
         }
 
+        // Takes ownership of an engine bitmap the core made (a copy, a decode, a resize), keeping null as null where the
+        // constructor above would make a 1x1 bitmap (#686 stage 4).
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull (nameof (bitmap))]
+        internal static Bitmap? Own (SKBitmap? bitmap) => bitmap is null ? null : new Bitmap (bitmap);
+
         /// <summary>Creates a copy of the section of this bitmap defined by the rectangle.</summary>
         /// <remarks>
         /// The pixels stay 32bpp; <paramref name="format"/> is what the copy reports as its

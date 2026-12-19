@@ -546,8 +546,8 @@ namespace Majorsilence.Forms
 
         void Backends.IWindowBackend.SetCursor (Backends.CursorType cursor) => Cursor = MapCursor (cursor);
 
-        void Backends.IWindowBackend.SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
-            => Cursor = AvaloniaCustomCursor.From (image, hotSpot);
+        void Backends.IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
+            => Cursor = AvaloniaCustomCursor.From (image.GetSKBitmap ()!, hotSpot);
 
         // ── File/folder pickers ──────────────────────────────────────────────────
         private static Avalonia.Platform.Storage.FilePickerFileType[] MapFilters (System.Collections.Generic.IReadOnlyList<Backends.FileDialogFilter> filters)

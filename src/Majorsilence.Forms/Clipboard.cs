@@ -134,7 +134,7 @@ namespace Majorsilence.Forms
             return clipboard_image;
         }
 
-        private static Majorsilence.Forms.Drawing.Image? FromSystem (SkiaSharp.SKBitmap? bitmap)
+        private static Majorsilence.Forms.Drawing.Image? FromSystem (Majorsilence.Forms.Drawing.Bitmap? bitmap)
         {
             if (bitmap is null)
                 return null;
@@ -158,7 +158,7 @@ namespace Majorsilence.Forms
                 return SamePixels (image, kept);
         }
 
-        private static bool SamePixels (Majorsilence.Forms.Drawing.Image image, SkiaSharp.SKBitmap other)
+        private static bool SamePixels (Majorsilence.Forms.Drawing.Image image, Majorsilence.Forms.Drawing.Bitmap other)
         {
             using var own = image.ToSKBitmap ();
 
@@ -171,7 +171,7 @@ namespace Majorsilence.Forms
 
             for (var y = 0; y < height; y++)
                 for (var x = 0; x < width; x++)
-                    if (SkiaCalls.GetPixel (own, x, y) != SkiaCalls.GetPixel (other, x, y))
+                    if (SkiaCalls.GetPixel (own.GetSKBitmap ()!, x, y) != SkiaCalls.GetPixel (other.GetSKBitmap ()!, x, y))
                         return false;
 
             return true;

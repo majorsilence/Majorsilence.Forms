@@ -112,10 +112,10 @@ namespace Majorsilence.Forms.Headless
 
         // The image of a cursor loaded from .cur/.ico data while one is shown, else null; Cursor then reads
         // Arrow, what a backend without bitmap cursors would show.
-        public SkiaSharp.SKBitmap? CustomCursor { get; private set; }
+        public Majorsilence.Forms.Drawing.Bitmap? CustomCursor { get; private set; }
         public System.Drawing.Point CustomCursorHotSpot { get; private set; }
 
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
         {
             Cursor = CursorType.Arrow;
             CustomCursor = image;

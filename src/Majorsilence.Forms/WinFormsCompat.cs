@@ -1260,17 +1260,9 @@ namespace Majorsilence.Forms
                 if (_toolStripImage is { } assigned)
                     return assigned;
 
-                if (ImageListImage is not { } bitmap)
-                    return null;
-
-                // Wrapped once per underlying bitmap rather than per read: callers compare and dispose what
-                // this hands back, and a fresh wrapper each time would make `item.Image == item.Image` false.
-                if (!ReferenceEquals (bitmap, resolved_image_source)) {
-                    resolved_image_source = bitmap;
-                    resolved_image = bitmap;    // implicit SKBitmap -> Image
-                }
-
-                return resolved_image;
+                // The image list's own Bitmap, one instance per image, so `item.Image == item.Image` holds
+                // without the wrapper cache this needed while the list held SKBitmaps (#686).
+                return ImageListImage;
             }
             set {
                 _toolStripImage = value;
@@ -1393,16 +1385,13 @@ namespace Majorsilence.Forms
             }
         }
 
-        private Majorsilence.Forms.Drawing.Image? resolved_image;
-        private SkiaSharp.SKBitmap? resolved_image_source;
-
         /// <inheritdoc/>
-        internal override SkiaSharp.SKBitmap? ImageSK => base.ImageSK ?? ImageListImage;
+        internal override Majorsilence.Forms.Drawing.Bitmap? ImageSK => base.ImageSK ?? ImageListImage;
 
         // The image this item's index/key names, or null. Resolved on read rather than when ImageIndex is
         // assigned: designer code sets the index while the item is still unparented and before
         // ImageList.ImageStream has been filled in, so anything resolved eagerly would be null forever.
-        private SkiaSharp.SKBitmap? ImageListImage {
+        private Majorsilence.Forms.Drawing.Bitmap? ImageListImage {
             get {
                 // Read through ToolBar, the single storage both it and ToolStrip.ImageList share.
                 if ((OwnerControl as ToolBar)?.ImageList is not { } list)
@@ -1420,9 +1409,6 @@ namespace Majorsilence.Forms
         // An item's preferred size is measured from its image, so a changed image is a layout change.
         private void InvalidateImage ()
         {
-            resolved_image = null;
-            resolved_image_source = null;
-
             OwnerControl?.PerformLayout ();
             OwnerControl?.Invalidate ();
         }
@@ -1543,7 +1529,7 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Initializes a new instance of the ToolStripButton class with text, image, and click handler.</summary>
-        internal ToolStripButton (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripButton (string text, Majorsilence.Forms.Drawing.Bitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);
@@ -1939,7 +1925,7 @@ namespace Majorsilence.Forms
         public ToolStripMenuItem (string text) { Text = text; }
 
         /// <summary>Initializes a new instance with text, image (SKBitmap), and click handler.</summary>
-        internal ToolStripMenuItem (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripMenuItem (string text, Majorsilence.Forms.Drawing.Bitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);

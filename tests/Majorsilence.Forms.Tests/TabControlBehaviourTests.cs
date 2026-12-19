@@ -246,7 +246,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var swatch = Swatch (icon_color);
             using var images = new ImageList ();
-            images.Images.Add ("icon", swatch);
+            images.Images.Add ("icon", Majorsilence.Forms.Drawing.Bitmap.Own (swatch));
 
             using var plain = new TabControl { Width = 400, Height = 300 };
             plain.TabPages.Add (new TabPage ("One"));
@@ -271,7 +271,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var swatch = Swatch (icon_color);
             using var images = new ImageList ();
-            images.Images.Add ("icon", swatch);
+            images.Images.Add ("icon", Majorsilence.Forms.Drawing.Bitmap.Own (swatch));
 
             using var control = new TabControl { Width = 400, Height = 300, ImageList = images };
             control.TabPages.Add (new TabPage ("One") { ImageIndex = 0 });
@@ -309,8 +309,8 @@ namespace Majorsilence.Forms.Tests
             using var first = Swatch (new SKColor (0x10, 0x20, 0x30));
             using var second = Swatch (icon_color);
             using var images = new ImageList ();
-            images.Images.Add ("other", first);
-            images.Images.Add ("wanted", second);
+            images.Images.Add ("other", Majorsilence.Forms.Drawing.Bitmap.Own (first));
+            images.Images.Add ("wanted", Majorsilence.Forms.Drawing.Bitmap.Own (second));
 
             using var control = new TabControl { Width = 400, Height = 300, ImageList = images };
             var page = new TabPage ("One") { ImageKey = "wanted" };
@@ -335,7 +335,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var swatch = Swatch (icon_color);
             using var images = new ImageList ();
-            images.Images.Add ("icon", swatch);
+            images.Images.Add ("icon", Majorsilence.Forms.Drawing.Bitmap.Own (swatch));
 
             using var control = new TabControl { Width = 400, Height = 300 };
             control.TabPages.Add (new TabPage ("One") { ImageIndex = 0 });
@@ -367,7 +367,7 @@ namespace Majorsilence.Forms.Tests
             // one-image list throws, and it would throw from inside a layout pass.
             using var swatch = Swatch (icon_color);
             using var images = new ImageList ();
-            images.Images.Add ("icon", swatch);
+            images.Images.Add ("icon", Majorsilence.Forms.Drawing.Bitmap.Own (swatch));
 
             using var plain = new TabControl { Width = 400, Height = 300, ImageList = images };
             plain.TabPages.Add (new TabPage ("One"));

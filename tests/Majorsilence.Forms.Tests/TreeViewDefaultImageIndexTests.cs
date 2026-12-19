@@ -23,7 +23,7 @@ namespace Majorsilence.Forms.Tests
                 var bitmap = new SKBitmap (16, 16);
                 using (var canvas = new SKCanvas (bitmap))
                     canvas.Clear (colour);
-                images.Images.Add (bitmap);
+                images.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (bitmap));
             }
 
             return images;

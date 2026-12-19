@@ -70,7 +70,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Adds a new ListViewItem to the collection with the specified text and image.
         /// </summary>
-        internal ListViewItem Add (string text, SKBitmap image)
+        internal ListViewItem Add (string text, Majorsilence.Forms.Drawing.Bitmap image)
         {
             var item = new ListViewItem { Text = text };
             item.SetImageSK (image);

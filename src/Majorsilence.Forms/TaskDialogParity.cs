@@ -418,7 +418,7 @@ namespace Majorsilence.Forms
     {
         internal Renderers.MessageGlyph? Glyph { get; set; }
 
-        internal SkiaSharp.SKBitmap? Image { get; set; }
+        internal Majorsilence.Forms.Drawing.Bitmap? Image { get; set; }
 
         /// <inheritdoc/>
         protected override void OnPaint (PaintEventArgs e)

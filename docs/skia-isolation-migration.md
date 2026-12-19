@@ -81,3 +81,19 @@ packages.
 
 The extension members are C# 14 extension members. On C# 12 (the default for `net8.0`), call the static
 forms the table names.
+
+## Backend contracts take the `Bitmap`
+
+This matters only to code that implements its own backend. The image members of the backend interfaces take
+and return `Majorsilence.Forms.Drawing.Bitmap` instead of `SKBitmap`:
+
+| Member | Was | Now |
+|---|---|---|
+| `IWindowBackend.SetCustomCursor` | `(SKBitmap image, Point hotSpot)` | `(Bitmap image, Point hotSpot)` |
+| `IImageClipboardBackend.TrySetImage` | `(SKBitmap image)` | `(Bitmap image)` |
+| `IImageClipboardBackend.TryGetImage` | `(out SKBitmap? image)` | `(out Bitmap? image)` |
+| `IImageClipboardBackend.GetImageAsync` | `Task<(bool Read, SKBitmap? Image)>` | `Task<(bool Read, Bitmap? Image)>` |
+
+The cursor's image is the one the `Cursor` holds, the same instance on every call. A backend may key a cache on
+it and must not dispose it. A bitmap returned from the clipboard belongs to the caller. `HeadlessWindowHost.CustomCursor`
+is a `Bitmap` too. `SkiaConversions.ToSKBitmap` (`Majorsilence.Forms.Skia`) gives a copy of a `Bitmap`'s pixels as an `SKBitmap`.
