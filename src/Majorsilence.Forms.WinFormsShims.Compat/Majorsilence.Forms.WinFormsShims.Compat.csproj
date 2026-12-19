@@ -35,9 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
-    <PackageReference Include="Topten.RichTextKit" />
+    <!-- As Majorsilence.Forms: SkiaSharp and RichTextKit come through the Compat.Drawing reference. -->
     <PackageReference Include="System.Formats.Nrbf" />
     <PackageReference Include="System.Resources.Extensions" />
   </ItemGroup>

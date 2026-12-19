@@ -646,3 +646,18 @@ the core's `ToDrawingColor` is gone (Stage 5 moves the backends anyway).
 Checks: the build has no errors, and the Windows-only projects compile. All suites show only the known failures. Break tests:
 `TryParseHex` returning false turned three ThemeXml tests red. `AddStrip` had no test of what it cuts. The new
 `AddStrip_cuts_one_image_per_frame_from_left_to_right` fails when every frame is cut from the strip's start, and passes restored.
+
+### Step 16: the core references no Skia package
+
+`Majorsilence.Forms.csproj` dropped its `SkiaSharp`, `SkiaSharp.NativeAssets.Linux` and `Topten.RichTextKit`
+references, and its generated Compat twin dropped the same three. They now come only through
+`Majorsilence.Forms.Drawing.Common`, which references them without `PrivateAssets`. The packed `Majorsilence.Forms`
+nuspec therefore depends on `Majorsilence.Forms.Drawing.Common` and no Skia package of its own, and an application gets
+the same SkiaSharp, natives and RichTextKit it had through that package. Nothing changes for applications, so the
+migration guide has no entry. `SkiaPackageAllowlist.txt` lost the six core and Compat lines.
+
+Checks: the build has no errors, and the Windows-only projects compile. All suites show only the known failures. The core packs. No assembly changed,
+only the package graph, so the allocation gate was not rerun (it passed on Step 15's identical binaries).
+
+That finishes Stage 4's goal for the core: it names no SkiaSharp type, apart from the `GetBackBuffer` test hook and the
+`SKControl` string recorded in Step 15, and it references no Skia package.

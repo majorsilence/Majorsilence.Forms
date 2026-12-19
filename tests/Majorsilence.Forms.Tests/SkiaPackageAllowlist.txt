@@ -27,12 +27,6 @@ src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsS
 src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: SkiaSharp.NativeAssets.Linux
 src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: Topten.RichTextKit
 src/Majorsilence.Forms.WinFormsShims.Compat.Skia/Majorsilence.Forms.WinFormsShims.Compat.Skia.csproj: SkiaSharp
-src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp
-src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp.NativeAssets.Linux
-src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: Topten.RichTextKit
-src/Majorsilence.Forms/Majorsilence.Forms.csproj: SkiaSharp
-src/Majorsilence.Forms/Majorsilence.Forms.csproj: SkiaSharp.NativeAssets.Linux
-src/Majorsilence.Forms/Majorsilence.Forms.csproj: Topten.RichTextKit
 tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj: SkiaSharp
 tests/Majorsilence.Forms.Drawing.Common.Tests/Majorsilence.Forms.Drawing.Common.Tests.csproj: SkiaSharp.NativeAssets.Linux
 tools/Majorsilence.Forms.ApiDiff/Majorsilence.Forms.ApiDiff.csproj: SkiaSharp
