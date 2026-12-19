@@ -1,4 +1,5 @@
 using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -198,46 +199,38 @@ namespace Majorsilence.Forms
         private static void DrawUpstreamCheckBox (PaintEventArgs e, Rectangle rectangle, CheckState state, bool disabled)
         {
             var scale = (float) e.Scaling;
-            var box = new SKRect (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom);
+            var box = (Left: (float) rectangle.X, Top: (float) rectangle.Y, Right: (float) rectangle.Right, Bottom: (float) rectangle.Bottom);
             var radius = 3f * scale;
-
-            using var paint = new SKPaint { IsAntialias = true };
+            var canvas = e.Render;
 
             if (state == CheckState.Unchecked) {
-                paint.Color = (disabled ? UpstreamDisabledClearFill : UpstreamClearFill).ToSKColor ();
-                e.Canvas.DrawRoundRect (box, radius, radius, paint);
+                canvas.FillRoundRectangle (disabled ? UpstreamDisabledClearFill : UpstreamClearFill, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
 
                 // The outline inside the box, on pixel centres, so a 1px line stays crisp.
                 var half = 0.5f * scale;
-                paint.Style = SKPaintStyle.Stroke;
-                paint.StrokeWidth = scale;
-                paint.Color = (disabled ? UpstreamDisabled : UpstreamOutline).ToSKColor ();
-                e.Canvas.DrawRoundRect (new SKRect (box.Left + half, box.Top + half, box.Right - half, box.Bottom - half), radius - half, radius - half, paint);
+                canvas.StrokeRoundRectangle (disabled ? UpstreamDisabled : UpstreamOutline, new RenderStroke (scale),
+                    box.Left + half, box.Top + half, box.Right - half, box.Bottom - half, radius - half, radius - half, antialias: true);
                 return;
             }
 
-            paint.Color = (disabled ? UpstreamDisabled : UpstreamAccent).ToSKColor ();
-            e.Canvas.DrawRoundRect (box, radius, radius, paint);
+            canvas.FillRoundRectangle (disabled ? UpstreamDisabled : UpstreamAccent, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
 
-            paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = 1.2f * scale;
-            paint.StrokeCap = SKStrokeCap.Round;
-            paint.StrokeJoin = SKStrokeJoin.Round;
+            var white = Color.FromArgb (255, 255, 255);
+            var stroke = new RenderStroke (1.2f * scale, RenderStrokeCap.Round, RenderStrokeJoin.Round);
 
             float X (float logical) => box.Left + logical * scale;
             float Y (float logical) => box.Top + logical * scale;
 
             if (state == CheckState.Indeterminate) {
-                e.Canvas.DrawLine (X (3.5f), Y (6.5f), X (9.5f), Y (6.5f), paint);
+                canvas.StrokeLine (white, stroke, X (3.5f), Y (6.5f), X (9.5f), Y (6.5f), antialias: true);
                 return;
             }
 
-            using var tick = new SKPath ();
+            using var tick = new RenderPath ();
             tick.MoveTo (X (3.5f), Y (6.5f));
             tick.LineTo (X (5.5f), Y (8.5f));
             tick.LineTo (X (9.5f), Y (4.5f));
-            e.Canvas.DrawPath (tick, paint);
+            canvas.StrokePath (white, stroke, tick, antialias: true);
         }
 
         private static void DrawUpstreamRadioButton (PaintEventArgs e, Point origin, CheckState state, bool disabled)
@@ -249,24 +242,16 @@ namespace Majorsilence.Forms
             var cy = origin.Y + 0.5f * scale;
             var radius = 6.5f * scale;
 
-            using var paint = new SKPaint { IsAntialias = true };
+            var canvas = e.Render;
 
             if (state == CheckState.Checked) {
-                paint.Color = (disabled ? UpstreamDisabled : UpstreamAccent).ToSKColor ();
-                e.Canvas.DrawCircle (cx, cy, radius, paint);
-
-                paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
-                e.Canvas.DrawCircle (cx, cy, 2.75f * scale, paint);
+                canvas.FillCircle (disabled ? UpstreamDisabled : UpstreamAccent, cx, cy, radius, antialias: true);
+                canvas.FillCircle (Color.FromArgb (255, 255, 255), cx, cy, 2.75f * scale, antialias: true);
                 return;
             }
 
-            paint.Color = (disabled ? UpstreamDisabledClearFill : UpstreamClearFill).ToSKColor ();
-            e.Canvas.DrawCircle (cx, cy, radius, paint);
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = scale;
-            paint.Color = (disabled ? UpstreamDisabled : UpstreamOutline).ToSKColor ();
-            e.Canvas.DrawCircle (cx, cy, radius - 0.5f * scale, paint);
+            canvas.FillCircle (disabled ? UpstreamDisabledClearFill : UpstreamClearFill, cx, cy, radius, antialias: true);
+            canvas.StrokeCircle (disabled ? UpstreamDisabled : UpstreamOutline, new RenderStroke (scale), cx, cy, radius - 0.5f * scale, antialias: true);
         }
 
         // --- WinForms compatibility overloads taking Majorsilence.Forms.Drawing.Graphics ---

@@ -129,7 +129,7 @@ namespace Majorsilence.Forms
             }
 
             using var device = e.DeviceSpace ();
-            e.Canvas.Clear (ThemedBodyColor.ToSKColor ());
+            e.Render.Clear (ThemedBodyColor);
         }
     }
 }

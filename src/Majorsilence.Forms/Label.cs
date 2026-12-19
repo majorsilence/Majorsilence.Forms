@@ -2,6 +2,7 @@
 using System.Drawing;
 using Majorsilence.Forms.Layout;
 using Majorsilence.Forms.Renderers;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -420,20 +421,18 @@ namespace Majorsilence.Forms
             var h = ScaledHeight;
 
             // The whole ring in the background first, written through (a transparent label shows its parent there).
-            using var paint = new SKPaint { Color = GetEffectiveBackgroundColor ().ToSKColor (), BlendMode = SKBlendMode.Src };
-            e.Canvas.DrawRect (SKRect.Create (0, 0, w, 2 * px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, h - 2 * px, w, 2 * px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, 0, 2 * px, h), paint);
-            e.Canvas.DrawRect (SKRect.Create (w - 2 * px, 0, 2 * px, h), paint);
+            var canvas = e.Render;
+            var back = GetEffectiveBackgroundColor ();
+            canvas.FillRectangle (back, 0, 0, w, 2 * px, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, 0, h - 2 * px, w, 2 * px, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, 0, 0, 2 * px, h, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, w - 2 * px, 0, 2 * px, h, blend: RenderBlendMode.Src);
 
-            paint.BlendMode = SKBlendMode.SrcOver;
-            paint.Color = SystemColors.ControlDark.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (0, 0, w - px, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, 0, px, h - px), paint);
+            canvas.FillRectangle (SystemColors.ControlDark, 0, 0, w - px, px);
+            canvas.FillRectangle (SystemColors.ControlDark, 0, 0, px, h - px);
 
-            paint.Color = SystemColors.ControlLightLight.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (0, h - px, w, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (w - px, 0, px, h), paint);
+            canvas.FillRectangle (SystemColors.ControlLightLight, 0, h - px, w, px);
+            canvas.FillRectangle (SystemColors.ControlLightLight, w - px, 0, px, h);
         }
 
         /// <inheritdoc/>

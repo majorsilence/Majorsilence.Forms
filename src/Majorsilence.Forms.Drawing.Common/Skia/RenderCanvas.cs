@@ -103,6 +103,9 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         public void Scale (float s) => canvas.Scale (s);
 
+        // Scales about (px, py), as SKCanvas.Scale (sx, sy, px, py) does.
+        public void Scale (float sx, float sy, float px, float py) => canvas.Scale (sx, sy, px, py);
+
         public void ClipRect (RectangleF rect, RenderClipOp op = RenderClipOp.Intersect, bool antialias = false)
             => canvas.ClipRect (rect.ToSkia (), op.ToSkia (), antialias);
 
@@ -113,6 +116,37 @@ namespace Majorsilence.Forms.Drawing.Rendering
         public void FillRectangle (Color color, float x, float y, float width, float height,
             bool antialias = false, RenderBlendMode blend = RenderBlendMode.SrcOver)
             => canvas.DrawRect (x, y, width, height, Fill (color, antialias, blend));
+
+        // Fills a closed polygon in one colour: the path a caller built point by point, with the pooled fill paint.
+        public void FillPolygon (Color color, ReadOnlySpan<PointF> points, bool antialias = false,
+            RenderBlendMode blend = RenderBlendMode.SrcOver)
+        {
+            if (points.Length == 0)
+                return;
+
+            using var path = new SKPath ();
+            path.MoveTo (points[0].X, points[0].Y);
+            // Through SkiaCalls: a per-point call made straight from a loop grows the stack on 32-bit (Skia32BitStackTests).
+            for (var i = 1; i < points.Length; i++)
+                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
+            path.Close ();
+            canvas.DrawPath (path, Fill (color, antialias, blend));
+        }
+
+        // Clips to a rectangle given by its edges, for the same reason as FillRectangleLTRB.
+        public void ClipRectLTRB (float left, float top, float right, float bottom)
+            => canvas.ClipRect (new SKRect (left, top, right, bottom));
+
+        // Fills a rectangle given by its edges: the same float edges an SKRect built from them has, where converting
+        // to a width could round a fractional scale differently.
+        public void FillRectangleLTRB (Color color, float left, float top, float right, float bottom,
+            bool antialias = false, RenderBlendMode blend = RenderBlendMode.SrcOver)
+            => canvas.DrawRect (new SKRect (left, top, right, bottom), Fill (color, antialias, blend));
+
+        // Strokes a rectangle given by its edges, with a plain SKPaint's miter (4) so the corners match code that built one.
+        public void StrokeRectangle (Color color, float width, float left, float top, float right, float bottom,
+            bool antialias = false, RenderBlendMode blend = RenderBlendMode.SrcOver)
+            => canvas.DrawRect (new SKRect (left, top, right, bottom), Stroke (color, width, antialias, blend, 4f));
 
         /// <summary>Strokes a line with flat caps, the shape of a plain <c>Pen</c>.</summary>
         /// <remarks>
@@ -166,6 +200,26 @@ namespace Majorsilence.Forms.Drawing.Rendering
         /// but on the per-thread paint rather than a new one, and taken off the paint again before returning so a
         /// later solid fill on the same thread is not shaded.
         /// </summary>
+        // Fills `rect` with a linear gradient through `colors`, evenly spaced from `start` to `end` (Skia's null
+        // positions). Two colours reuse the per-thread array; more allocate the one Skia's API takes.
+        public void FillLinearGradient (RectangleF rect, PointF start, PointF end, ReadOnlySpan<Color> colors, bool antialias = false)
+        {
+            var stops = colors.Length == 2 ? t_two_colors ??= new SKColor[2] : new SKColor[colors.Length];
+            for (var i = 0; i < colors.Length; i++)
+                stops[i] = SystemColorPalette.ToSKColor (colors[i]);
+
+            using var shader = SKShader.CreateLinearGradient (new SKPoint (start.X, start.Y), new SKPoint (end.X, end.Y),
+                stops, SKShaderTileMode.Clamp);
+
+            var paint = Fill (Color.Black, antialias, RenderBlendMode.SrcOver);
+            paint.Shader = shader;
+            try {
+                canvas.DrawRect (rect.X, rect.Y, rect.Width, rect.Height, paint);
+            } finally {
+                paint.Shader = null;
+            }
+        }
+
         public void FillLinearGradient (RectangleF rect, PointF start, PointF end, Color from, Color to,
             RenderTileMode tile = RenderTileMode.Clamp, bool antialias = true)
         {

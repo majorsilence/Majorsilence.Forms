@@ -41,7 +41,7 @@ namespace Majorsilence.Forms.Renderers
             if (bounds.Width <= 0 || bounds.Height <= 0)
                 return;
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (bounds);
 
             RenderPanelBorder (panel, bounds, e);
@@ -51,7 +51,7 @@ namespace Majorsilence.Forms.Renderers
             else
                 RenderPanelContent (control, panel, bounds, e);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Draws the panel's 3D border: sunken, raised or none.</summary>

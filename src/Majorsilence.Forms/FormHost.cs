@@ -73,7 +73,7 @@ namespace Majorsilence.Forms
             using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
                 ChildForm.RenderFrame (paint.Canvas, w, h, e.Scaling);
 
-            e.Canvas.DrawBitmap (content_buffer.Bitmap, 0, 0);
+            e.Render.DrawBuffer (content_buffer, 0, 0);
         }
 
         private void EnsureContentBuffer (int w, int h)

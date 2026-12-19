@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.Renderers
 
             // Rows are clipped to the item area so a partially-scrolled row is cut off at the edge
             // rather than painted over the header or outside the control.
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (area);
 
             foreach (var item in control.Items) {
@@ -60,7 +60,7 @@ namespace Majorsilence.Forms.Renderers
             if (control.InsertionMark.DeviceBounds is { IsEmpty: false } mark)
                 e.Render.FillRectangle (mark, control.InsertionMark.Color.ToPaintColor ());
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
 
             // After the rows, so a row scrolled up under the header cannot overdraw it.
             if (control.ScaledHeaderHeight > 0)
@@ -82,7 +82,7 @@ namespace Majorsilence.Forms.Renderers
             e.Render.FillRectangle (band, Theme.ControlMidColor);
             e.Render.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (band);
 
             // Display order, so a reordered column's header sits over its cells; mirrored under
@@ -102,7 +102,7 @@ namespace Majorsilence.Forms.Renderers
                     divider, cell.Bottom - e.LogicalToDeviceUnits (2), Theme.BorderLowColor);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Renders one group header band: its rule, its header text, and its subtitle.</summary>
@@ -118,7 +118,7 @@ namespace Majorsilence.Forms.Renderers
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (bounds);
 
             // The header's own image, from the list's GroupImageList. TitleImageIndex and
@@ -160,7 +160,7 @@ namespace Majorsilence.Forms.Renderers
             e.Render.DrawLine (bounds.Left + inset, bounds.Bottom - 1, bounds.Right - inset, bounds.Bottom - 1,
                 Theme.BorderLowColor);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Renders one group footer band: the group's <see cref="ListViewGroup.Footer"/>.</summary>
@@ -176,7 +176,7 @@ namespace Majorsilence.Forms.Renderers
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (bounds);
 
             e.Render.DrawText (group.Footer, control.ItemTypeface, font_size, text,
@@ -284,7 +284,7 @@ namespace Majorsilence.Forms.Renderers
                         : new Rectangle (text_cell.Left + indent, text_cell.Top, text_cell.Width - indent, text_cell.Height);
                 }
 
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (cell);
                 e.Render.DrawText (text, control.ItemTypeface, font_size, text_cell,
                     ItemForeColour (control, item, Foreground (item, i, ShowsSelection (control, item))), Align (column.TextAlign), maxLines: 1);
@@ -333,7 +333,7 @@ namespace Majorsilence.Forms.Renderers
 
             var text_bounds = new Rectangle (x, item.DeviceBounds.Top, item.DeviceBounds.Right - x, item.DeviceBounds.Height);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (item.DeviceBounds);
             e.Render.DrawText (item.Text, control.ItemTypeface, font_size, Padded (text_bounds, e),
                 Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleLeft, maxLines: 1);
@@ -359,7 +359,7 @@ namespace Majorsilence.Forms.Renderers
             if (!string.IsNullOrWhiteSpace (item.Text)) {
                 var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (item.DeviceBounds);
 
                 var text_bounds = new Rectangle (item.DeviceBounds.Left, image_bounds.Bottom + e.LogicalToDeviceUnits (3), item.DeviceBounds.Width, item.DeviceBounds.Bottom - image_bounds.Bottom - e.LogicalToDeviceUnits (3));

@@ -58,11 +58,11 @@ namespace Majorsilence.Forms.Renderers
                     : column.PinnedRight ? new Rectangle (right_start, bounds.Top, control.RightPinnedColumnsWidth, bounds.Height)
                     : new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height);
 
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (Rectangle.Intersect (band, edge));
                 e.Render.FillRectangle (edge, state.Fill is { } fill ? fill.ToPaintColor () : background);
                 RenderFormattedBorder (control, border, bounds, e);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
 
@@ -157,7 +157,7 @@ namespace Majorsilence.Forms.Renderers
                     : column.PinnedRight ? new Rectangle (right_start, bounds.Top, control.RightPinnedColumnsWidth, bounds.Height)
                     : new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height);
 
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (Rectangle.Intersect (band, edge));
 
                 var fill = filled ? element.BackColor.ToPaintColor ()
@@ -167,7 +167,7 @@ namespace Majorsilence.Forms.Renderers
                 if (border is not null)
                     RenderFormattedBorder (control, border, bounds, e);
 
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
     }

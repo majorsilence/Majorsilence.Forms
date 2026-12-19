@@ -300,7 +300,7 @@ namespace Majorsilence.Forms.Renderers
         private static void DrawFilterCells (RadGridView grid, PaintEventArgs e, int y, int h,
             Func<DataGridViewColumn, bool> include, Rectangle clip)
         {
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (clip);
 
             var (font, size) = grid.CellFallbackFont ();
@@ -346,7 +346,7 @@ namespace Majorsilence.Forms.Renderers
                 DrawFunnel (e, glyph_rect, active ? theme?.Accent ?? Theme.AccentColor : theme?.FilterButtonForeground ?? Theme.BorderHighColor, active);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <inheritdoc/>
@@ -598,7 +598,7 @@ namespace Majorsilence.Forms.Renderers
             var rowH = control.LogicalToDeviceUnits (22);
             var colW = area.Width / child.Columns.Count;
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (area);
 
             // Child header row.
@@ -623,7 +623,7 @@ namespace Majorsilence.Forms.Renderers
                 y += rowH;
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         // ── Summary (aggregate) row ──

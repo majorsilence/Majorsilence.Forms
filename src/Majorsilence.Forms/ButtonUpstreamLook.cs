@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -42,7 +43,7 @@ namespace Majorsilence.Forms
             using var device = e.DeviceSpace ();
 
             // The rounded corners show what is behind the button.
-            e.Canvas.Clear ((Parent?.GetEffectiveBackgroundColor () ?? Theme.BackgroundColor).ToSKColor ());
+            e.Render.Clear (Parent?.GetEffectiveBackgroundColor () ?? Theme.BackgroundColor);
 
             var scale = (float) e.Scaling;
             var half = 0.5f * scale;
@@ -51,7 +52,7 @@ namespace Majorsilence.Forms
             // Upstream's themed push button leaves a pixel of its bounds round the outline, in every state:
             // a 27px Cancel button's outline runs along its second row, the first showing the parent.
             var inset = scale + half;
-            var box = new SKRect (inset, inset, ScaledWidth - inset, ScaledHeight - inset);
+            var box = (Left: inset, Top: inset, Right: ScaledWidth - inset, Bottom: ScaledHeight - inset);
 
             var pressed = IsPressed && IsHovering;
             var accent = Enabled && (IsDefault || (Selected && ShowFocusCues));
@@ -63,19 +64,14 @@ namespace Majorsilence.Forms
                 : accent ? (FaceColor, AccentOutlineColor, AccentBottomColor)
                 : (FaceColor, OutlineColor, OutlineBottomColor);
 
-            using var paint = new SKPaint { IsAntialias = true, Color = face.ToSKColor () };
-            e.Canvas.DrawRoundRect (box, radius, radius, paint);
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = scale;
-            paint.Color = outline.ToSKColor ();
-            e.Canvas.DrawRoundRect (box, radius, radius, paint);
+            var canvas = e.Render;
+            var stroke = new RenderStroke (scale);
+            canvas.FillRoundRectangle (face, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
+            canvas.StrokeRoundRectangle (outline, stroke, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
 
             // The darker bottom edge, between the rounded corners.
-            if (bottom != outline) {
-                paint.Color = bottom.ToSKColor ();
-                e.Canvas.DrawLine (box.Left + radius, box.Bottom, box.Right - radius, box.Bottom, paint);
-            }
+            if (bottom != outline)
+                canvas.StrokeLine (bottom, stroke, box.Left + radius, box.Bottom, box.Right - radius, box.Bottom, antialias: true);
 
             if (BackgroundImage is not null)
                 PaintBackgroundImage (e);

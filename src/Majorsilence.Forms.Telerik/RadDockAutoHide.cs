@@ -352,11 +352,11 @@ namespace Majorsilence.Forms.Telerik
 
                 if (side is AutoHidePosition.Left or AutoHidePosition.Right) {
                     // Read top to bottom, as Telerik draws a side tab's text.
-                    e.Canvas.Save ();
-                    e.Canvas.Translate (d.Right, d.Top);
-                    e.Canvas.RotateDegrees (90);
+                    e.Render.Save ();
+                    e.Render.Translate (d.Right, d.Top);
+                    e.Render.RotateDegrees (90);
                     e.Render.DrawText (text, font, font_size, new Rectangle (0, 0, d.Height, d.Width), fore, ContentAlignment.MiddleCenter, maxLines: 1);
-                    e.Canvas.Restore ();
+                    e.Render.Restore ();
                 } else {
                     e.Render.DrawText (text, font, font_size, d, fore, ContentAlignment.MiddleCenter, maxLines: 1);
                 }

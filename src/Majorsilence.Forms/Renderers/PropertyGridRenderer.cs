@@ -26,14 +26,14 @@ namespace Majorsilence.Forms.Renderers
             if (view.Width <= 0 || view.Height <= 0)
                 return;
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (view);
             e.Render.FillRectangle (view, SK (control.ViewBackColor));
 
             if (control.SelectedObject is null || control.VisibleRows.Count == 0) {
                 e.Render.DrawText ("(no object selected)", Theme.UIFont, e.LogicalToDeviceUnits (11), view,
                     Theme.ForegroundColor, ContentAlignment.MiddleCenter);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
                 ViewBorder (control, view, e);
                 return;
             }
@@ -110,7 +110,7 @@ namespace Majorsilence.Forms.Renderers
             var last = control.RowBounds (control.VisibleRows.Count - 1);
             e.Render.DrawLine (view.Left + name_width, view.Top, view.Left + name_width, System.Math.Min (view.Bottom, last.Bottom), line);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
             ViewBorder (control, view, e);
         }
 

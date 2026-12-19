@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using Majorsilence.Forms.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -221,14 +222,11 @@ namespace Majorsilence.Forms
             var fill = selected ? Theme.ControlHighlightLowColor : hot ? Theme.ControlMidColor : Theme.ControlLowColor;
             var edge = selected ? Theme.AccentColor : Theme.ControlMidHighColor;
             var radius = LogicalToDeviceUnits (corner_radius);
-            var rect = new SKRect (card.Left, card.Top, card.Right, card.Bottom);
+            canvas.FillRoundRectangle (fill, card.Left, card.Top, card.Right, card.Bottom, radius, radius, antialias: true);
 
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = fill.ToSKColor () })
-                canvas.SkiaCanvas.DrawRoundRect (rect, radius, radius, paint);
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1)), Color = edge.ToSKColor () }) {
-                rect.Inflate (-0.5f, -0.5f);
-                canvas.SkiaCanvas.DrawRoundRect (rect, radius, radius, paint);
-            }
+            // The edge half a pixel in, on pixel centres.
+            canvas.StrokeRoundRectangle (edge, new RenderStroke (Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1))),
+                card.Left + 0.5f, card.Top + 0.5f, card.Right - 0.5f, card.Bottom - 0.5f, radius, radius, antialias: true);
 
             // The text, laid out at the same logical width the height was measured at, then scaled to device pixels.
             var padding = LogicalToDeviceUnits (item_padding);

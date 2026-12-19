@@ -19,7 +19,7 @@ namespace Majorsilence.Forms.Renderers
             if (pages.Count == 0)
                 return;
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (control.DeviceClientRectangle);
 
             using var paint = new SKPaint { IsAntialias = control.UseAntiAlias };
@@ -50,7 +50,7 @@ namespace Majorsilence.Forms.Renderers
                 e.Render.DrawRectangle (bounds, Theme.BorderMidColor);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
     }
 }

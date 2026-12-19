@@ -121,10 +121,10 @@ namespace Majorsilence.Forms.Telerik
             var width = Device (image.Width);
             var height = Device (image.Height);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (element);
             e.Render.DrawBitmap (image, new Rectangle (element.Left + Device (1), element.Top + (element.Height - height) / 2, width, height), disabled);
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         // Telerik's text sits 2px further in and 1px higher than text centred down the content.

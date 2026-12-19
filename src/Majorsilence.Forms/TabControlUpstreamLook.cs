@@ -111,16 +111,11 @@ namespace Majorsilence.Forms
             var scale = (float) e.Scaling;
             var strip = (TabStrip.Height - UpstreamTabOrigin) * scale;
             var frame = UpstreamTabsBelow
-                ? new SKRect (0.5f * scale, 0.5f * scale, ScaledWidth - 0.5f * scale, ScaledHeight - strip - 0.5f * scale)
-                : new SKRect (0.5f * scale, strip + 0.5f * scale, ScaledWidth - 0.5f * scale, ScaledHeight - 0.5f * scale);
+                ? (Left: 0.5f * scale, Top: 0.5f * scale, Right: ScaledWidth - 0.5f * scale, Bottom: ScaledHeight - strip - 0.5f * scale)
+                : (Left: 0.5f * scale, Top: strip + 0.5f * scale, Right: ScaledWidth - 0.5f * scale, Bottom: ScaledHeight - 0.5f * scale);
 
-            using var paint = new SKPaint { Color = UpstreamSelectedTabFill.ToSKColor () };
-            e.Canvas.DrawRect (frame, paint);
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = scale;
-            paint.Color = UpstreamTabBorder.ToSKColor ();
-            e.Canvas.DrawRect (frame, paint);
+            e.Render.FillRectangleLTRB (UpstreamSelectedTabFill, frame.Left, frame.Top, frame.Right, frame.Bottom);
+            e.Render.StrokeRectangle (UpstreamTabBorder, scale, frame.Left, frame.Top, frame.Right, frame.Bottom);
         }
     }
 }

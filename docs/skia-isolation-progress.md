@@ -354,3 +354,38 @@ in the core and Telerik pass `e.Render`, not `e.Canvas`.
 Left for the next step: about 180 raw Skia calls in 36 files, chiefly `DrawRect` with a locally built
 `SKPaint`, plus `Save`, `Restore`, `DrawRoundRect`, `DrawBitmap` and `DrawPath`. Each has a `RenderCanvas`
 counterpart or needs one.
+
+### Step 5: raw Skia drawing in the core moves onto `RenderCanvas`
+
+The renderers' raw Skia drawing, done with a locally built `SKPaint`, now goes through `RenderCanvas` methods
+that take a `System.Drawing.Color`. That covers rectangle fills, gradients, rounded rectangles, circles,
+paths, check and radio glyphs, message glyphs, layers, and compositing child surfaces. Paints built in core
+renderers went from 21 to 2: LinkLabel's per-character text and print preview's page image wait for the text
+and bitmap steps. Raw canvas calls in the core went from about 60 to 16.
+
+- **New seam members.** `RenderPath` is a thin owner of the path a renderer builds and disposes, as it did
+  the `SKPath`. `RenderStroke` holds width, cap, join and miter; its defaults are a fresh `SKPaint`'s.
+  `RenderCanvas` gained these methods:
+  - `FillRectangleLTRB`, `StrokeRectangle` and `ClipRectLTRB`;
+  - `FillPolygon` and `FillLinearGradient` over a span of colours;
+  - `FillPath`, `StrokePath`, `Fill`/`StrokeRoundRectangle`, `Fill`/`StrokeCircle`, `StrokeLine` and
+    `DrawPoint`;
+  - `Clear ()`, `SaveLayer (byte alpha)`, `DrawBuffer (RenderBuffer, x, y, alpha)`, `ClipWindowRegion` and
+    `Scale` about a pivot.
+
+  Each draws with a pooled per-thread paint, set in full for the call.
+- **Pixel-identical by construction.** A rectangle built from edges stays edge-based (`…LTRB`), because
+  converting to a width can round a fractional scale differently. `Clear ()` keeps transparent black, where
+  `Clear (Color.Transparent)` would be transparent white. A clip keeps Skia's default of no antialiasing.
+  `StrokeLine` never takes `DrawLine`'s fill-as-rectangle shortcut, which holds for flat caps only. A layer
+  paint's colour channels are unused, so `SaveLayer` takes the alpha alone. The tooltip's black and the
+  caption buttons' white become the same call.
+- **Checked.** Every suite shows only the known failures. Two deliberate breaks of the new methods were
+  each caught, by 14 tests between them: `SaveLayer` ignoring its alpha, and `StrokeRoundRectangle` filling.
+  The 32-bit stack guardrail caught `FillPolygon` calling `SKPath.LineTo` in a loop, which now goes through
+  `SkiaCalls`. The Skia inventory lost five entries and gained none. The allocation gate passes against the
+  Stage 0 baseline, and the Windows-only projects compile.
+
+Left in the core: drawing bitmaps (`Control.Compat`'s background image, the menu's resized image, print
+preview), LinkLabel's per-character `DrawText`, `PaintEventArgs`'s device matrix, and the print recorder.
+Each belongs to the bitmap, text or printing step.

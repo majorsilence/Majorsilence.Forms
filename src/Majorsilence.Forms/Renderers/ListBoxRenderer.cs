@@ -10,7 +10,7 @@ namespace Majorsilence.Forms.Renderers
         /// <inheritdoc/>
         protected override void Render (ListBox control, PaintEventArgs e)
         {
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (control.ItemsArea);
 
             // +2: with a sub-row touch-scroll offset item[FirstVisibleIndex] is partly above the top
@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Renderers
                 e.Render.DrawFocusRectangle (client, 1);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>

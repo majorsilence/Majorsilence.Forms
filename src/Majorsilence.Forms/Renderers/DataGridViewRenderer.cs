@@ -16,7 +16,7 @@ namespace Majorsilence.Forms.Renderers
         {
             var content = control.GetContentArea ();
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (content);
 
             // Draw column headers (a grid that is still empty, with no columns or rows, shows only its background)
@@ -39,7 +39,7 @@ namespace Majorsilence.Forms.Renderers
                     e.Render.FillRectangle (new Rectangle (columns_right, content.Top, content.Right - columns_right, content.Height), band);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>
@@ -71,29 +71,29 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Scrollable headers (clipped to the middle band), then pinned headers (left + right) on top.
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (new Rectangle (left_end, y, Math.Max (0, right_start - left_end), header_height));
             for (var i = 0; i < control.Columns.Count; i++)
                 if (control.Columns[i].Visible && !control.Columns[i].Frozen && !control.Columns[i].PinnedRight)
                     RenderColumnHeaderAt (control, i, y, header_height, e);
-            e.Canvas.Restore ();
+            e.Render.Restore ();
 
             if (left_width > 0) {
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (new Rectangle (left0, y, left_width, header_height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].Frozen)
                         RenderColumnHeaderAt (control, i, y, header_height, e);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             if (right_width > 0) {
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (new Rectangle (right_start, y, right_width, header_height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].PinnedRight)
                         RenderColumnHeaderAt (control, i, y, header_height, e);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             // Draw header bottom border
@@ -244,10 +244,10 @@ namespace Majorsilence.Forms.Renderers
                 caption = FirstLines (caption, max_lines);
             }
 
-            e.Canvas.Save ();
-            e.Canvas.ClipRect (new SKRect (bounds.Left, bounds.Top, bounds.Right - control.LogicalToDeviceUnits (DataGridView.UpstreamHeaderBorder), bounds.Bottom));
+            e.Render.Save ();
+            e.Render.ClipRect (Rectangle.FromLTRB (bounds.Left, bounds.Top, bounds.Right - control.LogicalToDeviceUnits (DataGridView.UpstreamHeaderBorder), bounds.Bottom));
             e.Render.DrawText (caption, font, scaledSize, text_bounds, colour, column.HeaderAlignment, maxLines: max_lines, ellipsis: !control.HeaderWraps);
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         // Whether a caption fits a width: on one line, or wrapped between words within the height, no word wider than it.
@@ -272,22 +272,11 @@ namespace Majorsilence.Forms.Renderers
             var glyph_x = bounds.Right - glyph_size - 8;
             var glyph_y = bounds.Top + (bounds.Height - glyph_size) / 2;
 
-            using var path = new SKPath ();
+            ReadOnlySpan<PointF> glyph = sortOrder == SortOrder.Ascending
+                ? [new (glyph_x, glyph_y + glyph_size), new (glyph_x + glyph_size / 2, glyph_y), new (glyph_x + glyph_size, glyph_y + glyph_size)]
+                : [new (glyph_x, glyph_y), new (glyph_x + glyph_size / 2, glyph_y + glyph_size), new (glyph_x + glyph_size, glyph_y)];
 
-            if (sortOrder == SortOrder.Ascending) {
-                path.MoveTo (glyph_x, glyph_y + glyph_size);
-                path.LineTo (glyph_x + glyph_size / 2, glyph_y);
-                path.LineTo (glyph_x + glyph_size, glyph_y + glyph_size);
-                path.Close ();
-            } else {
-                path.MoveTo (glyph_x, glyph_y);
-                path.LineTo (glyph_x + glyph_size / 2, glyph_y + glyph_size);
-                path.LineTo (glyph_x + glyph_size, glyph_y);
-                path.Close ();
-            }
-
-            using var paint = new SKPaint { Color = color.ToSKColor (), IsAntialias = true };
-            e.Canvas.DrawPath (path, paint);
+            e.Render.FillPolygon (color, glyph, antialias: true);
         }
 
         /// <summary>
@@ -449,29 +438,29 @@ namespace Majorsilence.Forms.Renderers
             var left_end = left0 + left_width;
             var right_start = bounds.Right - right_width;
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height));
             for (var i = 0; i < control.Columns.Count; i++)
                 if (control.Columns[i].Visible && !control.Columns[i].Frozen && !control.Columns[i].PinnedRight)
                     RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
-            e.Canvas.Restore ();
+            e.Render.Restore ();
 
             if (left_width > 0) {
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (new Rectangle (left0, bounds.Top, left_width, bounds.Height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].Frozen)
                         RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             if (right_width > 0) {
-                e.Canvas.Save ();
+                e.Render.Save ();
                 e.Render.Clip (new Rectangle (right_start, bounds.Top, right_width, bounds.Height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].PinnedRight)
                         RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
 
@@ -689,14 +678,8 @@ namespace Majorsilence.Forms.Renderers
                 var tri_x = glyph_strip.Left + (glyph_strip.Width - tri_size) / 2;
                 var tri_y = bounds.Top + (bounds.Height - tri_size) / 2;
 
-                using var path = new SKPath ();
-                path.MoveTo (tri_x, tri_y);
-                path.LineTo (tri_x + tri_size, tri_y + tri_size / 2);
-                path.LineTo (tri_x, tri_y + tri_size);
-                path.Close ();
-
-                using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColor ().ToSKColor (), IsAntialias = true };
-                e.Canvas.DrawPath (path, paint);
+                ReadOnlySpan<PointF> triangle = [new (tri_x, tri_y), new (tri_x + tri_size, tri_y + tri_size / 2), new (tri_x, tri_y + tri_size)];
+                e.Render.FillPolygon (DataGridView.DefaultRowHeaderStyle.GetForegroundColor (), triangle, antialias: true);
             }
 
             // The row's error glyph, in the header, when the grid shows row errors (W6 mechanisms).
@@ -719,12 +702,10 @@ namespace Majorsilence.Forms.Renderers
             var box = EditingPencilBox (bounds, e.LogicalToDeviceUnits (8));
             var unit = Math.Max (1, e.LogicalToDeviceUnits (1));
 
-            using var paint = new SKPaint { Color = DataGridView.DefaultRowHeaderStyle.GetForegroundColor ().ToSKColor (), IsAntialias = false, StrokeWidth = unit, Style = SKPaintStyle.Stroke };
-            e.Canvas.DrawLine (box.Left, box.Bottom - 1, box.Right - 1, box.Top, paint);
-            e.Canvas.DrawLine (box.Left, box.Bottom - 1, box.Left + box.Width / 3, box.Bottom - 1, paint);
-
-            using var tip = new SKPaint { Color = paint.Color, IsAntialias = false, Style = SKPaintStyle.Fill };
-            e.Canvas.DrawRect (new SKRect (box.Right - unit, box.Top, box.Right, box.Top + unit), tip);
+            var colour = DataGridView.DefaultRowHeaderStyle.GetForegroundColor ();
+            e.Render.DrawLine (colour, unit, box.Left, box.Bottom - 1, box.Right - 1, box.Top);
+            e.Render.DrawLine (colour, unit, box.Left, box.Bottom - 1, box.Left + box.Width / 3, box.Bottom - 1);
+            e.Render.FillRectangleLTRB (colour, box.Right - unit, box.Top, box.Right, box.Top + unit);
         }
 
         /// <summary>
@@ -1172,27 +1153,23 @@ namespace Majorsilence.Forms.Renderers
             var px = (int) Math.Max (1, Math.Round (e.Scaling));
             var field = new Rectangle (cell.Left, cell.Top, Math.Max (0, cell.Width - 1), Math.Max (0, cell.Height - 1));
 
-            using var paint = new SKPaint { Color = FieldUpstreamLook.ComboListFace.ToSKColor () };
-            e.Canvas.DrawRect (SKRect.Create (field.Left, field.Top, field.Width, field.Height), paint);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListFace, field.Left, field.Top, field.Width, field.Height);
 
-            paint.Color = FieldUpstreamLook.ComboListOutline.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (field.Left, field.Top, field.Width, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (field.Left, field.Top, px, field.Height), paint);
-            e.Canvas.DrawRect (SKRect.Create (field.Right - px, field.Top, px, field.Height), paint);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListOutline, field.Left, field.Top, field.Width, px);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListOutline, field.Left, field.Top, px, field.Height);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListOutline, field.Right - px, field.Top, px, field.Height);
 
             var separator = field.Right - 17 * px;
-            e.Canvas.DrawRect (SKRect.Create (separator, field.Top + px, px, Math.Max (0, field.Height - 2 * px)), paint);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListOutline, separator, field.Top + px, px, Math.Max (0, field.Height - 2 * px));
 
-            paint.Color = FieldUpstreamLook.ComboListBottom.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (field.Left, field.Bottom - px, field.Width, px), paint);
+            e.Render.FillRectangle (FieldUpstreamLook.ComboListBottom, field.Left, field.Bottom - px, field.Width, px);
 
             var left = field.Right - 13 * px;
             var top = field.Top + (field.Height - 4 * px + 1) / 2;
-            paint.Color = FieldUpstreamLook.ComboCellChevron.ToSKColor ();
 
             for (var step = 0; step < 4; step++) {
-                e.Canvas.DrawRect (SKRect.Create (left + step * px, top + step * px, px, px), paint);
-                e.Canvas.DrawRect (SKRect.Create (left + (7 - step) * px, top + step * px, px, px), paint);
+                e.Render.FillRectangle (FieldUpstreamLook.ComboCellChevron, left + step * px, top + step * px, px, px);
+                e.Render.FillRectangle (FieldUpstreamLook.ComboCellChevron, left + (7 - step) * px, top + step * px, px, px);
             }
 
             var text = new Rectangle (field.Left + 4 * px, field.Top, Math.Max (0, separator - 2 * px - field.Left - 4 * px), field.Height);

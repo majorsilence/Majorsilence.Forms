@@ -398,14 +398,14 @@ namespace Majorsilence.Forms
                 using var device = e.DeviceSpace ();   // laid out in device pixels (EVT-37)
 
                 if (IsHovering && Enabled)
-                    e.Canvas.Clear ((glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor).ToSKColor ());
+                    e.Render.Clear ((glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor));
 
                 // A disabled caption button (MaximizeBox = false beside a live MinimizeBox, as upstream
                 // draws it) keeps its slot but greys its glyph.
-                using var dim = Enabled ? null : new SKPaint { Color = Color.FromArgb (255, 255, 255).WithAlpha (0x60).ToSKColor () };
+                var dim = !Enabled;
 
-                if (dim is not null)
-                    e.Canvas.SaveLayer (dim);
+                if (dim)
+                    e.Render.SaveLayer (0x60);
 
                 var glyph_bounds = glyph == TitleBarButtonGlyph.Minimize ?
                     DrawingExtensions.CenterRectangle (DeviceClientRectangle, e.LogicalToDeviceUnits (new Size (BUTTON_PADDING, 1))) :
@@ -430,8 +430,8 @@ namespace Majorsilence.Forms
                         break;
                 }
 
-                if (dim is not null)
-                    e.Canvas.Restore ();
+                if (dim)
+                    e.Render.Restore ();
             }
 
             /// <summary>

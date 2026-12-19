@@ -29,8 +29,7 @@ namespace Majorsilence.Forms
         internal static void InnerLine (PaintEventArgs e, int width, int height, System.Drawing.Color colour)
         {
             var px = (float) e.Scaling;
-            using var inner = new SKPaint { Color = colour.ToSKColor (), IsStroke = true, StrokeWidth = px };
-            e.Canvas.DrawRect (new SKRect (px * 1.5f, px * 1.5f, width - px * 1.5f, height - px * 1.5f), inner);
+            e.Render.StrokeRectangle (colour, px, px * 1.5f, px * 1.5f, width - px * 1.5f, height - px * 1.5f);
         }
 
         // A focused text box's bottom edge: two pixels of the accent, in place of the grey line.
@@ -79,15 +78,13 @@ namespace Majorsilence.Forms
         {
             var scale = (float) e.Scaling;
 
-            e.Canvas.Clear (face.ToSKColor ());
+            e.Render.Clear (face);
 
-            using var paint = new SKPaint { Color = outline.ToSKColor () };
-            e.Canvas.DrawRect (new SKRect (0, 0, width, scale), paint);
-            e.Canvas.DrawRect (new SKRect (0, 0, scale, height), paint);
-            e.Canvas.DrawRect (new SKRect (width - scale, 0, width, height), paint);
-
-            paint.Color = (bottom ?? outline).ToSKColor ();
-            e.Canvas.DrawRect (new SKRect (0, height - scale, width, height), paint);
+            var canvas = e.Render;
+            canvas.FillRectangleLTRB (outline, 0, 0, width, scale);
+            canvas.FillRectangleLTRB (outline, 0, 0, scale, height);
+            canvas.FillRectangleLTRB (outline, width - scale, 0, width, height);
+            canvas.FillRectangleLTRB (bottom ?? outline, 0, height - scale, width, height);
         }
     }
 
@@ -133,9 +130,8 @@ namespace Majorsilence.Forms
 
             // With the keyboard focus, upstream's box underlines itself in the accent, two pixels deep.
             if (Selected && Enabled) {
-                using var paint = new SKPaint { Color = FieldUpstreamLook.TextBoxFocusBottom.ToSKColor () };
                 var line = 2 * (float) e.Scaling;
-                e.Canvas.DrawRect (new SKRect (0, ScaledHeight - line, ScaledWidth, ScaledHeight), paint);
+                e.Render.FillRectangleLTRB (FieldUpstreamLook.TextBoxFocusBottom, 0, ScaledHeight - line, ScaledWidth, ScaledHeight);
             }
         }
 
@@ -199,11 +195,9 @@ namespace Majorsilence.Forms
             var left = width - 13 * px;
             var top = (height - 4 * px + 1) / 2;
 
-            using var paint = new SKPaint { Color = colour.ToSKColor () };
-
             for (var step = 0; step < 4; step++) {
-                e.Canvas.DrawRect (SKRect.Create (left + step * px, top + step * px, px, px), paint);
-                e.Canvas.DrawRect (SKRect.Create (left + (7 - step) * px, top + step * px, px, px), paint);
+                e.Render.FillRectangle (colour, left + step * px, top + step * px, px, px);
+                e.Render.FillRectangle (colour, left + (7 - step) * px, top + step * px, px, px);
             }
         }
     }

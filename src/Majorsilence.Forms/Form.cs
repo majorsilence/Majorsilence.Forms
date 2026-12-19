@@ -2643,7 +2643,7 @@ namespace Majorsilence.Forms
             /// hidden once its data arrived stayed on screen.
             /// </para>
             /// </remarks>
-            protected override void OnPaintBackground (PaintEventArgs e) => e.Canvas.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255).ToSKColor ());
+            protected override void OnPaintBackground (PaintEventArgs e) => e.Render.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255));
         }
 
         /// <summary>Gets or sets the MenuStrip that is the main menu for the form.</summary>

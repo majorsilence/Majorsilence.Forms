@@ -20,10 +20,10 @@ namespace Majorsilence.Forms.Renderers
             // At its own size, clipped to the field: a 23x21 glyph on a 25x25 button shows its middle 17x17, as upstream.
             if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image) {
                 var clip = layout.ImageClip;
-                e.Canvas.Save ();
-                e.Canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
+                e.Render.Save ();
+                e.Render.ClipRect (clip);
                 e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             // Draw the focus rectangle

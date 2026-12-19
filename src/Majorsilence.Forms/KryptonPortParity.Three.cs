@@ -177,18 +177,17 @@ namespace Majorsilence.Forms
 
             // The rectangle is logical; the parent's pixels are sampled in device pixels (EVT-37).
             using var device = e.DeviceSpace ();
-            e.Canvas.Save ();
+            e.Render.Save ();
 
             try {
-                e.Canvas.ClipRect (new SkiaSharp.SKRect (
+                // By the scaled edges, not a scaled width, so a fractional scale rounds as the edges do.
+                e.Render.ClipRectLTRB (
                     rectangle.Left * scale.Width, rectangle.Top * scale.Height,
-                    rectangle.Right * scale.Width, rectangle.Bottom * scale.Height));
+                    rectangle.Right * scale.Width, rectangle.Bottom * scale.Height);
 
-                // Krypton passes null, but the parameter is part of the signature it reflects on.
-                if (transparentRegion?.GetSKRegion () is { IsEmpty: false } region) {
-                    using var path = region.GetBoundaryPath ();
-                    e.Canvas.ClipPath (path, SkiaSharp.SKClipOperation.Intersect, antialias: true);
-                }
+                // Krypton passes null, but the parameter is part of the signature it reflects on. An empty region adds no clip.
+                if (transparentRegion is not null && !transparentRegion.GetSKRegion ().IsEmpty)
+                    e.Render.ClipWindowRegion (transparentRegion, 1, 0, 0);
 
                 // The field, not GetBackBuffer (): that would REBUILD the parent's buffer if its size had
                 // changed, discarding the very pixels being sampled.
@@ -198,16 +197,16 @@ namespace Majorsilence.Forms
                     && behind.Width == parent.ScaledSize.Width
                     && behind.Height == parent.ScaledSize.Height) {
                     var offset = parent.ChildPaintOffset;
-                    e.Canvas.DrawBitmap (behind.Bitmap, -(offset.X + ScaledLeft), -(offset.Y + ScaledTop));
+                    e.Render.DrawBuffer (behind, -(offset.X + ScaledLeft), -(offset.Y + ScaledTop));
                     return;
                 }
 
                 // Nothing to sample: the root ControlAdapter paints straight into the window surface
                 // rather than into a buffer. The parent's resolved background colour is then the best
                 // answer, and the correct one whenever that parent is a plain fill.
-                e.Canvas.Clear (parent.GetEffectiveBackgroundColor ().ToSKColor ());
+                e.Render.Clear (parent.GetEffectiveBackgroundColor ());
             } finally {
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
     }

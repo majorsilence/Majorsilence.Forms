@@ -23,7 +23,7 @@ namespace Majorsilence.Forms.Renderers
         /// <inheritdoc/>
         protected override void Render (TreeView control, PaintEventArgs e)
         {
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (control.DeviceClientRectangle);
 
             // LayoutedItems is populated by TreeView.LayoutItems() before Render is called.
@@ -36,7 +36,7 @@ namespace Majorsilence.Forms.Renderers
             for (var i = 0; i < items.Count && i <= visible_item_count + 1; i++)
                 RenderItem (control, items[i], e);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>

@@ -127,9 +127,8 @@ namespace Majorsilence.Forms.Renderers
                 ? new Rectangle (track.Left + (track.Width - thickness) / 2, start, thickness, length)
                 : new Rectangle (start, track.Top + (track.Height - thickness) / 2, length, thickness);
 
-            using var paint = new SkiaSharp.SKPaint { Color = colour.ToSKColor (), IsAntialias = true };
             var radius = thickness / 2f;
-            e.Canvas.DrawRoundRect (new SkiaSharp.SKRect (thumb.Left, thumb.Top, thumb.Right, thumb.Bottom), radius, radius, paint);
+            e.Render.FillRoundRectangle (colour, thumb.Left, thumb.Top, thumb.Right, thumb.Bottom, radius, radius, antialias: true);
         }
 
         // A small filled triangle pointing along the bar, as Windows 11 shows over a hovered scroll bar.
@@ -140,7 +139,7 @@ namespace Majorsilence.Forms.Renderers
             var cx = area.Left + area.Width / 2f;
             var cy = area.Top + area.Height / 2f;
 
-            using var path = new SkiaSharp.SKPath ();
+            using var path = new Majorsilence.Forms.Drawing.Rendering.RenderPath ();
 
             if (vertical) {
                 var tip = decrement ? cy - depth / 2f : cy + depth / 2f;
@@ -158,8 +157,7 @@ namespace Majorsilence.Forms.Renderers
 
             path.Close ();
 
-            using var paint = new SkiaSharp.SKPaint { Color = colour.ToSKColor (), IsAntialias = true };
-            e.Canvas.DrawPath (path, paint);
+            e.Render.FillPath (colour, path, antialias: true);
         }
 
         // The mobile look: only a slim, fully rounded, translucent thumb, hugging the trailing edge of the strip.

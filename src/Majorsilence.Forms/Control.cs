@@ -1938,49 +1938,29 @@ namespace Majorsilence.Forms
                 // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
                 // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
                 if (control.Region is { } shape) {
-                    var sk_region = shape.GetSKRegion ();
+                    e.Render.Save ();
+                    e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
 
-                    e.Canvas.Save ();
-
-                    if (sk_region.IsEmpty) {
-                        // Skia treats an empty path as no clip at all; an empty region shows nothing.
-                        e.Canvas.ClipRect (SKRect.Empty);
-                    } else {
-                        using var path = sk_region.GetBoundaryPath ();
-                        var scale = (float) Scaling;
-                        path.Transform (SKMatrix.CreateScale (scale, scale));
-                        path.Offset (left, top);
-                        e.Canvas.ClipPath (path, SKClipOperation.Intersect, antialias: true);
-                    }
-
-                    e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
-                    e.Canvas.Restore ();
+                    e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
+                    e.Render.Restore ();
                     e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
                     continue;
                 }
 
-                e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
+                e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
 
                 // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
                 e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
             }
         }
 
-        [ThreadStatic]
-        private static SKPaint? t_child_paint;
-
-        // The paint a child's surface is composited with: none for an opaque child, a translucent one for a child whose style sets
-        // opacity (the CSS property), which therefore fades its whole subtree, as CSS's does.
-        private static SKPaint? ChildPaint (Control child)
+        // The alpha a child's surface is composited at: opaque, or what the style's opacity (the CSS property) sets, which
+        // therefore fades its whole subtree, as CSS's does.
+        private static byte ChildAlpha (Control child)
         {
             var opacity = child.CurrentStyle.GetOpacity ();
 
-            if (opacity >= 1f)
-                return null;
-
-            var paint = t_child_paint ??= new SKPaint ();
-            paint.Color = Color.FromArgb (255, 255, 255).WithAlpha ((byte) Math.Round (Math.Max (0f, opacity) * 255)).ToSKColor ();
-            return paint;
+            return opacity >= 1f ? (byte) 255 : (byte) Math.Round (Math.Max (0f, opacity) * 255);
         }
 
         /// <summary>
@@ -2028,7 +2008,7 @@ namespace Majorsilence.Forms
 
             // Transparent controls should not draw a background or border
             if (behaviors.HasFlag (ControlBehaviors.Transparent)) {
-                e.Canvas.Clear ();
+                e.Render.Clear ();
                 return;
             }
 

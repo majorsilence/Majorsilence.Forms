@@ -83,7 +83,7 @@ namespace Majorsilence.Forms.Renderers
             // Under the upstream look, the professional renderer's grip: a column of white 2x2 squares each overlaid a pixel up
             // and left by a ControlText one. The theme's dotted rule stood in for it.
             if (control is ToolStrip { IsUpstreamPlainStrip: true } upstream_strip) {
-                ToolStripUpstreamLook.Grip (e.Canvas, upstream_strip, upstream_strip.LogicalToDeviceUnits (upstream_strip.GripRectangle));
+                ToolStripUpstreamLook.Grip (e.Render, upstream_strip, upstream_strip.LogicalToDeviceUnits (upstream_strip.GripRectangle));
                 return;
             }
 
@@ -309,14 +309,14 @@ namespace Majorsilence.Forms.Renderers
                 var mirror = strip_item is { RightToLeftAutoMirrorImage: true } && control.RightToLeft == RightToLeft.Yes;
 
                 if (mirror) {
-                    e.Canvas.Save ();
-                    e.Canvas.Scale (-1, 1, image_rect.Left + image_rect.Width / 2f, 0);
+                    e.Render.Save ();
+                    e.Render.Scale (-1, 1, image_rect.Left + image_rect.Width / 2f, 0);
                 }
 
                 e.Render.DrawBitmap (image, image_rect, !item.Enabled);
 
                 if (mirror)
-                    e.Canvas.Restore ();
+                    e.Render.Restore ();
             }
 
             // The renderer may recolour, move or take over the text. Null back means it took over.
@@ -333,11 +333,11 @@ namespace Majorsilence.Forms.Renderers
                     var centre_y = text_rect.Top + text_rect.Height / 2f;
                     var rotated = new Rectangle (-text_rect.Height / 2, -text_rect.Width / 2, text_rect.Height, text_rect.Width);
 
-                    e.Canvas.Save ();
-                    e.Canvas.Translate (centre_x, centre_y);
-                    e.Canvas.RotateDegrees (tp.direction == ToolStripTextDirection.Vertical90 ? 90 : 270);
+                    e.Render.Save ();
+                    e.Render.Translate (centre_x, centre_y);
+                    e.Render.RotateDegrees (tp.direction == ToolStripTextDirection.Vertical90 ? 90 : 270);
                     e.Render.DrawText (tp.text, item_typeface, font_size, rotated, font_color, ContentAlignment.MiddleCenter);
-                    e.Canvas.Restore ();
+                    e.Render.Restore ();
                 } else
                     e.Render.DrawText (tp.text, item_typeface, font_size, text_rect, font_color, text_align);
 

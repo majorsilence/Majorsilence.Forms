@@ -3721,7 +3721,7 @@ namespace Majorsilence.Forms
         protected override void OnRenderToolStripBackground (ToolStripRenderEventArgs e)
         {
             if (e.ToolStrip is { IsUpstreamPlainStrip: true } strip && ToolStripUpstreamLook.ShouldPaintBackground (strip)
-                && e.Graphics.Canvas is { } canvas)
+                && e.Graphics.Render is { } canvas)
                 ToolStripUpstreamLook.Background (canvas, strip, e.AffectedBounds);
         }
 
@@ -3731,7 +3731,7 @@ namespace Majorsilence.Forms
         protected override void OnRenderToolStripPanelBackground (ToolStripPanelRenderEventArgs e)
         {
             if (!ControlPaint.UsesUpstreamGlyphs || e.ToolStripPanel is not { } panel || !ToolStripUpstreamLook.ShouldPaintBackground (panel)
-                || e.Graphics.Canvas is not { } canvas)
+                || e.Graphics.Render is not { } canvas)
                 return;
 
             ToolStripUpstreamLook.PanelBackground (canvas, panel);
@@ -3752,7 +3752,7 @@ namespace Majorsilence.Forms
             if (bounds.Width <= 0 || bounds.Height <= 0)
                 return;
 
-            if (e.ToolStrip.IsUpstreamPlainStrip && e.Graphics.Canvas is { } upstream_canvas) {
+            if (e.ToolStrip.IsUpstreamPlainStrip && e.Graphics.Render is { } upstream_canvas) {
                 ToolStripUpstreamLook.Border (upstream_canvas, e.ToolStrip, bounds, RoundedEdges);
                 return;
             }

@@ -34,31 +34,24 @@ namespace Majorsilence.Forms.Renderers
             if (rect.Width <= 0 || rect.Height <= 0)
                 return;
 
-            var end = horizontal ? new SKPoint (rect.Right, rect.Top) : new SKPoint (rect.Left, rect.Bottom);
-            var stops = new SKColor[colours.Length];
-            for (var i = 0; i < colours.Length; i++)
-                stops[i] = colours[i].ToSKColor ();
-            using var shader = SKShader.CreateLinearGradient (new SKPoint (rect.Left, rect.Top), end, stops, SKShaderTileMode.Clamp);
-            using var paint = new SKPaint { Shader = shader };
-            e.Canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+            var end = horizontal ? new PointF (rect.Right, rect.Top) : new PointF (rect.Left, rect.Bottom);
+            e.Render.FillLinearGradient (rect, new PointF (rect.Left, rect.Top), end, colours);
         }
 
         // A one-pixel (one device unit per logical pixel) line round the inside of a rectangle.
         internal static void Frame (PaintEventArgs e, Rectangle rect, Color colour)
         {
             var px = e.LogicalToDeviceUnits (1);
-            using var paint = new SKPaint { Color = colour.ToSKColor () };
-            e.Canvas.DrawRect (SKRect.Create (rect.Left, rect.Top, rect.Width, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (rect.Left, rect.Bottom - px, rect.Width, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (rect.Left, rect.Top, px, rect.Height), paint);
-            e.Canvas.DrawRect (SKRect.Create (rect.Right - px, rect.Top, px, rect.Height), paint);
+            e.Render.FillRectangle (colour, rect.Left, rect.Top, rect.Width, px);
+            e.Render.FillRectangle (colour, rect.Left, rect.Bottom - px, rect.Width, px);
+            e.Render.FillRectangle (colour, rect.Left, rect.Top, px, rect.Height);
+            e.Render.FillRectangle (colour, rect.Right - px, rect.Top, px, rect.Height);
         }
 
         // A selected item: the selection blue inside the accent.
         internal static void Selection (PaintEventArgs e, Rectangle rect)
         {
-            using (var paint = new SKPaint { Color = SelectedFill.ToSKColor () })
-                e.Canvas.DrawRect (SKRect.Create (rect.Left, rect.Top, rect.Width, rect.Height), paint);
+            e.Render.FillRectangle (SelectedFill, rect.Left, rect.Top, rect.Width, rect.Height);
 
             Frame (e, rect, SelectedBorder);
         }

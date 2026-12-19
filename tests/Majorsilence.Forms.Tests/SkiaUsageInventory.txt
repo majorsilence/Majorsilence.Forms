@@ -135,7 +135,6 @@ src/Majorsilence.Forms.Wpf: SKImageInfo
 src/Majorsilence.Forms.Wpf: SKSurface
 src/Majorsilence.Forms: SKAlphaType
 src/Majorsilence.Forms: SKBitmap
-src/Majorsilence.Forms: SKBlendMode
 src/Majorsilence.Forms: SKCanvas
 src/Majorsilence.Forms: SKClipOperation
 src/Majorsilence.Forms: SKColor
@@ -156,17 +155,13 @@ src/Majorsilence.Forms: SKImageInfo
 src/Majorsilence.Forms: SKMatrix
 src/Majorsilence.Forms: SKMipmapMode
 src/Majorsilence.Forms: SKPaint
-src/Majorsilence.Forms: SKPaintStyle
 src/Majorsilence.Forms: SKPath
 src/Majorsilence.Forms: SKPoint
 src/Majorsilence.Forms: SKRect
 src/Majorsilence.Forms: SKSamplingOptions
 src/Majorsilence.Forms: SKShader
-src/Majorsilence.Forms: SKShaderTileMode
 src/Majorsilence.Forms: SKSize
 src/Majorsilence.Forms: SKSizeI
-src/Majorsilence.Forms: SKStrokeCap
-src/Majorsilence.Forms: SKStrokeJoin
 src/Majorsilence.Forms: SKSurface
 src/Majorsilence.Forms: SKTextAlign
 src/Majorsilence.Forms: SKTypeface

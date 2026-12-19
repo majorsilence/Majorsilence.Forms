@@ -396,7 +396,7 @@ namespace Majorsilence.Forms
 
             if (ShowShield) {
                 var side = LogicalToDeviceUnits (12);
-                Renderers.MessageGlyphs.Draw (e.Canvas, Renderers.MessageGlyph.Shield,
+                Renderers.MessageGlyphs.Draw (e.Render, Renderers.MessageGlyph.Shield,
                     new Rectangle (LogicalToDeviceUnits (4), (ScaledHeight - side) / 2, side, side));
             }
 
@@ -431,7 +431,7 @@ namespace Majorsilence.Forms
             if (Image is { } image)
                 e.Render.DrawBitmap (image, box);
             else if (Glyph is { } glyph)
-                Renderers.MessageGlyphs.Draw (e.Canvas, glyph, box);
+                Renderers.MessageGlyphs.Draw (e.Render, glyph, box);
         }
     }
 

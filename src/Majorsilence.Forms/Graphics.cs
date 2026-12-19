@@ -3021,14 +3021,14 @@ namespace Majorsilence.Forms.Drawing
         internal void FillRectangle (Color color, Rectangle rect)
         {
             if (_render is null) return;
-            _canvas!.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), PlainPaint (color, SKPaintStyle.Fill));
+            _render.FillRectangleLTRB (color, rect.Left, rect.Top, rect.Right, rect.Bottom);
         }
 
         /// <summary>Draws a rectangle outline with the given SKColor.</summary>
         internal void DrawRectangle (Color color, Rectangle rect)
         {
             if (_render is null) return;
-            _canvas!.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), PlainPaint (color, SKPaintStyle.Stroke));
+            _render.StrokeRectangle (color, 1, rect.Left, rect.Top, rect.Right, rect.Bottom);
         }
 
         /// <summary>Draws a line with the given SKColor.</summary>
@@ -3036,29 +3036,8 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_render is null) return;
 
-            // A horizontal or vertical line as the rectangle it covers: the same pixels, a quarter of the time
-            // (see SkiaExtensions.TryLineAsRect).
-            if (SkiaExtensions.TryLineAsRect (_canvas!, p1.X, p1.Y, p2.X, p2.Y, 1, out var rect)) {
-                _canvas!.DrawRect (rect, PlainPaint (color, SKPaintStyle.Fill));
-                return;
-            }
-
-            _canvas!.DrawLine (p1.X, p1.Y, p2.X, p2.Y, PlainPaint (color, SKPaintStyle.Stroke));
-        }
-
-        // The SKColor helpers above made a new SKPaint per call: every control background, border and separator.
-        // Pooled per thread for the same reason as t_strokePaint and t_fillPaint (see there). Only colour and style
-        // change; everything else stays at SKPaint's defaults (no antialiasing, SrcOver, width 1), which is what
-        // the fresh paints had, so nothing else may set state on this one.
-        [ThreadStatic]
-        private static SKPaint? t_plainPaint;
-
-        private static SKPaint PlainPaint (Color color, SKPaintStyle style)
-        {
-            var paint = t_plainPaint ??= new SKPaint { StrokeWidth = 1 };
-            paint.Color = color.ToSKColor ();
-            paint.Style = style;
-            return paint;
+            // RenderCanvas.DrawLine fills a horizontal or vertical line as the rectangle it covers (TryLineAsRect).
+            _render.DrawLine (color, 1, p1.X, p1.Y, p2.X, p2.Y);
         }
 
         /// <summary>Draws an SKBitmap at its original size at the given position.</summary>

@@ -99,7 +99,7 @@ namespace Majorsilence.Forms
                     EnsureContentBuffer (w, h);
                     using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
                         ChildForm.RenderFrame (paint.Canvas, w, h, scaling);
-                    e.Canvas.DrawBitmap (content_buffer.Bitmap, 0, 0);
+                    e.Render.DrawBuffer (content_buffer, 0, 0);
                 }
                 return;
             }
@@ -109,7 +109,7 @@ namespace Majorsilence.Forms
             var active = Client.ActiveChild == ChildForm;
 
             // Frame background + caption strip.
-            e.Canvas.Clear (Theme.BorderMidColor.ToSKColor ());
+            e.Render.Clear (Theme.BorderMidColor);
             var captionColor = MacStyleCaption
                 // Light, but a shade off the content beneath it: an exactly-matching fill made the
                 // boundary between caption and form invisible.
@@ -158,7 +158,7 @@ namespace Majorsilence.Forms
                     EnsureContentBuffer (cw, ch);
                     using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
                         ChildForm.RenderFrame (paint.Canvas, cw, ch, scaling);
-                    e.Canvas.DrawBitmap (content_buffer.Bitmap, border, caption + border);
+                    e.Render.DrawBuffer (content_buffer, border, caption + border);
                 }
             }
 
@@ -268,10 +268,10 @@ namespace Majorsilence.Forms
 
                 var box = CenterGlyph (cell, e);
 
-                using var dim = IsCaptionButtonEnabled (order[i]) ? null : new SKPaint { Color = Color.FromArgb (255, 255, 255).WithAlpha (0x60).ToSKColor () };
+                var dim = !IsCaptionButtonEnabled (order[i]);
 
-                if (dim is not null)
-                    e.Canvas.SaveLayer (dim);
+                if (dim)
+                    e.Render.SaveLayer (0x60);
 
                 switch (order[i]) {
                     case CaptionHit.Close:
@@ -292,8 +292,8 @@ namespace Majorsilence.Forms
                         break;
                 }
 
-                if (dim is not null)
-                    e.Canvas.Restore ();
+                if (dim)
+                    e.Render.Restore ();
             }
         }
 

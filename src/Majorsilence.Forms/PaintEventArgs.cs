@@ -117,7 +117,7 @@ namespace Majorsilence.Forms
 
             public void Dispose ()
             {
-                args.Canvas.RestoreToCount (count);
+                args.Render.RestoreToCount (count);
                 args.DropOwnGraphics ();
             }
         }

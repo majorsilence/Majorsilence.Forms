@@ -98,10 +98,10 @@ namespace Majorsilence.Forms.Renderers
             var ox = cell.X + (cell.Width - 24 * px) / 2;
             var oy = cell.Y + (cell.Height - 24 * px) / 2;
 
-            using var paint = new SKPaint { Color = color.ToSKColor () };
+            var canvas = e.Render;
 
             // A run of whole cell pixels: x, y, width, height in the 24px cell.
-            void Fill (int x, int y, int w, int h) => e.Canvas.DrawRect (SKRect.Create (ox + x * px, oy + y * px, w * px, h * px), paint);
+            void Fill (int x, int y, int w, int h) => canvas.FillRectangle (color, ox + x * px, oy + y * px, w * px, h * px);
 
             switch (kind) {
                 case MdiControlItem.Kind.Minimize:

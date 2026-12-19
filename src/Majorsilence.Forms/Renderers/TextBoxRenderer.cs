@@ -33,7 +33,7 @@ namespace Majorsilence.Forms.Renderers
 
             control.UpdateScrollBars (laid_out.MeasuredWidth, laid_out.MeasuredHeight);
 
-            e.Canvas.Save ();
+            e.Render.Save ();
             e.Render.Clip (control.PaddedClientRectangle);
 
             if (text.Length > 0)
@@ -49,7 +49,7 @@ namespace Majorsilence.Forms.Renderers
                 e.Render.DrawRectangle (caret, Theme.ForegroundColor);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         // Draws a wavy red underline beneath each misspelled word currently in the TextBox's text.
