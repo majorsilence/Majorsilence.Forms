@@ -199,4 +199,87 @@ public class RenderSeamTests
     // BGRA premultiplied, so a pixel reads back as a little-endian uint 0xAARRGGBB.
     private static uint Pixel (RenderSurface surface, int x, int y)
         => BitConverter.ToUInt32 (surface.PixelSpan.Slice (y * surface.RowBytes + x * 4, 4).ToArray (), 0);
+
+    // The stroke side of SharedPaint_DoesNotLeakStateBetweenCalls: a diagonal stroke (no shortcut) after calls that
+    // leave the paints with Src or Xor blending, antialiasing, a wide width and a small miter must draw what it draws
+    // on a fresh thread's paints.
+    private static byte[] StrokeAfterOtherCalls (bool dirtyFirst)
+    {
+        byte[] result = null!;
+        var thread = new System.Threading.Thread (() => {
+            using var surface = new RenderSurface (32, 32);
+            surface.Canvas.Clear (Color.White);
+            if (dirtyFirst) {
+                surface.Canvas.FillRectangle (Color.FromArgb (0, 0, 0, 0), 0, 0, 4, 4, antialias: true, blend: RenderBlendMode.Src);
+                surface.Canvas.DrawLine (Color.Blue, 9, 0, 30, 30, 30, blend: RenderBlendMode.Src, miter: 1);   // shortcut: a fill
+                surface.Canvas.DrawLine (Color.Blue, 5, 0, 0, 30, 20, antialias: true, blend: RenderBlendMode.Xor, miter: 1);
+                surface.Canvas.Clear (Color.White);
+            }
+            surface.Canvas.DrawLine (Color.FromArgb (128, 255, 0, 0), 3, 2, 2, 20, 12);
+            result = surface.PixelSpan.ToArray ();
+        });
+        thread.Start ();
+        thread.Join ();
+        return result;
+    }
+
+    [Fact]
+    public void SharedPaint_DoesNotLeakStateIntoAStroke ()
+        => Assert.True (StrokeAfterOtherCalls (dirtyFirst: false).AsSpan ().SequenceEqual (StrokeAfterOtherCalls (dirtyFirst: true)));
+
+    // The line-as-rectangle shortcut (what Graphics.DrawLine takes for a plain pen's grid lines) gives the same
+    // bytes as Skia's own flat-capped stroke of the line.
+    [Theory]
+    [InlineData (2f, 5f, 20f, 5f, 1f)]
+    [InlineData (2f, 5f, 20f, 5f, 2f)]
+    [InlineData (7.5f, 2f, 7.5f, 19f, 3f)]
+    public void DrawLine_ShortcutMatchesASkiaStroke (float x0, float y0, float x1, float y1, float width)
+    {
+        using var seam = new RenderSurface (24, 24);
+        seam.Canvas.Clear (Color.White);
+        seam.Canvas.DrawLine (Color.Navy, width, x0, y0, x1, y1);
+
+        using var bitmap = new SKBitmap (new SKImageInfo (24, 24, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using (var canvas = new SKCanvas (bitmap))
+        using (var paint = new SKPaint { Color = new SKColor (0, 0, 128), Style = SKPaintStyle.Stroke, StrokeWidth = width }) {
+            canvas.Clear (SKColors.White);
+            canvas.DrawLine (x0, y0, x1, y1, paint);
+        }
+
+        Assert.True (seam.PixelSpan.SequenceEqual (bitmap.GetPixelSpan ()));
+    }
+
+    // A Src line replaces the pixels it covers, alpha included: the blend mode reaches the shortcut and the stroke.
+    [Fact]
+    public void DrawLine_HonoursTheBlendMode ()
+    {
+        using var surface = new RenderSurface (24, 24);
+        surface.Canvas.Clear (Color.White);
+        surface.Canvas.DrawLine (Color.FromArgb (0, 0, 0, 0), 2, 2, 5, 20, 5, blend: RenderBlendMode.Src);
+        surface.Canvas.DrawLine (Color.FromArgb (0, 0, 0, 0), 3, 2, 22, 20, 10, blend: RenderBlendMode.Src);
+
+        Assert.Equal (0u, Pixel (surface, 10, 5) >> 24);
+        Assert.Equal (0u, Pixel (surface, 11, 16) >> 24);
+    }
+
+    // A diagonal stroke is aliased (every pixel black or white) unless antialiasing is asked for, and then it is not.
+    [Fact]
+    public void DrawLine_HasHardEdgesWithoutAntialiasingAndSoftEdgesWith ()
+    {
+        static int GreyPixels (bool antialias)
+        {
+            using var surface = new RenderSurface (32, 32);
+            surface.Canvas.Clear (Color.White);
+            surface.Canvas.DrawLine (Color.Black, 3, 2, 3, 29, 20, antialias);
+            var grey = 0;
+            for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                    if (Pixel (surface, x, y) is not (0xFF000000u or 0xFFFFFFFFu))
+                        grey++;
+            return grey;
+        }
+
+        Assert.Equal (0, GreyPixels (antialias: false));
+        Assert.True (GreyPixels (antialias: true) > 10);
+    }
 }

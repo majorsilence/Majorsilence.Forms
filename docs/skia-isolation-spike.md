@@ -113,6 +113,66 @@ so a backend should take pixels in place wherever its host can blit from native 
 
   Nothing found needs a Skia type in the core's own signatures once the groups above have their neutral forms.
 
+## The seam inside `Graphics`
+
+`Graphics.FillRectangle` with a `SolidBrush` and `Graphics.DrawLine` with a plain pen (`IsPooledPen`: solid, miter
+join, flat caps, solid colour) now draw through `RenderCanvas`, which every `Graphics` over a canvas holds. To carry
+them, `RenderCanvas.DrawLine` gained the blend mode and miter limit, and the line-as-rectangle shortcut for horizontal
+and vertical lines without antialiasing (`TryLineAsRect` moved into `RenderCanvas`; `SkiaExtensions.TryLineAsRect`
+forwards to it). Shader brushes and dashed, capped or brush pens still build their own paint in `Graphics`.
+
+**One paint per thread was 10% too slow; two are not.** With the single shared paint, which set style, width and
+miter on every call, `TableBorders` (2,000 grid lines, all of them the shortcut) read 2.45 and 2.38 ms against
+2.15 and 2.19 ms on `main` in runs alternated between the two trees, and `FillRectangle` 2 to 4% slower.
+Every `SKPaint` setter is a native call, and a grid line is only a few of them plus one `DrawRect`. `RenderCanvas`
+now keeps a fill paint and a stroke paint per thread, each with its style set once when it is made: a fill sets
+colour, antialiasing and blend mode, a stroke adds width and miter. Alternated against `main` on the same machine
+(Linux x64, Ryzen 5 3600, .NET 10, default job):
+
+| Benchmark | `main` | Spike |
+|---|---:|---:|
+| `DrawingBenchmarks.FillRectangle` | 363 / 350 µs | 344 / 353 µs |
+| `DrawingBenchmarks.DrawLine` | 8.55 / 8.56 ms | 8.42 / 8.44 ms |
+| `GraphicsAllocationBenchmarks.TableBorders` | 2.16 / 2.04 ms | 2.10 / 1.69 ms |
+| `GraphicsAllocationBenchmarks.GradientFill` (not moved) | 10.82 / 10.48 ms | 10.54 / 10.63 ms |
+| `DataGridViewScrollBenchmarks` (single run each) | 3.77 ms ± 0.53 | 3.62 ms ± 0.42 |
+| `ChartPaintBenchmarks.Repaint` (single run each) | 3.61 ms | 3.64 ms |
+
+**Allocation: one `RenderCanvas` per paint, not per `Graphics`.** `RenderCanvas` stays a class: it is the type
+Stage 3 will move `Graphics`' painting state into (clip depth, baseline matrix), which a struct's copies would split
+silently, and only a class can be invalidated in one place when its canvas goes away. A class is an allocation, so it
+is made once per paint canvas and shared: `PaintEventArgs.Render` creates it on first use, and every `Graphics` built
+during that paint draws through it -- `e.Graphics`, the one rebuilt for a `DeviceSpace`/`LogicalSpace` scope, a
+`PaintEventArgs` built from a `Graphics`, and the `Graphics` a DataGridView builds for each row pre-paint, row
+post-paint and cell event. `RenderCanvas` holds no state of its own (its paints are per thread), so sharing is safe.
+`RenderSeamSharingTests` checks each of those sites (each fails when its site makes its own).
+
+`-- --alloc-gate` passes against `AllocationBaseline.txt`. Against a baseline written from `main` on the same machine,
+every gated benchmark is within a few bytes, the same as the drift in benchmarks this change does not touch.
+`ChartPaintBenchmarks.Repaint` reads 40,525 B on `main` and 40,542 B here: the one `RenderCanvas` (about 24 B) its
+single paint still makes, within the gate's 64 B tolerance. (Before the sharing, with one per `Graphics`, it was
+40,558 B.)
+
+**Stage 3: no allocation per paint at all.** The paint canvas itself is new every paint: `BufferCanvas.Open`
+(`Control.cs`, `FormHost.cs`, `MdiChildWindow.cs`) makes an `SKCanvas` (or an `SKSurface`, for subpixel text) over the
+control's back buffer each time, and the `RenderCanvas` follows it. Keeping one canvas, and its `RenderCanvas`, per back
+buffer -- made with the buffer, reset to its saved state at the start of each paint, remade on resize -- removes both
+objects from every paint, which `main` allocates today too. That touches the paint pipeline, so it belongs with
+Stage 3's `Control`/`PaintEventArgs`/`BufferCanvas` sub-PR, under that stage's benchmarks.
+
+**Tests.** `RenderSeamTests` adds: no paint state leaks into a stroke (blend, antialiasing, width, miter left by
+earlier calls), the shortcut gives Skia's own stroke byte for byte (widths 1 to 3, horizontal and vertical, a
+half-pixel position), the blend mode reaches both the shortcut and the stroke, and a stroke is aliased or antialiased as asked.
+Checked by mutation: removing the blend-mode, antialiasing or stroke-width assignment from either paint turns a test
+red. The main suite gives the same result as `main` in the Debug, Release, `MF_HEADLESS_SCALE=2` and
+`MF_FORCE_CUSTOM_CHROME=1` shapes (on this machine, the same 7 failures in each, all in font-dependent sizing, none in
+drawing), and the AOT smoke still publishes with no IL warnings and draws through the seam. Not run here: the net11.0
+shape (no .NET 11 SDK on this machine) and the Windows-only suites.
+
+**Tooling.** BenchmarkDotNet's out-of-process toolchain refuses to run from a checkout that holds another copy of
+`Majorsilence.Forms.Benchmarks.csproj` below it (a `.claude/worktrees/` folder, for one): "Found more than one
+matching project file". Run from a clean worktree; `--alloc-gate` runs in process and is not affected.
+
 ## Recommendation
 
 Go. Every measured call through the seam is within run-to-run noise of today's code, with equal or less allocation,
@@ -122,8 +182,9 @@ decision rather than a performance one, and the numbers above give the cost of t
 
 ## Not measured here
 
-- The seam inside the real `Graphics` and renderer paths, as opposed to the isolated calls above. That is Stage 3's
-  own gate: benchmarks and `--alloc-gate` re-run against the Stage 0 baseline on each sub-PR.
+- The seam inside the renderers and the rest of `Graphics` (rectangles, ellipses, the internal `SKColor` helpers,
+  text). Solid fills and plain-pen lines are measured above; the rest is Stage 3's own gate: benchmarks and
+  `--alloc-gate` re-run against the Stage 0 baseline on each sub-PR.
 - The Avalonia single-view and Uno hosts running on the seam (both need their platform heads; the cost of their
   fallback is the copy measured above).
 - net11.0, for want of the SDK on this machine.

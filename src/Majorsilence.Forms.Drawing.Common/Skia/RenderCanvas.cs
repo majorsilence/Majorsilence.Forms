@@ -18,10 +18,16 @@ namespace Majorsilence.Forms.Drawing.Rendering
     {
         private readonly SKCanvas canvas;
 
-        // One paint per thread, for fills and strokes alike. Every method below sets colour, style, width,
-        // antialiasing and blend mode before it draws, which is the whole set the shared paint can carry.
+        // Two paints per thread, one per style, each with its style set once when it is made. Every SKPaint setter
+        // is a call into native Skia, and a grid line (the line-as-rectangle fill) is only a few of them plus one
+        // DrawRect: one shared paint that set style, width and miter on every call made TableBorders 10% slower
+        // than today's Graphics. So a fill sets only colour, antialiasing and blend mode, and a stroke adds width and
+        // miter: the whole set each paint can carry, so a call never sees a neighbour's state.
         [ThreadStatic]
-        private static SKPaint? t_paint;
+        private static SKPaint? t_fill;
+
+        [ThreadStatic]
+        private static SKPaint? t_stroke;
 
         // Gradient colours for the two-stop case, reused per thread: Skia copies them into the shader, so the
         // array is free again as soon as CreateLinearGradient returns.
@@ -35,12 +41,24 @@ namespace Majorsilence.Forms.Drawing.Rendering
             this.canvas = canvas ?? throw new ArgumentNullException (nameof (canvas));
         }
 
-        private static SKPaint Paint (Color color, RenderPaintStyle style, float width, bool antialias, RenderBlendMode blend)
+        // System.Drawing's Pen.MiterLimit default; Skia's own is 4, which bevels a thick pen's corners (GFX-23).
+        private const float DefaultMiter = 10;
+
+        private static SKPaint Fill (Color color, bool antialias, RenderBlendMode blend)
         {
-            var paint = t_paint ??= new SKPaint ();
+            var paint = t_fill ??= new SKPaint { Style = SKPaintStyle.Fill };
             paint.Color = SystemColorPalette.ToSKColor (color);
-            paint.Style = (SKPaintStyle)style;
+            paint.IsAntialias = antialias;
+            paint.BlendMode = (SKBlendMode)blend;
+            return paint;
+        }
+
+        private static SKPaint Stroke (Color color, float width, bool antialias, RenderBlendMode blend, float miter)
+        {
+            var paint = t_stroke ??= new SKPaint { Style = SKPaintStyle.Stroke };
+            paint.Color = SystemColorPalette.ToSKColor (color);
             paint.StrokeWidth = width;
+            paint.StrokeMiter = miter;
             paint.IsAntialias = antialias;
             paint.BlendMode = (SKBlendMode)blend;
             return paint;
@@ -65,10 +83,53 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         public void FillRectangle (Color color, float x, float y, float width, float height,
             bool antialias = false, RenderBlendMode blend = RenderBlendMode.SrcOver)
-            => canvas.DrawRect (x, y, width, height, Paint (color, RenderPaintStyle.Fill, 1, antialias, blend));
+            => canvas.DrawRect (x, y, width, height, Fill (color, antialias, blend));
 
-        public void DrawLine (Color color, float width, float x0, float y0, float x1, float y1, bool antialias = false)
-            => canvas.DrawLine (x0, y0, x1, y1, Paint (color, RenderPaintStyle.Stroke, width, antialias, RenderBlendMode.SrcOver));
+        /// <summary>Strokes a line with flat caps, the shape of a plain <c>Pen</c>.</summary>
+        /// <remarks>
+        /// Without antialiasing a horizontal or vertical line is filled as the rectangle it covers: the same pixels in
+        /// a quarter of the time (see <see cref="TryLineAsRect"/>).
+        /// </remarks>
+        public void DrawLine (Color color, float width, float x0, float y0, float x1, float y1, bool antialias = false,
+            RenderBlendMode blend = RenderBlendMode.SrcOver, float miter = DefaultMiter)
+        {
+            if (!antialias && TryLineAsRect (canvas, x0, y0, x1, y1, width, out var rect)) {
+                canvas.DrawRect (rect, Fill (color, antialias: false, blend));
+                return;
+            }
+
+            canvas.DrawLine (x0, y0, x1, y1, Stroke (color, width, antialias, blend, miter));
+        }
+
+        /// <summary>
+        /// The rectangle a horizontal or vertical line of <paramref name="width"/> covers, when filling it draws the
+        /// same pixels as stroking the line with flat caps and no antialiasing.
+        /// </summary>
+        /// <remarks>
+        /// Skia draws a line wider than a hairline by building the stroke's outline as a path and filling that: 1.3 us
+        /// for a one-pixel grid line, against 0.35 us for filling the rectangle it covers. Grids and report tables
+        /// draw hundreds of such lines a frame; a DataGridView spent a third of a scroll repaint on its cell borders
+        /// (DataGridViewScrollBenchmarks). Under a canvas matrix that only scales (mirrored included) and translates,
+        /// the two give the same pixels: LineAsRectParityTests compares them over integral and fractional positions,
+        /// both directions, zero length, widths 1 to 3, scales from 0.75 to 3 and -2, a clip and a translucent colour.
+        /// A rotated or skewed canvas, a diagonal line or a hairline keeps the stroke.
+        /// </remarks>
+        internal static bool TryLineAsRect (SKCanvas canvas, float x1, float y1, float x2, float y2, float width, out SKRect rect)
+        {
+            rect = default;
+            if (!(width > 0) || (x1 != x2 && y1 != y2))
+                return false;
+
+            var m = canvas.TotalMatrix;
+            if (m.SkewX != 0 || m.SkewY != 0 || m.Persp0 != 0 || m.Persp1 != 0 || m.Persp2 != 1)
+                return false;
+
+            var half = width / 2f;
+            rect = x1 == x2
+                ? new SKRect (x1 - half, Math.Min (y1, y2), x1 + half, Math.Max (y1, y2))
+                : new SKRect (Math.Min (x1, x2), y1 - half, Math.Max (x1, x2), y1 + half);
+            return true;
+        }
 
         /// <summary>
         /// Fills a rectangle with a two-colour linear gradient from <paramref name="start"/> to <paramref name="end"/>:
@@ -87,7 +148,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
                 colors, two_stops, (SKShaderTileMode)tile);
 
             // Opaque black, because the paint's alpha multiplies the shader's.
-            var paint = Paint (Color.Black, RenderPaintStyle.Fill, 1, antialias, RenderBlendMode.SrcOver);
+            var paint = Fill (Color.Black, antialias, RenderBlendMode.SrcOver);
             paint.Shader = shader;
             try {
                 canvas.DrawRect (rect.X, rect.Y, rect.Width, rect.Height, paint);
@@ -100,7 +161,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
         {
             if (string.IsNullOrEmpty (text)) return;
             canvas.DrawText (text, x, y, SKTextAlign.Left, font.GetSKFont (),
-                Paint (color, RenderPaintStyle.Fill, 1, true, RenderBlendMode.SrcOver));
+                Fill (color, true, RenderBlendMode.SrcOver));
         }
 
         public void DrawBitmap (Bitmap bitmap, float x, float y)

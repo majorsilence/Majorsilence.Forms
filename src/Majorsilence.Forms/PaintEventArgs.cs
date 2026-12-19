@@ -31,12 +31,20 @@ namespace Majorsilence.Forms
             _graphics = graphics;
             _callerGraphics = true;
             Canvas = graphics.Canvas!;
+            _render = graphics.Render;
             Info = new SKImageInfo (Math.Max (clipRect.Width, 0), Math.Max (clipRect.Height, 0));
             Scaling = 1.0;
             device_matrix = Canvas.TotalMatrix;
         }
 
         private Graphics? _graphics;
+
+        // The Skia-free seam over Canvas (#686 spike), made once per paint and shared by every Graphics built over
+        // it here or by a renderer (DataGridView's cell events), instead of one per Graphics.
+        private Majorsilence.Forms.Drawing.Rendering.RenderCanvas? _render;
+
+        internal Majorsilence.Forms.Drawing.Rendering.RenderCanvas Render
+            => _render ??= new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (Canvas);
 
         // A Graphics the caller handed in is theirs to keep; one built here is rebuilt per scope, so its
         // ResetTransform baseline is the scope's matrix (logical or device) rather than the first one seen.
@@ -116,7 +124,7 @@ namespace Majorsilence.Forms
         /// WinForms compatibility: gets a <see cref="Graphics"/> object wrapping the Skia canvas.
         /// Allows WinForms-style drawing code to compile without changes.
         /// </summary>
-        public Graphics Graphics => _graphics ??= new Graphics (Canvas);
+        public Graphics Graphics => _graphics ??= new Graphics (Canvas, Render);
 
         /// <summary>
         /// Gets information about the image canvas.

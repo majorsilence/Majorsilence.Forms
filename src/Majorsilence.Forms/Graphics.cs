@@ -18,6 +18,15 @@ namespace Majorsilence.Forms.Drawing
         private readonly Control? _control;
         private readonly SKCanvas? _canvas;
 
+        // The same canvas behind the Skia-free seam (#686 spike). The solid fills and plain-pen lines draw
+        // through this; everything else still names _canvas until its stage moves it. Shared by every Graphics
+        // over one paint canvas (PaintEventArgs hands its own in), so a repaint that builds several -- a
+        // DataGridView's cell events, a renderer's DeviceSpace scope -- does not make one each.
+        private readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas? _render;
+
+        // The seam over Canvas, for a PaintEventArgs built from this Graphics to share.
+        internal Majorsilence.Forms.Drawing.Rendering.RenderCanvas? Render => _render;
+
         // The surface this Graphics draws onto. Exposed to the Forms layer so PaintEventArgs can be
         // built from a Graphics, which is the shape WinForms code constructs it in.
         internal SKCanvas? Canvas => _canvas;
@@ -40,8 +49,16 @@ namespace Majorsilence.Forms.Drawing
         internal Graphics (Control? control = null) { _control = control; }
 
         internal Graphics (SKCanvas canvas, Control? control = null)
+            : this (canvas, new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), control)
+        {
+        }
+
+        // render must wrap canvas: it is the seam the fast paths draw through. RenderCanvas holds no state of its
+        // own (its paints are per thread), so any number of Graphics over one canvas may share one.
+        internal Graphics (SKCanvas canvas, Majorsilence.Forms.Drawing.Rendering.RenderCanvas render, Control? control = null)
         {
             _canvas = canvas;
+            _render = render;
             _control = control;
             _baseline = canvas.TotalMatrix;
         }
@@ -49,6 +66,7 @@ namespace Majorsilence.Forms.Drawing
         private Graphics (SKCanvas canvas, bool ownsCanvas, Majorsilence.Forms.Drawing.Image? sourceImage = null)
         {
             _canvas = canvas;
+            _render = new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas);
             _ownsCanvas = ownsCanvas;
             _sourceImage = sourceImage;
             _baseline = canvas.TotalMatrix;
@@ -1192,6 +1210,12 @@ namespace Majorsilence.Forms.Drawing
             => CompositingMode == Majorsilence.Forms.Drawing.Drawing2D.CompositingMode.SourceCopy
                 ? SKBlendMode.Src
                 : SKBlendMode.SrcOver;
+
+        // BlendMode in the seam's vocabulary.
+        private Majorsilence.Forms.Drawing.Rendering.RenderBlendMode RenderBlend
+            => CompositingMode == Majorsilence.Forms.Drawing.Drawing2D.CompositingMode.SourceCopy
+                ? Majorsilence.Forms.Drawing.Rendering.RenderBlendMode.Src
+                : Majorsilence.Forms.Drawing.Rendering.RenderBlendMode.SrcOver;
 
         /// <summary>Applies a scale transform.</summary>
         public void ScaleTransform (float sx, float sy) => _canvas?.Scale (sx, sy);
@@ -2491,17 +2515,20 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Fills a rectangle using a Majorsilence.Forms.Drawing.Brush.</summary>
         public void FillRectangle (Majorsilence.Forms.Drawing.Brush brush, Rectangle rect)
-        {
-            if (_canvas is null) return;
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
-        }
+            => FillRectangle (brush, (RectangleF)rect);   // Skia takes floats either way
 
         /// <summary>Fills a rectangle using a Majorsilence.Forms.Drawing.Brush.</summary>
         public void FillRectangle (Majorsilence.Forms.Drawing.Brush brush, RectangleF rect)
         {
             if (_canvas is null) return;
-            using var paint = RentFillPaint (brush);
+
+            // A solid colour is the seam's own pooled fill; a shader brush still builds its paint here.
+            if (brush is Majorsilence.Forms.Drawing.SolidBrush solid) {
+                _render!.FillRectangle (solid.Color, rect.X, rect.Y, rect.Width, rect.Height, Antialias, RenderBlend);
+                return;
+            }
+
+            using var paint = CreateFillPaint (brush);
             _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
         }
 
@@ -2533,20 +2560,16 @@ namespace Majorsilence.Forms.Drawing
         public void DrawLine (Majorsilence.Forms.Drawing.Pen pen, PointF p1, PointF p2)
         {
             if (_canvas is null) return;
-            using var handle = RentStrokePaint (pen);
-            SKPaint paint = handle;
 
-            // A plain pen (solid, flat caps, solid colour) on a horizontal or vertical line, without antialiasing: the
-            // rectangle the stroke covers, filled, is the same pixels in a quarter of the time (see
-            // SkiaExtensions.TryLineAsRect). Report engines draw every cell border this way. The pooled paint is
-            // set back to Stroke on its next rent.
-            if (!Antialias && IsPooledPen (pen)
-                && SkiaExtensions.TryLineAsRect (_canvas, p1.X, p1.Y, p2.X, p2.Y, paint.StrokeWidth, out var rect)) {
-                paint.Style = SKPaintStyle.Fill;
-                _canvas.DrawRect (rect, paint);
+            // A plain pen is the seam's own pooled stroke, horizontal and vertical lines filled as rectangles
+            // there (RenderCanvas.TryLineAsRect).
+            if (IsPooledPen (pen)) {
+                _render!.DrawLine (pen.Color, pen.Width, p1.X, p1.Y, p2.X, p2.Y, Antialias, RenderBlend, pen.MiterLimit);
                 return;
             }
 
+            // Dashes, caps, joins and brush strokes need a paint built from the whole pen (GFX-23).
+            using var paint = RentStrokePaint (pen);
             _canvas.DrawLine (p1.X, p1.Y, p2.X, p2.Y, paint);
         }
 

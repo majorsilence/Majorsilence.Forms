@@ -435,35 +435,9 @@ namespace Majorsilence.Forms
             canvas.DrawLine (x1, y1, x2, y2, Paint (color, strokeWidth: thickness));
         }
 
-        /// <summary>
-        /// The rectangle a horizontal or vertical line of <paramref name="width"/> covers, when filling it draws the
-        /// same pixels as stroking the line with flat caps and no antialiasing.
-        /// </summary>
-        /// <remarks>
-        /// Skia draws a line wider than a hairline by building the stroke's outline as a path and filling that: 1.3 us
-        /// for a one-pixel grid line, against 0.35 us for filling the rectangle it covers. Grids and report tables
-        /// draw hundreds of such lines a frame; a DataGridView spent a third of a scroll repaint on its cell borders
-        /// (DataGridViewScrollBenchmarks). Under a canvas matrix that only scales (mirrored included) and translates,
-        /// the two give the same pixels: LineAsRectParityTests compares them over integral and fractional positions,
-        /// both directions, zero length, widths 1 to 3, scales from 0.75 to 3 and -2, a clip and a translucent colour.
-        /// A rotated or skewed canvas, a diagonal line or a hairline keeps the stroke.
-        /// </remarks>
+        /// <summary>See <see cref="Majorsilence.Forms.Drawing.Rendering.RenderCanvas.TryLineAsRect"/>, where it moved (#686).</summary>
         internal static bool TryLineAsRect (SKCanvas canvas, float x1, float y1, float x2, float y2, float width, out SKRect rect)
-        {
-            rect = default;
-            if (!(width > 0) || (x1 != x2 && y1 != y2))
-                return false;
-
-            var m = canvas.TotalMatrix;
-            if (m.SkewX != 0 || m.SkewY != 0 || m.Persp0 != 0 || m.Persp1 != 0 || m.Persp2 != 1)
-                return false;
-
-            var half = width / 2f;
-            rect = x1 == x2
-                ? new SKRect (x1 - half, Math.Min (y1, y2), x1 + half, Math.Max (y1, y2))
-                : new SKRect (Math.Min (x1, x2), y1 - half, Math.Max (x1, x2), y1 + half);
-            return true;
-        }
+            => Majorsilence.Forms.Drawing.Rendering.RenderCanvas.TryLineAsRect (canvas, x1, y1, x2, y2, width, out rect);
 
         /// <summary>
         /// Draws a path.
