@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Drawing
         // translation put the canvas at the control's origin is already in SKCanvas.TotalMatrix. So the
         // world transform is tracked RELATIVE to this baseline. Without it, assigning Transform would
         // wipe out the control's origin and move the drawing to the top-left of the whole surface.
-        private readonly SKMatrix _baseline = SKMatrix.Identity;
+        private readonly System.Numerics.Matrix3x2 _baseline = System.Numerics.Matrix3x2.Identity;
 
         internal Graphics (Control? control = null) { _control = control; }
 
@@ -61,7 +61,7 @@ namespace Majorsilence.Forms.Drawing
             _canvas = canvas;
             _render = render;
             _control = control;
-            _baseline = canvas.TotalMatrix;
+            _baseline = canvas.TotalMatrix.ToMatrix3x2 ();
         }
 
         private Graphics (SKCanvas canvas, bool ownsCanvas, Majorsilence.Forms.Drawing.Image? sourceImage = null)
@@ -70,7 +70,7 @@ namespace Majorsilence.Forms.Drawing
             _render = new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas);
             _ownsCanvas = ownsCanvas;
             _sourceImage = sourceImage;
-            _baseline = canvas.TotalMatrix;
+            _baseline = canvas.TotalMatrix.ToMatrix3x2 ();
         }
 
         /// <summary>Creates a Graphics object for drawing on the specified Majorsilence.Forms.Drawing.Image.
@@ -485,11 +485,8 @@ namespace Majorsilence.Forms.Drawing
                 return result;
             }
 
-            var skFont = SkFontFor (font, out var ownedFont);
-            using var owned_font = ownedFont;
-            var runFont = font.GetRunFont (skFont);
-            var metrics = runFont.Metrics;
-            var lineHeight = metrics.Descent - metrics.Ascent;
+            var runFont = font.GetRunFont (FontScale (font));
+            var lineHeight = runFont.Descent - runFont.Ascent;
             // A list kept per thread: the ValueTuple array behind a fresh list per call was the allocation report
             // engines saw most, one per measured cell. Nothing called from here measures text again on this thread.
             var lines = layout_lines ??= new List<(int Start, int Length, int Index)> ();
@@ -542,7 +539,7 @@ namespace Majorsilence.Forms.Drawing
             if (string.IsNullOrEmpty (text) || font is null)
                 return 0f;
 
-            return font.GetRunFont (SkFontFor (font, out _)).Measure (text.AsSpan ());
+            return font.GetRunFont (FontScale (font)).Measure (text.AsSpan ());
         }
 
         /// <summary>
@@ -574,7 +571,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
             }
 
-            var runFont = font.GetRunFont (SkFontFor (font, out _));
+            var runFont = font.GetRunFont (FontScale (font));
             for (var i = 0; i < ranges.Length; i++) {
                 var segStart = Math.Max (ranges[i].First, 0);
                 var segEnd = Math.Min (ranges[i].First + ranges[i].Length, text.Length);
@@ -711,17 +708,14 @@ namespace Majorsilence.Forms.Drawing
         /// </remarks>
         public RectangleF ClipBounds {
             get {
-                if (_canvas is { } c) {
+                if (_render is { } c) {
                     // DeviceClipBounds is exact, where LocalClipBounds is outset by a pixel to be
                     // conservative about antialiasing; it ignores the transform, so it is only usable
                     // while there is none.
-                    if (c.TotalMatrix.IsIdentity) {
-                        var device = c.DeviceClipBounds;
-                        return new RectangleF (device.Left, device.Top, device.Width, device.Height);
-                    }
+                    if (c.HasIdentityTransform)
+                        return c.DeviceClipBounds;
 
-                    var bounds = c.LocalClipBounds;
-                    return new RectangleF (bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+                    return c.LocalClipBounds;
                 }
 
                 return _control is not null
@@ -815,23 +809,6 @@ namespace Majorsilence.Forms.Drawing
             return scale;
         }
 
-        // The font's cached Skia font when the canvas units are the font's own pixels; otherwise a
-        // resized copy the caller disposes.
-        private SKFont SkFontFor (Majorsilence.Forms.Drawing.Font font, out SKFont? owned)
-        {
-            var cached = font.GetSKFont ();
-
-            if (FontScale (font) == 1f) {
-                owned = null;
-                return cached;
-            }
-
-            // Kept with the Font (it used to be made, and disposed by every caller, on each call). Never owned by the
-            // caller: a caller that wants to change it makes its own copy, as the draw path does for TextPaint.
-            owned = null;
-            return font.GetScaledSKFont (FontUnits (font));
-        }
-
         /// <summary>How many device pixels one unit of <see cref="PageUnit"/> covers, times <see cref="PageScale"/>.</summary>
         // Through the surface's own resolution, so an inch on a printed page or a 300-DPI bitmap is that
         // device's inch rather than a screen one (GFX-10).
@@ -854,7 +831,7 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || wanted == applied_page_scale || wanted <= 0)
                 return;
 
-            _canvas.Scale (wanted / applied_page_scale);
+            _render!.Scale (wanted / applied_page_scale);
             applied_page_scale = wanted;
         }
 
@@ -871,7 +848,7 @@ namespace Majorsilence.Forms.Drawing
         public Majorsilence.Forms.Drawing.Drawing2D.GraphicsState Save ()
         {
             var snapshot = CaptureState ();
-            return new Majorsilence.Forms.Drawing.Drawing2D.GraphicsState (_canvas?.Save () ?? 0) { Snapshot = snapshot };
+            return new Majorsilence.Forms.Drawing.Drawing2D.GraphicsState (_render?.Save () ?? 0) { Snapshot = snapshot };
         }
 
         /// <summary>Restores the graphics state to a token previously returned by <see cref="Save"/>.</summary>
@@ -880,11 +857,11 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null)
                 return;
             if (state is null) {
-                _canvas.Restore ();
+                _render!.Restore ();
                 return;
             }
 
-            _canvas.RestoreToCount (state.Count);
+            _render!.RestoreToCount (state.Count);
             ReapplyState (state.Snapshot as StateSnapshot);
         }
 
@@ -960,7 +937,7 @@ namespace Majorsilence.Forms.Drawing
         {
             // The full state, as Save takes it (GFX-16).
             var snapshot = CaptureState ();
-            return new Majorsilence.Forms.Drawing.Drawing2D.GraphicsContainer (_canvas?.Save () ?? 0) { Snapshot = snapshot };
+            return new Majorsilence.Forms.Drawing.Drawing2D.GraphicsContainer (_render?.Save () ?? 0) { Snapshot = snapshot };
         }
 
         /// <summary>
@@ -975,10 +952,10 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || srcrect.Width == 0 || srcrect.Height == 0)
                 return container;
 
-            _canvas.ClipRect (new SKRect (dstrect.Left, dstrect.Top, dstrect.Right, dstrect.Bottom));
-            _canvas.Translate (dstrect.Left, dstrect.Top);
-            _canvas.Scale (dstrect.Width / srcrect.Width, dstrect.Height / srcrect.Height);
-            _canvas.Translate (-srcrect.Left, -srcrect.Top);
+            _render!.ClipRect (dstrect);
+            _render!.Translate (dstrect.Left, dstrect.Top);
+            _render!.Scale (dstrect.Width / srcrect.Width, dstrect.Height / srcrect.Height);
+            _render!.Translate (-srcrect.Left, -srcrect.Top);
             return container;
         }
 
@@ -993,11 +970,11 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null)
                 return;
             if (container is null) {
-                _canvas.Restore ();
+                _render!.Restore ();
                 return;
             }
 
-            _canvas.RestoreToCount (container.Count);
+            _render!.RestoreToCount (container.Count);
             ReapplyState (container.Snapshot as StateSnapshot);
         }
 
@@ -1033,7 +1010,7 @@ namespace Majorsilence.Forms.Drawing
         /// <remarks>
         /// GFX-08: <c>SingleBitPerPixel*</c> draws aliased glyphs, <c>AntiAlias*</c> greyscale-antialiased
         /// ones, <c>ClearTypeGridFit</c> subpixel-antialiased ones; <c>SystemDefault</c> keeps the
-        /// library's own rendering. The <c>GridFit</c> variants add full hinting. See <see cref="TextPaint"/>.
+        /// library's own rendering. The <c>GridFit</c> variants add full hinting. See <see cref="Glyphs"/>.
         /// </remarks>
         public Majorsilence.Forms.Drawing.Text.TextRenderingHint TextRenderingHint { get; set; } = Majorsilence.Forms.Drawing.Text.TextRenderingHint.SystemDefault;
 
@@ -1059,170 +1036,50 @@ namespace Majorsilence.Forms.Drawing
         /// GDI+'s <c>Default</c>, <c>Low</c> and <c>Bilinear</c> are bilinear; the high-quality modes
         /// prefilter (mipmaps for bilinear, a cubic for bicubic) so a large downscale does not alias.
         /// </remarks>
-        private SKSamplingOptions Sampling => InterpolationMode switch {
-            InterpolationMode.NearestNeighbor => new SKSamplingOptions (SKFilterMode.Nearest, SKMipmapMode.None),
-            InterpolationMode.HighQualityBilinear => new SKSamplingOptions (SKFilterMode.Linear, SKMipmapMode.Linear),
-            InterpolationMode.Bicubic => new SKSamplingOptions (SKCubicResampler.CatmullRom),
-            InterpolationMode.High or InterpolationMode.HighQualityBicubic => new SKSamplingOptions (SKCubicResampler.Mitchell),
-            _ => new SKSamplingOptions (SKFilterMode.Linear, SKMipmapMode.None),
+        private Majorsilence.Forms.Drawing.Rendering.RenderSampling Sampling => InterpolationMode switch {
+            InterpolationMode.NearestNeighbor => Majorsilence.Forms.Drawing.Rendering.RenderSampling.Nearest,
+            InterpolationMode.HighQualityBilinear => Majorsilence.Forms.Drawing.Rendering.RenderSampling.LinearMipmapLinear,
+            InterpolationMode.Bicubic => Majorsilence.Forms.Drawing.Rendering.RenderSampling.CatmullRom,
+            InterpolationMode.High or InterpolationMode.HighQualityBicubic => Majorsilence.Forms.Drawing.Rendering.RenderSampling.Mitchell,
+            _ => Majorsilence.Forms.Drawing.Rendering.RenderSampling.Linear,
         };
 
-        /// <summary>Draws <paramref name="bitmap"/> through the <see cref="Sampling"/> the caller asked for.</summary>
-        private void DrawBitmapSampled (SKBitmap bitmap, SKRect source, SKRect destination, SKPaint? paint = null)
-        {
-            if (_canvas is null)
-                return;
-
-            using var pixels = SharedPixels (bitmap);
-            using var image = pixels is null ? SKImage.FromBitmap (bitmap) : SKImage.FromPixels (pixels);
-            _canvas.DrawImage (image, source, destination, Sampling, paint);
-        }
-
-        // The bitmap's own pixels to draw it from, or null to draw from a copy. SKImage.FromBitmap copies a mutable
-        // bitmap's pixels so the image keeps them as they were if the bitmap changes before the canvas reads them, which
-        // a PDF page (printing) or a recorded picture (the single-view host) can do. A Graphics made by FromImage draws
-        // into a bitmap at once, so there the image can share the pixels: drawing an 800x600 image went from 403 to
-        // 361 us and a 2000x1500 one from 3.6 to 2.4 ms (DrawImageBenchmarks). Not when the bitmap is the one being drawn
-        // into: an overlapping draw onto itself must read the pixels from before it.
-        // The bitmap to draw image from. These overloads drew from a copy of the image (ToSKBitmap), and the draw copied
-        // it again. On a Graphics made by FromImage the image's own bitmap is drawn from directly (see SharedPixels),
-        // unless it is the bitmap being drawn into. Owned is whether the caller must dispose what it gets.
-        private SKBitmap? SourceBitmap (Majorsilence.Forms.Drawing.Image image, out bool owned)
-        {
-            var backing = image.GetSKBitmap ();
-            owned = !(backing is not null && _sourceImage?.GetSKBitmap () is { } target && !ReferenceEquals (target, backing));
-            if (!owned)
-                return backing;
-
-            // Elsewhere a copy (BitmapCopy, not the slow SKBitmap.Copy), made immutable: SKImage.FromBitmap then shares its
-            // pixels, by reference count, instead of copying them a second time, and a canvas that keeps the image (a
-            // PDF page) keeps them alive.
-            var copy = Majorsilence.Forms.Drawing.BitmapCopy.Of (backing);
-            copy?.SetImmutable ();
-            return copy;
-        }
-
-        private SKPixmap? SharedPixels (SKBitmap bitmap)
-            => _sourceImage?.GetSKBitmap () is { } target && !ReferenceEquals (target, bitmap) ? bitmap.PeekPixels () : null;
-
-        private void DrawBitmapSampled (SKBitmap bitmap, SKRect destination, SKPaint? paint = null)
-            => DrawBitmapSampled (bitmap, new SKRect (0, 0, bitmap.Width, bitmap.Height), destination, paint);
-
-        /// <summary>
-        /// Draws <paramref name="source"/> of <paramref name="bitmap"/> into <paramref name="destination"/>,
-        /// honouring <see cref="Majorsilence.Forms.Drawing.Imaging.ImageAttributes.WrapMode"/> where the
-        /// source rectangle runs past the image.
-        /// </summary>
-        /// <remarks>
-        /// GFX-43: GDI+ uses the attributes' wrap mode for the part of the source rectangle outside the
-        /// image -- the tiling modes repeat or mirror the image there, and <c>Clamp</c> shows the clamp
-        /// colour (transparent unless <c>SetWrapMode (mode, color)</c> gave one). The mode was stored and
-        /// never read, so a texture drawn through <c>DrawImage</c> with an oversized source rectangle
-        /// showed one copy and nothing beside it. A source inside the image takes the plain draw, which
-        /// already samples only inside the source rectangle.
-        /// </remarks>
-        private void DrawBitmapWrapped (SKBitmap bitmap, SKRect source, SKRect destination, SKPaint? paint,
-            Majorsilence.Forms.Drawing.Imaging.ImageAttributes? attributes)
-        {
-            if (_canvas is null)
-                return;
-
-            var bounds = new SKRect (0, 0, bitmap.Width, bitmap.Height);
-            var clampColor = attributes?.ClampColor ?? System.Drawing.Color.Transparent;
-            var plainClamp = attributes is null
-                || (attributes.WrapMode == Majorsilence.Forms.Drawing.Drawing2D.WrapMode.Clamp && clampColor.A == 0);
-            if (plainClamp || source.Width <= 0 || source.Height <= 0 || bounds.Contains (source)) {
-                DrawBitmapSampled (bitmap, source, destination, paint);
-                return;
-            }
-
-            // Image space onto the destination: the source rectangle lands exactly on it, and the image's
-            // own origin anchors the tiling, as it does for GDI+.
-            var sx = destination.Width / source.Width;
-            var sy = destination.Height / source.Height;
-            var toDestination = SKMatrix.CreateScaleTranslation (sx, sy, destination.Left - source.Left * sx, destination.Top - source.Top * sy);
-
-            _canvas.Save ();
-            _canvas.ClipRect (destination, antialias: Antialias);
-
-            if (attributes!.WrapMode == Majorsilence.Forms.Drawing.Drawing2D.WrapMode.Clamp) {
-                _canvas.Save ();
-                _canvas.ClipRect (toDestination.MapRect (bounds), SKClipOperation.Difference);
-                using var fill = new SKPaint { Color = clampColor.ToSKColor (), BlendMode = BlendMode };
-                _canvas.DrawRect (destination, fill);
-                _canvas.Restore ();
-            }
-
-            using var pixels = SharedPixels (bitmap);
-            using var image = pixels is null ? SKImage.FromBitmap (bitmap) : SKImage.FromPixels (pixels);
-            using var shader = image.ToShader (attributes.TileModeX, attributes.TileModeY, Sampling, toDestination);
-            using var tiled = new SKPaint {
-                Shader = shader,
-                ColorFilter = paint?.ColorFilter,
-                BlendMode = BlendMode,
-                IsAntialias = paint?.IsAntialias ?? false,
-            };
-            _canvas.DrawRect (destination, tiled);
-            _canvas.Restore ();
-        }
-
-        /// <summary>
-        /// The paint an image draw needs, or null when the defaults do: a colour filter from
-        /// <c>ImageAttributes</c>, and the <see cref="CompositingMode"/> blend, which images ignored
-        /// while every shape honoured it -- so a <c>SourceCopy</c> stamp of a translucent image still
-        /// blended over what was there.
-        /// </summary>
-        /// <remarks>Antialiased edges follow <see cref="SmoothingMode"/>, so an image at a fractional
-        /// position covers the pixels it straddles partly rather than snapping to one (GFX-21).</remarks>
-        private SKPaint? ImagePaint (SKColorFilter? colorFilter)
-            => colorFilter is null && BlendMode == SKBlendMode.SrcOver && !Antialias
-                ? null
-                : new SKPaint { ColorFilter = colorFilter, IsAntialias = colorFilter is not null || Antialias, BlendMode = BlendMode };
-
-        // One instance per rasterisation, shared: RichTextKit reads the options during Paint and keeps no
-        // reference. Null is the library default (subpixel antialiasing), which SystemDefault keeps.
-        private static readonly Topten.RichTextKit.TextPaintOptions aliased_text = new () { Edging = SKFontEdging.Alias, Hinting = SKFontHinting.None };
-        private static readonly Topten.RichTextKit.TextPaintOptions aliased_grid_fit_text = new () { Edging = SKFontEdging.Alias, Hinting = SKFontHinting.Full };
-        private static readonly Topten.RichTextKit.TextPaintOptions antialiased_text = new () { Edging = SKFontEdging.Antialias, Hinting = SKFontHinting.None };
-        private static readonly Topten.RichTextKit.TextPaintOptions antialiased_grid_fit_text = new () { Edging = SKFontEdging.Antialias, Hinting = SKFontHinting.Full };
-        private static readonly Topten.RichTextKit.TextPaintOptions clear_type_text = new () { Edging = SKFontEdging.SubpixelAntialias, Hinting = SKFontHinting.Full };
+        // Smoothing, blend, sampling and the FromImage target, as every image draw passes them to the seam.
+        private Majorsilence.Forms.Drawing.Rendering.RenderImageOptions Images => new (Antialias, RenderBlend, Sampling, _sourceImage);
 
         /// <summary>The glyph rasterisation <see cref="TextRenderingHint"/> asks for; null for the default.</summary>
-        private Topten.RichTextKit.TextPaintOptions? TextPaint => TextRenderingHint switch {
-            Majorsilence.Forms.Drawing.Text.TextRenderingHint.SingleBitPerPixel => aliased_text,
-            Majorsilence.Forms.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit => aliased_grid_fit_text,
-            Majorsilence.Forms.Drawing.Text.TextRenderingHint.AntiAlias => antialiased_text,
-            Majorsilence.Forms.Drawing.Text.TextRenderingHint.AntiAliasGridFit => antialiased_grid_fit_text,
-            Majorsilence.Forms.Drawing.Text.TextRenderingHint.ClearTypeGridFit => clear_type_text,
+        private Majorsilence.Forms.Drawing.Rendering.RenderGlyphs? Glyphs => TextRenderingHint switch {
+            Majorsilence.Forms.Drawing.Text.TextRenderingHint.SingleBitPerPixel => new (Majorsilence.Forms.Drawing.Rendering.RenderFontEdging.Alias, Majorsilence.Forms.Drawing.Rendering.RenderFontHinting.None),
+            Majorsilence.Forms.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit => new (Majorsilence.Forms.Drawing.Rendering.RenderFontEdging.Alias, Majorsilence.Forms.Drawing.Rendering.RenderFontHinting.Full),
+            Majorsilence.Forms.Drawing.Text.TextRenderingHint.AntiAlias => new (Majorsilence.Forms.Drawing.Rendering.RenderFontEdging.Antialias, Majorsilence.Forms.Drawing.Rendering.RenderFontHinting.None),
+            Majorsilence.Forms.Drawing.Text.TextRenderingHint.AntiAliasGridFit => new (Majorsilence.Forms.Drawing.Rendering.RenderFontEdging.Antialias, Majorsilence.Forms.Drawing.Rendering.RenderFontHinting.Full),
+            Majorsilence.Forms.Drawing.Text.TextRenderingHint.ClearTypeGridFit => new (Majorsilence.Forms.Drawing.Rendering.RenderFontEdging.SubpixelAntialias, Majorsilence.Forms.Drawing.Rendering.RenderFontHinting.Full),
             _ => null,
         };
 
         /// <summary>Gets or sets how drawn pixels are combined with the ones already on the surface.</summary>
         public Majorsilence.Forms.Drawing.Drawing2D.CompositingMode CompositingMode { get; set; } = Majorsilence.Forms.Drawing.Drawing2D.CompositingMode.SourceOver;
 
-        /// <summary>The Skia blend mode the current <see cref="CompositingMode"/> asks for.</summary>
+        // Antialiasing, blend and hatch origin, as every brush and pen call passes them to the seam.
+        private Majorsilence.Forms.Drawing.Rendering.RenderPaintOptions Paints => new (Antialias, RenderBlend, RenderingOrigin);
+
+        /// <summary>The blend the current <see cref="CompositingMode"/> asks for.</summary>
         /// <remarks>
         /// GFX-08 (in part): <c>SourceCopy</c> is how a caller stamps a pre-composited layer, or clears
         /// a surface to a transparent colour; it must REPLACE the destination pixels, alpha included.
         /// The property was stored and never read, so those draws alpha-blended instead and a
         /// "transparent" stamp left the old pixels showing through.
         /// </remarks>
-        private SKBlendMode BlendMode
-            => CompositingMode == Majorsilence.Forms.Drawing.Drawing2D.CompositingMode.SourceCopy
-                ? SKBlendMode.Src
-                : SKBlendMode.SrcOver;
-
-        // BlendMode in the seam's vocabulary.
         private Majorsilence.Forms.Drawing.Rendering.RenderBlendMode RenderBlend
             => CompositingMode == Majorsilence.Forms.Drawing.Drawing2D.CompositingMode.SourceCopy
                 ? Majorsilence.Forms.Drawing.Rendering.RenderBlendMode.Src
                 : Majorsilence.Forms.Drawing.Rendering.RenderBlendMode.SrcOver;
 
         /// <summary>Applies a scale transform.</summary>
-        public void ScaleTransform (float sx, float sy) => _canvas?.Scale (sx, sy);
+        public void ScaleTransform (float sx, float sy) => _render?.Scale (sx, sy);
 
         /// <summary>Translates the coordinate origin.</summary>
-        public void TranslateTransform (float dx, float dy) => _canvas?.Translate (dx, dy);
+        public void TranslateTransform (float dx, float dy) => _render?.Translate (dx, dy);
 
         /// <summary>Resets the world transform to identity.</summary>
         /// <remarks>
@@ -1230,7 +1087,7 @@ namespace Majorsilence.Forms.Drawing
         /// identity of the whole surface and so discard the control's own origin.
         /// </remarks>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public void ResetTransform () => _canvas?.SetMatrix (_baseline);
+        public void ResetTransform () => _render?.SetMatrix (_baseline);
 
         // --- Clipping ---
 
@@ -1265,11 +1122,11 @@ namespace Majorsilence.Forms.Drawing
             // i.e. quick-rejected into nothing. A baseline at a foreign depth is abandoned instead:
             // within one scope (constant depth) replace still works, which is the GDI+ contract the
             // save-old/set-new/restore-old idiom actually exercises.
-            if (_clipBaseline is { } depth && _canvas.SaveCount == _clipBaselineArmedAt)
+            if (_clipBaseline is { } depth && _render!.SaveCount == _clipBaselineArmedAt)
                 RestoreKeepingMatrix (depth);
 
-            _clipBaseline = _canvas.Save ();
-            _clipBaselineArmedAt = _canvas.SaveCount;
+            _clipBaseline = _render!.Save ();
+            _clipBaselineArmedAt = _render!.SaveCount;
         }
 
         /// <summary>
@@ -1292,9 +1149,9 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null)
                 return;
 
-            var matrix = _canvas.TotalMatrix;
-            _canvas.RestoreToCount (depth);
-            _canvas.SetMatrix (matrix);
+            var matrix = _render!.TotalMatrix;
+            _render.RestoreToCount (depth);
+            _render.SetMatrix (matrix);
         }
 
         // The canvas save-count right after the baseline save: the guard that tells "our save is the
@@ -1334,15 +1191,14 @@ namespace Majorsilence.Forms.Drawing
             if (_clipRegion is not null)
                 return _clipRegion.Clone ();
 
-            if (_canvas is { } canvas && !canvas.LocalClipBounds.IsEmpty) {
+            if (_render is { } canvas && !canvas.LocalClipBounds.IsEmpty) {
                 var b = canvas.LocalClipBounds;
 
                 // A canvas with no device bounds (a recording canvas) reports a clip near float's
                 // limits, which would round into a garbage SKRectI and overflow the moment two of
                 // them were combined. That is the unclipped case, so answer it as GDI+ does: infinite.
                 if (IsModest (b.Left) && IsModest (b.Top) && IsModest (b.Right) && IsModest (b.Bottom))
-                    return new Majorsilence.Forms.Drawing.Region (
-                        new RectangleF (b.Left, b.Top, b.Width, b.Height));
+                    return new Majorsilence.Forms.Drawing.Region (b);
             }
 
             return new Majorsilence.Forms.Drawing.Region ();
@@ -1360,8 +1216,8 @@ namespace Majorsilence.Forms.Drawing
         private void ArmClipBaseline ()
         {
             if (_clipBaseline is null && _canvas is not null) {
-                _clipBaseline = _canvas.Save ();
-                _clipBaselineArmedAt = _canvas.SaveCount;
+                _clipBaseline = _render!.Save ();
+                _clipBaselineArmedAt = _render!.SaveCount;
             }
         }
 
@@ -1382,36 +1238,8 @@ namespace Majorsilence.Forms.Drawing
             }
 
             RestoreClipBaseline ();
-            ClipToRegion (region, SKClipOperation.Intersect);
+            _render!.ClipRegion (region, Majorsilence.Forms.Drawing.Rendering.RenderClipOp.Intersect);
             SetClipShadow (region);
-        }
-
-        /// <summary>Applies <paramref name="region"/> to the canvas clip under <paramref name="op"/>.</summary>
-        /// <remarks>
-        /// GFX-44: by the region's float shape, not its integer scanlines, so a fractional region masks
-        /// exactly the pixels its edges cover; and without antialiasing, as a GDI+ region clip has hard
-        /// edges. <c>ClipPath</c> also goes through the current transform as GDI+'s world-coordinate
-        /// region does, where <c>ClipRegion</c> took device pixels. Empty and infinite are spelled out:
-        /// Skia does not treat an empty path as "clip everything".
-        /// </remarks>
-        private void ClipToRegion (Majorsilence.Forms.Drawing.Region region, SKClipOperation op)
-        {
-            if (_canvas is null)
-                return;
-
-            if (region.IsInfinite ()) {
-                if (op == SKClipOperation.Difference)
-                    _canvas.ClipRect (SKRect.Empty);
-                return;
-            }
-
-            if (region.IsEmpty ()) {
-                if (op == SKClipOperation.Intersect)
-                    _canvas.ClipRect (SKRect.Empty);
-                return;
-            }
-
-            _canvas.ClipPath (region.GetSKPath (), op, antialias: false);
         }
 
         /// <summary>Sets the clipping region to the given rectangle, replacing any current clip.</summary>
@@ -1425,7 +1253,7 @@ namespace Majorsilence.Forms.Drawing
 
             SetClipShadow (null);
 
-            if (_clipBaseline is { } depth && _canvas.SaveCount == _clipBaselineArmedAt) {
+            if (_clipBaseline is { } depth && _render!.SaveCount == _clipBaselineArmedAt) {
                 RestoreKeepingMatrix (depth);
                 _clipBaseline = null;
             } else {
@@ -1436,7 +1264,7 @@ namespace Majorsilence.Forms.Drawing
         /// <summary>Gets whether the current clipping region is empty.</summary>
         public bool IsClipEmpty {
             [MethodImpl (MethodImplOptions.NoInlining)]
-            get => _canvas?.LocalClipBounds.IsEmpty ?? false;
+            get => _render?.LocalClipBounds.IsEmpty ?? false;
         }
 
         /// <summary>Translates the clipping region by the specified amounts.</summary>
@@ -1460,7 +1288,7 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Gets or sets the rendering origin, used to align dithering and hatch brushes.</summary>
         /// <remarks>
-        /// GFX-17: a hatch brush's pattern is phased from this point (see <see cref="CreateFillPaint"/>),
+        /// GFX-17: a hatch brush's pattern is phased from this point (see <c>RenderCanvas.FillPaint</c>),
         /// which is how a background hatched in pieces -- per row, per scrolled strip -- is kept seamless.
         /// It was stored and never read, so every piece restarted the pattern at the surface origin.
         /// </remarks>
@@ -1475,7 +1303,7 @@ namespace Majorsilence.Forms.Drawing
         /// the surface's pixels straight after drawing needs. It used to do nothing, so those pixels
         /// could still be empty.</remarks>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public void Flush () => _canvas?.Flush ();
+        public void Flush () => _render?.Flush ();
 
         /// <inheritdoc cref="Flush()"/>
         /// <remarks>The intention is accepted and ignored: Skia has one flush, with no sync and async
@@ -1505,14 +1333,7 @@ namespace Majorsilence.Forms.Drawing
             if (!deviceIsDestination && !deviceIsSource)
                 return;     // world <-> page is the identity here
 
-            var matrix = _canvas.TotalMatrix;
-            if (deviceIsSource && !matrix.TryInvert (out matrix))
-                return;
-
-            for (var i = 0; i < pts.Length; i++) {
-                var mapped = SkiaCalls.MapPoint (matrix, new SKPoint (pts[i].X, pts[i].Y));
-                pts[i] = new PointF (mapped.X, mapped.Y);
-            }
+            _render!.TransformPoints (pts, toDevice: !deviceIsSource);
         }
 
         /// <inheritdoc cref="TransformPoints(Majorsilence.Forms.Drawing.Drawing2D.CoordinateSpace, Majorsilence.Forms.Drawing.Drawing2D.CoordinateSpace, PointF[])"/>
@@ -1537,14 +1358,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             // The float shape, aliased like a region clip (GFX-44); an infinite region fills everything.
-            using var handle = RentFillPaint (brush);
-            SKPaint paint = handle;
-            paint.IsAntialias = false;     // a pooled paint is re-armed on every rent
-
-            if (region.IsInfinite ())
-                _canvas.DrawPaint (paint);
-            else
-                _canvas.DrawPath (region.GetSKPath (), paint);
+            _render!.FillRegion (brush, region, Paints);
         }
 
         /// <summary>Draws a closed cardinal spline through the specified points.</summary>
@@ -1590,14 +1404,10 @@ namespace Majorsilence.Forms.Drawing
         /// <summary>Draws the image at its native size, clipped to the specified rectangle.</summary>
         public void DrawImageUnscaledAndClipped (Majorsilence.Forms.Drawing.Image image, Rectangle rect)
         {
-            if (_canvas is null || image?.GetSKBitmap () is not { } bitmap)
+            if (_canvas is null || image is null)
                 return;
 
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom));
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (bitmap, new SKRect (rect.Left, rect.Top, rect.Left + bitmap.Width, rect.Top + bitmap.Height), paint);
-            _canvas.Restore ();
+            _render!.DrawImageUnscaledAndClipped (image, rect, Images);
         }
 
         /// <summary>Callback invoked during a long-running <c>DrawImage</c> to allow cancellation.</summary>
@@ -1623,10 +1433,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawArc (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect, float startAngle, float sweepAngle)
         {
             if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            path.AddArc (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), startAngle, sweepAngle);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawArc (pen, rect, startAngle, sweepAngle, Paints);
         }
 
         /// <inheritdoc cref="DrawBezier(Majorsilence.Forms.Drawing.Pen, PointF, PointF, PointF, PointF)"/>
@@ -1788,17 +1595,11 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || image?.GetSKBitmap () is not { } bitmap || destPoints is null || destPoints.Length < 3)
                 return;
 
-            // Lookup-style adjustments (transparent color key, remap table) cannot be expressed as a
-            // channel filter, so they are baked into a copy first; the matrix and gamma ride on the paint.
-            using var adjusted = imageAttrs?.ApplyPixelAdjustments (bitmap);
-            var source = adjusted ?? bitmap;
-
-            using var colorFilter = imageAttrs?.ToSKColorFilter ();
-            using var paint = ImagePaint (colorFilter);
-
+            // Lookup-style adjustments are baked into a copy of the pixels, so the size to map from is that copy's,
+            // which ApplyPixelAdjustments keeps equal to the bitmap's.
             var src = srcRect is { Width: > 0, Height: > 0 } r
-                ? new SKRect (r.Left, r.Top, r.Right, r.Bottom)
-                : new SKRect (0, 0, source.Width, source.Height);
+                ? r
+                : new RectangleF (0, 0, bitmap.Width, bitmap.Height);
 
             // Map the source rectangle onto the parallelogram: the two edge vectors from the
             // upper-left corner give the matrix columns directly.
@@ -1808,15 +1609,12 @@ namespace Majorsilence.Forms.Drawing
             var width = Math.Max (1f, src.Width);
             var height = Math.Max (1f, src.Height);
 
-            var matrix = new SKMatrix (
-                xAxis.X / width, yAxis.X / height, origin.X,
-                xAxis.Y / width, yAxis.Y / height, origin.Y,
-                0, 0, 1);
+            var matrix = new System.Numerics.Matrix3x2 (
+                xAxis.X / width, xAxis.Y / width,
+                yAxis.X / height, yAxis.Y / height,
+                origin.X, origin.Y);
 
-            _canvas.Save ();
-            _canvas.Concat (matrix);
-            DrawBitmapWrapped (source, src, new SKRect (0, 0, width, height), paint, imageAttrs);
-            _canvas.Restore ();
+            _render!.DrawImageWithAttributes (image, fromCopy: false, src, new RectangleF (0, 0, width, height), imageAttrs, matrix, Images);
         }
 
         /// <inheritdoc cref="DrawImage(Majorsilence.Forms.Drawing.Image, PointF[])"/>
@@ -2083,7 +1881,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             ArmClipBaseline ();
-            ClipToRegion (region, SKClipOperation.Intersect);
+            _render!.ClipRegion (region, Majorsilence.Forms.Drawing.Rendering.RenderClipOp.Intersect);
 
             var narrowed = CurrentClipRegion ();
             narrowed.Intersect (region);
@@ -2179,11 +1977,8 @@ namespace Majorsilence.Forms.Drawing
             var unboundedHeight = layoutArea.Height <= 0 || (flags & Majorsilence.Forms.Drawing.StringFormatFlags.NoClip) != 0;
             var wholeLinesOnly = (flags & Majorsilence.Forms.Drawing.StringFormatFlags.LineLimit) != 0;
 
-            var skFont = SkFontFor (font, out var ownedFont);
-            using var owned_font = ownedFont;
-            var runFont = font.GetRunFont (skFont);
-            var metrics = runFont.Metrics;
-            var lineHeight = metrics.Descent - metrics.Ascent;
+            var runFont = font.GetRunFont (FontScale (font));
+            var lineHeight = runFont.Descent - runFont.Ascent;
             var lines = LayoutLines (text, runFont, noWrap ? 0 : layoutArea.Width);
 
             var fit = lines.Count;
@@ -2215,7 +2010,7 @@ namespace Majorsilence.Forms.Drawing
             // Unlike SetClip this keeps the current clip, so it must not unwind to the baseline:
             // Skia's ClipRect already intersects.
             ArmClipBaseline ();
-            _canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom));
+            _render!.ClipRect (rect);
 
             var narrowed = CurrentClipRegion ();
             narrowed.Intersect (rect);
@@ -2249,8 +2044,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             ArmClipBaseline ();
-            _canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom),
-                SKClipOperation.Difference);
+            _render!.ClipRect (rect, Majorsilence.Forms.Drawing.Rendering.RenderClipOp.Difference);
 
             var narrowed = CurrentClipRegion ();
             narrowed.Exclude (rect);
@@ -2269,7 +2063,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             ArmClipBaseline ();
-            ClipToRegion (region, SKClipOperation.Difference);
+            _render!.ClipRegion (region, Majorsilence.Forms.Drawing.Rendering.RenderClipOp.Difference);
 
             var narrowed = CurrentClipRegion ();
             narrowed.Exclude (region);
@@ -2328,8 +2122,7 @@ namespace Majorsilence.Forms.Drawing
         {
             if (icon == null || _canvas == null) return;
             using var bmp = icon.ToBitmap ();
-            using var skBmp = bmp.ToSKBitmap ();
-            if (skBmp != null) DrawBitmapSampled (skBmp, new SKRect (x, y, x + skBmp.Width, y + skBmp.Height));
+            _render!.DrawIconBitmap (bmp, new Point (x, y), null, Sampling);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Icon stretched to fill the destination rectangle.</summary>
@@ -2337,8 +2130,7 @@ namespace Majorsilence.Forms.Drawing
         {
             if (icon == null || _canvas == null) return;
             using var bmp = icon.ToBitmap ();
-            using var skBmp = bmp.ToSKBitmap ();
-            if (skBmp != null) DrawBitmapSampled (skBmp, new SKRect (targetRect.Left, targetRect.Top, targetRect.Right, targetRect.Bottom));
+            _render!.DrawIconBitmap (bmp, Point.Empty, targetRect, Sampling);
         }
 
         /// <summary>Draws an unscaled Majorsilence.Forms.Drawing.Icon at the specified location.</summary>
@@ -2370,149 +2162,10 @@ namespace Majorsilence.Forms.Drawing
         public void CopyFromScreen (int sourceX, int sourceY, int destinationX, int destinationY,
             Size blockRegionSize, Majorsilence.Forms.Drawing.CopyPixelOperation copyPixelOperation) { }
 
-        private static SKColor ToSKColor (System.Drawing.Color c) => Majorsilence.Forms.Drawing.SystemColorPalette.ToSKColor (c);
-
-        /// <summary>
-        /// Builds a fill <see cref="SKPaint"/> from a brush, honouring its actual type: a solid colour,
-        /// or a gradient/hatch/texture shader. Previously every non-solid brush was collapsed to opaque
-        /// black, which turned e.g. a soft <c>PathGradientBrush</c> glow into a solid black box. Anti-
-        /// aliasing follows the current <see cref="SmoothingMode"/> so solid fills keep their prior look.
-        /// Caller owns disposal.
-        /// </summary>
-        private SKPaint CreateFillPaint (Majorsilence.Forms.Drawing.Brush brush)
-        {
-            var paint = brush.CreatePaint ();
-            paint.IsAntialias = Antialias;
-            paint.BlendMode = BlendMode;
-
-            // GDI+ applies the rendering origin to hatch (and dither) patterns only -- not to textures or
-            // gradients, which have their own transforms (GFX-17).
-            if (brush is Majorsilence.Forms.Drawing.Drawing2D.HatchBrush && RenderingOrigin != Point.Empty && paint.Shader is { } shader) {
-                paint.Shader = shader.WithLocalMatrix (SKMatrix.CreateTranslation (RenderingOrigin.X, RenderingOrigin.Y));
-                shader.Dispose ();
-            }
-
-            return paint;
-        }
-
-        // Reused across every SolidBrush fill call (FillRectangle, FillPolygon, DrawString's brush --
-        // the overwhelming majority of fills) instead of allocating a fresh SKPaint via
-        // Brush.CreatePaint() each time, same rationale and measurement as the stroke paint pool above.
-        // Gradient/hatch/texture brushes are not handled here: their CreatePaint() builds an owned
-        // Shader per call, which isn't safe to pool without a wider audit, so they still go through
-        // CreateFillPaint's fresh-and-disposed path via RentFillPaint below.
-        [ThreadStatic]
-        private static SKPaint? t_fillPaint;
-
-        private static SKPaint GetSolidFillPaint (Majorsilence.Forms.Drawing.SolidBrush brush, bool antialias,
-            SKBlendMode blendMode)
-        {
-            var paint = t_fillPaint ??= new SKPaint ();
-            paint.Color = ToSKColor (brush.Color);
-            paint.Style = SKPaintStyle.Fill;
-            paint.IsAntialias = antialias;
-            paint.BlendMode = blendMode;
-            return paint;
-        }
-
-        // A `using`-able handle around a paint that may be the shared pooled instance (a SolidBrush
-        // fill, or a plain pen's stroke) or a fresh, effect/shader-owning one built from the brush or
-        // pen itself -- Dispose() only frees the fresh one, so callers can
-        // `using var paint = RentFillPaint (brush);` / `RentStrokePaint (pen)` and get the right
-        // disposal behaviour either way without knowing which they got.
-        private readonly struct PaintHandle : IDisposable
-        {
-            private readonly SKPaint paint;
-            private readonly bool ownsPaint;
-
-            public PaintHandle (SKPaint paint, bool ownsPaint)
-            {
-                this.paint = paint;
-                this.ownsPaint = ownsPaint;
-            }
-
-            public static implicit operator SKPaint (PaintHandle handle) => handle.paint;
-
-            public void Dispose ()
-            {
-                if (ownsPaint)
-                    paint.Dispose ();
-            }
-        }
-
-        private PaintHandle RentFillPaint (Majorsilence.Forms.Drawing.Brush brush)
-        {
-            if (brush is Majorsilence.Forms.Drawing.SolidBrush solid)
-                return new PaintHandle (GetSolidFillPaint (solid, Antialias, BlendMode), ownsPaint: false);
-
-            return new PaintHandle (CreateFillPaint (brush), ownsPaint: true);
-        }
-
-        private static float PenWidth (Majorsilence.Forms.Drawing.Pen pen) => pen.Width;
-        private static SKColor PenColor (Majorsilence.Forms.Drawing.Pen pen) => ToSKColor (pen.Color);
-
-        // Reused across every simple stroke draw call (DrawLine, DrawRectangle, DrawEllipse, etc.) on
-        // this thread instead of allocating a fresh SKPaint each time. A benchmark
-        // (benchmarks/Majorsilence.Forms.Benchmarks/PaintConstructionBenchmarks.cs) measured SKPaint
-        // construction+disposal at ~12x the cost of just reassigning fields on an existing instance,
-        // and a full canvas.DrawRect call at ~27% faster with zero allocation when pooled this way.
-        // Safe to share because these call sites never nest (a paint is fully consumed by the single
-        // draw call that follows before the method returns) and Skia copies SKPaint's plain scalar
-        // fields into each draw command rather than holding a live reference to the object -- [ThreadStatic]
-        // keeps it correct if painting ever happens on more than one thread (e.g. parallel headless tests).
-        [ThreadStatic]
-        private static SKPaint? t_strokePaint;
-
-        /// <summary>
-        /// Whether <paramref name="pen"/> is expressible by the pooled stroke paint, i.e. it leaves
-        /// every property the pool cannot carry at its System.Drawing default.
-        /// </summary>
-        /// <remarks>
-        /// GFX-23: the pool only ever reassigns colour, width, miter and anti-aliasing on one shared
-        /// <c>SKPaint</c>. A dash effect, a non-miter join, a cap, a custom cap or a stroking brush all
-        /// need state that would have to be built (and then cleared again) per call, so a pen carrying
-        /// any of them takes <see cref="Majorsilence.Forms.Drawing.Pen.CreatePaint"/> instead: the
-        /// builder that already produced the full property set for <see cref="DrawPath"/> alone. A
-        /// plain pen (overwhelmingly the common case, and the one the pool was measured against)
-        /// still takes the pooled path with no allocation.
-        /// </remarks>
-        private static bool IsPooledPen (Majorsilence.Forms.Drawing.Pen pen)
-            => pen.DashStyle == Majorsilence.Forms.Drawing.Drawing2D.DashStyle.Solid
-                && pen.LineJoin == Majorsilence.Forms.Drawing.Drawing2D.LineJoin.Miter
-                && pen.StartCap == Majorsilence.Forms.Drawing.Drawing2D.LineCap.Flat
-                && pen.EndCap == Majorsilence.Forms.Drawing.Drawing2D.LineCap.Flat
-                && pen.CustomStartCap is null
-                && pen.CustomEndCap is null
-                && pen.Brush is null or Majorsilence.Forms.Drawing.SolidBrush;
-
-        /// <summary>
-        /// Rents the stroke paint for <paramref name="pen"/>: the pooled instance for a plain pen, a
-        /// fresh full-fidelity one for anything else. See <see cref="IsPooledPen"/> (GFX-23).
-        /// </summary>
-        private PaintHandle RentStrokePaint (Majorsilence.Forms.Drawing.Pen pen)
-        {
-            if (!IsPooledPen (pen)) {
-                var built = pen.CreatePaint ();
-                built.IsAntialias = Antialias;
-                built.BlendMode = BlendMode;
-                return new PaintHandle (built, ownsPaint: true);
-            }
-
-            var paint = t_strokePaint ??= new SKPaint ();
-            paint.Color = PenColor (pen);
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = PenWidth (pen);
-            // Skia defaults StrokeMiter to 4, System.Drawing's Pen.MiterLimit to 10, so a mitred corner
-            // on a thick pen was being bevelled off here while DrawPath kept it (GFX-23).
-            paint.StrokeMiter = pen.MiterLimit;
-            paint.IsAntialias = Antialias;
-            paint.BlendMode = BlendMode;
-            return new PaintHandle (paint, ownsPaint: false);
-        }
 
         /// <summary>Clears the canvas with the given color.</summary>
         [MethodImpl (MethodImplOptions.NoInlining)]
-        public void Clear (System.Drawing.Color color) => _canvas?.Clear (ToSKColor (color));
+        public void Clear (System.Drawing.Color color) => _render?.Clear (color);
 
         /// <summary>Fills a rectangle using a Majorsilence.Forms.Drawing.Brush.</summary>
         public void FillRectangle (Majorsilence.Forms.Drawing.Brush brush, Rectangle rect)
@@ -2522,15 +2175,7 @@ namespace Majorsilence.Forms.Drawing
         public void FillRectangle (Majorsilence.Forms.Drawing.Brush brush, RectangleF rect)
         {
             if (_canvas is null) return;
-
-            // A solid colour is the seam's own pooled fill; a shader brush still builds its paint here.
-            if (brush is Majorsilence.Forms.Drawing.SolidBrush solid) {
-                _render!.FillRectangle (solid.Color, rect.X, rect.Y, rect.Width, rect.Height, Antialias, RenderBlend);
-                return;
-            }
-
-            using var paint = CreateFillPaint (brush);
-            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+            _render!.FillRectangle (brush, rect, Paints);
         }
 
         /// <summary>Fills a rectangle using a Majorsilence.Forms.Drawing.Brush.</summary>
@@ -2561,17 +2206,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawLine (Majorsilence.Forms.Drawing.Pen pen, PointF p1, PointF p2)
         {
             if (_canvas is null) return;
-
-            // A plain pen is the seam's own pooled stroke, horizontal and vertical lines filled as rectangles
-            // there (RenderCanvas.TryLineAsRect).
-            if (IsPooledPen (pen)) {
-                _render!.DrawLine (pen.Color, pen.Width, p1.X, p1.Y, p2.X, p2.Y, Antialias, RenderBlend, pen.MiterLimit);
-                return;
-            }
-
-            // Dashes, caps, joins and brush strokes need a paint built from the whole pen (GFX-23).
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawLine (p1.X, p1.Y, p2.X, p2.Y, paint);
+            _render!.DrawLine (pen, p1, p2, Paints);
         }
 
         /// <summary>Draws a line using a Majorsilence.Forms.Drawing.Pen and float coordinates.</summary>
@@ -2586,8 +2221,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawRectangle (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect)
         {
             if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+            _render!.DrawRectangle (pen, rect, Paints);
         }
 
         // Rounded rectangles. WinForms and System.Drawing have no rounded-rectangle call (the idiom there is four
@@ -2610,8 +2244,12 @@ namespace Majorsilence.Forms.Drawing
             // Validate before the no-surface early return: a bad radius is a caller bug whether or not this Graphics
             // happens to have a canvas to draw on. The uniform form builds its own geometry, not by forwarding to the
             // four-radius one, so a bad value is reported as "radius" rather than as "topLeft".
-            using var rounded = Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Create (rect, radius);
-            FillRounded (brush, rounded);
+            if (_render is null) {
+                Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Validate (radius);
+                return;
+            }
+
+            _render.FillRoundedRectangle (brush, rect, radius, Paints);
         }
 
         /// <summary>Fills a rectangle whose four corners have their own circular radii, given clockwise from the top-left.</summary>
@@ -2625,16 +2263,12 @@ namespace Majorsilence.Forms.Drawing
         /// <remarks>Radii that do not all fit are scaled down by one common factor, so their proportions survive.</remarks>
         public void FillRoundedRectangle (Majorsilence.Forms.Drawing.Brush brush, RectangleF rect, float topLeft, float topRight, float bottomRight, float bottomLeft)
         {
-            using var rounded = Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Create (rect, topLeft, topRight, bottomRight, bottomLeft);
-            FillRounded (brush, rounded);
-        }
+            if (_render is null) {
+                Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Validate (topLeft, topRight, bottomRight, bottomLeft);
+                return;
+            }
 
-        private void FillRounded (Majorsilence.Forms.Drawing.Brush brush, SKRoundRect rounded)
-        {
-            if (_canvas is null) return;
-
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawRoundRect (rounded, paint);
+            _render.FillRoundedRectangle (brush, rect, topLeft, topRight, bottomRight, bottomLeft, Paints);
         }
 
         /// <summary>Fills a rectangle with the same circular radius on all four corners, using float coordinates.</summary>
@@ -2662,8 +2296,12 @@ namespace Majorsilence.Forms.Drawing
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="radius"/> is negative, NaN or infinite.</exception>
         public void DrawRoundedRectangle (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect, float radius)
         {
-            using var rounded = Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Create (rect, radius);
-            StrokeRounded (pen, rounded);
+            if (_render is null) {
+                Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Validate (radius);
+                return;
+            }
+
+            _render.DrawRoundedRectangle (pen, rect, radius, Paints);
         }
 
         /// <summary>Draws the outline of a rectangle whose four corners have their own circular radii, given clockwise from the top-left.</summary>
@@ -2677,16 +2315,12 @@ namespace Majorsilence.Forms.Drawing
         /// <remarks>Radii that do not all fit are scaled down by one common factor, so their proportions survive.</remarks>
         public void DrawRoundedRectangle (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect, float topLeft, float topRight, float bottomRight, float bottomLeft)
         {
-            using var rounded = Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Create (rect, topLeft, topRight, bottomRight, bottomLeft);
-            StrokeRounded (pen, rounded);
-        }
+            if (_render is null) {
+                Majorsilence.Forms.Drawing.Drawing2D.RoundedRectangleGeometry.Validate (topLeft, topRight, bottomRight, bottomLeft);
+                return;
+            }
 
-        private void StrokeRounded (Majorsilence.Forms.Drawing.Pen pen, SKRoundRect rounded)
-        {
-            if (_canvas is null) return;
-
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawRoundRect (rounded, paint);
+            _render.DrawRoundedRectangle (pen, rect, topLeft, topRight, bottomRight, bottomLeft, Paints);
         }
 
         /// <summary>Draws the outline of a rectangle with the same circular radius on all four corners, using float coordinates.</summary>
@@ -2716,9 +2350,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawPie (Majorsilence.Forms.Drawing.Pen pen, Rectangle rect, float startAngle, float sweepAngle)
         {
             if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = PiePath (rect.X, rect.Y, rect.Width, rect.Height, startAngle, sweepAngle);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawPie (pen, rect, startAngle, sweepAngle, Paints);
         }
 
         /// <summary>Fills a pie section.</summary>
@@ -2729,33 +2361,14 @@ namespace Majorsilence.Forms.Drawing
         public void FillPie (Majorsilence.Forms.Drawing.Brush brush, float x, float y, float width, float height, float startAngle, float sweepAngle)
         {
             if (_canvas is null) return;
-            using var paint = RentFillPaint (brush);
-            using var path = PiePath (x, y, width, height, startAngle, sweepAngle);
-            _canvas.DrawPath (path, paint);
-        }
-
-        // The wedge: centre, a line out to the arc, the arc, and back. ArcTo with
-        // forceMoveTo false joins the arc to the centre; AddArc starts a new contour at the
-        // arc instead, and the closed shape is then the arc and its chord - a circle segment,
-        // not a slice. GraphicsPath.AddPie builds it the same way.
-        private static SKPath PiePath (float x, float y, float width, float height, float startAngle, float sweepAngle)
-        {
-            var path = new SKPath ();
-            path.MoveTo (x + width / 2f, y + height / 2f);
-            path.ArcTo (new SKRect (x, y, x + width, y + height), startAngle, sweepAngle, forceMoveTo: false);
-            path.Close ();
-            return path;
+            _render!.FillPie (brush, new RectangleF (x, y, width, height), startAngle, sweepAngle, Paints);
         }
 
         /// <summary>Draws a cubic Bezier curve.</summary>
         public void DrawBezier (Majorsilence.Forms.Drawing.Pen pen, PointF pt1, PointF pt2, PointF pt3, PointF pt4)
         {
             if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            path.MoveTo (pt1.X, pt1.Y);
-            path.CubicTo (pt2.X, pt2.Y, pt3.X, pt3.Y, pt4.X, pt4.Y);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawBezier (pen, pt1, pt2, pt3, pt4, Paints);
         }
 
         /// <summary>Draws a cubic Bezier curve using integer Point coordinates.</summary>
@@ -2771,13 +2384,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawBeziers (Majorsilence.Forms.Drawing.Pen pen, PointF[] points)
         {
             if (_canvas is null || points is null || points.Length < 4) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 0; i + 3 < points.Length; i += 3)
-                SkiaCalls.CubicTo (path, points[i + 1].X, points[i + 1].Y, points[i + 2].X, points[i + 2].Y,
-                    points[i + 3].X, points[i + 3].Y);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawBeziers (pen, points, Paints);
         }
 
         /// <summary>Draws multiple cubic Bezier curves using integer Point coordinates.</summary>
@@ -2807,46 +2414,7 @@ namespace Majorsilence.Forms.Drawing
             if (last >= points.Length) last = points.Length - 1;
             if (offset < 0 || offset >= last) return;
 
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[offset].X, points[offset].Y);
-
-            // Catmull-Rom, converted to tension-scaled tangents (matches GDI+'s interpretation
-            // of the `tension` parameter): for each segment P1->P2, use the neighboring points
-            // P0 and P3 (clamped to the array ends) to compute tangents, subdivided into a fixed
-            // number of steps per segment for a smooth curve.
-            const int stepsPerSegment = 24;
-            for (int i = offset; i < last; i++)
-            {
-                var p0 = points[System.Math.Max (i - 1, 0)];
-                var p1 = points[i];
-                var p2 = points[i + 1];
-                var p3 = points[System.Math.Min (i + 2, points.Length - 1)];
-
-                for (int s = 1; s <= stepsPerSegment; s++)
-                {
-                    float t = s / (float)stepsPerSegment;
-                    float t2 = t * t;
-                    float t3 = t2 * t;
-
-                    float m0x = tension * (p2.X - p0.X);
-                    float m0y = tension * (p2.Y - p0.Y);
-                    float m1x = tension * (p3.X - p1.X);
-                    float m1y = tension * (p3.Y - p1.Y);
-
-                    float h00 = 2 * t3 - 3 * t2 + 1;
-                    float h10 = t3 - 2 * t2 + t;
-                    float h01 = -2 * t3 + 3 * t2;
-                    float h11 = t3 - t2;
-
-                    float x = h00 * p1.X + h10 * m0x + h01 * p2.X + h11 * m1x;
-                    float y = h00 * p1.Y + h10 * m0y + h01 * p2.Y + h11 * m1y;
-
-                    SkiaCalls.LineTo (path, x, y);
-                }
-            }
-
-            _canvas.DrawPath (path, paint);
+            _render!.DrawCurve (pen, points, offset, last, tension, Paints);
         }
 
         /// <summary>Fills an ellipse using a Majorsilence.Forms.Drawing.Brush.</summary>
@@ -2865,8 +2433,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawEllipse (Majorsilence.Forms.Drawing.Pen pen, RectangleF rect)
         {
             if (_canvas is null) return;
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawOval (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+            _render!.DrawEllipse (pen, rect, Paints);
         }
 
         /// <summary>Draws an ellipse outline using a Majorsilence.Forms.Drawing.Pen.</summary>
@@ -2877,56 +2444,35 @@ namespace Majorsilence.Forms.Drawing
         public void FillEllipse (Majorsilence.Forms.Drawing.Brush brush, RectangleF rect)
         {
             if (_canvas is null) return;
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawOval (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom), paint);
+            _render!.FillEllipse (brush, rect, Paints);
         }
 
         /// <summary>Fills a closed polygon.</summary>
         public void FillPolygon (Majorsilence.Forms.Drawing.Brush brush, Point[] points)
         {
             if (_canvas is null || points.Length < 2) return;
-            var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            SkiaCalls.Close (path);
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawPath (path, paint);
+            _render!.FillPolygon (brush, points, Paints);
         }
 
         /// <summary>Draws a closed polygon outline.</summary>
         public void DrawPolygon (Majorsilence.Forms.Drawing.Pen pen, Point[] points)
         {
             if (_canvas is null || points.Length < 2) return;
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            SkiaCalls.Close (path);
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawPolygon (pen, points, Paints);
         }
 
         /// <summary>Draws a closed polygon outline using PointF coordinates.</summary>
         public void DrawPolygon (Majorsilence.Forms.Drawing.Pen pen, PointF[] points)
         {
             if (_canvas is null || points.Length < 2) return;
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            SkiaCalls.Close (path);
-            using var paint = RentStrokePaint (pen);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawPolygon (pen, points, Paints);
         }
 
         /// <summary>Fills a closed polygon using PointF coordinates.</summary>
         public void FillPolygon (Majorsilence.Forms.Drawing.Brush brush, PointF[] points)
         {
             if (_canvas is null || points.Length < 2) return;
-            var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            SkiaCalls.Close (path);
-            using var paint = RentFillPaint (brush);
-            _canvas.DrawPath (path, paint);
+            _render!.FillPolygon (brush, points, Paints);
         }
 
         /// <summary>Draws an open polyline.</summary>
@@ -2944,12 +2490,7 @@ namespace Majorsilence.Forms.Drawing
         public void DrawLines (Majorsilence.Forms.Drawing.Pen pen, PointF[] points)
         {
             if (_canvas is null || points is null || points.Length < 2) return;
-            using var paint = RentStrokePaint (pen);
-            using var path = new SKPath ();
-            SkiaCalls.MoveTo (path, points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++)
-                SkiaCalls.LineTo (path, points[i].X, points[i].Y);
-            _canvas.DrawPath (path, paint);
+            _render!.DrawLines (pen, points, Paints);
         }
 
         /// <summary>Draws a series of rectangles.</summary>
@@ -3008,26 +2549,24 @@ namespace Majorsilence.Forms.Drawing
             // A ported app's text is on GDI's pixel grid (GdiTextLayout), where a part of a pixel smears every stem over
             // two columns, so there the move is to the nearest device pixel. Turned or skewed text has no grid to keep.
             if (GdiTextLayout.Applies) {
-                var matrix = _canvas.TotalMatrix;
-
-                if (matrix.SkewX == 0 && matrix.SkewY == 0 && matrix.ScaleX != 0 && matrix.ScaleY != 0) {
-                    dx = (float)Math.Round (dx * matrix.ScaleX, MidpointRounding.AwayFromZero) / matrix.ScaleX;
-                    dy = (float)Math.Round (dy * matrix.ScaleY, MidpointRounding.AwayFromZero) / matrix.ScaleY;
+                if (_render!.IsScaleTranslate (out var scaleX, out var scaleY)) {
+                    dx = (float)Math.Round (dx * scaleX, MidpointRounding.AwayFromZero) / scaleX;
+                    dy = (float)Math.Round (dy * scaleY, MidpointRounding.AwayFromZero) / scaleY;
                 }
 
                 if (dx == 0 && dy == 0)
                     return SizeF.Empty;
             }
 
-            _canvas.Save ();
-            _canvas.Translate (dx, dy);
+            _render!.Save ();
+            _render!.Translate (dx, dy);
             return new SizeF (dx, dy);
         }
 
         private void EndTextShift (SizeF shift)
         {
             if (!shift.IsEmpty)
-                _canvas?.Restore ();
+                _render?.Restore ();
         }
 
         // GDI+ insets the layout of every DrawString by a sixth of an em on each side, unless the format
@@ -3080,9 +2619,9 @@ namespace Majorsilence.Forms.Drawing
                 // it honest.
                 const int Unbounded = 1 << 20;
 
-                SkiaTextExtensions.DrawText (_canvas, text, font.GetSKTypeface (), (int)System.Math.Round (FontUnits (font)),
-                    new Rectangle ((int)x, (int)y, Unbounded, Unbounded),
-                    solid.Color.ToSKColor (), ContentAlignment.TopLeft, -1, -1, null, null, false, TextPaint);
+                _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)),
+                    new Rectangle ((int)x, (int)y, Unbounded, Unbounded), solid.Color,
+                    Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, null, false, Glyphs);
 
                 return;
             }
@@ -3090,25 +2629,7 @@ namespace Majorsilence.Forms.Drawing
             // Gradient and texture brushes have no single colour to hand RichTextKit, so they keep the
             // direct path -- and with it the no-fallback limitation, which is worth knowing but affects
             // almost nothing: text painted with a gradient brush is rare, and Latin text is unaffected.
-            var skFont = SkFontFor (font, out var ownedFont);
-
-            // The cached font belongs to the Font, so a rasterisation other than the default goes on a copy.
-            if (TextPaint is { } hint && ownedFont is null)
-                skFont = ownedFont = new SKFont (skFont.Typeface, skFont.Size) { Subpixel = skFont.Subpixel };
-            if (TextPaint is { } rasterisation) {
-                skFont.Edging = rasterisation.Edging;
-                skFont.Hinting = rasterisation.Hinting;
-            }
-
-            using var owned_font = ownedFont;
-            using var paint = brush.CreatePaint ();
-
-            // (x, y) is the TOP-LEFT of the text, as in GDI+, but Skia draws from the baseline -- so the
-            // baseline sits one ascent below the top, not one em. The two are close enough that the em was
-            // not obviously wrong, but it disagreed with the line height MeasureString reports, so text
-            // asked to centre vertically landed a few pixels low. Skia's ascent is negative (up from the
-            // baseline), hence the negation.
-            _canvas.DrawText (text, x, y - skFont.Metrics.Ascent, SKTextAlign.Left, skFont, paint);
+            _render!.DrawTextRun (text, font, FontScale (font), brush, x, y, Glyphs);
         }
 
         /// <summary>Draws a string at the given PointF.</summary>
@@ -3141,17 +2662,17 @@ namespace Majorsilence.Forms.Drawing
             // brush has no single colour to hand RichTextKit and keeps the direct path below.
             if (brush is Majorsilence.Forms.Drawing.SolidBrush solid) {
                 var shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
-                SkiaTextExtensions.DrawText (_canvas, text, font.GetSKTypeface (), (int)System.Math.Round (FontUnits (font)),
-                    Rectangle.Round (layout), solid.Color.ToSKColor (), ContentAlignment.TopLeft, -1, -1, null, null, false, TextPaint);
+                _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)), Rectangle.Round (layout), solid.Color,
+                    Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, null, false, Glyphs);
                 EndTextShift (shift);
 
                 return;
             }
 
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));
+            _render!.Save ();
+            _render!.ClipRect (bounds);
             DrawStringAt (text, font, brush, layout.Left, layout.Top);
-            _canvas.Restore ();
+            _render!.Restore ();
         }
 
         /// <summary>
@@ -3282,11 +2803,11 @@ namespace Majorsilence.Forms.Drawing
             var pivotY = box.Top + alongSlack * along;
 
             var clip = new RectangleF (bounds.Location - shift, bounds.Size);
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
-            _canvas.RotateDegrees (90, pivotX, pivotY);
+            _render!.Save ();
+            _render!.ClipRect (clip);
+            _render!.RotateDegrees (90, pivotX, pivotY);
             DrawStringAt (display, font, brush, pivotX, pivotY);
-            _canvas.Restore ();
+            _render!.Restore ();
             EndTextShift (shift);
         }
 
@@ -3312,16 +2833,9 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             // Just below the baseline, which DrawString places one ascent below the text's top edge.
-            var y = origin.Y - font.GetRunFont (SkFontFor (font, out var ownedFont)).Metrics.Ascent + 1f;
-            ownedFont?.Dispose ();
+            var y = origin.Y - font.GetRunFont (FontScale (font)).Ascent + 1f;
 
-            using var paint = brush.CreatePaint ();
-            paint.Style = SKPaintStyle.Fill;
-
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
-            _canvas.DrawRect (origin.X + before, y, width, 1f, paint);
-            _canvas.Restore ();
+            _render!.FillUnderline (brush, new RectangleF (origin.X + before, y, width, 1f), clip);
         }
 
         // The brush to wrap with when DrawString (..., StringFormat) has to wrap, or null to draw a single
@@ -3403,8 +2917,8 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || string.IsNullOrEmpty (text))
                 return;
 
-            SkiaTextExtensions.DrawText (_canvas, text, font.GetSKTypeface (), (int)System.Math.Round (FontUnits (font)),
-                bounds, color.ToSKColor (), alignment, -1, -1, null, maxLines, ellipsis, TextPaint);
+            var (horizontal, vertical) = TextMeasurer.RenderAlignment (alignment);
+            _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)), bounds, color, horizontal, vertical, maxLines, ellipsis, Glyphs);
         }
 
         /// <summary>
@@ -3426,10 +2940,10 @@ namespace Majorsilence.Forms.Drawing
             }
 
             var rect = clip.Value;
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom));
+            _render!.Save ();
+            _render!.ClipRect (rect);
             DrawStringAt (text, font, brush, origin.X, origin.Y);
-            _canvas.Restore ();
+            _render!.Restore ();
         }
 
         /// <summary>Draws a string within the specified rectangle.</summary>
@@ -3504,16 +3018,14 @@ namespace Majorsilence.Forms.Drawing
         internal void DrawImage (SKBitmap image, Rectangle destRect)
         {
             if (_canvas is null || image is null) return;
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (image, new SKRect (destRect.Left, destRect.Top, destRect.Right, destRect.Bottom), paint);
+            _render!.DrawBitmap (image, null, destRect, Images);
         }
 
         /// <summary>Draws an SKBitmap image at the given position.</summary>
         internal void DrawImage (SKBitmap image, int x, int y)
         {
             if (_canvas is null || image is null) return;
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (image, new SKRect (x, y, x + image.Width, y + image.Height), paint);
+            _render!.DrawBitmap (image, null, new RectangleF (x, y, image.Width, image.Height), Images);
         }
 
         /// <summary>Draws a focus rectangle (stub — draws a dotted border).</summary>
@@ -3541,20 +3053,13 @@ namespace Majorsilence.Forms.Drawing
             // the colours as painted, so a system colour XORs with this library's palette value.
             foreColor = Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (foreColor);
             backColor = Majorsilence.Forms.Drawing.SystemColorPalette.Resolve (backColor);
-            var colour = new SKColor (
-                (byte)(foreColor.R ^ backColor.R),
-                (byte)(foreColor.G ^ backColor.G),
-                (byte)(foreColor.B ^ backColor.B),
-                255);
+            var colour = System.Drawing.Color.FromArgb (255,
+                foreColor.R ^ backColor.R,
+                foreColor.G ^ backColor.G,
+                foreColor.B ^ backColor.B);
 
-            using var paint = new SKPaint { Color = colour, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
-            paint.PathEffect = SKPathEffect.CreateDash ([1, 1], (rect.X + rect.Y) % 2);
-
-            // Inside the rectangle, not around it: a 10x10 focus rect strokes 0..9, not 0..10.
-            var right = Math.Max (rect.Left, rect.Right - 1);
-            var bottom = Math.Max (rect.Top, rect.Bottom - 1);
-
-            _canvas.DrawRect (new SKRect (rect.Left, rect.Top, right, bottom), paint);
+            // Inside the rectangle, a dash phased so adjacent rectangles tile.
+            _render!.DrawFocusDots (rect, colour);
         }
 
         // --- SKColor overloads (internal usage) ---
@@ -3616,10 +3121,10 @@ namespace Majorsilence.Forms.Drawing
         public void DrawString (string text, SKTypeface font, SKColor color, RectangleF bounds)
         {
             if (_canvas is null || string.IsNullOrEmpty (text)) return;
-            _canvas.Save ();
-            _canvas.ClipRect (new SKRect (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));
+            _render!.Save ();
+            _render!.ClipRect (bounds);
             DrawString (text, font, color, bounds.Left, bounds.Top);
-            _canvas.Restore ();
+            _render!.Restore ();
         }
 
         /// <summary>Draws an SKBitmap at its original size at the given position.</summary>
@@ -3635,28 +3140,22 @@ namespace Majorsilence.Forms.Drawing
         internal void DrawImage (SKBitmap image, Rectangle destRect, Rectangle srcRect, Majorsilence.Forms.Drawing.GraphicsUnit srcUnit)
         {
             if (_canvas is null || image is null) return;
-            var src = new SKRect (srcRect.Left, srcRect.Top, srcRect.Right, srcRect.Bottom);
-            var dst = new SKRect (destRect.Left, destRect.Top, destRect.Right, destRect.Bottom);
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (image, src, dst, paint);
+            _render!.DrawBitmap (image, srcRect, destRect, Images);
         }
 
         /// <summary>Draws an SKBitmap scaled to fill the destination rectangle.</summary>
         internal void DrawImage (SKBitmap image, float x, float y, float width, float height)
         {
             if (_canvas is null || image is null) return;
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (image, new SKRect (x, y, x + width, y + height), paint);
+            _render!.DrawBitmap (image, null, new RectangleF (x, y, width, height), Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at the specified location.</summary>
 #pragma warning disable CA1416
         public void DrawImage (Majorsilence.Forms.Drawing.Image image, int x, int y)
         {
-            var owned = false;
-            var bmp = image is null ? null : SourceBitmap (image, out owned);
-            using var owned_bitmap = owned ? bmp : null;
-            if (bmp != null) DrawImage (bmp, x, y);
+            if (_canvas is null || image is null) return;
+            _render!.DrawImageAt (image, new PointF (x, y), Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at the specified location and size (int overload).</summary>
@@ -3668,10 +3167,8 @@ namespace Majorsilence.Forms.Drawing
         {
             image?.PrepareForDraw (destRect.Width, destRect.Height);
 
-            var owned = false;
-            var bmp = image is null ? null : SourceBitmap (image, out owned);
-            using var owned_bitmap = owned ? bmp : null;
-            if (bmp != null) DrawImage (bmp, destRect);
+            if (_canvas is null || image is null) return;
+            _render!.DrawImage (image, null, destRect, Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image scaled to fill the destination rectangle.</summary>
@@ -3680,10 +3177,8 @@ namespace Majorsilence.Forms.Drawing
             // Not rounded, as GDI+ does not (#793); see the overload with a source rectangle.
             image?.PrepareForDraw ((int)Math.Round (destRect.Width), (int)Math.Round (destRect.Height));
 
-            var owned = false;
-            var bmp = image is null ? null : SourceBitmap (image, out owned);
-            using var owned_bitmap = owned ? bmp : null;
-            if (bmp != null) DrawImage (bmp, destRect.X, destRect.Y, destRect.Width, destRect.Height);
+            if (_canvas is null || image is null) return;
+            _render!.DrawImage (image, null, destRect, Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image at (x,y) scaled to (width,height).</summary>
@@ -3714,15 +3209,7 @@ namespace Majorsilence.Forms.Drawing
 
             image.PrepareForDraw ((int)Math.Round (destRect.Width), (int)Math.Round (destRect.Height));
 
-            var bmp = SourceBitmap (image, out var owned);
-            using var owned_bitmap = owned ? bmp : null;
-            if (bmp is null)
-                return;
-
-            var src = SourceInPixels (image, srcRect, srcUnit);
-            using var paint = ImagePaint (null);
-            DrawBitmapSampled (bmp, new SKRect (src.Left, src.Top, src.Right, src.Bottom),
-                new SKRect (destRect.Left, destRect.Top, destRect.Right, destRect.Bottom), paint);
+            _render!.DrawImage (image, SourceInPixels (image, srcRect, srcUnit), destRect, Images);
         }
 
         /// <summary>Draws a Majorsilence.Forms.Drawing.Image unscaled at a point.</summary>
@@ -3746,20 +3233,8 @@ namespace Majorsilence.Forms.Drawing
             if (_canvas is null || image is null)
                 return;
 
-            using var bmp = image.ToSKBitmap ();
-            if (bmp is null)
-                return;
-
-            using var adjusted = imageAttrs?.ApplyPixelAdjustments (bmp);
-            var source = adjusted ?? bmp;
-
-            using var colorFilter = imageAttrs?.ToSKColorFilter ();
-            using var paint = ImagePaint (colorFilter);
-
-            var inPixels = SourceInPixels (image, new RectangleF (srcX, srcY, srcWidth, srcHeight), srcUnit);
-            var src = new SKRect (inPixels.Left, inPixels.Top, inPixels.Right, inPixels.Bottom);
-            var dst = new SKRect (destRect.Left, destRect.Top, destRect.Right, destRect.Bottom);
-            DrawBitmapWrapped (source, src, dst, paint, imageAttrs);
+            var src = SourceInPixels (image, new RectangleF (srcX, srcY, srcWidth, srcHeight), srcUnit);
+            _render!.DrawImageWithAttributes (image, fromCopy: true, src, destRect, imageAttrs, null, Images);
         }
 
         /// <inheritdoc cref="DrawImage(Majorsilence.Forms.Drawing.Image, Rectangle, float, float, float, float, Majorsilence.Forms.Drawing.GraphicsUnit, Majorsilence.Forms.Drawing.Imaging.ImageAttributes)"/>
@@ -3785,7 +3260,7 @@ namespace Majorsilence.Forms.Drawing
 #pragma warning restore CA1416
 
         /// <summary>Rotates the current transform by the specified angle in degrees.</summary>
-        public void RotateTransform (float angle) => _canvas?.RotateDegrees (angle);
+        public void RotateTransform (float angle) => _render?.RotateDegrees (angle);
 
         /// <summary>Applies a rotation in degrees, composed in the specified order.</summary>
         /// <remarks>See <see cref="ScaleTransform(float, float, Majorsilence.Forms.Drawing.Drawing2D.MatrixOrder)"/>.</remarks>
@@ -3815,19 +3290,19 @@ namespace Majorsilence.Forms.Drawing
 #pragma warning disable CA1416
         public Majorsilence.Forms.Drawing.Drawing2D.Matrix Transform {
             get {
-                if (_canvas is null || !_baseline.TryInvert (out var inverse))
+                if (_render is null || !_render.TryGetTransformSince (_baseline, out var world))
                     return new Majorsilence.Forms.Drawing.Drawing2D.Matrix ();
 
-                return new Majorsilence.Forms.Drawing.Drawing2D.Matrix (
-                    inverse.PreConcat (_canvas.TotalMatrix));
+                return new Majorsilence.Forms.Drawing.Drawing2D.Matrix (world);
             }
             [MethodImpl (MethodImplOptions.NoInlining)]
             set {
-                if (_canvas is null) return;
+                if (_render is null) return;
 
-                _canvas.SetMatrix (value is null
-                    ? _baseline
-                    : _baseline.PreConcat (value.ToSKMatrix ()));
+                if (value is null)
+                    _render.SetMatrix (_baseline);
+                else
+                    _render.SetTransformSince (_baseline, value.ToMatrix3x2 ());
             }
         }
 #pragma warning restore CA1416
@@ -3843,9 +3318,7 @@ namespace Majorsilence.Forms.Drawing
             // by AddString or AddEllipse. The rented paint picks up the pen's dash pattern, caps, join
             // and brush -- this method used to be the ONLY one that did, which is GFX-23; it now shares
             // the same builder as every other stroke call, so the two cannot drift apart again.
-            using var paint = RentStrokePaint (pen);
-
-            _canvas.DrawPath (path.ToSKPath (), paint);
+            _render!.DrawPath (pen, path, Paints);
         }
 
         /// <summary>Fills the interior of a Majorsilence.Forms.Drawing.Drawing2D.GraphicsPath using the specified brush.</summary>
@@ -3853,15 +3326,8 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || path is null) return;
 
-            using var paint = RentFillPaint (brush);
-
             // As in DrawPath: fill the real path, so curves and the path's own fill mode survive.
-            var skPath = path.ToSKPath ();
-            skPath.FillType = path.FillMode == Majorsilence.Forms.Drawing.Drawing2D.FillMode.Winding
-                ? SKPathFillType.Winding
-                : SKPathFillType.EvenOdd;
-
-            _canvas.DrawPath (skPath, paint);
+            _render!.FillPath (brush, path, Paints);
         }
 #pragma warning restore CA1416
 
@@ -3879,14 +3345,8 @@ namespace Majorsilence.Forms.Drawing
         {
             if (_canvas is null || path is null) return;
 
-            // Not disposed: ToSKPath hands back the GraphicsPath's own SKPath rather than a copy.
-            var skPath = path.ToSKPath ();
-            skPath.FillType = path.FillMode == Majorsilence.Forms.Drawing.Drawing2D.FillMode.Winding
-                ? SKPathFillType.Winding
-                : SKPathFillType.EvenOdd;
-
             RestoreClipBaseline ();
-            _canvas.ClipPath (skPath, SKClipOperation.Intersect, antialias: Antialias);
+            _render!.ClipPath (path, antialias: Antialias);
             SetClipShadow (new Majorsilence.Forms.Drawing.Region (path));
         }
 #pragma warning restore CA1416
@@ -3898,7 +3358,7 @@ namespace Majorsilence.Forms.Drawing
                 return;
 
             RestoreClipBaseline ();
-            _canvas.ClipRect (new SKRect (rect.Left, rect.Top, rect.Right, rect.Bottom));
+            _render!.ClipRect (rect);
             SetClipShadow (new Majorsilence.Forms.Drawing.Region (rect));
         }
 

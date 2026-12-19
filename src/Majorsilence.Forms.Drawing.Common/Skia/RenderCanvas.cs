@@ -14,7 +14,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
     /// paint property any call on the shared paint changes, as <c>Graphics</c>' and <c>SkiaExtensions</c>' pooled
     /// paints do today, so a call never sees a neighbour's state.
     /// </remarks>
-    internal sealed class RenderCanvas
+    internal sealed partial class RenderCanvas
     {
         private readonly SKCanvas canvas;
 
@@ -73,6 +73,8 @@ namespace Majorsilence.Forms.Drawing.Rendering
         public void Translate (float dx, float dy) => canvas.Translate (dx, dy);
 
         public void Scale (float sx, float sy) => canvas.Scale (sx, sy);
+
+        public void Scale (float s) => canvas.Scale (s);
 
         public void ClipRect (RectangleF rect, RenderClipOp op = RenderClipOp.Intersect, bool antialias = false)
             => canvas.ClipRect (rect.ToSkia (), op.ToSkia (), antialias);

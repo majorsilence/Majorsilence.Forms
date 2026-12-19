@@ -252,6 +252,13 @@ namespace Majorsilence.Forms.Drawing
             return skFont;
         }
 
+        /// <summary>
+        /// The run font at <paramref name="scale"/> times <see cref="PixelSize"/>: this font's own at a scale of 1, the
+        /// kept scaled one otherwise (see <see cref="GetScaledSKFont"/>). Neither is the caller's to dispose.
+        /// </summary>
+        internal Text.RunFont GetRunFont (float scale)
+            => GetRunFont (scale == 1f ? GetSKFont () : GetScaledSKFont (PixelSize * scale));
+
         // Lazily resolves and caches the SkiaSharp font.
         internal SKFont GetSKFont ()
         {

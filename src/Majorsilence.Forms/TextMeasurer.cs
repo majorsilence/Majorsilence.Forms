@@ -165,6 +165,21 @@ namespace Majorsilence.Forms
             }
         }
 
+        /// <summary>
+        /// <paramref name="alignment"/> split into the seam's horizontal alignment and its vertical one, which spells top,
+        /// middle and bottom as Left, Center and Right, as <see cref="GetVerticalAlign"/> does.
+        /// </summary>
+        internal static (Majorsilence.Forms.Drawing.Rendering.RenderTextAlign Horizontal, Majorsilence.Forms.Drawing.Rendering.RenderTextAlign Vertical) RenderAlignment (ContentAlignment alignment)
+        {
+            var horizontal = GetTextAlign (alignment) switch {
+                TextAlignment.Left => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left,
+                TextAlignment.Center => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Center,
+                _ => Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Right,
+            };
+
+            return (horizontal, (Majorsilence.Forms.Drawing.Rendering.RenderTextAlign)(int)GetVerticalAlign (alignment));
+        }
+
         internal static SKTextAlign GetVerticalAlign (ContentAlignment alignment)
         {
             // We are reusing Left, Center, Right as Top, Center, Bottom

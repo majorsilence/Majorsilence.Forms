@@ -121,3 +121,43 @@ failures, and the allocation gate passes.
 Decision: **`GetBackBuffer ()` stays, test-only, returning the `SKBitmap`.** About 40 tests read a
 control's pixels through it by reflection. The core itself uses `GetRenderBuffer ()`. The shim goes in
 Stage 4, when the tests read `RenderBuffer` instead.
+
+### Step 2: `Graphics` draws through `RenderCanvas`
+
+Every Skia call in `Graphics`' drawing members has moved to `RenderCanvas`, split by topic:
+
+| File | What it holds |
+|---|---|
+| `RenderCanvas.Shapes.cs` | Brush and pen shapes: rectangles, lines, ellipses, rounded rectangles, arcs, pies, Beziers, curves, polygons, paths and regions. Also the fill and stroke paint pools that used to be private to `Graphics` (`FillPaint`, `StrokePaint`, `IsPooledPen`). |
+| `RenderCanvas.State.cs` | Save and restore, rotate, concat, the world transform measured against a baseline, transforming points, clip bounds, and clipping to a path or region. |
+| `RenderCanvas.Images.cs` | Image draws: sampling, the shared-pixels shortcut on `FromImage` surfaces, `ImageAttributes` (colour filter, pixel adjustments, wrap modes) and the parallelogram overloads. |
+| `RenderCanvas.Text.cs` | Text drawn to a box (with font fallback), runs drawn in a shader brush, mnemonic underlines, and the focus rectangle's dots. |
+
+`Graphics` now passes its state as small value types: `RenderPaintOptions` (antialiasing, blend,
+rendering origin), `RenderImageOptions` (adds sampling and the `FromImage` target) and `RenderGlyphs` (the
+`TextRenderingHint`). It keeps its world-transform baseline as a `Matrix3x2`. The text-box draw that
+`SkiaTextExtensions.DrawText` and `Graphics` share is now `TextPainter.DrawBox`.
+
+`Graphics.cs` names an `SK*` type 68 times, down from 218. What is left is the public Skia surface
+(`FromCanvas`, `MeasureString (SKTypeface)`, `DrawString (SKTypeface, SKColor)`) and the internal
+`SKBitmap`/`SKColor` helpers the renderers call. Both flip in Stage 4. In the whole core: 1,571 → 1,426
+`SK*` uses, and 7 → 6 files that use RichTextKit.
+
+Checks:
+
+- The main suite shows only the 7 known failures, and Drawing.Common's 600 tests pass.
+- Mutation check: making `FillPath` ignore the fill mode, and image draws ignore the sampling, failed 9
+  existing tests: `FillPath_honors_the_paths_fill_mode`, 4 `A_filtering_mode_blends_between_source_pixels`
+  cases and 4 `DrawImageSharedPixels` cases. The moved code is covered.
+- The allocation gate passes (63 benchmarks).
+
+Decisions:
+
+- **The world transform is composed in Skia's arithmetic** (`TryGetTransformSince`, `SetTransformSince`),
+  not with `Matrix3x2.Invert` and `*`. A float `Matrix3x2` inverse can differ from Skia's in the last bit,
+  and `Graphics.Transform` must read back the same values it always did. Converting between `Matrix3x2`
+  and `SKMatrix` is an exact copy of six floats.
+- **Icons still draw with no paint.** They never honoured the blend or antialiasing, and
+  `DrawIconBitmap` keeps that.
+- **`Graphics.DrawImage (image, x, y)` draws at the bitmap's pixel size** (`DrawImageAt`), not at
+  `Image.Size`, as it did before.

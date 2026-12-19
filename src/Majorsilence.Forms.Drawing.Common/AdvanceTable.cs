@@ -161,6 +161,12 @@ namespace Majorsilence.Forms.Drawing.Text
         /// <summary><c>Font.Metrics</c>, from the table when there is one.</summary>
         internal SKFontMetrics Metrics => Advances is { } table ? table.Metrics : Font.Metrics;
 
+        /// <summary>The distance from the baseline up to the top of the tallest glyph: negative, as Skia reports it.</summary>
+        internal float Ascent => Metrics.Ascent;
+
+        /// <summary>The distance from the baseline down to the lowest descender: positive.</summary>
+        internal float Descent => Metrics.Descent;
+
         /// <summary>The same float as <c>Font.MeasureText (text)</c>.</summary>
         internal float Measure (ReadOnlySpan<char> text)
             => Advances is { } table ? table.Measure (Font, text) : Font.MeasureText (text);
