@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Majorsilence.Forms.Drawing.Rendering;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -130,10 +129,11 @@ namespace Majorsilence.Forms
         internal Majorsilence.Forms.Drawing.Bitmap Render (int width, int height)
         {
             if (width <= 0 || height <= 0)
-                return Majorsilence.Forms.Drawing.Bitmap.Own (new SKBitmap ());
+                return Majorsilence.Forms.Drawing.Bitmap.Empty ();
 
-            using var shader = source.CreateShader (new SKRect (0, 0, width, height));
-            return Majorsilence.Forms.Drawing.Bitmap.Own (SkiaPrimitives.ShaderBitmap (width, height, shader));
+            // Never null: the box is not empty.
+            using var shader = source.CreateShader (new System.Drawing.RectangleF (0, 0, width, height))!;
+            return shader.ToBitmap (width, height);
         }
 
         /// <inheritdoc/>

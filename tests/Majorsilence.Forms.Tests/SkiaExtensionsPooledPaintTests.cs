@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Tests
             ("DrawRectangle", c => SkiaExtensions.DrawRectangle (c, 2, 2, 30, 20, SKColors.Navy.ToDrawingColor (), 3)),
             ("DrawLine diagonal", c => SkiaExtensions.DrawLine (c, 1.5f, 2, 40, 33.5f, SKColors.Green.ToDrawingColor (), 2)),
             ("DrawLine vertical", c => SkiaExtensions.DrawLine (c, 10.5f, 2, 10.5f, 30, SKColors.Green.ToDrawingColor (), 1)),
-            ("DrawPath", c => { using var p = new SKPath (); p.MoveTo (2, 30); p.QuadTo (20, 0, 38, 30); SkiaExtensions.DrawPath (c, p, SKColors.Purple.ToDrawingColor (), 2); }),
+            ("DrawPath", c => { using var p = new Majorsilence.Forms.Drawing.Rendering.RenderPath (); p.MoveTo (2, 30); p.QuadTo (20, 0, 38, 30); SkiaExtensions.DrawPath (c, p, SKColors.Purple.ToDrawingColor (), 2); }),
             ("DrawCircle", c => SkiaExtensions.DrawCircle (c, 20, 20, 12, SKColors.Black.ToDrawingColor (), 2)),
             ("FillCircle", c => SkiaExtensions.FillCircle (c, 20, 20, 9, SKColors.Orange.ToDrawingColor ())),
             ("DrawRoundedRectangle", c => SkiaExtensions.DrawRoundedRectangle (c, 3, 3, 34, 24, SKColors.Teal.ToDrawingColor (), 6, 6, 2)),

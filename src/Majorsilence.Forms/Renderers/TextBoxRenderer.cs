@@ -83,11 +83,11 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        // Builds a horizontal zig-zag SKPath between x=left and x=right at the given baseline y.
-        private static SKPath BuildSquigglePath (float left, float right, float baseline)
+        // Builds a horizontal zig-zag path between x=left and x=right at the given baseline y.
+        private static RenderPath BuildSquigglePath (float left, float right, float baseline)
         {
-            var path = new SKPath ();
-            SkiaCalls.MoveTo (path, left, baseline);
+            var path = new RenderPath ();
+            path.MoveTo (left, baseline);
 
             var x = left;
             var up = true;
@@ -96,7 +96,7 @@ namespace Majorsilence.Forms.Renderers
                 var nextX = Math.Min (x + SquigglePeriod, right);
                 var y = baseline + (up ? -SquiggleAmplitude : SquiggleAmplitude);
 
-                SkiaCalls.LineTo (path, nextX, y);
+                path.LineTo (nextX, y);
 
                 x = nextX;
                 up = !up;

@@ -136,7 +136,7 @@ namespace Majorsilence.Forms
             e.Render.DrawRectangle (front, color);
 
             // Draw "back" "window"
-            using var path = new SKPath ();
+            using var path = new RenderPath ();
 
             path.MoveTo (back.Left, front.Top);
             path.LineTo (back.Left, back.Top);

@@ -203,18 +203,27 @@ namespace Majorsilence.Forms.Drawing.Rendering
         // Fills `rect` with a linear gradient through `colors`, evenly spaced from `start` to `end` (Skia's null
         // positions). Two colours reuse the per-thread array; more allocate the one Skia's API takes.
         public void FillLinearGradient (RectangleF rect, PointF start, PointF end, ReadOnlySpan<Color> colors, bool antialias = false)
+            => FillLinearGradient (SKRect.Create (rect.X, rect.Y, rect.Width, rect.Height), start, end, colors, null, antialias);
+
+        // The same, over a rectangle given by its edges (no Right recomputed from a width), with explicit 0..1 stop
+        // positions, or null to space the colours evenly.
+        public void FillLinearGradientLTRB (float left, float top, float right, float bottom, PointF start, PointF end,
+            ReadOnlySpan<Color> colors, float[]? positions = null, bool antialias = false)
+            => FillLinearGradient (new SKRect (left, top, right, bottom), start, end, colors, positions, antialias);
+
+        private void FillLinearGradient (SKRect rect, PointF start, PointF end, ReadOnlySpan<Color> colors, float[]? positions, bool antialias)
         {
             var stops = colors.Length == 2 ? t_two_colors ??= new SKColor[2] : new SKColor[colors.Length];
             for (var i = 0; i < colors.Length; i++)
                 stops[i] = SystemColorPalette.ToSKColor (colors[i]);
 
             using var shader = SKShader.CreateLinearGradient (new SKPoint (start.X, start.Y), new SKPoint (end.X, end.Y),
-                stops, SKShaderTileMode.Clamp);
+                stops, positions, SKShaderTileMode.Clamp);
 
             var paint = Fill (Color.Black, antialias, RenderBlendMode.SrcOver);
             paint.Shader = shader;
             try {
-                canvas.DrawRect (rect.X, rect.Y, rect.Width, rect.Height, paint);
+                canvas.DrawRect (rect, paint);
             } finally {
                 paint.Shader = null;
             }

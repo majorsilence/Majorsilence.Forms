@@ -494,3 +494,45 @@ Decisions:
 
 Checked: the solution builds; every suite shows only the known failures; the allocation gate passes; the Windows-only projects build; the Skia
 inventory was regenerated.
+
+### Step 10: CSS gradients build a `RenderShader`
+
+`GradientStyle` works out its geometry in `RectangleF`/`PointF` and builds an internal `RenderShader` (Drawing.Common), which
+wraps the engine's shader. `RenderCanvas` gained `FillRectangle (RectangleF, RenderShader)` and
+`SaveAndClipRoundRectangle`. `ThemeCssGradient.Render` paints through `RenderShader.ToBitmap`.
+
+Decisions:
+
+- **Stops are collected seam-side.** `Resolve` fills a `RenderGradientStops`, which converts each `Color` to the engine's
+  colour as it is added (through `SystemColorPalette`, as `ToSKColor` did). Building the shader therefore makes the same
+  two arrays the old colour and position lists did. Converting a `Color[]` afterwards would have added an array to every
+  paint of a gradient background. The allocation gate does not measure CSS gradients (only `LinearGradientBrush`), so this
+  was checked by reading the code, not measured.
+- **Same geometry, bit for bit.** The centre is computed as `SKRect.MidX`/`MidY` compute it (`Left + Width / 2`), and the
+  degenerate-line check still compares exact floats.
+
+Checked: changing `RenderGradientStops.Add` to drop positions turns 4 gradient tests red; restored, every suite shows only
+the known failures. Skia inventory regenerated.
+
+### Step 11: the styled shapes and Telerik's raw drawing go through the seam
+
+`SkiaExtensions`, the core's CSS-shape helpers (borders, corner radii, shadows, outline rings, the focus rectangle),
+reached `canvas.SkiaCanvas` to call `SkiaPrimitives`. They now call `RenderPrimitives`, a facade in Drawing.Common
+with the same names and arguments, taking `RenderCanvas` and `Color`. It converts colours through `SystemColorPalette`,
+as the core's `ToSKColor` did. The facade is generated one-for-one from `SkiaPrimitives`, so no shape changed.
+`RenderShadow` carries a `Color`, and `DrawPath` takes a `RenderPath` (`ControlPaint`'s window glyph, the TextBox
+spelling squiggle).
+
+Telerik's explorer bar and appointment styles drew rectangles, gradients, hatching and an image on the raw canvas. They
+use `FillLinearGradientLTRB` (new: edges plus optional stop positions), `StrokeRectangle`, `FillRectangleLTRB`,
+`StrokeLine` and `RenderPrimitives.DrawBitmapLTRB`, keeping their paints' settings (no antialiasing, miter 4, butt caps).
+
+Decisions:
+
+- **Edges stay edges.** Every rectangle built from four edges goes to an LTRB method, never through
+  `RectangleF.FromLTRB`, whose `Right` is recomputed from a width.
+- **`RenderPath` calls Skia through `SkiaCalls`.** Its `MoveTo`/`LineTo` are small enough to inline into a caller's loop
+  (the squiggle builds one point per period), which is the 32-bit stack leak `Skia32BitStackTests` guards against.
+
+Checked: ignoring the stop positions in `FillLinearGradientLTRB` turns the explorer bar's paint test red; restored, every
+suite shows only the known failures. Skia inventory regenerated.

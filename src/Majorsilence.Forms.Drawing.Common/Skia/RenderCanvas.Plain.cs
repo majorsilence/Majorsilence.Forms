@@ -12,9 +12,10 @@ namespace Majorsilence.Forms.Drawing.Rendering
     {
         internal SKPath SkiaPath { get; } = new ();
 
-        public void MoveTo (float x, float y) => SkiaPath.MoveTo (x, y);
+        public void MoveTo (float x, float y) => SkiaCalls.MoveTo (SkiaPath, x, y);
 
-        public void LineTo (float x, float y) => SkiaPath.LineTo (x, y);
+        // Through SkiaCalls, which keeps the call out of a caller's loop frame on 32-bit Windows (Skia32BitStackTests).
+        public void LineTo (float x, float y) => SkiaCalls.LineTo (SkiaPath, x, y);
 
         public void QuadTo (float x1, float y1, float x2, float y2) => SkiaPath.QuadTo (x1, y1, x2, y2);
 
@@ -80,6 +81,17 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         // Clears to transparent black (all zero), where Clear (Color.Transparent) would leave transparent white.
         public void Clear () => canvas.Clear ();
+
+        /// <summary>Fills <paramref name="rect"/> with <paramref name="shader"/>, antialiased.</summary>
+        public void FillRectangle (RectangleF rect, RenderShader shader)
+            => SkiaPrimitives.FillWithShader (canvas, rect.ToSkia (), shader.SkiaShader);
+
+        /// <summary>
+        /// Saves the canvas and clips it to the rounded box, antialiased; a box with no radii is only saved. Pair with
+        /// <see cref="Restore"/>.
+        /// </summary>
+        public void SaveAndClipRoundRectangle (int x, int y, int width, int height, RenderCornerRadii radii)
+            => SkiaPrimitives.SaveAndClipRoundRect (canvas, x, y, width, height, radii);
 
         [ThreadStatic]
         private static SKPaint? t_opacity_paint;

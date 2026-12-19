@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
     }
 
     /// <summary>One CSS <c>box-shadow</c>, resolved: colour, offset, blur radius, spread and whether it is inset.</summary>
-    internal readonly record struct RenderShadow (SKColor Color, int OffsetX, int OffsetY, int Blur, int Spread, bool Inset);
+    internal readonly record struct RenderShadow (System.Drawing.Color Color, int OffsetX, int OffsetY, int Blur, int Spread, bool Inset);
 
     /// <summary>
     /// The Skia calls behind the core's drawing helpers (<c>SkiaExtensions</c>), moved here so the core stops
@@ -231,9 +231,9 @@ namespace Majorsilence.Forms.Drawing.Rendering
             // The hard shadow the property started as, drawn exactly as it always was.
             if (shadow.Blur == 0 && shadow.Spread == 0) {
                 if (radii.Any)
-                    FillRoundedRectangle (canvas, fx + shadow.OffsetX, fy + shadow.OffsetY, fw, fh, shadow.Color, radii, 0);
+                    FillRoundedRectangle (canvas, fx + shadow.OffsetX, fy + shadow.OffsetY, fw, fh, SystemColorPalette.ToSKColor (shadow.Color), radii, 0);
                 else
-                    FillRectangle (canvas, fx + shadow.OffsetX, fy + shadow.OffsetY, fw, fh, shadow.Color);
+                    FillRectangle (canvas, fx + shadow.OffsetX, fy + shadow.OffsetY, fw, fh, SystemColorPalette.ToSKColor (shadow.Color));
                 return;
             }
 
@@ -241,7 +241,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             var grown = radii.Grow (spread);
             using var shape = RoundRectOf (fx + shadow.OffsetX - spread, fy + shadow.OffsetY - spread, Math.Max (0, fw + 2 * spread), Math.Max (0, fh + 2 * spread), grown);
             using var face = RoundRectOf (fx, fy, fw, fh, radii);
-            using var paint = new SKPaint { Color = shadow.Color, IsAntialias = true, MaskFilter = shadow.Blur > 0 ? BlurFilter (shadow.Blur) : null };
+            using var paint = new SKPaint { Color = SystemColorPalette.ToSKColor (shadow.Color), IsAntialias = true, MaskFilter = shadow.Blur > 0 ? BlurFilter (shadow.Blur) : null };
 
             // A shadow is never seen through the face, even a translucent one, as in CSS.
             canvas.Save ();
@@ -267,7 +267,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             path.AddRect (new SKRect (ix - margin, iy - margin, ix + iw + margin, iy + ih + margin));
             path.AddRoundRect (hole);
 
-            using var paint = new SKPaint { Color = shadow.Color, IsAntialias = true, MaskFilter = shadow.Blur > 0 ? BlurFilter (shadow.Blur) : null };
+            using var paint = new SKPaint { Color = SystemColorPalette.ToSKColor (shadow.Color), IsAntialias = true, MaskFilter = shadow.Blur > 0 ? BlurFilter (shadow.Blur) : null };
 
             canvas.Save ();
             canvas.ClipRoundRect (clip, SKClipOperation.Intersect, antialias: true);

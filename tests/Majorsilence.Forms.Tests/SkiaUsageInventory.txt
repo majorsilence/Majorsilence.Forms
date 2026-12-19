@@ -144,11 +144,9 @@ src/Majorsilence.Forms: SKImageInfo
 src/Majorsilence.Forms: SKMatrix
 src/Majorsilence.Forms: SKMipmapMode
 src/Majorsilence.Forms: SKPaint
-src/Majorsilence.Forms: SKPath
 src/Majorsilence.Forms: SKPoint
 src/Majorsilence.Forms: SKRect
 src/Majorsilence.Forms: SKSamplingOptions
-src/Majorsilence.Forms: SKShader
 src/Majorsilence.Forms: SKSizeI
 src/Majorsilence.Forms: SKSurface
 src/Majorsilence.Forms: SKTextAlign

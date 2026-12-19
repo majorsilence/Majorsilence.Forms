@@ -35,7 +35,6 @@ namespace Majorsilence.Forms.Telerik
         // Telerik's default theme.
         private static readonly Color ExplorerBorder = Color.FromArgb (0x65, 0x93, 0xCF);
         private static readonly Color[] ExplorerTitleFill = { Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xB4, 0xD5, 0xFF) };
-        private static readonly SkiaSharp.SKColor[] explorer_title_stops = ExplorerTitleFill.ToSKColors ();
         private static readonly Color ExplorerTitleText = Color.FromArgb (0x15, 0x42, 0x8B);
         private static readonly Color[] ExplorerItemFill = {
             Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xC4, 0xDD, 0xFF), Color.FromArgb (0xAD, 0xD1, 0xFF), Color.FromArgb (0xC0, 0xDB, 0xFF) };
@@ -393,20 +392,9 @@ namespace Majorsilence.Forms.Telerik
             var width = LogicalWidth;
             var height = LogicalHeight;
 
-            using var paint = new SKPaint { IsAntialias = false };
-
             // The title band: a white line inside the frame round the fill.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (-1)), new SKPoint (0, D (ExplorerStackTop)), explorer_title_stops, null, SKShaderTileMode.Clamp)) {
-                paint.Shader = shader;
-                canvas.SkiaCanvas.DrawRect (new SKRect (D (1), D (1), D (width - 1), D (ExplorerStackTop)), paint);
-                paint.Shader = null;
-            }
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = Color.FromArgb (255, 255, 255).ToSKColor ();
-            canvas.SkiaCanvas.DrawRect (new SKRect (D (1) + one / 2, D (1) + one / 2, D (width - 1) - one / 2, D (ExplorerStackTop) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.FillLinearGradientLTRB (D (1), D (1), D (width - 1), D (ExplorerStackTop), new PointF (0, D (-1)), new PointF (0, D (ExplorerStackTop)), ExplorerTitleFill);
+            canvas.StrokeRectangle (Color.FromArgb (255, 255, 255), one, D (1) + one / 2, D (1) + one / 2, D (width - 1) - one / 2, D (ExplorerStackTop) - one / 2);
 
             if (SelectedTabPage is { } selected && !string.IsNullOrEmpty (selected.Text)) {
                 var title = new Rectangle (4, 1, Math.Max (0, width - 8), ExplorerStackTop - 1);
@@ -421,25 +409,19 @@ namespace Majorsilence.Forms.Telerik
             var step = ExplorerItemStep;
 
             foreach (var (page, item, content) in explorer_items) {
-                if (!content.IsEmpty) {
-                    paint.Color = ExplorerContentFill.ToSKColor ();
-                    canvas.SkiaCanvas.DrawRect (new SKRect (D (content.Left), D (content.Top), D (content.Right), D (content.Bottom)), paint);
-                }
+                if (!content.IsEmpty)
+                    canvas.FillRectangleLTRB (ExplorerContentFill, D (content.Left), D (content.Top), D (content.Right), D (content.Bottom));
 
-                PaintExplorerItem (e, canvas, paint, page, item, step, D);
+                PaintExplorerItem (e, canvas, page, item, step, D);
             }
 
             canvas.Restore ();
 
             // The frame round the whole view.
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder.ToSKColor ();
-            canvas.SkiaCanvas.DrawRect (new SKRect (one / 2, one / 2, D (width) - one / 2, D (height) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.StrokeRectangle (ExplorerBorder, one, one / 2, one / 2, D (width) - one / 2, D (height) - one / 2);
         }
 
-        private void PaintExplorerItem (PaintEventArgs e, RenderCanvas canvas, SKPaint paint, RadPageViewPage page, Rectangle item, int step, Func<float, float> D)
+        private void PaintExplorerItem (PaintEventArgs e, RenderCanvas canvas, RadPageViewPage page, Rectangle item, int step, Func<float, float> D)
         {
             var one = D (1);
             var fill = page == SelectedTabPage ? ExplorerSelectedFill : ExplorerItemFill;
@@ -448,24 +430,15 @@ namespace Majorsilence.Forms.Telerik
             var slot = new Rectangle (item.Left, item.Bottom - 1 - step, item.Width, step + 1);
 
             // The fill runs over the item as Telerik sizes it, a row more above and below its lines.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (slot.Top - 1)), new SKPoint (0, D (slot.Bottom + 1)), fill.ToSKColors (),
-                       ExplorerItemStops, SKShaderTileMode.Clamp)) {
-                paint.Shader = shader;
-                canvas.SkiaCanvas.DrawRect (new SKRect (D (item.Left), D (item.Top), D (item.Right), D (item.Bottom)), paint);
-                paint.Shader = null;
-            }
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder.ToSKColor ();
-            canvas.SkiaCanvas.DrawRect (new SKRect (D (item.Left) + one / 2, D (item.Top) + one / 2, D (item.Right) - one / 2, D (item.Bottom) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.FillLinearGradientLTRB (D (item.Left), D (item.Top), D (item.Right), D (item.Bottom), new PointF (0, D (slot.Top - 1)), new PointF (0, D (slot.Bottom + 1)),
+                fill, ExplorerItemStops);
+            canvas.StrokeRectangle (ExplorerBorder, one, D (item.Left) + one / 2, D (item.Top) + one / 2, D (item.Right) - one / 2, D (item.Bottom) - one / 2);
 
             var text_left = 5;
 
             if (page.ImageBitmap is { } image) {
                 var top = slot.Top + (slot.Height - image.Height) / 2;
-                canvas.SkiaCanvas.DrawBitmap (image.GetSKBitmap ()!, new SKRect (D (5), D (top), D (5 + image.Width), D (top + image.Height)));
+                RenderPrimitives.DrawBitmapLTRB (canvas, image, D (5), D (top), D (5 + image.Width), D (top + image.Height));
                 text_left += image.Width;
             }
 

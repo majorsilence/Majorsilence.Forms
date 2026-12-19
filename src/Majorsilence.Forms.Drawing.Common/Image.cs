@@ -576,6 +576,9 @@ namespace Majorsilence.Forms.Drawing
         [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull (nameof (bitmap))]
         internal static Bitmap? Own (SKBitmap? bitmap) => bitmap is null ? null : new Bitmap (bitmap);
 
+        // A bitmap with no pixels (0x0), which the public constructors refuse.
+        internal static Bitmap Empty () => new (new SKBitmap ());
+
         /// <summary>Creates a copy of the section of this bitmap defined by the rectangle.</summary>
         /// <remarks>
         /// The pixels stay 32bpp; <paramref name="format"/> is what the copy reports as its

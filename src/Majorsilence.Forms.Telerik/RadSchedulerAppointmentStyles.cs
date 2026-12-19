@@ -97,11 +97,8 @@ namespace Majorsilence.Forms.Telerik
             var background = Background (appointment.BackgroundId);
 
             if (IsGradient (appointment.BackgroundId)) {
-                using var paint = new SKPaint {
-                    Shader = SKShader.CreateLinearGradient (new SKPoint (bounds.Left, bounds.Top), new SKPoint (bounds.Left, bounds.Bottom),
-                        [background.ToSKColor (), NoneGradientEnd.ToSKColor ()], SKShaderTileMode.Clamp),
-                };
-                canvas.SkiaCanvas.DrawRect (bounds.ToSKRect (), paint);
+                canvas.FillLinearGradientLTRB (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, new PointF (bounds.Left, bounds.Top), new PointF (bounds.Left, bounds.Bottom),
+                    [background, NoneGradientEnd]);
             } else {
                 canvas.FillRectangle (bounds, background.ToPaintColor ());
             }
@@ -117,9 +114,9 @@ namespace Majorsilence.Forms.Telerik
                         canvas.FillRectangle (strip, TentativeHatchBack.ToPaintColor ());
                         canvas.Save ();
                         canvas.ClipRect (strip);
-                        using var hatch = new SKPaint { Color = status.ToSKColor (), StrokeWidth = scale, IsAntialias = true };
+                        var hatch = new RenderStroke (scale);
                         for (var y = strip.Top - strip.Width; y < strip.Bottom; y += 4 * scale)
-                            canvas.SkiaCanvas.DrawLine (strip.Left, y + strip.Width, strip.Right, y, hatch);
+                            canvas.StrokeLine (status, hatch, strip.Left, y + strip.Width, strip.Right, y, antialias: true);
                         canvas.Restore ();
                     } else {
                         canvas.FillRectangle (strip, status.ToPaintColor ());
