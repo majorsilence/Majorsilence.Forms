@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.Renderers
         protected override void Render (TreeView control, PaintEventArgs e)
         {
             e.Canvas.Save ();
-            e.Canvas.Clip (control.DeviceClientRectangle);
+            e.Render.Clip (control.DeviceClientRectangle);
 
             // LayoutedItems is populated by TreeView.LayoutItems() before Render is called.
             // Using it avoids a second tree traversal on every paint.
@@ -102,9 +102,9 @@ namespace Majorsilence.Forms.Renderers
 
             if (upstream_disabled) {
                 var label = full_row ? item.DeviceBounds : GetTextBounds (control, item, e);
-                e.Canvas.FillRectangle (label, (item.BackColor != System.Drawing.Color.Empty ? item.BackColor : SystemColors.Control).ToPaintColor ());
+                e.Render.FillRectangle (label, (item.BackColor != System.Drawing.Color.Empty ? item.BackColor : SystemColors.Control).ToPaintColor ());
             } else if (item.BackColor != System.Drawing.Color.Empty && !is_selected)
-                e.Canvas.FillRectangle (upstream_rows && !full_row ? GetTextBounds (control, item, e) : item.DeviceBounds, item.BackColor.ToPaintColor ());
+                e.Render.FillRectangle (upstream_rows && !full_row ? GetTextBounds (control, item, e) : item.DeviceBounds, item.BackColor.ToPaintColor ());
 
             // FullRowSelect: the whole row, or just the label. It was read by nothing, so every tree
             // highlighted the full row -- which is what FullRowSelect = TRUE means, while the property
@@ -112,14 +112,14 @@ namespace Majorsilence.Forms.Renderers
             var highlight = !is_selected ? Rectangle.Empty : full_row ? item.DeviceBounds : GetTextBounds (control, item, e);
 
             if (upstream_selection)
-                e.Canvas.FillRectangle (highlight, (control.Focused ? SystemColors.Highlight : SystemColors.Control).ToPaintColor ());
+                e.Render.FillRectangle (highlight, (control.Focused ? SystemColors.Highlight : SystemColors.Control).ToPaintColor ());
             else if (is_selected) {
 #if NETSTANDARD2_0
                 // Style's static return type is the base ControlStyle here (no covariant returns on
                 // netstandard2.0); the instance is a TreeViewControlStyle.
-                e.Canvas.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColor ());
+                e.Render.FillRectangle (highlight, ((TreeView.TreeViewControlStyle) control.Style).GetSelectedItemBackgroundColor ());
 #else
-                e.Canvas.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColor ());
+                e.Render.FillRectangle (highlight, control.Style.GetSelectedItemBackgroundColor ());
 #endif
             }
 
@@ -127,7 +127,7 @@ namespace Majorsilence.Forms.Renderers
                 if (upstream_selection)
                     DrawUpstreamFocusRectangle (e, highlight, SystemColors.Highlight.ToPaintColor ());
                 else
-                    e.Canvas.DrawFocusRectangle (item.DeviceBounds, e.LogicalToDeviceUnits (1));
+                    e.Render.DrawFocusRectangle (item.DeviceBounds, e.LogicalToDeviceUnits (1));
             }
 
             if (control.DrawMode == TreeViewDrawMode.OwnerDrawText) {
@@ -160,7 +160,7 @@ namespace Majorsilence.Forms.Renderers
                 // TreeView.StateImageList and TreeNode.StateImageIndex were both stored and read by
                 // nothing, so a tree using state images showed ordinary check boxes instead.
                 if (ListViewRenderer.StateImage (control.StateImageList, item.StateImageIndex) is { } state)
-                    e.Canvas.DrawBitmap (state, control.CheckBounds (item), !control.Enabled);
+                    e.Render.DrawBitmap (state, control.CheckBounds (item), !control.Enabled);
                 else
                     ControlPaint.DrawCheckBox (e, control.CheckBounds (item),
                         item.Indeterminate ? CheckState.Indeterminate : item.Checked ? CheckState.Checked : CheckState.Unchecked, !control.Enabled);
@@ -172,7 +172,7 @@ namespace Majorsilence.Forms.Renderers
                 if (control.NodeLayout is { } layout)
                     layout.DrawImage (e, item, image, !control.Enabled);
                 else
-                    e.Canvas.DrawBitmap (image, GetImageBounds (control, item, e), !control.Enabled);
+                    e.Render.DrawBitmap (image, GetImageBounds (control, item, e), !control.Enabled);
             }
 
             if (string.IsNullOrWhiteSpace (item.Text))
@@ -196,7 +196,7 @@ namespace Majorsilence.Forms.Renderers
             // renderer always used the theme font (LST-26).
             var (font, font_size) = TextFont (control, item);
 
-            e.Canvas.DrawText (item.Text.Trim (), font, font_size, text_bounds, foreground_color, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (item.Text.Trim (), font, font_size, text_bounds, foreground_color, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // The typeface and device pixel size a node's text is drawn in. The node's own font when it has
@@ -226,7 +226,7 @@ namespace Majorsilence.Forms.Renderers
             var inverse = System.Drawing.Color.FromArgb ((byte) (255 - background.R), (byte) (255 - background.G), (byte) (255 - background.B));
 
             void Dot (int x, int y)
-                => e.Canvas.FillRectangle (x, y, dot, dot, ((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 0 ? System.Drawing.Color.FromArgb (0, 0, 0) : inverse);
+                => e.Render.FillRectangle (x, y, dot, dot, ((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 0 ? System.Drawing.Color.FromArgb (0, 0, 0) : inverse);
 
             var right = bounds.Right - dot;
             var bottom = bounds.Bottom - dot;
@@ -342,17 +342,17 @@ namespace Majorsilence.Forms.Renderers
                 // Upward: to whatever is above in this gutter. A first root node has nothing above it,
                 // so it starts at its own centre; every other node continues a run already in progress.
                 if (item.PrevNode is not null || item.ParentOrRoot is not null)
-                    e.Canvas.DrawLine (x, top, x, middle, colour, thickness);
+                    e.Render.DrawLine (x, top, x, middle, colour, thickness);
 
                 // Downward: only when a sibling follows, or the run would hang past the last child.
                 if (item.NextNode is not null)
-                    e.Canvas.DrawLine (x, middle, x, bottom, colour, thickness);
+                    e.Render.DrawLine (x, middle, x, bottom, colour, thickness);
 
                 // The stub out to the node's glyph, stopping at the right edge of its own gutter. It
                 // must NOT run on to the content: the check box starts exactly there, and a stub that
                 // crossed it would put ink in an unchecked tree's check rectangle -- which is the only
                 // evidence TreeViewBehaviourTests has that a box was drawn at all.
-                e.Canvas.DrawLine (x, middle, x + half_glyph, middle, colour, thickness);
+                e.Render.DrawLine (x, middle, x + half_glyph, middle, colour, thickness);
             }
 
             // Ancestor gutters: a full-height run wherever that ancestor has a sibling still to come,
@@ -368,7 +368,7 @@ namespace Majorsilence.Forms.Renderers
 
                 var x = Centre (ancestor_level);
 
-                e.Canvas.DrawLine (x, top, x, bottom, colour, thickness);
+                e.Render.DrawLine (x, top, x, bottom, colour, thickness);
             }
         }
 
@@ -494,7 +494,7 @@ namespace Majorsilence.Forms.Renderers
             var unit = System.Math.Max (1, bounds.Width / 9);
 
             void Cell (int column, int row, int columns, int rows, System.Drawing.Color colour)
-                => e.Canvas.FillRectangle (bounds.Left + column * unit, bounds.Top + row * unit, columns * unit, rows * unit, colour);
+                => e.Render.FillRectangle (bounds.Left + column * unit, bounds.Top + row * unit, columns * unit, rows * unit, colour);
 
             var fill = expanded ? OpenButtonFill : ClosedButtonFill;
 
@@ -535,7 +535,7 @@ namespace Majorsilence.Forms.Renderers
             void Down (int x, int from, int to)
             {
                 for (var y = top + (from - top + step - 1) / step * step; y < to; y += step)
-                    e.Canvas.FillRectangle (x, y, dot, dot, colour);
+                    e.Render.FillRectangle (x, y, dot, dot, colour);
             }
 
             var columns = control.UpstreamColumns (item);
@@ -548,7 +548,7 @@ namespace Majorsilence.Forms.Renderers
                 Down (x, first_root ? middle : top, item.NextNode is not null ? bottom : middle + 1);
 
                 for (var stub = x; stub < control.UpstreamContentLeft (item); stub += step)
-                    e.Canvas.FillRectangle (stub, middle, dot, dot, colour);
+                    e.Render.FillRectangle (stub, middle, dot, dot, colour);
             }
 
             for (var ancestor = item.ParentOrRoot; ancestor is not null; ancestor = ancestor.ParentOrRoot) {

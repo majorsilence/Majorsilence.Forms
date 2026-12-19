@@ -47,7 +47,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             if (control.Style == ProgressBarStyle.Continuous) {
-                e.Canvas.FillRectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height, fill);
+                e.Render.FillRectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height, fill);
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace Majorsilence.Forms.Renderers
                 var width = Math.Min (block, clientArea.X + filledPixels - x);
 
                 if (width > 0)
-                    e.Canvas.FillRectangle (x, clientArea.Y, width, clientArea.Height, fill);
+                    e.Render.FillRectangle (x, clientArea.Y, width, clientArea.Height, fill);
             }
         }
 
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms.Renderers
             var visible_right = Math.Min (left + block_width, clientArea.Right);
 
             if (visible_right > visible_left)
-                e.Canvas.FillRectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height, fill);
+                e.Render.FillRectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height, fill);
         }
     }
 }

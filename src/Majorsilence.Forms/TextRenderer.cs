@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 #pragma warning disable CA1711  // WinForms compat: TextFormatFlags is the canonical WinForms name
@@ -49,7 +50,7 @@ namespace Majorsilence.Forms
         /// <remarks>Real as of W6 mechanisms: it draws through the same canvas extension the
         /// <see cref="PaintEventArgs"/> overload below uses. It used to do nothing, so the overload a
         /// caller reaches for when they hold a canvas rather than paint args drew no text at all.</remarks>
-        internal static void DrawText (SKCanvas canvas, string text, SKTypeface font, Rectangle bounds, Color foreColor)
+        internal static void DrawText (RenderCanvas canvas, string text, SKTypeface font, Rectangle bounds, Color foreColor)
         {
             Guard.ThrowIfNull (canvas);
             canvas.DrawText (text, font, Theme.FontSize, bounds, foreColor, ContentAlignment.MiddleLeft);
@@ -60,7 +61,7 @@ namespace Majorsilence.Forms
         /// </summary>
         internal static void DrawText (PaintEventArgs e, string text, SKTypeface font, Rectangle bounds, Color foreColor)
         {
-            e.Canvas.DrawText (text, font, Theme.FontSize, bounds, foreColor, ContentAlignment.MiddleLeft);
+            e.Render.DrawText (text, font, Theme.FontSize, bounds, foreColor, ContentAlignment.MiddleLeft);
         }
 
 #pragma warning disable CA1416

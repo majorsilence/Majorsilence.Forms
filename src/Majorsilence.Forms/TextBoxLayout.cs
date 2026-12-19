@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
 
@@ -399,7 +400,7 @@ namespace Majorsilence.Forms
         /// <param name="canvas">Where to draw; its clip decides which pieces are in view.</param>
         /// <param name="origin">Where the layout's top left is on the canvas.</param>
         /// <param name="selection">The selection, in code points of the whole text.</param>
-        internal void Paint (SKCanvas canvas, Point origin, TextSelection selection)
+        internal void Paint (RenderCanvas canvas, Point origin, TextSelection selection)
         {
             var clip = canvas.LocalClipBounds;
             var from = PieceAtY (clip.Top - origin.Y);

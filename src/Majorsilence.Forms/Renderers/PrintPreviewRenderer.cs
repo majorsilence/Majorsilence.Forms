@@ -20,7 +20,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             e.Canvas.Save ();
-            e.Canvas.Clip (control.DeviceClientRectangle);
+            e.Render.Clip (control.DeviceClientRectangle);
 
             using var paint = new SKPaint { IsAntialias = control.UseAntiAlias };
 
@@ -36,7 +36,7 @@ namespace Majorsilence.Forms.Renderers
                 if (bounds.IsEmpty)
                     break;
 
-                e.Canvas.FillRectangle (bounds, Color.FromArgb (255, 255, 255));
+                e.Render.FillRectangle (bounds, Color.FromArgb (255, 255, 255));
 
                 if (pages[control.StartPage + i].Image.GetSKBitmap () is { } bitmap) {
                     // The captured page is finished, so the image can read its pixels rather than copy them.
@@ -47,7 +47,7 @@ namespace Majorsilence.Forms.Renderers
                         SKRect.Create (bounds.Left, bounds.Top, bounds.Width, bounds.Height), sampling, paint);
                 }
 
-                e.Canvas.DrawRectangle (bounds, Theme.BorderMidColor);
+                e.Render.DrawRectangle (bounds, Theme.BorderMidColor);
             }
 
             e.Canvas.Restore ();

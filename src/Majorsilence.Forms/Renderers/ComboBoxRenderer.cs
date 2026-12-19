@@ -23,7 +23,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.Selected && control.ShowFocusCues) {
                 var focus_bounds = new Rectangle (text_area.Left - unit_3, text_area.Top, text_area.Width + unit_3, text_area.Height);
-                e.Canvas.DrawFocusRectangle (focus_bounds, unit_3);
+                e.Render.DrawFocusRectangle (focus_bounds, unit_3);
             }
 
             // Draw the text of the selected item -- unless the control has an editable region, in which
@@ -36,15 +36,15 @@ namespace Majorsilence.Forms.Renderers
                 else if (control.PaintsUpstreamField && control.Enabled)
                     // The themed drop-down list draws its text in WindowText whatever its ForeColor, as measured on
                     // WinForms: a DropDownList set to GrayText or Red shows black, where a DropDown shows its ForeColor.
-                    SkiaTextExtensions.DrawText (e.Canvas, control.GetItemText (control.Items.SelectedItem), control.GetEffectiveFont (),
+                    SkiaTextExtensions.DrawText (e.Render, control.GetItemText (control.Items.SelectedItem), control.GetEffectiveFont (),
                         control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area, SystemColors.WindowText.ToPaintColor (),
                         ContentAlignment.MiddleLeft, -1, -1, null, 1, false, paintOptions: null, TextMeasurer.DecorationOf (control.Font));
                 else
-                    e.Canvas.DrawText (control.GetItemText (control.Items.SelectedItem), text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Render.DrawText (control.GetItemText (control.Items.SelectedItem), text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
             } else if (!control.IsEditable && control.Items.SelectedItem is null && control.EmptyText.Length > 0) {
                 // Nothing selected: the empty text, dimmed (W6 mechanisms, #176). The editable region
                 // shows it itself, as its placeholder.
-                e.Canvas.DrawText (control.EmptyText, control.GetEffectiveFont (), e.LogicalToDeviceUnits (control.GetEffectiveFontSize ()),
+                e.Render.DrawText (control.EmptyText, control.GetEffectiveFont (), e.LogicalToDeviceUnits (control.GetEffectiveFontSize ()),
                     text_area, Theme.ForegroundDisabledColor, ContentAlignment.MiddleLeft, maxLines: 1);
             }
 

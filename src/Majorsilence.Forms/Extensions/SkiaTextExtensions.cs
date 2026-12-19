@@ -60,27 +60,27 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <remarks>The control font's Underline and Strikeout are drawn, as upstream draws a control's text in
         /// an underlined or struck-out font.</remarks>
-        public static void DrawText (this SKCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
+        public static void DrawText (this RenderCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
             => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, paintOptions: null, TextMeasurer.DecorationOf (control.Font), TextMeasurer.ReadingDirectionOf (control));
 
         /// <summary>
         /// Draws a string of text.
         /// </summary>
-        public static void DrawText (this SKCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
+        public static void DrawText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart = -1, int selectionEnd = -1, Color? selectionColor = null, int? maxLines = null, bool ellipsis = false)
             => DrawText (canvas, text, font, fontSize, bounds, color, alignment, selectionStart, selectionEnd, selectionColor, maxLines, ellipsis, paintOptions: null);
 
         /// <summary>
         /// Draws a string of text with caller-chosen glyph rasterisation; null means the library default.
         /// <c>Graphics.TextRenderingHint</c> reaches the text through here (GFX-08).
         /// </summary>
-        internal static void DrawText (SKCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, TextPaintOptions? paintOptions, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawText (RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int selectionStart, int selectionEnd, Color? selectionColor, int? maxLines, bool ellipsis, TextPaintOptions? paintOptions, int decoration = 0, TextDirection direction = TextDirection.Auto)
         {
             // The theme's selection colour only when there is a selection to paint (TextPainter.DrawBox).
             var selection = selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd
                 ? selectionColor ?? Theme.TextSelectionBackgroundColor
                 : default;
 
-            TextPainter.DrawBox (canvas, text, font, fontSize, bounds, color.ToSKColor (), TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
+            TextPainter.DrawBox (canvas.SkiaCanvas, text, font, fontSize, bounds, color.ToSKColor (), TextMeasurer.GetTextAlign (alignment), TextMeasurer.GetVerticalAlign (alignment),
                 selectionStart, selectionEnd, selection.ToSKColor (), maxLines, ellipsis, paintOptions, decoration, direction);
         }
 
@@ -89,11 +89,11 @@ namespace Majorsilence.Forms
 
         /// <summary>
         /// Draws a string of text, interpreting WinForms mnemonic prefixes, resolving the font and
-        /// colour from the control (matching the control-based <see cref="DrawText(SKCanvas, string, Rectangle, Control, ContentAlignment, int, int, System.Drawing.Color?, int?, bool)"/> overload).
+        /// colour from the control (matching the control-based <see cref="DrawText(RenderCanvas, string, Rectangle, Control, ContentAlignment, int, int, System.Drawing.Color?, int?, bool)"/> overload).
         /// </summary>
         /// <remarks>The access key is underlined only while the control's form shows keyboard cues
         /// (<see cref="Control.ShowKeyboardCues"/>).</remarks>
-        public static void DrawMnemonicText (this SKCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
+        public static void DrawMnemonicText (this RenderCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
             => canvas.DrawMnemonicText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, maxLines, ellipsis, control.ShowKeyboardCues, TextMeasurer.DecorationOf (control.Font), TextMeasurer.ReadingDirectionOf (control));
 
         /// <summary>
@@ -101,12 +101,12 @@ namespace Majorsilence.Forms
         /// following character as the access key (drawn underlined), and a doubled ampersand is a
         /// literal ampersand.
         /// </summary>
-        public static void DrawMnemonicText (this SKCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
+        public static void DrawMnemonicText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines = null, bool ellipsis = false)
             => canvas.DrawMnemonicText (text, font, fontSize, bounds, color, alignment, maxLines, ellipsis, underline: true);
 
         // As above; with underline false the access key is drawn like the rest of the text, as upstream
         // draws it while keyboard cues are hidden. The ampersands are still interpreted.
-        internal static void DrawMnemonicText (this SKCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, TextDirection direction = TextDirection.Auto)
+        internal static void DrawMnemonicText (this RenderCanvas canvas, string text, SKTypeface font, int fontSize, Rectangle bounds, Color color, ContentAlignment alignment, int? maxLines, bool ellipsis, bool underline, int decoration = 0, TextDirection direction = TextDirection.Auto)
         {
             if (string.IsNullOrWhiteSpace (text))
                 return;
@@ -131,19 +131,19 @@ namespace Majorsilence.Forms
 
             canvas.Save ();
             canvas.Clip (bounds);
-            TextPainter.Paint (canvas, tb, location, _defaultPaintOptions, centre ? bounds.Width : null);
+            TextPainter.Paint (canvas.SkiaCanvas, tb, location, _defaultPaintOptions, centre ? bounds.Width : null);
             canvas.Restore ();
         }
 
         /// <summary>
         /// Draws a block of text.
         /// </summary>
-        public static void DrawTextBlock (this SKCanvas canvas, TextBlock block, Point location, TextSelection selection)
+        public static void DrawTextBlock (this RenderCanvas canvas, TextBlock block, Point location, TextSelection selection)
             => DrawTextBlock (canvas, block, new SKPoint (location.X, location.Y), selection);
 
         // The location is a float: a paragraph of a text box's layout starts at a fraction of a pixel down the text, and the one
         // block it replaces drew its lines there (#690).
-        internal static void DrawTextBlock (this SKCanvas canvas, TextBlock block, SKPoint location, TextSelection selection)
+        internal static void DrawTextBlock (this RenderCanvas canvas, TextBlock block, SKPoint location, TextSelection selection)
         {
             TextPaintOptions options;
 
@@ -153,16 +153,16 @@ namespace Majorsilence.Forms
                 options = _defaultPaintOptions;
             }
 
-            block.Paint (canvas, location, options);
+            block.Paint (canvas.SkiaCanvas, location, options);
 
             if (!selection.IsEmpty () && selection.TextColor is { } text_colour)
-                TextPainter.RepaintSelected (canvas, block, location, selection.Start, selection.End, text_colour.ToSKColor ());
+                TextPainter.RepaintSelected (canvas.SkiaCanvas, block, location, selection.Start, selection.End, text_colour.ToSKColor ());
         }
 
         /// <summary>
         /// Draws a single line of text.
         /// </summary>
-        public static void DrawTextLine (this SKCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, bool ellipsis = false)
+        public static void DrawTextLine (this RenderCanvas canvas, string text, Rectangle bounds, Control control, ContentAlignment alignment, bool ellipsis = false)
             => DrawText (canvas, text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor, alignment, -1, -1, null, 1, ellipsis, paintOptions: null, direction: TextMeasurer.ReadingDirectionOf (control));
     }
 }

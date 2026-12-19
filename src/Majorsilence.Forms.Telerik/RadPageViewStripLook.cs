@@ -255,7 +255,7 @@ namespace Majorsilence.Forms.Telerik
             var size = view.LogicalToDeviceUnits ((int) Math.Round (PixelSizeOf (font)));
             var text = new Rectangle (bounds.Left + 8, bounds.Top + 4, Math.Max (0, bounds.Width - 13), Math.Max (0, bounds.Height - 10));
 
-            e.Canvas.DrawText (tab.Text, TypefaceOf (font), size, view.LogicalToDeviceUnits (text), colour, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (tab.Text, TypefaceOf (font), size, view.LogicalToDeviceUnits (text), colour, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // A 4 x 8 triangle pointing back or forward, in the middle of its button.

@@ -35,7 +35,7 @@ namespace Majorsilence.Forms.Telerik
                 return;
 
             using var device = e.DeviceSpace ();
-            e.Canvas.FillRectangle (new Rectangle (0, 0, LogicalToDeviceUnits (ClientSize.Width), LogicalToDeviceUnits (ClientSize.Height)), fill.BackColor.ToPaintColor ());
+            e.Render.FillRectangle (new Rectangle (0, 0, LogicalToDeviceUnits (ClientSize.Width), LogicalToDeviceUnits (ClientSize.Height)), fill.BackColor.ToPaintColor ());
         }
     }
 

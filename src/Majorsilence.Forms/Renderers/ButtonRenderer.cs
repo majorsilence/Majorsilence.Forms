@@ -22,13 +22,13 @@ namespace Majorsilence.Forms.Renderers
                 var clip = layout.ImageClip;
                 e.Canvas.Save ();
                 e.Canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
                 e.Canvas.Restore ();
             }
 
             // Draw the focus rectangle
             if (control.Selected && control.ShowFocusCues)
-                e.Canvas.DrawFocusRectangle (layout.Focus, 0);
+                e.Render.DrawFocusRectangle (layout.Focus, 0);
 
             // Draw the text (a Button always interprets the '&' mnemonic prefix).
             if (control.Text.HasValue ())
@@ -61,11 +61,11 @@ namespace Majorsilence.Forms.Renderers
                 var colour = !control.Enabled ? control.DisabledForeColor
                     : control.Style.ForegroundPaintColor ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColor;
 
-                e.Canvas.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
+                e.Render.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
                 return;
             }
 
-            e.Canvas.DrawMnemonicText (control.Text, bounds, control, alignment, maxLines: null, ellipsis: control.AutoEllipsis);
+            e.Render.DrawMnemonicText (control.Text, bounds, control, alignment, maxLines: null, ellipsis: control.AutoEllipsis);
         }
 
         // A FlatStyle.System button is the native control, which draws every line a caption wraps to and places the

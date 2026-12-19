@@ -250,7 +250,7 @@ namespace Majorsilence.Forms
             // Icon (W6 mechanisms): the application's own glyph when it supplied one, else the drawn
             // one below. It was stored and read by nothing, so a branded error icon never appeared.
             if (icon?.GetSKBitmap () is { } bitmap) {
-                e.Canvas.DrawBitmap (bitmap, bounds);
+                e.Render.DrawBitmap (bitmap, bounds);
                 return;
             }
 
@@ -258,18 +258,18 @@ namespace Majorsilence.Forms
             var centre_x = bounds.Left + radius;
             var centre_y = bounds.Top + radius;
 
-            e.Canvas.FillCircle (centre_x, centre_y, radius, ErrorIconColor);
+            e.Render.FillCircle (centre_x, centre_y, radius, ErrorIconColor);
 
             // The bar and the dot of the "!", sized off the icon so they hold at any scale.
             var bar_width = Math.Max (1, bounds.Width / 8);
             var bar_top = bounds.Top + (bounds.Height / 4);
             var bar_height = bounds.Height / 3;
 
-            e.Canvas.FillRectangle (
+            e.Render.FillRectangle (
                 new Rectangle (centre_x - (bar_width / 2), bar_top, bar_width, bar_height),
                 ErrorIconGlyphColor);
 
-            e.Canvas.FillRectangle (
+            e.Render.FillRectangle (
                 new Rectangle (centre_x - (bar_width / 2), bar_top + bar_height + Math.Max (1, bounds.Height / 12), bar_width, bar_width),
                 ErrorIconGlyphColor);
         }

@@ -326,3 +326,31 @@ Checks: the solution builds in Release, and the Windows-only projects compile wi
 `-p:OS=Windows_NT -p:EnableWindowsTargeting=true`. The main suite shows only its 7 known failures, and the
 other suites pass apart from the 2 known Charting failures. ApiDiff reports no new gaps. The Skia inventory
 was regenerated. The allocation gate passes (63 benchmarks against the Stage 0 baseline).
+
+### Step 4: the core's canvas helpers draw on `RenderCanvas`
+
+The core's drawing helpers (`SkiaExtensions` and `SkiaTextExtensions`: `FillRectangle`, `DrawLine`, `DrawText`,
+`DrawBackground`, `DrawBorder`, …) now extend `RenderCanvas`, not `SKCanvas`, and their roughly 450 callers
+in the core and Telerik pass `e.Render`, not `e.Canvas`.
+
+- **Why mixing is safe for now.** `RenderCanvas` is a stateless wrapper over the same `SKCanvas`: it caches no
+  matrix, clip or save count. A paint can therefore still mix helper calls on `e.Render` with raw Skia calls
+  on `e.Canvas` while the raw calls are converted. Where a helper body or a converted variable still needs
+  Skia, it reads `RenderCanvas.SkiaCanvas`. There are 39 such reads, and each is a marked item for the next
+  step.
+- **How the edit was made.** A compiler-driven script found each helper call that no longer bound. It
+  pointed `X.Canvas` at `X.Render`, retyped an `SKCanvas` parameter or local to `RenderCanvas`, and marked
+  a raw call left on a converted variable with `.SkiaCanvas`. `WindowBase.RenderFrame` keeps its `SKCanvas`
+  parameter, because the backends call it until Stage 5. Tests and benchmarks that make their own `SKCanvas`
+  wrap it in a `RenderCanvas`. Where allocation is measured, they create it once (`RenderSeamBenchmarks`,
+  `Skia32BitStackTests`).
+- **Telerik** gained `InternalsVisibleTo` on Drawing.Common, because its renderers now take `RenderCanvas`
+  as the core's do.
+- **No new allocations in `src`.** The paint pipeline already passes each `PaintEventArgs` the back
+  buffer's `RenderCanvas` (Stage 3), and `e.Render` creates one only when none was passed in. The allocation
+  gate passes against the Stage 0 baseline. The suites show only the known failures, and the Windows-only
+  projects compile.
+
+Left for the next step: about 180 raw Skia calls in 36 files, chiefly `DrawRect` with a locally built
+`SKPaint`, plus `Save`, `Restore`, `DrawRoundRect`, `DrawBitmap` and `DrawPath`. Each has a `RenderCanvas`
+counterpart or needs one.

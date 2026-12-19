@@ -66,7 +66,7 @@ namespace Majorsilence.Forms.Tests
             using var bitmap = new SKBitmap (bounds.Width, bounds.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
             using (var canvas = new SKCanvas (bitmap)) {
                 canvas.Clear (SKColors.White);
-                SkiaTextExtensions.DrawText (canvas, text, typeface, 14, bounds, SKColors.Black.ToDrawingColor (), ContentAlignment.TopLeft,
+                SkiaTextExtensions.DrawText (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), text, typeface, 14, bounds, SKColors.Black.ToDrawingColor (), ContentAlignment.TopLeft,
                     -1, -1, null, null, false, null);
             }
             return bitmap.Bytes;

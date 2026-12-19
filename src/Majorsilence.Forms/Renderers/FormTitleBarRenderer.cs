@@ -34,7 +34,7 @@ namespace Majorsilence.Forms.Renderers
             if (width > bounds.Width - (2 * inset))
                 bounds = new System.Drawing.Rectangle (bounds.X + left, bounds.Y, System.Math.Max (0, bounds.Width - left - right), bounds.Height);
 
-            e.Canvas.DrawText (text, Theme.UIFont, font_size, bounds, color, ContentAlignment.MiddleCenter, maxLines: 1, ellipsis: true);
+            e.Render.DrawText (text, Theme.UIFont, font_size, bounds, color, ContentAlignment.MiddleCenter, maxLines: 1, ellipsis: true);
         }
     }
 }

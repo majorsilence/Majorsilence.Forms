@@ -1,4 +1,5 @@
 using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
@@ -91,7 +92,7 @@ namespace Majorsilence.Forms.Telerik
         internal static bool HasStrip (int statusId) => statusId != (int)AppointmentStatus.Busy;
 
         /// <summary>Paints an appointment's block -- background, border and status strip -- and returns the area left for its text.</summary>
-        internal static Rectangle Paint (SKCanvas canvas, Rectangle bounds, Appointment appointment, int scale)
+        internal static Rectangle Paint (RenderCanvas canvas, Rectangle bounds, Appointment appointment, int scale)
         {
             var background = Background (appointment.BackgroundId);
 
@@ -100,7 +101,7 @@ namespace Majorsilence.Forms.Telerik
                     Shader = SKShader.CreateLinearGradient (new SKPoint (bounds.Left, bounds.Top), new SKPoint (bounds.Left, bounds.Bottom),
                         [background.ToSKColor (), NoneGradientEnd.ToSKColor ()], SKShaderTileMode.Clamp),
                 };
-                canvas.DrawRect (bounds.ToSKRect (), paint);
+                canvas.SkiaCanvas.DrawRect (bounds.ToSKRect (), paint);
             } else {
                 canvas.FillRectangle (bounds, background.ToPaintColor ());
             }
@@ -115,10 +116,10 @@ namespace Majorsilence.Forms.Telerik
                     if (appointment.StatusId == (int)AppointmentStatus.Tentative) {
                         canvas.FillRectangle (strip, TentativeHatchBack.ToPaintColor ());
                         canvas.Save ();
-                        canvas.ClipRect (strip.ToSKRect ());
+                        canvas.ClipRect (strip);
                         using var hatch = new SKPaint { Color = status.ToSKColor (), StrokeWidth = scale, IsAntialias = true };
                         for (var y = strip.Top - strip.Width; y < strip.Bottom; y += 4 * scale)
-                            canvas.DrawLine (strip.Left, y + strip.Width, strip.Right, y, hatch);
+                            canvas.SkiaCanvas.DrawLine (strip.Left, y + strip.Width, strip.Right, y, hatch);
                         canvas.Restore ();
                     } else {
                         canvas.FillRectangle (strip, status.ToPaintColor ());

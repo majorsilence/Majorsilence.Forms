@@ -118,13 +118,13 @@ namespace Majorsilence.Forms.Telerik
         private static void FillCaption (Control strip, PaintEventArgs e, Rectangle band)
         {
             if (strip is AutoHideTabStrip || band.Width <= 0 || band.Height <= 0) {
-                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
+                e.Render.FillRectangle (band, Theme.ControlMidColor);
                 return;
             }
 
             var px = strip.LogicalToDeviceUnits (1);
 
-            e.Canvas.FillRectangle (band, CaptionEdge);
+            e.Render.FillRectangle (band, CaptionEdge);
 
             var face = new Rectangle (band.Left, band.Top + px, band.Width, band.Height - px * 2);
 
@@ -358,7 +358,7 @@ namespace Majorsilence.Forms.Telerik
 
                 var buttons = CaptionButtons (strip, shown);
                 var text_right = buttons.Count > 0 ? Device (buttons.Last ().rect).Left : band.Right;
-                e.Canvas.DrawText (Caption (shown), font, deviceFontSize,
+                e.Render.DrawText (Caption (shown), font, deviceFontSize,
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, text_right - band.Left - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
 
@@ -390,8 +390,8 @@ namespace Majorsilence.Forms.Telerik
             // The caption band: the selected window's caption across the top (a tool strip's title).
             if (shape.Caption > 0 && ws.Count > 0) {
                 var band = Device (new Rectangle (client.Left, client.Top, client.Width, shape.Caption));
-                e.Canvas.FillRectangle (band, Theme.ControlMidColor);
-                e.Canvas.DrawText (Caption (selected ?? ws[0]), font, deviceFontSize,
+                e.Render.FillRectangle (band, Theme.ControlMidColor);
+                e.Render.DrawText (Caption (selected ?? ws[0]), font, deviceFontSize,
                     new Rectangle (band.Left + pad, band.Top, Math.Max (0, band.Width - pad), band.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
             }
@@ -420,7 +420,7 @@ namespace Majorsilence.Forms.Telerik
                 e.Canvas.DrawRect (r.Left, r.Top, r.Width, r.Height, w == selected ? selFill : unselFill);
                 e.Canvas.DrawRect (r.Left + 0.5f, r.Top + 0.5f, r.Width - 1, r.Height - 1, border);
 
-                e.Canvas.DrawText (Caption (w), font, deviceFontSize,
+                e.Render.DrawText (Caption (w), font, deviceFontSize,
                     new Rectangle (r.Left + pad, r.Top, Math.Max (0, r.Width - pad - 4), r.Height),
                     fore, ContentAlignment.MiddleLeft, maxLines: 1);
 

@@ -11,7 +11,7 @@ namespace Majorsilence.Forms.Renderers
         protected override void Render (ListBox control, PaintEventArgs e)
         {
             e.Canvas.Save ();
-            e.Canvas.Clip (control.ItemsArea);
+            e.Render.Clip (control.ItemsArea);
 
             // +2: with a sub-row touch-scroll offset item[FirstVisibleIndex] is partly above the top
             // and one extra row peeks in at the bottom. The Clip above trims both.
@@ -27,7 +27,7 @@ namespace Majorsilence.Forms.Renderers
                 var client = control.DeviceClientRectangle;
                 client.Height = control.ScaledItemHeight;
 
-                e.Canvas.DrawFocusRectangle (client, 1);
+                e.Render.DrawFocusRectangle (client, 1);
             }
 
             e.Canvas.Restore ();
@@ -72,15 +72,15 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (selected)
-                e.Canvas.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColor ());
 
             // Draw hover background
             else if (control.ShowHover && control.Items.HoveredIndex == index)
-                e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
+                e.Render.FillRectangle (bounds, Theme.ControlMidColor);
 
             // Draw focus rectangle
             if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == index)
-                e.Canvas.DrawFocusRectangle (bounds, 1);
+                e.Render.DrawFocusRectangle (bounds, 1);
 
             // This fixes text positioning for partially shown items
             bounds.Height = control.ItemHeightDeviceAt (index);
@@ -100,9 +100,9 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (selected && ListBox.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg && control.Enabled)
-                e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, selection_fg, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, selection_fg, ContentAlignment.MiddleLeft, maxLines: 1);
             else
-                e.Canvas.DrawText (text, bounds, control, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (text, bounds, control, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // A row of a combo box's drop-down as upstream's native list draws it (ListBox.PaintsUpstreamDropDown): the
@@ -114,7 +114,7 @@ namespace Majorsilence.Forms.Renderers
             bounds.Height = control.ItemHeightDeviceAt (index);
 
             if (highlighted) {
-                e.Canvas.FillRectangle (bounds, SystemColors.Highlight.ToPaintColor ());
+                e.Render.FillRectangle (bounds, SystemColors.Highlight.ToPaintColor ());
 
                 if (control.UpstreamDropDownFocusCue)
                     DrawUpstreamDropDownFocus (e, bounds, SystemColors.Highlight.ToPaintColor ());
@@ -130,7 +130,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
             }
 
-            e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // Upstream's focus cue in the drop-down, measured: a one-pixel border round the highlighted row, every other
@@ -143,7 +143,7 @@ namespace Majorsilence.Forms.Renderers
             void Dot (int x, int y)
             {
                 if (((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 1)
-                    e.Canvas.FillRectangle (x, y, dot, dot, inverse);
+                    e.Render.FillRectangle (x, y, dot, dot, inverse);
             }
 
             var right = bounds.Right - dot;
@@ -203,7 +203,7 @@ namespace Majorsilence.Forms.Renderers
                     continue;
 
                 var segment_bounds = new Rectangle (x, bounds.Top, bounds.Right - x, bounds.Height);
-                e.Canvas.DrawText (segments[i], font, font_size, segment_bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (segments[i], font, font_size, segment_bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
                 x += (int) Math.Ceiling (TextMeasurer.MeasureText (segments[i], font, font_size).Width);
             }
         }

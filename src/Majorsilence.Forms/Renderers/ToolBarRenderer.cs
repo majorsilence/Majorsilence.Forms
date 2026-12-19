@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Renderers
             // The legacy bar's Divider: a rule along the top edge (W6 mechanisms).
             if (control.LegacyChrome && control.Divider) {
                 var client = control.DeviceClientRectangle;
-                e.Canvas.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColor, Math.Max (1, e.LogicalToDeviceUnits (1)));
+                e.Render.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColor, Math.Max (1, e.LogicalToDeviceUnits (1)));
             }
 
             RenderGrip (control, e);
@@ -73,7 +73,7 @@ namespace Majorsilence.Forms.Renderers
                 var dot_h = Math.Max (1, e.LogicalToDeviceUnits (1));
 
                 for (var x_dot = left; x_dot < right; x_dot += step_h)
-                    e.Canvas.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColor);
+                    e.Render.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColor);
 
                 return;
             }
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Renderers
             var dot = Math.Max (1, e.LogicalToDeviceUnits (1));
 
             for (var y = top; y < bottom; y += step)
-                e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
+                e.Render.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ namespace Majorsilence.Forms.Renderers
 
             // The renderer sees the item first; Handled means it painted the background itself.
             if (!StripRendererBridge.ItemBackground (control, item, e) && !shows_strip)
-                e.Canvas.FillRectangle (item.DeviceBounds, background_color);
+                e.Render.FillRectangle (item.DeviceBounds, background_color);
 
             // ToolBarAppearance.Normal: each button carries a raised 3D border; Flat carries none.
             if (legacy is not null && control.LegacyChrome && control.Appearance == ToolBarAppearance.Normal)
@@ -313,7 +313,7 @@ namespace Majorsilence.Forms.Renderers
                     e.Canvas.Scale (-1, 1, image_rect.Left + image_rect.Width / 2f, 0);
                 }
 
-                e.Canvas.DrawBitmap (image, image_rect, !item.Enabled);
+                e.Render.DrawBitmap (image, image_rect, !item.Enabled);
 
                 if (mirror)
                     e.Canvas.Restore ();
@@ -336,10 +336,10 @@ namespace Majorsilence.Forms.Renderers
                     e.Canvas.Save ();
                     e.Canvas.Translate (centre_x, centre_y);
                     e.Canvas.RotateDegrees (tp.direction == ToolStripTextDirection.Vertical90 ? 90 : 270);
-                    e.Canvas.DrawText (tp.text, item_typeface, font_size, rotated, font_color, ContentAlignment.MiddleCenter);
+                    e.Render.DrawText (tp.text, item_typeface, font_size, rotated, font_color, ContentAlignment.MiddleCenter);
                     e.Canvas.Restore ();
                 } else
-                    e.Canvas.DrawText (tp.text, item_typeface, font_size, text_rect, font_color, text_align);
+                    e.Render.DrawText (tp.text, item_typeface, font_size, text_rect, font_color, text_align);
 
                 // Drawn as a line under the text rather than as a font style, matching
                 // LinkLabelRenderer -- the two link surfaces should not underline differently.
@@ -348,7 +348,7 @@ namespace Majorsilence.Forms.Renderers
                     var thickness = Math.Max (1, e.LogicalToDeviceUnits (1));
                     var y = Math.Min (text_rect.Bottom, run.Y) - thickness;
 
-                    e.Canvas.DrawLine (run.X, y, run.X + run.Width, y, font_color, thickness);
+                    e.Render.DrawLine (run.X, y, run.X + run.Width, y, font_color, thickness);
                 }
             }
 
@@ -420,10 +420,10 @@ namespace Majorsilence.Forms.Renderers
             var top_left = sunken ? Theme.BorderMidColor : Theme.ControlHighColor;
             var bottom_right = sunken ? Theme.ControlHighColor : Theme.BorderMidColor;
 
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
-            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
         }
 
         // The colour a link draws in: ActiveLinkColor while the button is held on it (the strip tracks
@@ -475,13 +475,13 @@ namespace Majorsilence.Forms.Renderers
         private static void DrawSeparatorRule (ToolBar control, MenuItem item, PaintEventArgs e)
         {
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Render.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         // The font an item on a ported app's plain ToolStrip is measured and drawn in: its own or its strip's, else upstream's

@@ -1,5 +1,6 @@
 using System.Drawing;
 using Majorsilence.Forms.SpellCheck;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
 
@@ -33,26 +34,26 @@ namespace Majorsilence.Forms.Renderers
             control.UpdateScrollBars (laid_out.MeasuredWidth, laid_out.MeasuredHeight);
 
             e.Canvas.Save ();
-            e.Canvas.Clip (control.PaddedClientRectangle);
+            e.Render.Clip (control.PaddedClientRectangle);
 
             if (text.Length > 0)
-                laid_out.Paint (e.Canvas, GetTextOrigin (control), GetTextSelection (control));
+                laid_out.Paint (e.Render, GetTextOrigin (control), GetTextSelection (control));
 
             // Only tokenizes/looks up misspellings when a checker is attached to this control (the
             // attachment dictionary lookup is the only cost otherwise) - see TextBoxSpellCheck.
             if (control.Text.Length > 0 && TextBoxSpellCheck.GetSpellChecker (control) != null)
-                DrawMisspellingSquiggles (control, e.Canvas);
+                DrawMisspellingSquiggles (control, e.Render);
 
             if (control.Selected) {
                 var caret = control.CaretRectangle (GetCursorIndex (control));
-                e.Canvas.DrawRectangle (caret, Theme.ForegroundColor);
+                e.Render.DrawRectangle (caret, Theme.ForegroundColor);
             }
 
             e.Canvas.Restore ();
         }
 
         // Draws a wavy red underline beneath each misspelled word currently in the TextBox's text.
-        private static void DrawMisspellingSquiggles (TextBox control, SKCanvas canvas)
+        private static void DrawMisspellingSquiggles (TextBox control, RenderCanvas canvas)
         {
             var ranges = TextBoxSpellCheck.GetMisspelledRanges (control);
 

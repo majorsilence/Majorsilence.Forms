@@ -425,7 +425,7 @@ namespace Majorsilence.Forms
                         ControlPaint.DrawRestoreGlyph (e, glyph_bounds);
                         break;
                     case TitleBarButtonGlyph.Help:
-                        e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
+                        e.Render.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
                             Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
                         break;
                 }

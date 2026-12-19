@@ -21,7 +21,7 @@ namespace Majorsilence.Forms
                         var x = rectangle.X + (rectangle.Width / 2) - e.LogicalToDeviceUnits (2);
 
                         for (var i = 0; i < lines; i++)
-                            e.Canvas.DrawLine (x + i, y - i, x + i, y + i + 1, color);
+                            e.Render.DrawLine (x + i, y - i, x + i, y + i + 1, color);
 
                         break;
                     }
@@ -30,7 +30,7 @@ namespace Majorsilence.Forms
                         var x = rectangle.X + (rectangle.Width / 2);
 
                         for (var i = 0; i < lines; i++)
-                            e.Canvas.DrawLine (x - i, y + i, x + i + 1, y + i, color);
+                            e.Render.DrawLine (x - i, y + i, x + i + 1, y + i, color);
 
                         break;
                     }
@@ -39,7 +39,7 @@ namespace Majorsilence.Forms
                         var x = rectangle.X + (rectangle.Width / 2) - e.LogicalToDeviceUnits (1);
 
                         for (var i = 0; i < lines; i++)
-                            e.Canvas.DrawLine (x + i, y - (lines - 1 - i), x + i, y + lines - i, color);
+                            e.Render.DrawLine (x + i, y - (lines - 1 - i), x + i, y + lines - i, color);
 
                         break;
                     }
@@ -48,7 +48,7 @@ namespace Majorsilence.Forms
                         var x = rectangle.X + (rectangle.Width / 2);
 
                         for (var i = 0; i < lines; i++)
-                            e.Canvas.DrawLine (x - (lines - 1 - i), y + i, x + lines - i, y + i, color);
+                            e.Render.DrawLine (x - (lines - 1 - i), y + i, x + lines - i, y + i, color);
 
                         break;
                     }
@@ -71,7 +71,7 @@ namespace Majorsilence.Forms
             var unit_1 = e.LogicalToDeviceUnits (1);
 
             // Draw the border
-            e.Canvas.DrawRectangle (rectangle, color.ToPaintColor (), unit_1);
+            e.Render.DrawRectangle (rectangle, color.ToPaintColor (), unit_1);
 
             // Draw the checked glyph if needed
             if (state == CheckState.Checked) {
@@ -79,7 +79,7 @@ namespace Majorsilence.Forms
                 var unit_5 = e.LogicalToDeviceUnits (5);
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, rectangle.Top + 1 + unit_2, rectangle.Width - unit_5, rectangle.Height - unit_5);
 
-                e.Canvas.FillRectangle (fill_bounds, color.ToPaintColor ());
+                e.Render.FillRectangle (fill_bounds, color.ToPaintColor ());
             }
 
             // Draw the indeterminate glyph if needed
@@ -90,7 +90,7 @@ namespace Majorsilence.Forms
 
                 var fill_bounds = new Rectangle (rectangle.Left + 1 + unit_2, center_y, rectangle.Width - unit_5, unit_1 + unit_2);
 
-                e.Canvas.FillRectangle (fill_bounds, color.ToPaintColor ());
+                e.Render.FillRectangle (fill_bounds, color.ToPaintColor ());
             }
         }
 
@@ -99,8 +99,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
-            e.Canvas.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
+            e.Render.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -132,7 +132,7 @@ namespace Majorsilence.Forms
                 rectangle.Height - offset);
 
             // Draw "front" "window"
-            e.Canvas.DrawRectangle (front, color);
+            e.Render.DrawRectangle (front, color);
 
             // Draw "back" "window"
             using var path = new SKPath ();
@@ -143,7 +143,7 @@ namespace Majorsilence.Forms
             path.LineTo (back.Right, back.Bottom);
             path.LineTo (front.Right, back.Bottom);
 
-            e.Canvas.DrawPath (path, color);
+            e.Render.DrawPath (path, color);
         }
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Canvas.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
         }
 
         /// <summary>
@@ -171,10 +171,10 @@ namespace Majorsilence.Forms
                                state == CheckState.Checked ? Theme.AccentColor2 :
                                Theme.BorderLowColor;
 
-            e.Canvas.DrawCircle (origin.X, origin.Y, outer_radius, border_color, e.LogicalToDeviceUnits (1));
+            e.Render.DrawCircle (origin.X, origin.Y, outer_radius, border_color, e.LogicalToDeviceUnits (1));
 
             if (state == CheckState.Checked)
-                e.Canvas.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColor : Theme.AccentColor2);
+                e.Render.FillCircle (origin.X, origin.Y, inner_radius, disabled ? Theme.ForegroundDisabledColor : Theme.AccentColor2);
         }
 
         // ── Upstream's glyphs ──────────────────────────────────────────────────────

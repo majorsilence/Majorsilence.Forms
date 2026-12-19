@@ -21,7 +21,7 @@ namespace Majorsilence.Forms.Renderers
                 var text_area = control.PaddedClientRectangle;
                 text_area.Width = System.Math.Max (0, text_area.Width - control.ScaledGripWidth);
 
-                e.Canvas.DrawText (control.Text, text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (control.Text, text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);
             } else {
                 control.LayoutPanels ();
 
@@ -42,7 +42,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             e.Canvas.Save ();
-            e.Canvas.Clip (bounds);
+            e.Render.Clip (bounds);
 
             RenderPanelBorder (panel, bounds, e);
 
@@ -65,10 +65,10 @@ namespace Majorsilence.Forms.Renderers
             var top_left = sunken ? Theme.BorderMidColor : Theme.ControlHighColor;
             var bottom_right = sunken ? Theme.ControlHighColor : Theme.BorderMidColor;
 
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
-            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
         }
 
         /// <summary>Draws the panel's icon and its text, aligned as the panel asks.</summary>
@@ -81,7 +81,7 @@ namespace Majorsilence.Forms.Renderers
                 var side = System.Math.Min (e.LogicalToDeviceUnits (panel.Icon.Height), bounds.Height - inset * 2);
                 var icon_bounds = new Rectangle (content.Left, bounds.Top + (bounds.Height - side) / 2, side, side);
 
-                e.Canvas.DrawBitmap (icon, icon_bounds);
+                e.Render.DrawBitmap (icon, icon_bounds);
 
                 content = new Rectangle (icon_bounds.Right + inset, content.Top, System.Math.Max (0, content.Right - icon_bounds.Right - inset), content.Height);
             }
@@ -92,7 +92,7 @@ namespace Majorsilence.Forms.Renderers
                 _ => ContentAlignment.MiddleLeft,
             };
 
-            e.Canvas.DrawText (panel.Text, content, control, alignment, maxLines: 1);
+            e.Render.DrawText (panel.Text, content, control, alignment, maxLines: 1);
         }
 
         /// <summary>Draws the diagonal dot grip in the trailing corner.</summary>
@@ -108,7 +108,7 @@ namespace Majorsilence.Forms.Renderers
                     var x = client.Right - step * (run + 1) + step * n;
                     var y = client.Bottom - step * (n + 1);
 
-                    e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
+                    e.Render.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
                 }
             }
         }

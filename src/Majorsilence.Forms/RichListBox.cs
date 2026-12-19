@@ -204,7 +204,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnDrawItem (DrawItemEventArgs e)
         {
-            var canvas = e.Graphics.Canvas;
+            var canvas = e.Graphics.Render;
             if (canvas is null || e.Index < 0 || e.Index >= Items.Count) {
                 base.OnDrawItem (e);
                 return;
@@ -224,10 +224,10 @@ namespace Majorsilence.Forms
             var rect = new SKRect (card.Left, card.Top, card.Right, card.Bottom);
 
             using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = fill.ToSKColor () })
-                canvas.DrawRoundRect (rect, radius, radius, paint);
+                canvas.SkiaCanvas.DrawRoundRect (rect, radius, radius, paint);
             using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1)), Color = edge.ToSKColor () }) {
                 rect.Inflate (-0.5f, -0.5f);
-                canvas.DrawRoundRect (rect, radius, radius, paint);
+                canvas.SkiaCanvas.DrawRoundRect (rect, radius, radius, paint);
             }
 
             // The text, laid out at the same logical width the height was measured at, then scaled to device pixels.

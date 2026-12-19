@@ -33,7 +33,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.Selected && control.ShowFocusCues && control.FocusLink is not null) {
                 foreach (var bounds in control.FocusLink.VisualBounds)
-                    e.Canvas.DrawFocusRectangle (bounds);
+                    e.Render.DrawFocusRectangle (bounds);
             }
         }
 
@@ -58,7 +58,7 @@ namespace Majorsilence.Forms.Renderers
         private static void DrawImage (LinkLabel control, PaintEventArgs e, LinkLabelTextLayout layout)
         {
             if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
         }
 
         private void DrawTextRuns (LinkLabel control, PaintEventArgs e, LinkLabelTextLayout layout)
@@ -98,7 +98,7 @@ namespace Majorsilence.Forms.Renderers
                         if (control.ShouldUnderline (link)) {
                             var underline_offset = Math.Max (1, control.LogicalToDeviceUnits (1));
                             var underline_y = bounds.Bottom - underline_offset;
-                            e.Canvas.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, paint.Color.ToDrawingColor ());
+                            e.Render.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, paint.Color.ToDrawingColor ());
                         }
                     } else {
                         paint.Color = (control.Enabled

@@ -355,10 +355,10 @@ namespace Majorsilence.Forms.Telerik
                     e.Canvas.Save ();
                     e.Canvas.Translate (d.Right, d.Top);
                     e.Canvas.RotateDegrees (90);
-                    e.Canvas.DrawText (text, font, font_size, new Rectangle (0, 0, d.Height, d.Width), fore, ContentAlignment.MiddleCenter, maxLines: 1);
+                    e.Render.DrawText (text, font, font_size, new Rectangle (0, 0, d.Height, d.Width), fore, ContentAlignment.MiddleCenter, maxLines: 1);
                     e.Canvas.Restore ();
                 } else {
-                    e.Canvas.DrawText (text, font, font_size, d, fore, ContentAlignment.MiddleCenter, maxLines: 1);
+                    e.Render.DrawText (text, font, font_size, d, fore, ContentAlignment.MiddleCenter, maxLines: 1);
                 }
             }
         }

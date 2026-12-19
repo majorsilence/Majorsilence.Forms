@@ -140,7 +140,7 @@ public class W6InitAndOverloadTests
         using var canvas = new SKCanvas (surface);
         canvas.Clear (SKColors.White);
 
-        TextRenderer.DrawText (canvas, "hello", Theme.UIFont, new Rectangle (0, 0, 120, 30), SKColors.Black.ToDrawingColor ());
+        TextRenderer.DrawText (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), "hello", Theme.UIFont, new Rectangle (0, 0, 120, 30), SKColors.Black.ToDrawingColor ());
         canvas.Flush ();
 
         var ink = 0;
@@ -151,7 +151,7 @@ public class W6InitAndOverloadTests
                     ink++;
 
         Assert.True (ink > 0, "the canvas overload drew nothing");
-        Assert.Throws<ArgumentNullException> (() => TextRenderer.DrawText ((SKCanvas) null!, "x", Theme.UIFont, Rectangle.Empty, SKColors.Black.ToDrawingColor ()));
+        Assert.Throws<ArgumentNullException> (() => TextRenderer.DrawText ((Majorsilence.Forms.Drawing.Rendering.RenderCanvas) null!, "x", Theme.UIFont, Rectangle.Empty, SKColors.Black.ToDrawingColor ()));
     }
 
     [Fact]

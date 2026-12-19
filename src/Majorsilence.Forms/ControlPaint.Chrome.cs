@@ -558,8 +558,8 @@ namespace Majorsilence.Forms
             };
 
             // Top and left.
-            e.Canvas.DrawLine (bounds.X, bounds.Y, bounds.Right, bounds.Y, top_left);
-            e.Canvas.DrawLine (bounds.X, bounds.Y, bounds.X, bounds.Bottom, top_left);
+            e.Render.DrawLine (bounds.X, bounds.Y, bounds.Right, bounds.Y, top_left);
+            e.Render.DrawLine (bounds.X, bounds.Y, bounds.X, bounds.Bottom, top_left);
 
             var doubled = borderStyle is TableLayoutPanelCellBorderStyle.InsetDouble
                               or TableLayoutPanelCellBorderStyle.OutsetDouble
@@ -569,8 +569,8 @@ namespace Majorsilence.Forms
                 return;
 
             // The second line of a *Double style, in the opposite colour, one pixel in.
-            e.Canvas.DrawLine (bounds.X + 1, bounds.Y + 1, bounds.Right - 1, bounds.Y + 1, bottom_right);
-            e.Canvas.DrawLine (bounds.X + 1, bounds.Y + 1, bounds.X + 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.X + 1, bounds.Y + 1, bounds.Right - 1, bounds.Y + 1, bottom_right);
+            e.Render.DrawLine (bounds.X + 1, bounds.Y + 1, bounds.X + 1, bounds.Bottom - 1, bottom_right);
         }
 
     }

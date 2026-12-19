@@ -254,8 +254,8 @@ namespace Majorsilence.Forms
                 var margin = new Rectangle (PaddedClientRectangle.Left, PaddedClientRectangle.Top,
                     ScaledSelectionMargin, PaddedClientRectangle.Height);
 
-                e.Canvas.FillRectangle (margin, Theme.ControlMidColor);
-                e.Canvas.DrawLine (margin.Right - 1, margin.Top, margin.Right - 1, margin.Bottom, Theme.BorderLowColor);
+                e.Render.FillRectangle (margin, Theme.ControlMidColor);
+                e.Render.DrawLine (margin.Right - 1, margin.Top, margin.Right - 1, margin.Bottom, Theme.BorderLowColor);
             }
 
             CheckContentsResized ();

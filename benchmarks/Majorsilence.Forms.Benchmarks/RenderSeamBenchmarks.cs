@@ -24,6 +24,8 @@ public class RenderSeamBenchmarks
 
     private SKBitmap rawBitmap = null!;
     private SKCanvas rawCanvas = null!;
+    // The core's text helper takes a RenderCanvas since #686 stage 4: one over rawCanvas, made once.
+    private RenderCanvas rawRender = null!;
     private RenderSurface surface = null!;
     private Font font = null!;
     private Bitmap logo = null!;
@@ -51,6 +53,7 @@ public class RenderSeamBenchmarks
     {
         rawBitmap = new SKBitmap (new SKImageInfo (Size, Size, SKColorType.Bgra8888, SKAlphaType.Premul));
         rawCanvas = new SKCanvas (rawBitmap);
+        rawRender = new RenderCanvas (rawCanvas);
         surface = new RenderSurface (Size, Size);
         font = new Font ("Arial", 12);
         gradient = new LinearGradientBrush (new RectangleF (0, 0, 100, 40), Color.SteelBlue, Color.White, 0f);
@@ -159,7 +162,7 @@ public class RenderSeamBenchmarks
         var typeface = font.GetSKTypeface ();
         var skColor = SystemColorPalette.ToSKColor (color);
         for (var i = 0; i < Iterations / 10; i++)
-            rawCanvas.DrawText ("Customer 4821 \u00e9t\u00e9 \u65e5\u672c", typeface, 16,
+            rawRender.DrawText ("Customer 4821 \u00e9t\u00e9 \u65e5\u672c", typeface, 16,
                 new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20), skColor.ToDrawingColor (), ContentAlignment.TopLeft);
     }
 
@@ -167,12 +170,12 @@ public class RenderSeamBenchmarks
     public void RichText_Seam ()
     {
         for (var i = 0; i < Iterations / 10; i++)
-            SeamTextBlock (rawCanvas, "Customer 4821 \u00e9t\u00e9 \u65e5\u672c", font, color,
+            SeamTextBlock (rawRender, "Customer 4821 \u00e9t\u00e9 \u65e5\u672c", font, color,
                 new System.Drawing.Rectangle (i % 300, (i * 7) % 450, 1 << 20, 1 << 20));
     }
 
     [System.Runtime.CompilerServices.MethodImpl (System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void SeamTextBlock (SKCanvas canvas, string text, Font font, Color color, System.Drawing.Rectangle bounds)
+    private static void SeamTextBlock (RenderCanvas canvas, string text, Font font, Color color, System.Drawing.Rectangle bounds)
         => canvas.DrawText (text, font.GetSKTypeface (), (int)Math.Round (font.PixelSize), bounds,
             SystemColorPalette.Resolve (color), ContentAlignment.TopLeft);
 

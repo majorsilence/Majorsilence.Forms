@@ -27,7 +27,7 @@ namespace Majorsilence.Forms.Renderers
             e.Canvas.Save ();
 
             if (!arrow_band.IsEmpty)
-                e.Canvas.Clip (new Rectangle (0, 0, arrow_band.Left, control.DeviceClientRectangle.Height));
+                e.Render.Clip (new Rectangle (0, 0, arrow_band.Left, control.DeviceClientRectangle.Height));
 
             if (owner?.IsOwnerDrawn == true) {
                 RenderOwnerDrawn (owner, control, e);
@@ -100,7 +100,7 @@ namespace Majorsilence.Forms.Renderers
                 DrawUpstreamCaption (control, selected, b, e);
 
                 if (control.Selected && control.ShowFocusCues)
-                    e.Canvas.DrawFocusRectangle (Rectangle.Inflate (b, -e.LogicalToDeviceUnits (2), -e.LogicalToDeviceUnits (2)), e.LogicalToDeviceUnits (1));
+                    e.Render.DrawFocusRectangle (Rectangle.Inflate (b, -e.LogicalToDeviceUnits (2), -e.LogicalToDeviceUnits (2)), e.LogicalToDeviceUnits (1));
             }
         }
 
@@ -139,7 +139,7 @@ namespace Majorsilence.Forms.Renderers
                 DrawUpstreamCaption (control, selected, b, e);
 
                 if (control.Selected && control.ShowFocusCues)
-                    e.Canvas.DrawFocusRectangle (Rectangle.Inflate (b, -e.LogicalToDeviceUnits (2), -e.LogicalToDeviceUnits (2)), e.LogicalToDeviceUnits (1));
+                    e.Render.DrawFocusRectangle (Rectangle.Inflate (b, -e.LogicalToDeviceUnits (2), -e.LogicalToDeviceUnits (2)), e.LogicalToDeviceUnits (1));
             }
         }
 
@@ -182,11 +182,11 @@ namespace Majorsilence.Forms.Renderers
                 var left = bounds.Left + control.LogicalToDeviceUnits (control.OwnerTabControl?.EffectiveTabPadding.X ?? 0);
                 var image_bounds = new Rectangle (left, bounds.Top + ((bounds.Height - size.Height) / 2), size.Width, size.Height);
 
-                e.Canvas.DrawBitmap (image, image_bounds, !item.Enabled || !control.Enabled);
+                e.Render.DrawBitmap (image, image_bounds, !item.Enabled || !control.Enabled);
                 text_bounds = Rectangle.FromLTRB (image_bounds.Right + control.LogicalToDeviceUnits (TabStripItem.IMAGE_TEXT_GAP), bounds.Top, bounds.Right, bounds.Bottom);
             }
 
-            e.Canvas.DrawText (item.Text, control.GetEffectiveFont (), font_size, text_bounds, colour, ContentAlignment.MiddleCenter, maxLines: 1);
+            e.Render.DrawText (item.Text, control.GetEffectiveFont (), font_size, text_bounds, colour, ContentAlignment.MiddleCenter, maxLines: 1);
         }
 
         /// <summary>Draws the scroll arrows of an overflowing single-row strip (W6 mechanisms).</summary>
@@ -195,7 +195,7 @@ namespace Majorsilence.Forms.Renderers
             if (band.IsEmpty)
                 return;
 
-            e.Canvas.FillRectangle (band, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (band, control.GetEffectiveBackgroundColor ());
 
             var colour = control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
             var size = e.LogicalToDeviceUnits (4);
@@ -272,24 +272,24 @@ namespace Majorsilence.Forms.Renderers
             var appearance = control.OwnerTabControl?.Appearance ?? TabAppearance.Normal;
 
             if (item_style.TryGetBackgroundColor () is { } item_bg)
-                e.Canvas.FillRectangle (bounds, item_bg);
+                e.Render.FillRectangle (bounds, item_bg);
             else if (appearance != TabAppearance.Normal && item.Selected)
-                e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
+                e.Render.FillRectangle (bounds, Theme.ControlLowColor);
 
             if (appearance == TabAppearance.Buttons) {
                 var frame = Rectangle.Inflate (bounds, -e.LogicalToDeviceUnits (1), -e.LogicalToDeviceUnits (1));
                 var top_left = item.Selected ? Theme.BorderMidColor : Theme.ControlHighColor;
                 var bottom_right = item.Selected ? Theme.ControlHighColor : Theme.BorderMidColor;
 
-                e.Canvas.DrawLine (frame.Left, frame.Top, frame.Right - 1, frame.Top, top_left);
-                e.Canvas.DrawLine (frame.Left, frame.Top, frame.Left, frame.Bottom - 1, top_left);
-                e.Canvas.DrawLine (frame.Left, frame.Bottom - 1, frame.Right - 1, frame.Bottom - 1, bottom_right);
-                e.Canvas.DrawLine (frame.Right - 1, frame.Top, frame.Right - 1, frame.Bottom - 1, bottom_right);
+                e.Render.DrawLine (frame.Left, frame.Top, frame.Right - 1, frame.Top, top_left);
+                e.Render.DrawLine (frame.Left, frame.Top, frame.Left, frame.Bottom - 1, top_left);
+                e.Render.DrawLine (frame.Left, frame.Bottom - 1, frame.Right - 1, frame.Bottom - 1, bottom_right);
+                e.Render.DrawLine (frame.Right - 1, frame.Top, frame.Right - 1, frame.Bottom - 1, bottom_right);
             }
 
             // Draw focus rectangle
             if (control.Selected && control.ShowFocusCues && control.Tabs.FocusedIndex == control.Tabs.IndexOf (item))
-                e.Canvas.DrawFocusRectangle (bounds, e.LogicalToDeviceUnits (1));
+                e.Render.DrawFocusRectangle (bounds, e.LogicalToDeviceUnits (1));
 
             // Draw with the strip's ambient effective font -- the same resolution
             // TabStripItem.GetPreferredSize measures with, so text always fits its tab. Selection
@@ -314,7 +314,7 @@ namespace Majorsilence.Forms.Renderers
                 var left = bounds.Left + control.LogicalToDeviceUnits (item.Padding.Left);
                 var image_bounds = new Rectangle (left, bounds.Top + ((bounds.Height - size.Height) / 2), size.Width, size.Height);
 
-                e.Canvas.DrawBitmap (image, image_bounds, !item.Enabled || !control.Enabled);
+                e.Render.DrawBitmap (image, image_bounds, !item.Enabled || !control.Enabled);
 
                 text_bounds = Rectangle.FromLTRB (image_bounds.Right + control.LogicalToDeviceUnits (TabStripItem.IMAGE_TEXT_GAP),
                     bounds.Top, bounds.Right, bounds.Bottom);
@@ -325,7 +325,7 @@ namespace Majorsilence.Forms.Renderers
                 text_bounds = Rectangle.FromLTRB (text_bounds.Left + lead, text_bounds.Top, text_bounds.Right - lead, text_bounds.Bottom);
             }
 
-            e.Canvas.DrawText (item.Text, font, font_size, text_bounds, font_color, control.ItemTextAlign, maxLines: 1);
+            e.Render.DrawText (item.Text, font, font_size, text_bounds, font_color, control.ItemTextAlign, maxLines: 1);
 
             if (item.Selected && appearance == TabAppearance.Normal) {
                 var underline = TabStrip.DefaultSelectedItemStyle.Border.Bottom;
@@ -334,7 +334,7 @@ namespace Majorsilence.Forms.Renderers
                 var highlight_bounds = new Rectangle (bounds.Left + highlight_padding, bounds.Bottom - highlight_height, bounds.Width - (2 * highlight_padding), highlight_height);
 
                 if (highlight_height > 0)
-                    e.Canvas.FillRectangle (highlight_bounds, underline.GetColor ().ToPaintColor ());
+                    e.Render.FillRectangle (highlight_bounds, underline.GetColor ().ToPaintColor ());
             }
         }
     }

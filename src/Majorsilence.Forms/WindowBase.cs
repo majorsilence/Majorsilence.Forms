@@ -885,7 +885,7 @@ namespace Majorsilence.Forms
             using (e.LogicalSpace ())
                 OnPaintBackground (e);
 
-            canvas.DrawBorder (new System.Drawing.Rectangle (0, 0, physW, physH), CurrentStyle);
+            e.Render.DrawBorder (new System.Drawing.Rectangle (0, 0, physW, physH), CurrentStyle);
 
             using (e.LogicalSpace ()) {
                 // The client area is the origin and the clip, as upstream's WM_PAINT DC is for a Form
@@ -2601,7 +2601,7 @@ namespace Majorsilence.Forms
         {
             // The window's own background, drawn as it always was; overrides draw in logical units.
             using var device = e.DeviceSpace ();
-            e.Canvas.DrawBackground (Bounds, CurrentStyle);
+            e.Render.DrawBackground (Bounds, CurrentStyle);
         }
 
         /// <summary>Raises the Shown event.</summary>

@@ -343,7 +343,7 @@ namespace Majorsilence.Forms.Telerik
             using var device = e.DeviceSpace ();   // laid out in device pixels (EVT-37)
 
             if (_rows.Count == 0) {
-                e.Canvas.DrawText ("No appointments.", DeviceClientRectangle, this, ContentAlignment.MiddleCenter);
+                e.Render.DrawText ("No appointments.", DeviceClientRectangle, this, ContentAlignment.MiddleCenter);
                 return;
             }
 
@@ -357,26 +357,26 @@ namespace Majorsilence.Forms.Telerik
                 var culture = Culture;
 
                 if (appointment is null) {
-                    e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
+                    e.Render.FillRectangle (bounds, Theme.ControlMidColor);
                     var text_bounds = bounds;
                     text_bounds.Inflate (-6, 0);
-                    e.Canvas.DrawText (day.ToString ("D", culture), text_bounds, this, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Render.DrawText (day.ToString ("D", culture), text_bounds, this, ContentAlignment.MiddleLeft, maxLines: 1);
                 } else {
                     var row_bounds = bounds;
                     row_bounds.Inflate (-6, -2);
 
                     var time_bounds = new Rectangle (row_bounds.Left, row_bounds.Top, 130, row_bounds.Height);
                     var text = $"{appointment.Start.ToString ("t", culture)} - {appointment.End.ToString ("t", culture)}";
-                    e.Canvas.DrawText (text, time_bounds, this, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Render.DrawText (text, time_bounds, this, ContentAlignment.MiddleLeft, maxLines: 1);
 
                     // The appointment itself is a block drawn as Telerik draws one: its background, border and status strip.
                     var block = new Rectangle (time_bounds.Right + 8, row_bounds.Top, Math.Max (0, row_bounds.Width - time_bounds.Width - 8), row_bounds.Height);
-                    var summary_bounds = AppointmentStyles.Paint (e.Canvas, block, appointment, Math.Max (1, (int)Math.Round (Scaling)));
+                    var summary_bounds = AppointmentStyles.Paint (e.Render, block, appointment, Math.Max (1, (int)Math.Round (Scaling)));
                     summary_bounds.Inflate (-3, 0);
-                    e.Canvas.DrawText (appointment.Summary, this.GetEffectiveFont (), LogicalToDeviceUnits (this.GetEffectiveFontSize ()), summary_bounds,
+                    e.Render.DrawText (appointment.Summary, this.GetEffectiveFont (), LogicalToDeviceUnits (this.GetEffectiveFontSize ()), summary_bounds,
                         System.Drawing.Color.FromArgb (0, 0, 0), ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
 
-                    e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColor);
+                    e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, Theme.BorderLowColor);
                 }
             }
         }

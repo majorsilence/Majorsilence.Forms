@@ -60,7 +60,7 @@ namespace Majorsilence.Forms.Tests
             using var viaCanvas = Draw (g => { });
             using (var canvas = new SKCanvas (viaCanvas)) {
                 canvas.Clear (SKColors.White);
-                canvas.DrawText (Chinese, font.GetSKTypeface (), (int)System.Math.Round (font.PixelSize),
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawText (Chinese, font.GetSKTypeface (), (int)System.Math.Round (font.PixelSize),
                     new Rectangle (4, 4, 1 << 20, 1 << 20), System.Drawing.Color.FromArgb (0, 0, 0), ContentAlignment.TopLeft);
                 canvas.Flush ();
             }

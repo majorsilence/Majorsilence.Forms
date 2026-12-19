@@ -1955,14 +1955,14 @@ namespace Majorsilence.Forms
 
                     e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
                     e.Canvas.Restore ();
-                    e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                    e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
                     continue;
                 }
 
                 e.Canvas.DrawBitmap (buffer.Bitmap, left, top, ChildPaint (control));
 
                 // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
-                e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
             }
         }
 
@@ -2032,16 +2032,16 @@ namespace Majorsilence.Forms
                 return;
             }
 
-            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, GetEffectiveBackgroundColor ());
+            e.Render.DrawBackground (ScaledBounds, CurrentStyle, GetEffectiveBackgroundColor ());
 
             if (BackgroundImage is not null)
                 PaintBackgroundImage (e);
 
             // As for the background: upstream's frame colour for this type when the control has none of its own.
             if (Style.Border.Color is null && UpstreamDefaultBorderColor is { } frame)
-                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
+                e.Render.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
             else
-                e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
+                e.Render.DrawBorder (ScaledBounds, CurrentStyle);
         }
 
         /// <summary>

@@ -311,12 +311,12 @@ namespace Majorsilence.Forms.Tests
 
             using (var canvas = new SKCanvas (one)) {
                 canvas.Clear (SKColors.White);
-                canvas.DrawTextBlock (document.GetTextBlock (), new Point (4, 3), selection);
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawTextBlock (document.GetTextBlock (), new Point (4, 3), selection);
             }
 
             using (var canvas = new SKCanvas (many)) {
                 canvas.Clear (SKColors.White);
-                document.GetLayout ().Paint (canvas, new Point (4, 3), selection);
+                document.GetLayout ().Paint (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), new Point (4, 3), selection);
             }
 
             var different = 0;

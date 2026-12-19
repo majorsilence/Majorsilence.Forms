@@ -408,7 +408,7 @@ namespace Majorsilence.Forms
             var inset = LogicalToDeviceUnits (8);
             var bounds = new Rectangle (inset, ScaledHeight / 2, Math.Max (0, ScaledWidth - (inset * 2)), ScaledHeight / 2);
 
-            e.Canvas.DrawText (Description!, GetEffectiveFont (), LogicalToDeviceUnits (GetEffectiveFontSize ()),
+            e.Render.DrawText (Description!, GetEffectiveFont (), LogicalToDeviceUnits (GetEffectiveFontSize ()),
                 bounds, GetEffectiveForegroundColor (), ContentAlignment.TopLeft, maxLines: 2);
         }
     }
@@ -429,7 +429,7 @@ namespace Majorsilence.Forms
             var box = new Rectangle (0, 0, ScaledWidth, ScaledHeight);
 
             if (Image is { } image)
-                e.Canvas.DrawBitmap (image, box);
+                e.Render.DrawBitmap (image, box);
             else if (Glyph is { } glyph)
                 Renderers.MessageGlyphs.Draw (e.Canvas, glyph, box);
         }

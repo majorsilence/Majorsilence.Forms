@@ -30,16 +30,16 @@ namespace Majorsilence.Forms.Renderers
                         // Anchored at the padded client origin, inside border and padding (upstream
                         // PictureBox.ImageRectangleFromSizeMode starts from the deflated client
                         // rectangle for every mode). Drawn at 0,0 the image overlapped both (SMP-25).
-                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X, client.Y, natural.Width, natural.Height), !control.Enabled);
+                        e.Render.DrawBitmap (control.SKImage, new Rectangle (client.X, client.Y, natural.Width, natural.Height), !control.Enabled);
                         break;
                     case PictureBoxSizeMode.StretchImage:
-                        e.Canvas.DrawBitmap (control.SKImage, client, !control.Enabled);
+                        e.Render.DrawBitmap (control.SKImage, client, !control.Enabled);
                         break;
                     // CenterImage and Zoom centre within the PADDED client rectangle, so its origin is
                     // part of the position; measuring from 0 instead pushed a padded image up and to the
                     // left by the padding.
                     case PictureBoxSizeMode.CenterImage:
-                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X + (client.Width / 2) - (natural.Width / 2), client.Y + (client.Height / 2) - (natural.Height / 2), natural.Width, natural.Height), !control.Enabled);
+                        e.Render.DrawBitmap (control.SKImage, new Rectangle (client.X + (client.Width / 2) - (natural.Width / 2), client.Y + (client.Height / 2) - (natural.Height / 2), natural.Width, natural.Height), !control.Enabled);
                         break;
                     case PictureBoxSizeMode.Zoom:
                         Size image_size;
@@ -49,14 +49,14 @@ namespace Majorsilence.Forms.Renderers
                         else
                             image_size = new Size ((control.SKImage.Width * client.Height) / control.SKImage.Height, client.Height);
 
-                        e.Canvas.DrawBitmap (control.SKImage, new Rectangle (client.X + (client.Width / 2) - (image_size.Width / 2), client.Y + (client.Height / 2) - (image_size.Height / 2), image_size.Width, image_size.Height), !control.Enabled);
+                        e.Render.DrawBitmap (control.SKImage, new Rectangle (client.X + (client.Width / 2) - (image_size.Width / 2), client.Y + (client.Height / 2) - (image_size.Height / 2), image_size.Width, image_size.Height), !control.Enabled);
                         break;
                 }
             } else if (control.IsErrored) {
                 var client = control.PaddedClientRectangle;
 
-                e.Canvas.DrawLine (client.Left, client.Top, client.Right, client.Bottom, Theme.WarningHighlightColor, control.LogicalToDeviceUnits (2));
-                e.Canvas.DrawLine (client.Left, client.Bottom, client.Right, client.Top, Theme.WarningHighlightColor, control.LogicalToDeviceUnits (2));
+                e.Render.DrawLine (client.Left, client.Top, client.Right, client.Bottom, Theme.WarningHighlightColor, control.LogicalToDeviceUnits (2));
+                e.Render.DrawLine (client.Left, client.Bottom, client.Right, client.Top, Theme.WarningHighlightColor, control.LogicalToDeviceUnits (2));
             }
         }
     }

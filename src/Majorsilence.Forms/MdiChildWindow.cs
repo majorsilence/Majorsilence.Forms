@@ -115,7 +115,7 @@ namespace Majorsilence.Forms
                 // boundary between caption and form invisible.
                 ? (active ? MacCaptionActive : MacCaptionInactive)
                 : (active ? Theme.AccentColor : Theme.AccentColor2);
-            e.Canvas.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
+            e.Render.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
 
             var buttonsWidth = D (CaptionButtonSlot) * VisibleButtonCount ();
             Rectangle textRect;
@@ -126,7 +126,7 @@ namespace Majorsilence.Forms
                 // Rule under the caption: macOS separates title chrome from content with a line rather
                 // than a colour change. Drawn in the frame outline colour so caption, separator and
                 // window edge all read as one border.
-                e.Canvas.FillRectangle (new Rectangle (0, caption + border - D (1), w, D (1)), FrameOutline);
+                e.Render.FillRectangle (new Rectangle (0, caption + border - D (1), w, D (1)), FrameOutline);
 
                 // Centred title, inset by the button run on BOTH sides so it stays optically centred
                 // in the window and can never collide with the traffic lights.
@@ -143,7 +143,7 @@ namespace Majorsilence.Forms
             }
 
             if (textRect.Width > 0)
-                e.Canvas.DrawText (ChildForm.Text ?? string.Empty, Theme.UIFont,
+                e.Render.DrawText (ChildForm.Text ?? string.Empty, Theme.UIFont,
                     e.LogicalToDeviceUnits (Theme.FontSize), textRect, textColor,
                     textAlign, ellipsis: true);
 
@@ -165,10 +165,10 @@ namespace Majorsilence.Forms
             // Outline last, so it frames the composited content instead of being painted over: without
             // it a child window's edge is indistinguishable from the MDI background behind it.
             var edge = D (1);
-            e.Canvas.FillRectangle (new Rectangle (0, 0, w, edge), FrameOutline);                 // top
-            e.Canvas.FillRectangle (new Rectangle (0, h - edge, w, edge), FrameOutline);          // bottom
-            e.Canvas.FillRectangle (new Rectangle (0, 0, edge, h), FrameOutline);                 // left
-            e.Canvas.FillRectangle (new Rectangle (w - edge, 0, edge, h), FrameOutline);          // right
+            e.Render.FillRectangle (new Rectangle (0, 0, w, edge), FrameOutline);                 // top
+            e.Render.FillRectangle (new Rectangle (0, h - edge, w, edge), FrameOutline);          // bottom
+            e.Render.FillRectangle (new Rectangle (0, 0, edge, h), FrameOutline);                 // left
+            e.Render.FillRectangle (new Rectangle (w - edge, 0, edge, h), FrameOutline);          // right
         }
 
         private int VisibleButtonCount () => CaptionButtonOrder ().Length;
@@ -287,7 +287,7 @@ namespace Majorsilence.Forms
                         ControlPaint.DrawMinimizeGlyph (e, box);
                         break;
                     case CaptionHit.Help:
-                        e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
+                        e.Render.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
                             Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
                         break;
                 }
@@ -317,10 +317,10 @@ namespace Majorsilence.Forms
                 }
                 : MacInactive;
 
-            e.Canvas.FillCircle (cx, cy, radius, fill);
+            e.Render.FillCircle (cx, cy, radius, fill);
 
             // Rim: keeps a light disc from disappearing into light chrome.
-            e.Canvas.DrawCircle (cx, cy, radius, Darken (fill), e.LogicalToDeviceUnits (1));
+            e.Render.DrawCircle (cx, cy, radius, Darken (fill), e.LogicalToDeviceUnits (1));
         }
 
         private static Color Darken (Color color)

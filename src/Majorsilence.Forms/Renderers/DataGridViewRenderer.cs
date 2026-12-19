@@ -17,7 +17,7 @@ namespace Majorsilence.Forms.Renderers
             var content = control.GetContentArea ();
 
             e.Canvas.Save ();
-            e.Canvas.Clip (content);
+            e.Render.Clip (content);
 
             // Draw column headers (a grid that is still empty, with no columns or rows, shows only its background)
             if (control.ColumnHeadersVisible && (control.Columns.Count > 0 || control.Rows.Count > 0))
@@ -36,7 +36,7 @@ namespace Majorsilence.Forms.Renderers
                 var band = control.BackgroundColor.IsEmpty ? control.ThemePalette?.Background ?? control.GetEffectiveBackgroundColor () : ToSK (control.BackgroundColor);
 
                 if (columns_right < content.Right)
-                    e.Canvas.FillRectangle (new Rectangle (columns_right, content.Top, content.Right - columns_right, content.Height), band);
+                    e.Render.FillRectangle (new Rectangle (columns_right, content.Top, content.Right - columns_right, content.Height), band);
             }
 
             e.Canvas.Restore ();
@@ -61,18 +61,18 @@ namespace Majorsilence.Forms.Renderers
             var palette = control.ThemePalette;
             var header_bg = ThemedHeaders (control) ? Color.FromArgb (255, 255, 255)
                 : control.ColumnHeadersDefaultCellStyle.BackgroundPaintColor ?? palette?.HeaderBackground ?? DataGridView.DefaultColumnHeaderStyle.GetBackgroundColor ();
-            e.Canvas.FillRectangle (header_rect, header_bg);
+            e.Render.FillRectangle (header_rect, header_bg);
 
             // Draw row header corner cell
             if (control.RowHeadersVisible) {
                 var corner_rect = new Rectangle (contentArea.Left, y, row_header_offset, header_height);
-                e.Canvas.FillRectangle (corner_rect, header_bg);
-                e.Canvas.DrawLine (corner_rect.Right - 1, corner_rect.Top, corner_rect.Right - 1, corner_rect.Bottom, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Right.GetColor ()));
+                e.Render.FillRectangle (corner_rect, header_bg);
+                e.Render.DrawLine (corner_rect.Right - 1, corner_rect.Top, corner_rect.Right - 1, corner_rect.Bottom, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Right.GetColor ()));
             }
 
             // Scrollable headers (clipped to the middle band), then pinned headers (left + right) on top.
             e.Canvas.Save ();
-            e.Canvas.Clip (new Rectangle (left_end, y, Math.Max (0, right_start - left_end), header_height));
+            e.Render.Clip (new Rectangle (left_end, y, Math.Max (0, right_start - left_end), header_height));
             for (var i = 0; i < control.Columns.Count; i++)
                 if (control.Columns[i].Visible && !control.Columns[i].Frozen && !control.Columns[i].PinnedRight)
                     RenderColumnHeaderAt (control, i, y, header_height, e);
@@ -80,7 +80,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (left_width > 0) {
                 e.Canvas.Save ();
-                e.Canvas.Clip (new Rectangle (left0, y, left_width, header_height));
+                e.Render.Clip (new Rectangle (left0, y, left_width, header_height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].Frozen)
                         RenderColumnHeaderAt (control, i, y, header_height, e);
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (right_width > 0) {
                 e.Canvas.Save ();
-                e.Canvas.Clip (new Rectangle (right_start, y, right_width, header_height));
+                e.Render.Clip (new Rectangle (right_start, y, right_width, header_height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].PinnedRight)
                         RenderColumnHeaderAt (control, i, y, header_height, e);
@@ -97,7 +97,7 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Draw header bottom border
-            e.Canvas.DrawLine (contentArea.Left, y + header_height - 1, contentArea.Right, y + header_height - 1, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Bottom.GetColor ()));
+            e.Render.DrawLine (contentArea.Left, y + header_height - 1, contentArea.Right, y + header_height - 1, HeaderLineColor (control, palette?.GridLine ?? DataGridView.DefaultColumnHeaderStyle.Border.Bottom.GetColor ()));
 
             RenderColumnRelocationFeedback (control, e);
         }
@@ -113,10 +113,10 @@ namespace Majorsilence.Forms.Renderers
             if (!control.GetColumnRelocationFeedback (out var shadow, out var insertion_bar))
                 return;
 
-            e.Canvas.FillRectangle (shadow, SystemColors.ControlDark.ToSKColor ().WithAlpha (0x80).ToDrawingColor ());
+            e.Render.FillRectangle (shadow, SystemColors.ControlDark.ToSKColor ().WithAlpha (0x80).ToDrawingColor ());
 
             if (!insertion_bar.IsEmpty)
-                e.Canvas.FillRectangle (insertion_bar, SystemColors.HotTrack.ToPaintColor ());
+                e.Render.FillRectangle (insertion_bar, SystemColors.HotTrack.ToPaintColor ());
         }
 
         // Renders a single column header at its frozen-aware device position.
@@ -137,7 +137,7 @@ namespace Majorsilence.Forms.Renderers
             // Draw right border (a theme palette without vertical lines leaves the headers undivided)
             var palette = control.ThemePalette;
             if (palette is null || palette.VerticalGridLines)
-                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, HeaderLineColor (control, palette?.GridLine ?? Theme.BorderLowColor));
+                e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, HeaderLineColor (control, palette?.GridLine ?? Theme.BorderLowColor));
 
             // Draw text, reserving room on the right for any glyphs (sort/filter funnel) a subclass draws.
             // The 6px padding scales, as the glyph room does: unscaled, a caption at 200% ran 2px into the
@@ -181,7 +181,7 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (!control.UsesUpstreamHeaders)
-                e.Canvas.DrawText (caption, font, scaled_size, text_bounds, fg, column.HeaderAlignment, maxLines: max_lines, ellipsis: HeaderTextEllipsis || !control.HeaderWraps);
+                e.Render.DrawText (caption, font, scaled_size, text_bounds, fg, column.HeaderAlignment, maxLines: max_lines, ellipsis: HeaderTextEllipsis || !control.HeaderWraps);
 
             // Draw sort indicator
             if (column.SortOrder != SortOrder.None)
@@ -246,7 +246,7 @@ namespace Majorsilence.Forms.Renderers
 
             e.Canvas.Save ();
             e.Canvas.ClipRect (new SKRect (bounds.Left, bounds.Top, bounds.Right - control.LogicalToDeviceUnits (DataGridView.UpstreamHeaderBorder), bounds.Bottom));
-            e.Canvas.DrawText (caption, font, scaledSize, text_bounds, colour, column.HeaderAlignment, maxLines: max_lines, ellipsis: !control.HeaderWraps);
+            e.Render.DrawText (caption, font, scaledSize, text_bounds, colour, column.HeaderAlignment, maxLines: max_lines, ellipsis: !control.HeaderWraps);
             e.Canvas.Restore ();
         }
 
@@ -330,9 +330,9 @@ namespace Majorsilence.Forms.Renderers
                 y = contentArea.Top;
 
             if (!control.BackgroundColor.IsEmpty && y < contentArea.Bottom)
-                e.Canvas.FillRectangle (new Rectangle (contentArea.Left, y, contentArea.Width, contentArea.Bottom - y), ToSK (control.BackgroundColor));
+                e.Render.FillRectangle (new Rectangle (contentArea.Left, y, contentArea.Width, contentArea.Bottom - y), ToSK (control.BackgroundColor));
             else if (control.ThemePalette is { } palette && y < contentArea.Bottom)
-                e.Canvas.FillRectangle (new Rectangle (contentArea.Left, y, contentArea.Width, contentArea.Bottom - y), palette.Background);
+                e.Render.FillRectangle (new Rectangle (contentArea.Left, y, contentArea.Width, contentArea.Bottom - y), palette.Background);
         }
 
         /// <summary>
@@ -391,7 +391,7 @@ namespace Majorsilence.Forms.Renderers
                 bg = palette.Background;
 
             if (bg.HasValue && paint_parts.HasFlag (DataGridViewPaintParts.Background))
-                e.Canvas.FillRectangle (bounds, bg.Value);
+                e.Render.FillRectangle (bounds, bg.Value);
 
             // Let subclasses apply row-level formatting (clears + sets per-cell styles for this frame).
             control.RaiseRowFormatting (row, rowIndex);
@@ -405,7 +405,7 @@ namespace Majorsilence.Forms.Renderers
             // border style says the cells have no bottom edge (CellBorderStyle.None / *Vertical).
             if (paint_parts.HasFlag (DataGridViewPaintParts.Border)
                 && control.AdvancedCellBorderStyle.Bottom != DataGridViewAdvancedCellBorderStyle.None)
-                e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, BorderColor (control, control.AdvancedCellBorderStyle.Bottom));
+                e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1, BorderColor (control, control.AdvancedCellBorderStyle.Bottom));
 
             // Post-paint hook (WinForms RowPostPaint), after the row's cells and border are drawn.
             if (control.HasRowPostPaintHandlers) {
@@ -450,7 +450,7 @@ namespace Majorsilence.Forms.Renderers
             var right_start = bounds.Right - right_width;
 
             e.Canvas.Save ();
-            e.Canvas.Clip (new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height));
+            e.Render.Clip (new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height));
             for (var i = 0; i < control.Columns.Count; i++)
                 if (control.Columns[i].Visible && !control.Columns[i].Frozen && !control.Columns[i].PinnedRight)
                     RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
@@ -458,7 +458,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (left_width > 0) {
                 e.Canvas.Save ();
-                e.Canvas.Clip (new Rectangle (left0, bounds.Top, left_width, bounds.Height));
+                e.Render.Clip (new Rectangle (left0, bounds.Top, left_width, bounds.Height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].Frozen)
                         RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
@@ -467,7 +467,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (right_width > 0) {
                 e.Canvas.Save ();
-                e.Canvas.Clip (new Rectangle (right_start, bounds.Top, right_width, bounds.Height));
+                e.Render.Clip (new Rectangle (right_start, bounds.Top, right_width, bounds.Height));
                 for (var i = 0; i < control.Columns.Count; i++)
                     if (control.Columns[i].Visible && control.Columns[i].PinnedRight)
                         RenderRowCell (control, row, rowIndex, i, bounds, e, paintParts);
@@ -651,12 +651,12 @@ namespace Majorsilence.Forms.Renderers
             // A theme palette's row header cell has no fill of its own: the row's shows through it.
             var palette = control.ThemePalette;
             if (control.RowHeadersDefaultCellStyle.BackgroundColor is { } own_bg)
-                e.Canvas.FillRectangle (bounds, own_bg.ToPaintColor ());
+                e.Render.FillRectangle (bounds, own_bg.ToPaintColor ());
             else if (palette is null)
-                e.Canvas.FillRectangle (bounds, DataGridView.DefaultRowHeaderStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (bounds, DataGridView.DefaultRowHeaderStyle.GetBackgroundColor ());
 
             // Draw right border
-            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, palette?.GridLine ?? DataGridView.DefaultRowHeaderStyle.Border.Right.GetColor ());
+            e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, palette?.GridLine ?? DataGridView.DefaultRowHeaderStyle.Border.Right.GetColor ());
 
             // The header cell's value -- the row-number idiom, row.HeaderCell.Value = (i + 1).ToString ().
             // Never painted before (DGV-24). Upstream puts the row's glyph in a strip at the left and the
@@ -675,7 +675,7 @@ namespace Majorsilence.Forms.Renderers
                 var font = control.RowHeadersDefaultCellStyle.Font ?? control.DefaultCellStyle.Font ?? ambient_font;
                 var font_size = control.RowHeadersDefaultCellStyle.FontSize ?? control.DefaultCellStyle.FontSize ?? ambient_size;
 
-                e.Canvas.DrawText (header_text!, font, control.LogicalToDeviceUnits (font_size), text_bounds, fg, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (header_text!, font, control.LogicalToDeviceUnits (font_size), text_bounds, fg, ContentAlignment.MiddleLeft, maxLines: 1);
             }
 
             // ShowEditingIcon (W6 mechanisms): the row being edited carries the pencil upstream draws
@@ -705,7 +705,7 @@ namespace Majorsilence.Forms.Renderers
 
             // The new row's header carries the asterisk upstream draws there (W6 mechanisms).
             if (row.IsNewRow)
-                e.Canvas.DrawText ("*", bounds, control, ContentAlignment.MiddleCenter, maxLines: 1);
+                e.Render.DrawText ("*", bounds, control, ContentAlignment.MiddleCenter, maxLines: 1);
         }
 
         /// <summary>The box the editing pencil is drawn in, centred in a row header.</summary>
@@ -745,7 +745,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (cell_bg.HasValue && paintParts.HasFlag (DataGridViewPaintParts.Background)
                 && !control.IsRowPaintedSelected (rowIndex) && control.HoveredRowIndex != rowIndex)
-                e.Canvas.FillRectangle (bounds, cell_bg.Value.ToPaintColor ());
+                e.Render.FillRectangle (bounds, cell_bg.Value.ToPaintColor ());
 
             // Draw the cell's borders as described by the grid's advanced (per-edge) border style.
             if (paintParts.HasFlag (DataGridViewPaintParts.Border))
@@ -757,7 +757,7 @@ namespace Majorsilence.Forms.Renderers
             // unselected. A cell style's own SelectionBackColor is painted over this further down.
             if (paintParts.HasFlag (DataGridViewPaintParts.SelectionBackground)
                 && control.IsCellPaintedSelected (rowIndex, columnIndex))
-                e.Canvas.FillRectangle (bounds, control.ThemePalette?.SelectionBackground ?? control.SelectionBackgroundFallback);
+                e.Render.FillRectangle (bounds, control.ThemePalette?.SelectionBackground ?? control.SelectionBackgroundFallback);
 
             if (!paintParts.HasFlag (DataGridViewPaintParts.ContentForeground)
                 && !paintParts.HasFlag (DataGridViewPaintParts.ContentBackground))
@@ -788,7 +788,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (in_selection && paintParts.HasFlag (DataGridViewPaintParts.SelectionBackground)
                 && cellStyle is { } sel && !sel.SelectionBackColor.IsEmpty)
-                e.Canvas.FillRectangle (bounds, ToSK (sel.SelectionBackColor));
+                e.Render.FillRectangle (bounds, ToSK (sel.SelectionBackColor));
 
             // A link keeps its link colour on the highlight, as upstream's link cell paints it.
             var is_link = rowIndex >= 0 && rowIndex < control.Rows.Count && columnIndex >= 0
@@ -857,7 +857,7 @@ namespace Majorsilence.Forms.Renderers
                     value = trimmed + new string (NoBreakSpace, value.Length - trimmed.Length);
                 }
 
-                e.Canvas.DrawText (value, font, scaled_font, text_bounds, fg, alignment, maxLines: max_lines, ellipsis: max_lines == 1);
+                e.Render.DrawText (value, font, scaled_font, text_bounds, fg, alignment, maxLines: max_lines, ellipsis: max_lines == 1);
 
                 // A link cell is underlined as well as coloured. LinkBehavior was stored on both the
                 // cell and the column and read by neither, so every link cell drew without one
@@ -869,7 +869,7 @@ namespace Majorsilence.Forms.Renderers
                     var run = Renderers.LinkRendering.UnderlineRun (text_bounds, text_size, alignment);
                     var thickness = Math.Max (1, control.LogicalToDeviceUnits (1));
 
-                    e.Canvas.DrawLine (run.X, Math.Min (text_bounds.Bottom, run.Y) - thickness,
+                    e.Render.DrawLine (run.X, Math.Min (text_bounds.Bottom, run.Y) - thickness,
                         run.X + run.Width, Math.Min (text_bounds.Bottom, run.Y) - thickness, fg, thickness);
                 }
             }
@@ -897,11 +897,11 @@ namespace Majorsilence.Forms.Renderers
             var y = bounds.Top + (bounds.Height - size) / 2;
             var radius = size / 2;
 
-            e.Canvas.FillCircle (x + radius, y + radius, radius, ErrorGlyphColor);
+            e.Render.FillCircle (x + radius, y + radius, radius, ErrorGlyphColor);
 
             var bar_width = Math.Max (1, size / 6);
-            e.Canvas.FillRectangle (new Rectangle (x + radius - bar_width / 2, y + size / 4, bar_width, size / 3), Color.FromArgb (255, 255, 255));
-            e.Canvas.FillRectangle (new Rectangle (x + radius - bar_width / 2, y + size - size / 4 - bar_width, bar_width, bar_width), Color.FromArgb (255, 255, 255));
+            e.Render.FillRectangle (new Rectangle (x + radius - bar_width / 2, y + size / 4, bar_width, size / 3), Color.FromArgb (255, 255, 255));
+            e.Render.FillRectangle (new Rectangle (x + radius - bar_width / 2, y + size - size / 4 - bar_width, bar_width, bar_width), Color.FromArgb (255, 255, 255));
         }
 
         internal static readonly Color ErrorGlyphColor = Color.FromArgb (0xE0, 0x1B, 0x24);
@@ -936,13 +936,13 @@ namespace Majorsilence.Forms.Renderers
             Guard.ThrowIfNull (borderStyle);
 
             if (borderStyle.Right != DataGridViewAdvancedCellBorderStyle.None)
-                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, BorderColor (control, borderStyle.Right));
+                e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, BorderColor (control, borderStyle.Right));
 
             if (borderStyle.Left is not DataGridViewAdvancedCellBorderStyle.None and not DataGridViewAdvancedCellBorderStyle.NotSet)
-                e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom, BorderColor (control, borderStyle.Left));
+                e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom, BorderColor (control, borderStyle.Left));
 
             if (borderStyle.Top is not DataGridViewAdvancedCellBorderStyle.None and not DataGridViewAdvancedCellBorderStyle.NotSet)
-                e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right, bounds.Top, BorderColor (control, borderStyle.Top));
+                e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Right, bounds.Top, BorderColor (control, borderStyle.Top));
         }
 
         // Upstream's EnableHeadersVisualStyles (ApplyVisualStylesToHeaderCells): the headers are the theme's header items,
@@ -1067,7 +1067,7 @@ namespace Majorsilence.Forms.Renderers
                 target = new Rectangle (box.Left + ((box.Width - w) / 2), box.Top + ((box.Height - h) / 2), w, h);
             }
 
-            e.Canvas.DrawBitmap (bitmap, target, disabled: !control.Enabled);
+            e.Render.DrawBitmap (bitmap, target, disabled: !control.Enabled);
         }
 
         private static void RenderCheckBoxCell (PaintEventArgs e, Rectangle bounds, CheckState state, bool flat = false)
@@ -1089,29 +1089,29 @@ namespace Majorsilence.Forms.Renderers
             // suppressing both would make the cell say nothing at all. The box keeps its own face on a
             // selected row, as upstream's check box does; the tick was lost on the highlight without it.
             if (!flat) {
-                e.Canvas.FillRectangle (box, Theme.ControlLowColor);
-                e.Canvas.DrawRectangle (box, Theme.BorderLowColor);
+                e.Render.FillRectangle (box, Theme.ControlLowColor);
+                e.Render.DrawRectangle (box, Theme.BorderLowColor);
             }
 
             if (state == CheckState.Checked) {
                 var inset = box;
                 inset.Inflate (-3, -3);
-                e.Canvas.FillRectangle (inset, Theme.AccentColor);
+                e.Render.FillRectangle (inset, Theme.AccentColor);
             } else if (state == CheckState.Indeterminate) {
                 // The third glyph (W6 mechanisms): a filled square in the border tone, smaller than the
                 // tick, so a three-state cell reads as "neither" rather than as unchecked.
                 var inset = box;
                 inset.Inflate (-Math.Max (3, size / 3), -Math.Max (3, size / 3));
-                e.Canvas.FillRectangle (inset, Theme.BorderMidColor);
+                e.Render.FillRectangle (inset, Theme.BorderMidColor);
             }
         }
 
         private static void RenderButtonCell (PaintEventArgs e, Rectangle bounds, string text, SKTypeface font, int fontSize, Color fg, bool flat = false)
         {
             if (!flat)
-                e.Canvas.DrawRectangle (bounds, Theme.BorderLowColor);
+                e.Render.DrawRectangle (bounds, Theme.BorderLowColor);
 
-            e.Canvas.DrawText (text, font, fontSize, bounds, fg, ContentAlignment.MiddleCenter, maxLines: 1);
+            e.Render.DrawText (text, font, fontSize, bounds, fg, ContentAlignment.MiddleCenter, maxLines: 1);
         }
 
         /// <summary>
@@ -1196,19 +1196,19 @@ namespace Majorsilence.Forms.Renderers
             }
 
             var text = new Rectangle (field.Left + 4 * px, field.Top, Math.Max (0, separator - 2 * px - field.Left - 4 * px), field.Height);
-            e.Canvas.DrawText (value, font, fontSize, text, fg, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
+            e.Render.DrawText (value, font, fontSize, text, fg, ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: true);
         }
 
         private static void RenderComboBoxCell (PaintEventArgs e, Rectangle bounds, string value, SKTypeface font, int fontSize, Color fg, bool flat = false, bool showButton = true)
         {
             if (!showButton) {
-                e.Canvas.DrawText (value, font, fontSize, bounds, fg, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (value, font, fontSize, bounds, fg, ContentAlignment.MiddleLeft, maxLines: 1);
                 return;
             }
 
             var arrow_size = 10;
             var text_rect = new Rectangle (bounds.Left, bounds.Top, bounds.Width - arrow_size - 4, bounds.Height);
-            e.Canvas.DrawText (value, font, fontSize, text_rect, fg, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (value, font, fontSize, text_rect, fg, ContentAlignment.MiddleLeft, maxLines: 1);
 
             // Draw dropdown arrow
             var ax = bounds.Right - arrow_size;
@@ -1216,9 +1216,9 @@ namespace Majorsilence.Forms.Renderers
             // Flat: no separator rule before the arrow. The arrow itself stays -- it is what marks the
             // cell as a drop-down at all.
             if (!flat)
-                e.Canvas.DrawLine (bounds.Right - arrow_size - 2, bounds.Top, bounds.Right - arrow_size - 2, bounds.Bottom, Theme.BorderLowColor);
+                e.Render.DrawLine (bounds.Right - arrow_size - 2, bounds.Top, bounds.Right - arrow_size - 2, bounds.Bottom, Theme.BorderLowColor);
 
-            e.Canvas.DrawText ("▾", font, fontSize, new Rectangle (ax - 2, ay - 2, arrow_size + 4, arrow_size + 4), fg, ContentAlignment.MiddleCenter);
+            e.Render.DrawText ("▾", font, fontSize, new Rectangle (ax - 2, ay - 2, arrow_size + 4, arrow_size + 4), fg, ContentAlignment.MiddleCenter);
         }
 
         /// <summary>

@@ -17,7 +17,7 @@ namespace Majorsilence.Forms.Tests
             using var canvas = new SKCanvas (bitmap);
             canvas.Clear (SKColors.Transparent);
 
-            canvas.DrawBorder (new Rectangle (0, 0, 40, 24), style);
+            new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawBorder (new Rectangle (0, 0, 40, 24), style);
 
             var painted = 0;
             for (var y = 0; y < bitmap.Height; y++)

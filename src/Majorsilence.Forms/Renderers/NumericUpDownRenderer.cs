@@ -42,28 +42,28 @@ namespace Majorsilence.Forms.Renderers
 
             // DisplayText, not Value.ToString: it is what the user is typing while they are typing, and
             // the Hexadecimal/ThousandsSeparator-aware formatting of Value otherwise (SMP-32, SMP-33).
-            e.Canvas.DrawText (control.DisplayText, font, font_size, text_area, foreground, alignment, maxLines: 1);
+            e.Render.DrawText (control.DisplayText, font, font_size, text_area, foreground, alignment, maxLines: 1);
 
             DrawCaret (control, e, text_area, font, font_size, foreground);
 
             // Button separator, on the buttons' own inner edge.
             var separator_x = buttons_left ? inc_area.Right : inc_area.Left;
-            e.Canvas.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColor);
+            e.Render.DrawLine (separator_x, client.Y, separator_x, client.Bottom, Theme.BorderLowColor);
 
             // Up button
             var inc_color = control.IncrementAreaHot ? Theme.ControlHighlightMidColor : Theme.ControlMidColor;
-            e.Canvas.FillRectangle (inc_area, inc_color.ToPaintColor ());
+            e.Render.FillRectangle (inc_area, inc_color.ToPaintColor ());
             var inc_center = inc_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (inc_center.X - 4, inc_center.Y - 3, 8, 6), foreground, ArrowDirection.Up);
 
             // Down button
             var dec_color = control.DecrementAreaHot ? Theme.ControlHighlightMidColor : Theme.ControlMidColor;
-            e.Canvas.FillRectangle (dec_area, dec_color.ToPaintColor ());
+            e.Render.FillRectangle (dec_area, dec_color.ToPaintColor ());
             var dec_center = dec_area.GetCenter ();
             ControlPaint.DrawArrowGlyph (e, new Rectangle (dec_center.X - 4, dec_center.Y - 2, 8, 6), foreground, ArrowDirection.Down);
 
             // Divider between up/down
-            e.Canvas.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColor);
+            e.Render.DrawLine (inc_area.Left, inc_area.Bottom, inc_area.Right, inc_area.Bottom, Theme.BorderLowColor);
         }
 
         private static Rectangle ToDevice (NumericUpDown control, Rectangle logical)
@@ -87,7 +87,7 @@ namespace Majorsilence.Forms.Renderers
             var x = textArea.Left + offset;
             var inset = e.LogicalToDeviceUnits (3);
 
-            e.Canvas.DrawLine (x, textArea.Top + inset, x, textArea.Bottom - inset, color);
+            e.Render.DrawLine (x, textArea.Top + inset, x, textArea.Bottom - inset, color);
         }
     }
 }

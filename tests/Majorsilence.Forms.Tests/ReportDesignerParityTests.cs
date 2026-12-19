@@ -156,7 +156,7 @@ namespace Majorsilence.Forms.Tests
             surface.Erase (SKColors.White);
 
             using (var canvas = new SKCanvas (surface))
-                canvas.DrawBitmap (glyph, new Rectangle (0, 0, 4, 4), disabled: true);
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawBitmap (glyph, new Rectangle (0, 0, 4, 4), disabled: true);
 
             var pixel = surface.GetPixel (1, 1);
 
