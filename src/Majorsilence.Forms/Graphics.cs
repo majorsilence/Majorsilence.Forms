@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Runtime.CompilerServices;
 using Majorsilence.Forms.Drawing.Drawing2D;
 using Majorsilence.Forms.Drawing.Text;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 #pragma warning disable CA1416  // WinForms compat layer — intentionally uses Windows-only System.Drawing APIs

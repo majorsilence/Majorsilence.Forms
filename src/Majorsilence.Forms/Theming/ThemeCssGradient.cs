@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -131,14 +132,8 @@ namespace Majorsilence.Forms
             if (width <= 0 || height <= 0)
                 return new SKBitmap ();
 
-            var bitmap = new SKBitmap (width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-            bitmap.Erase (SKColors.Transparent);
-
-            using var canvas = new SKCanvas (bitmap);
             using var shader = source.CreateShader (new SKRect (0, 0, width, height));
-            using var paint = new SKPaint { Shader = shader, IsAntialias = true };
-            canvas.DrawRect (0, 0, width, height, paint);
-            return bitmap;
+            return SkiaPrimitives.ShaderBitmap (width, height, shader);
         }
 
         /// <inheritdoc/>

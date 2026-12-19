@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Majorsilence.Forms.Headless;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Xunit;
 using Size = System.Drawing.Size;

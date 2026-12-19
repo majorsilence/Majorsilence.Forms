@@ -1,5 +1,6 @@
 using System.Text;
 using Majorsilence.Forms.Headless;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Xunit;
 

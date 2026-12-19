@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
 using Xunit;

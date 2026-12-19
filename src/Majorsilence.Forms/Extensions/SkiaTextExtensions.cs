@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
 
@@ -9,7 +10,7 @@ namespace Majorsilence.Forms
     /// </summary>
     public static class SkiaTextExtensions
     {
-        private static readonly TextPaintOptions _defaultPaintOptions = new TextPaintOptions { Edging = SKFontEdging.SubpixelAntialias };
+        private static readonly TextPaintOptions _defaultPaintOptions = TextPainter.DefaultOptions;
 
         /// <summary>
         /// Computes the Y coordinate at which a text block of the given measured height should be
@@ -119,18 +120,14 @@ namespace Majorsilence.Forms
 
             TextPaintOptions options;
             if (selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd) {
-                options = new TextPaintOptions {
-                    Edging = SKFontEdging.SubpixelAntialias,
-                    Selection = new TextRange (selectionStart, selectionEnd),
-                    SelectionColor = selectionColor ?? Theme.TextSelectionBackgroundColor
-                };
+                options = TextPainter.SelectionOptions (selectionStart, selectionEnd, selectionColor ?? Theme.TextSelectionBackgroundColor);
             } else {
                 options = paintOptions ?? _defaultPaintOptions;
             }
 
             canvas.Save ();
             canvas.Clip (bounds);
-            Paint (canvas, tb, location, options, centre ? bounds.Width : null);
+            TextPainter.Paint (canvas, tb, location, options, centre ? bounds.Width : null);
             canvas.Restore ();
         }
 
@@ -142,32 +139,6 @@ namespace Majorsilence.Forms
         {
             centre = alignment == TextAlignment.Center && GdiTextLayout.Applies;
             return centre ? TextAlignment.Left : alignment;
-        }
-
-        // Paints the block at location; with a width, each line centred in it on a whole pixel (see GridAlignment).
-        private static void Paint (SKCanvas canvas, TextBlock tb, Point location, TextPaintOptions options, int? centreIn)
-        {
-            if (centreIn is not int width || tb.Lines.Count == 0) {
-                tb.Paint (canvas, new SKPoint (location.X, location.Y), options);
-                return;
-            }
-
-            var lines = tb.Lines;
-
-            for (var i = 0; i < lines.Count; i++) {
-                var line = lines[i];
-                var slack = width - (int) Math.Round (line.Width);
-                var offset = slack >= 0 ? slack / 2 : -(-slack / 2);
-
-                // Each line's own band; the first and last are open above and below, so no ink is lost there.
-                var top = i == 0 ? float.MinValue / 4 : location.Y + line.YCoord;
-                var bottom = i == lines.Count - 1 ? float.MaxValue / 4 : location.Y + line.YCoord + line.Height;
-
-                canvas.Save ();
-                canvas.ClipRect (new SKRect (float.MinValue / 4, top, float.MaxValue / 4, bottom));
-                tb.Paint (canvas, new SKPoint (location.X + offset, location.Y), options);
-                canvas.Restore ();
-            }
         }
 
         /// <summary>
@@ -214,7 +185,7 @@ namespace Majorsilence.Forms
 
             canvas.Save ();
             canvas.Clip (bounds);
-            Paint (canvas, tb, location, _defaultPaintOptions, centre ? bounds.Width : null);
+            TextPainter.Paint (canvas, tb, location, _defaultPaintOptions, centre ? bounds.Width : null);
             canvas.Restore ();
         }
 
@@ -231,11 +202,7 @@ namespace Majorsilence.Forms
             TextPaintOptions options;
 
             if (!selection.IsEmpty ()) {
-                options = new TextPaintOptions {
-                    Edging = SKFontEdging.SubpixelAntialias,
-                    Selection = new TextRange (selection.Start, selection.End),
-                    SelectionColor = selection.Color
-                };
+                options = TextPainter.SelectionOptions (selection.Start, selection.End, selection.Color);
             } else {
                 options = _defaultPaintOptions;
             }
@@ -243,45 +210,7 @@ namespace Majorsilence.Forms
             block.Paint (canvas, location, options);
 
             if (!selection.IsEmpty () && selection.TextColor is { } text_colour)
-                RepaintSelectedText (canvas, block, location, selection, text_colour);
-        }
-
-        // Draws the selected text again in the selection's text colour, clipped to the selection, as upstream's edit
-        // control draws selected text in HighlightText: on a Highlight background the text's own (dark) colour all but
-        // vanished. The block is repainted through a colour filter, so each glyph keeps its antialiasing.
-        private static void RepaintSelectedText (SKCanvas canvas, TextBlock block, SKPoint location, TextSelection selection, SKColor colour)
-        {
-            var start = Math.Min (selection.Start, selection.End);
-            var end = Math.Max (selection.Start, selection.End);
-            using var region = new SKPath ();
-
-            foreach (var line in block.Lines) {
-                var line_start = line.Start;
-                var line_end = line.Start + line.Length;
-
-                if (line_end <= start || line_start >= end)
-                    continue;
-
-                var from = block.GetCaretInfo (new CaretPosition (Math.Max (start, line_start))).CaretXCoord;
-                var to = block.GetCaretInfo (new CaretPosition (Math.Min (end, line_end))).CaretXCoord;
-
-                if (to < from)
-                    (from, to) = (to, from);
-
-                SkiaCalls.AddRect (region, new SKRect (location.X + from, location.Y + line.YCoord, location.X + to, location.Y + line.YCoord + line.Height));
-            }
-
-            if (region.IsEmpty)
-                return;
-
-            using var paint = new SKPaint { ColorFilter = SKColorFilter.CreateBlendMode (colour, SKBlendMode.SrcIn) };
-
-            canvas.Save ();
-            canvas.ClipPath (region, antialias: false);
-            canvas.SaveLayer (paint);
-            block.Paint (canvas, location, _defaultPaintOptions);
-            canvas.Restore ();
-            canvas.Restore ();
+                TextPainter.RepaintSelected (canvas, block, location, selection.Start, selection.End, text_colour);
         }
 
         /// <summary>

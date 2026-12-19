@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Majorsilence.Forms
+namespace Majorsilence.Forms.Drawing.Rendering
 {
     // A bounded, lock-free cache of two generations, rather than one dictionary emptied when full: new entries go into
     // the recent generation, and when that has had GenerationSize entries added it becomes the older one and the

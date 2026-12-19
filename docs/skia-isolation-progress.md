@@ -65,3 +65,36 @@ Decisions:
   C coefficients, because those are the only cubics the repo uses.
 - **The inventory leaves out Drawing.Common and its tests.** That is where Skia is meant to live, so
   listing their types would only churn the file. The inventory now has 225 lines.
+
+## Stage 2: the leaf Skia helpers move to Drawing.Common
+
+What moved, all into `src/Majorsilence.Forms.Drawing.Common/Skia/` (namespace
+`Majorsilence.Forms.Drawing.Rendering`, internal):
+
+| From the core | To Drawing.Common | What the core keeps |
+|---|---|---|
+| The paint pools, dash and blur effects, round rects, shadows, outline ring, disabled-image filter, focus rectangle in `SkiaExtensions` | `SkiaPrimitives` (plus `RenderCornerRadii`, `RenderShadow`) | The public `SkiaExtensions` signatures, forwarding; turning a `ControlStyle` into radii, shadows and colours |
+| Shader construction in `ControlGradient` (linear, radial, conic) and `ThemeCssGradient.Render` | `SkiaShaders`, `SkiaPrimitives.ShaderBitmap` | The CSS gradient geometry (angles, sizes, stop fix-up) |
+| `GdiTextLayout`, `CachingFontMapper`, `CachingCharacterMatcher` | `Skia/Text/` | Nothing. `SystemFonts.SetDefaultFont` now sets `GdiTextLayout.Applies`, which used to read `SystemFonts` itself. |
+| `TextMeasurer`'s layout engine (block and size caches, `LayOut`, synthetic-bold spacing, emoji runs), `TextBlockAppender`, `GenerationCache` | `TextLayoutEngine`, `TextBlockAppender`, `GenerationCache` | `TextMeasurer`'s public API and internal names, forwarding |
+| Painting text blocks (centring on GDI's grid, selection options, repainting selected text) in `SkiaTextExtensions` | `TextPainter` | The public `SkiaTextExtensions` signatures and the `Control`-based overloads |
+
+Drawing.Common (and its generated Compat copy) now references `Topten.RichTextKit`. The core still does
+too, because its public API (`TextMeasurer.HitTest`, `DrawTextBlock`) and `TextBox` use RichTextKit types
+until Stage 4.
+
+In the core: 1,738 → 1,597 uses of `SK*` types, and 11 → 7 files that use RichTextKit. The
+inventory loses `SKMaskFilter` and `SKBlurStyle`; the allowlist gains `Topten.RichTextKit` for
+Drawing.Common and Compat.Drawing.
+
+Decisions:
+
+- **Bodies moved verbatim.** Every moved method keeps its pooled paint, its comments and its exact Skia
+  calls, so the pixels cannot change. No new tests: the main suite's pixel tests (borders, shadows,
+  gradients, GDI-grid text, selection repainting) already cover these paths.
+- **`SkiaGraphics` stays put until Stage 4.** It is a public type whose contract is "a GDI+-style surface
+  over an `SKCanvas`", so it belongs with the public Skia API in `Majorsilence.Forms.Skia`, not in
+  Drawing.Common. Moving its insides first would only add a layer.
+- **What "leaf helper" means here:** code that calls Skia's factories and draw calls. The core still
+  carries Skia values (`SKColor`, `SKRect`, `SKTypeface`) through these helpers' signatures. Changing
+  those values is Stages 3 and 4.

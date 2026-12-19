@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using SkiaSharp;
 using Topten.RichTextKit;
 
-namespace Majorsilence.Forms
+namespace Majorsilence.Forms.Drawing.Rendering
 {
     // RichTextKit's font fallback asks the platform font manager about every code point the run's typeface has no
     // glyph for, every time a block is laid out, and keeps no answer. A line end is such a code point in most fonts,
@@ -37,13 +37,13 @@ namespace Majorsilence.Forms
         {
             var typeface = inner.MatchCharacter (familyName, weight, width, slant, bcp47!, character);
 
-            if (platform_has_fonts ?? Drawing.FontSubstitution.PlatformHasFonts)
+            if (platform_has_fonts ?? Majorsilence.Forms.Drawing.FontSubstitution.PlatformHasFonts)
                 return typeface;
 
             if (typeface is not null && typeface.ContainsGlyph (character))
                 return typeface;
 
-            return Drawing.FontSubstitution.EmbeddedCovering (character, new SKFontStyle (weight, width, slant)) ?? typeface;
+            return Majorsilence.Forms.Drawing.FontSubstitution.EmbeddedCovering (character, new SKFontStyle (weight, width, slant)) ?? typeface;
         }
 
         public SKTypeface? MatchCharacter (string familyName, int weight, int width, SKFontStyleSlant slant, string[]? bcp47, int character)

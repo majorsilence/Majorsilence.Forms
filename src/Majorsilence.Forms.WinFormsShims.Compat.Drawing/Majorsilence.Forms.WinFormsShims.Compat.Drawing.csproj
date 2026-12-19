@@ -23,6 +23,8 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <!-- Text layout and font fallback (GdiTextLayout, CachingFontMapper) moved here from the core (#686). -->
+    <PackageReference Include="Topten.RichTextKit" />
     <!-- The last two dot-separated segments of the name are what the extractor uses; the ".ttf" suffix is
          what it filters on. -->
     <EmbeddedResource Include="..\Majorsilence.Forms.Drawing.Common\Fonts\*.ttf" LogicalName="Majorsilence.Forms.WinFormsShims.Compat.Drawing.Fonts.%(Filename)%(Extension)" />

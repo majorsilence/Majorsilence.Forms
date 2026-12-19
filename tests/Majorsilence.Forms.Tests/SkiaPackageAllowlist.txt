@@ -16,6 +16,7 @@ samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.X
 src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: Avalonia.Skia
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: Topten.RichTextKit
 src/Majorsilence.Forms.Gtk4/Majorsilence.Forms.Gtk4.csproj: SkiaSharp
 src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj: SkiaSharp
 src/Majorsilence.Forms.Terminal/Majorsilence.Forms.Terminal.csproj: SkiaSharp
@@ -23,6 +24,7 @@ src/Majorsilence.Forms.Uno/Majorsilence.Forms.Uno.csproj: SkiaSharp.Views.Uno.Wi
 src/Majorsilence.Forms.WinFormsShims.Compat.Avalonia/Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj: Avalonia.Skia
 src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: SkiaSharp
 src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: SkiaSharp.NativeAssets.Linux
+src/Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj: Topten.RichTextKit
 src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp
 src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: SkiaSharp.NativeAssets.Linux
 src/Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj: Topten.RichTextKit

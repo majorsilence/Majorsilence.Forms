@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 
 namespace Majorsilence.Forms
@@ -155,9 +156,9 @@ namespace Majorsilence.Forms
             var to = new SKPoint ((float) (start.X + dx * last * length), (float) (start.Y + dy * last * length));
 
             if (from == to)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return SkiaShaders.Solid (colors[colors.Length - 1]);
 
-            return SKShader.CreateLinearGradient (from, to, colors, positions, Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp);
+            return SkiaShaders.Linear (from, to, colors, positions, Repeating);
         }
 
         private SKShader RadialShader (SKRect box)
@@ -167,22 +168,17 @@ namespace Majorsilence.Forms
             var (rx, ry) = Radii (box, cx, cy);
 
             if (rx <= 0 || ry <= 0)
-                return SKShader.CreateColor (Stops[Stops.Count - 1].Color);
+                return SkiaShaders.Solid (Stops[Stops.Count - 1].Color);
 
             var (colors, positions, first, last) = Resolve (rx);
             var inner = (float) (first * rx);
             var outer = (float) (last * rx);
 
             if (outer <= inner)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return SkiaShaders.Solid (colors[colors.Length - 1]);
 
             // An ellipse is a circle of radius rx, squashed vertically by ry/rx about the centre.
-            var matrix = SKMatrix.CreateScale (1, ry / rx, cx, cy);
-            var mode = Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp;
-
-            return inner > 0
-                ? SKShader.CreateTwoPointConicalGradient (new SKPoint (cx, cy), inner, new SKPoint (cx, cy), outer, colors, positions, mode, matrix)
-                : SKShader.CreateRadialGradient (new SKPoint (cx, cy), outer, colors, positions, mode, matrix);
+            return SkiaShaders.Radial (cx, cy, inner, outer, ry / rx, colors, positions, Repeating);
         }
 
         // The ending shape's radii, by CSS Images 3's sizing rules (radial-gradient(): "<radial-size>").
@@ -242,10 +238,9 @@ namespace Majorsilence.Forms
             var sweep = (float) ((last - first) * 360);
 
             if (sweep <= 0)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return SkiaShaders.Solid (colors[colors.Length - 1]);
 
-            var rotation = SKMatrix.CreateRotationDegrees ((float) (From - 90 + first * 360), cx, cy);
-            return SKShader.CreateSweepGradient (new SKPoint (cx, cy), colors, positions, Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp, 0, sweep, rotation);
+            return SkiaShaders.Sweep (cx, cy, colors, positions, Repeating, sweep, (float) (From - 90 + first * 360));
         }
 
         // Resolves the stops along a gradient line `length` long (pixels, or degrees for a conic) by CSS's fix-up rules: a missing

@@ -73,6 +73,7 @@ namespace Majorsilence.Forms
         {
             var was_ported = _defaultFontOverride is not null;
             _defaultFontOverride = font;
+            Majorsilence.Forms.Drawing.Rendering.GdiTextLayout.Applies = font is not null;
 
             // Text laid out before is on the other grid (GdiTextLayout): drop it rather than draw a ported app's
             // captions at the theme's widths, or the reverse.
