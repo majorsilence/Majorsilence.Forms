@@ -135,8 +135,11 @@ namespace Majorsilence.Forms.Gtk4
         void INativeControlHostBackend.DetachNativeControl (MF.NativeControlHost host)
             => Gtk4NativeOverlay.Detach (_overlay, _overlays, host);
 
-        Task<string[]> IWindowBackend.ShowOpenFileDialog (OpenFileRequest request) => Task.FromResult (Array.Empty<string> ());
-        Task<string?> IWindowBackend.ShowSaveFileDialog (SaveFileRequest request) => Task.FromResult<string?> (null);
-        Task<string?> IWindowBackend.ShowOpenFolderDialog (FolderDialogRequest request) => Task.FromResult<string?> (null);
+        // Modal to the GTK window the presenter sits in, once it is in one.
+        private global::Gtk.Window? HostWindow => _surface.Widget.GetRoot () as global::Gtk.Window;
+
+        Task<string[]> IWindowBackend.ShowOpenFileDialog (OpenFileRequest request) => Gtk4FileDialogs.Open (HostWindow, request);
+        Task<string?> IWindowBackend.ShowSaveFileDialog (SaveFileRequest request) => Gtk4FileDialogs.Save (HostWindow, request);
+        Task<string?> IWindowBackend.ShowOpenFolderDialog (FolderDialogRequest request) => Gtk4FileDialogs.OpenFolder (HostWindow, request);
     }
 }

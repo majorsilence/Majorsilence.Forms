@@ -885,8 +885,11 @@ verified on Wayland.
   are computed against it. `Topmost`, `ShowInTaskbar` and `MaximumSize` round-trip as properties but
   have no enforcing API.
 - **`SetIcon(byte[])` is a no-op** — GTK 4 window icons are a themed icon *name*.
-- **File/folder pickers return empty**, so the common-dialog fallbacks take over, exactly as on
-  Headless. `Gtk.FileDialog` wiring is deferred work.
+- **File/folder pickers need GTK 4.10 or later.** They are `Gtk.FileDialog` (`Gtk4FileDialogs`), modal
+  to the form, so GTK picks the dialog: the desktop's own through the XDG desktop portal where it uses
+  portals (KDE's on Plasma, and always inside Flatpak and Snap), else its built-in one. Filters map
+  `*.ext` to a case-insensitive suffix and `*.*` to every file, as on Windows; `FilterIndex` picks the
+  filter the dialog opens on. On an older GTK every dialog is cancelled, with one message on stderr.
 - **Fractional scaling** uses GTK's integer `scale-factor` (1 or 2); 1.25×/1.5× displays render at
   1× and let the compositor upscale until fractional-scale support is added.
 - **Not AOT-analysed** — gir.core's generated bindings are P/Invoke-heavy, out of scope for the AOT

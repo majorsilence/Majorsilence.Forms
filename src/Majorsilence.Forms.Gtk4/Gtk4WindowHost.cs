@@ -265,14 +265,13 @@ namespace Majorsilence.Forms.Gtk4
             => Gtk4NativeOverlay.Detach (_overlay, _overlays, host);
 
         // ── File/folder pickers ──────────────────────────────────────────────────
-        // Gtk.FileDialog is async and needs a live loop turn; deferred — WebView-less compat controls
-        // and the common-dialog fallbacks already cover the "no picker" case (as on Headless).
+        // Gtk.FileDialog, modal to this window; see Gtk4FileDialogs.
 
-        public Task<string[]> ShowOpenFileDialog (OpenFileRequest request) => Task.FromResult (Array.Empty<string> ());
+        public Task<string[]> ShowOpenFileDialog (OpenFileRequest request) => Gtk4FileDialogs.Open (_window, request);
 
-        public Task<string?> ShowSaveFileDialog (SaveFileRequest request) => Task.FromResult<string?> (null);
+        public Task<string?> ShowSaveFileDialog (SaveFileRequest request) => Gtk4FileDialogs.Save (_window, request);
 
-        public Task<string?> ShowOpenFolderDialog (FolderDialogRequest request) => Task.FromResult<string?> (null);
+        public Task<string?> ShowOpenFolderDialog (FolderDialogRequest request) => Gtk4FileDialogs.OpenFolder (_window, request);
 
         public void Dispose ()
         {
