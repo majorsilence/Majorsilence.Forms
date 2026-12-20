@@ -335,7 +335,7 @@ namespace ControlGallery
             using (var fill = new SolidBrush (color))
                 g.FillRectangle (fill, x, y, width, height);
             swatch_font ??= new Font ((Font ?? SystemFonts.DefaultFont).FontFamily, 12, FontStyle.Regular, GraphicsUnit.Pixel);
-            TextRenderer.DrawText (g, color.ToString (), swatch_font, new System.Drawing.Rectangle (x + 4, y + 4, width - 8, height - 8), Theme.ForegroundColor,
+            TextRenderer.DrawText (g, $"#{color.ToArgb ():x8}", swatch_font, new System.Drawing.Rectangle (x + 4, y + 4, width - 8, height - 8), Theme.ForegroundColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 

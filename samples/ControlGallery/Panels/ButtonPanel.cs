@@ -183,8 +183,10 @@ namespace ControlGallery.Panels
     {
         protected override void Render (MyCustomRenderedButton control, PaintEventArgs e)
         {
-            // A renderer paints in device pixels, hence the scaled size and radius.
+            // A renderer paints in device pixels, hence the scaled size and radius. Graphics follows SmoothingMode,
+            // which defaults to aliased edges as in System.Drawing, so ask for the soft edge explicitly.
             var radius = e.LogicalToDeviceUnits (10);
+            e.Graphics.SmoothingMode = Majorsilence.Forms.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using var red = new Majorsilence.Forms.Drawing.SolidBrush (System.Drawing.Color.Red);
             e.Graphics.FillEllipse (red, control.ScaledWidth / 2 - radius, control.ScaledHeight / 2 - radius, radius * 2, radius * 2);
         }
