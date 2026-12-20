@@ -42,6 +42,21 @@ public class SkiaIsolationGuardrailTests
         ], "references a Skia-family package. Draw through Majorsilence.Forms.Drawing.Common instead, or, if this is a documented exception");
     }
 
+    // The epic's end state (Stage 6): Drawing.Common is the Skia home, and every other project that references a
+    // Skia-family package is an exception someone wrote down, so a new one cannot be waved through by regenerating.
+    [Fact]
+    public void EveryAllowlistedProjectOutsideDrawingCommonSaysWhy ()
+    {
+        var unexplained = StubSurfaceScanner.ReadBaseline (StubSurfaceScanner.LocateBaseline (PackageAllowlistFileName))
+            .Where (l => !l.StartsWith ("src/Majorsilence.Forms.Drawing.Common/", StringComparison.Ordinal))
+            .Where (l => l.Split (" --", StringSplitOptions.None) is not [_, { } reason] || reason.Trim ().Length == 0)
+            .ToList ();
+
+        Assert.True (unexplained.Count == 0,
+            $"Entries in {PackageAllowlistFileName} with no \"-- reason\" note. Draw through Majorsilence.Forms.Drawing.Common "
+            + "instead, or document the exception:\n  " + string.Join ("\n  ", unexplained));
+    }
+
     [Fact]
     public void SkiaTypeUsageMatchesTheInventory ()
     {

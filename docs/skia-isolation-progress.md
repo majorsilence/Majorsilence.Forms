@@ -746,3 +746,35 @@ exercises `EffectRenderer`, so the shadows and gradients need a look on Windows 
   `SKControl` name in a string), `Majorsilence.Forms.Skia` (the opt-in SkiaSharp package, which is its purpose),
   Avalonia's single-view host (`SKPicture`, `SharedPicture`) and Uno's `SKXamlCanvas` presenter.
 - No public API changed in Stage 5; `docs/skia-isolation-migration.md` notes the package-reference change.
+
+## Stage 6: lock it in
+
+- **Allowlist.** `SkiaPackageAllowlist.txt` now holds Drawing.Common's three packages and documented exceptions, each
+  with a `-- reason`: `Majorsilence.Forms.Skia` (the opt-in SkiaSharp surface), Avalonia's `Avalonia.Skia` (the
+  single-view host's `SKPicture`), Uno's `SkiaSharp.Views.Uno.WinUI` (`SKXamlCanvas`), the generated Compat mirrors of
+  those, Drawing.Common's tests, ApiDiff (metadata only, to resolve signatures) and the Uno sample heads (Uno's Skia
+  runtime is the host). A new test, `EveryAllowlistedProjectOutsideDrawingCommonSaysWhy`, fails on an entry outside
+  Drawing.Common with no reason, so a new Skia reference cannot be waved through by regenerating. It went red with
+  ApiDiff's reason removed.
+- **Docs.** `docs/backends.md` describes the render seam (`RenderFrame (RenderCanvas, …)`, `RenderTarget`,
+  `RenderBuffer`), the two Skia-canvas exceptions, and the extra `InternalsVisibleTo` a new backend needs. The readme
+  says Drawing.Common is the only assembly that draws with SkiaSharp, and points SkiaSharp-drawing apps at
+  `Majorsilence.Forms.Skia` and the migration notes.
+- **Allocations.** No re-baseline was needed. The gate passed against the unchanged `AllocationBaseline.txt` after every
+  stage, the last time after Stage 5.
+- **TFMs.** The Release solution build compiles netstandard2.0, net8.0 and net10.0 (and net48 for the WinForms/Wpf
+  rows) with warnings as errors. This machine has only the .NET 10 SDK, so the net11.0 row, which `Directory.Build.props`
+  adds when a .NET 11 SDK resolves, is left to CI.
+- **NativeAOT.** `tests/Majorsilence.Forms.AotSmoke` published for linux-x64 with no ILC trim or AOT warnings, and the
+  native binary ran: "AOT smoke OK: … drew through the render seam". The `AotSmoke` Cake target itself stops early on
+  this machine because its `clang --version` probe finds no clang on the PATH, so the publish and run were done by hand
+  with the same commands.
+
+### What is left for review
+
+- Hosts no suite exercises need a run before release: Gtk4, WinForms, Wpf and Avalonia desktop (now `RenderTarget`),
+  and Theming.WinForms' shadows and gradients (Windows). Each change is a one-for-one swap, documented above.
+- Two Skia-canvas exceptions stay by decision (Avalonia single-view, Uno). Each could become a pixel blit later if
+  the cost proves acceptable.
+- The core still names `SkiaSharp.SKBitmap` in one internal test hook (`Control.GetBackBuffer`) and the string
+  `"SKControl"`. Neither is public, and the core has no Skia package reference.
