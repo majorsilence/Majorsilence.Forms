@@ -59,6 +59,8 @@
     <InternalsVisibleTo Include="Majorsilence.Forms" />
     <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
     <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media.Tests" />
     <!-- Telerik paints with the core's RenderCanvas helpers, as the core's own renderers do (#686 stage 4). -->
     <InternalsVisibleTo Include="Majorsilence.Forms.Telerik" />
     <!-- The backends hand the core's Bitmap to the platform (cursors, the clipboard) and will present RenderBuffer

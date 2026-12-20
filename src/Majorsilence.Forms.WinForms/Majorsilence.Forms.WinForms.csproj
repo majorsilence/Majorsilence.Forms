@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The System.Windows.Forms platform backend: hosts Majorsilence.Forms on real WinForms windows
-       (rendered through SkiaSharp's SKControl), and provides the embedding direction — a
+       (rendered into a locked GDI+ bitmap through RenderTarget), and provides the embedding direction — a
        MajorsilenceFormsPresenter WinForms control plus ToWinFormsControl()/ToWinFormsForm(), the same
        pair Majorsilence.Forms.Avalonia and Majorsilence.Forms.Uno provide for their hosts.
 

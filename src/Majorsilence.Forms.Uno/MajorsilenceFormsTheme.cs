@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Uno
 {
@@ -46,19 +45,19 @@ namespace Majorsilence.Forms.Uno
                 Theme.SetBuiltInTheme (theme == ElementTheme.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light);
 
                 if (TryGetAccent (out var accent))
-                    Theme.AccentColor = System.Drawing.Color.FromArgb (accent.Alpha, accent.Red, accent.Green, accent.Blue);
+                    Theme.AccentColor = accent;
             } finally {
                 Theme.EndUpdate ();
             }
         }
 
-        private static bool TryGetAccent (out SKColor accent)
+        private static bool TryGetAccent (out System.Drawing.Color accent)
         {
             try {
                 if (Microsoft.UI.Xaml.Application.Current?.Resources is { } res
                     && res.TryGetValue ("SystemAccentColor", out var value)
                     && value is Windows.UI.Color c) {
-                    accent = new SKColor (c.R, c.G, c.B, c.A);
+                    accent = System.Drawing.Color.FromArgb (c.A, c.R, c.G, c.B);
                     return true;
                 }
             } catch { }

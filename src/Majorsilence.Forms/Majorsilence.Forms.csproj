@@ -162,6 +162,7 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Theming.WinForms" />
     <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
     <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media" />
   </ItemGroup>
 
   <ItemGroup>

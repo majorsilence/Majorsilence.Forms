@@ -584,8 +584,9 @@ namespace Majorsilence.Forms.Backends
                 if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
                     return false;
 
-                using var data = image.GetSKBitmap ()!.Encode (SkiaSharp.SKEncodedImageFormat.Png, 100);
-                using var stream = new System.IO.MemoryStream (data.ToArray ());
+                using var png = new System.IO.MemoryStream ();
+                image.WritePng (png);
+                using var stream = new System.IO.MemoryStream (png.ToArray ());
 
                 // Not disposed: the clipboard may ask for the pixels later, when another application pastes.
                 var task = clipboard.SetBitmapAsync (new Avalonia.Media.Imaging.Bitmap (stream));
@@ -659,7 +660,7 @@ namespace Majorsilence.Forms.Backends
 
             using var stream = new System.IO.MemoryStream ();
             bitmap.Save (stream, new Avalonia.Media.Imaging.PngBitmapEncoderOptions ());
-            return Majorsilence.Forms.Drawing.Bitmap.Own (SkiaSharp.SKBitmap.Decode (stream.ToArray ()));
+            return Majorsilence.Forms.Drawing.Bitmap.Decode (stream.ToArray ());
         }
 
         // Clipboard access must happen on the UI thread. These are called synchronously (WinForms'

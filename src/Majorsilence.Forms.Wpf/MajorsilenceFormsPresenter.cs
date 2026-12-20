@@ -82,8 +82,8 @@ namespace Majorsilence.Forms.Wpf
         private void SetClearColorFromBackground ()
         {
             _skia.ClearColor = Background is SolidColorBrush b
-                ? new SkiaSharp.SKColor (b.Color.R, b.Color.G, b.Color.B, b.Color.A)
-                : (SkiaSharp.SKColor?) null;
+                ? System.Drawing.Color.FromArgb (b.Color.A, b.Color.R, b.Color.G, b.Color.B)
+                : null;
         }
 
         /// <summary>Gets or sets the root Majorsilence.Forms control hosted by this presenter.</summary>

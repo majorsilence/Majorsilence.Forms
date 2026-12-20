@@ -661,3 +661,88 @@ only the package graph, so the allocation gate was not rerun (it passed on Step 
 
 That finishes Stage 4's goal for the core: it names no SkiaSharp type, apart from the `GetBackBuffer` test hook and the
 `SKControl` string recorded in Step 15, and it references no Skia package.
+
+## Stage 5: backends, Telerik, theming
+
+Telerik went onto the seam in Stage 4 (Steps 14 and 15); it names no SK* type and references no Skia package.
+
+### Step 1: the pixel-handoff backends draw through `RenderTarget` and `RenderBuffer`
+
+A new internal `RenderTarget` is a `RenderCanvas` over pixel memory the host owns (BGRA, premultiplied, a row stride).
+`RenderTarget.OverBgra (pointer, width, height, rowBytes)` is the `SKSurface.Create` every backend made itself, and it
+returns null where that did.
+
+- **Headless.** `HeadlessWindowHost.Render` renders into a `RenderBuffer` (BGRA, as before) instead of a surface
+  snapshot. `CapturePng` encodes it with `RenderBuffer.EncodePng`, which encodes through an image of the pixels as the
+  snapshot did. The clipboard holds a `Bitmap`. `PixelComparison` works on plain RGBA arrays from the new
+  `RenderPixels.DecodeRgba`/`EncodeRgbaPng`, which keep the old decode (`CopyTo` with a canvas fallback) and encode.
+  Its public API is unchanged.
+- **Terminal.** The shared screen is a `RenderBuffer`, and each window's `RenderInto` takes the `RenderCanvas`. The sixel
+  presenter reads `PixelBytes`/`RowBytes`.
+- **Gtk4** (the cairo image surface), **WinForms** (the locked GDI+ bitmap), **Wpf** (the `WriteableBitmap` back
+  buffer) and **Avalonia's window host and embedded presenter** (the framebuffer) all render through `RenderTarget`.
+  The clear colours are `System.Drawing.Color` by value, the channels the `SKColor` held. The transparent clear is
+  `FromArgb (0, 255, 255, 255)`, which is `SKColors.Transparent`.
+- **Custom cursors** (Gtk4, Avalonia) cache on the `Bitmap` the core hands back each time, as the contract says, and
+  encode it with `Bitmap.WritePng`. Avalonia's clipboard encodes and decodes through `Bitmap.WritePng`/`Bitmap.Decode`.
+  The Avalonia and Uno theme accents are `System.Drawing.Color` from the start.
+- Headless, Terminal and Gtk4 dropped their `SkiaSharp` package reference. WinForms and Wpf never had one.
+  `SystemColorPaletteTests`' exemptions for the four host colour files were removed: none of them builds an `SKColor` now.
+
+Decisions, the issue's open questions:
+
+- **Avalonia: a documented exception for the single-view host only.** `MajorsilenceFormsSingleViewHost` (Android, iOS,
+  browser) records each frame as an `SKPicture` and hands it to Avalonia's own Skia on the compositor thread. A pixel
+  blit there would put a full-frame copy on the GPU path of every mobile frame, so it keeps `Avalonia.Skia`.
+  `SharedPicture` goes with it. The desktop window host and the embedded presenter, which blit a framebuffer, no
+  longer name Skia.
+- **Uno: keep `SKXamlCanvas`.** Uno's presenter and window host paint inside `SkiaSharp.Views.Uno.WinUI`'s canvas,
+  which is Uno's own Skia renderer. A writeable-bitmap presenter would be a new present path that can only be checked
+  on Uno's heads, which this run cannot launch, so the canvas stays as a documented exception. It is the same kind as
+  Avalonia's, and `SkiaPackageAllowlist.txt` already lists the package.
+
+Not checked by running: `RenderTarget` reaches no test, because the only backend the suite runs is Headless, which uses
+`RenderBuffer`. The Gtk4, WinForms, Wpf and Avalonia paths are a one-for-one swap of the surface they created, and they compile
+(the Windows-only projects with `-p:OS=Windows_NT`). They need a run on each host before release.
+
+### Step 2: Media and Theming.Avalonia
+
+- **Media.** `VideoFrameStore`'s three bitmaps are now `RenderVideoFrame`s, a new internal Drawing.Common type. It is the
+  same `Rgb888x`/opaque bitmap and the same red/blue swapping paint, moved unchanged, so the decoder still writes through
+  `Pixels`/`RowBytes` and nothing per frame is new. `VideoView` paints it with `RenderCanvas.DrawVideoFrame`, clipped
+  with `ClipRectLTRB`. `VideoView.Fit` returns edges as a tuple instead of an `SKRect`. Media dropped its reference to
+  `Majorsilence.Forms.Skia`, and Drawing.Common and the core gave it (and its tests) `InternalsVisibleTo`, as Telerik
+  has. A new test, `A_red_frame_is_painted_red_not_blue`, covers the swap. The existing frame tests deliver magenta,
+  which is the same either way round, and they passed with the swap matrix turned into the identity. The new test fails
+  with it.
+- **Theming.Avalonia.** The unused `ToColor (SKColor)` overload was removed.
+
+### Step 3: Theming.WinForms
+
+`EffectRenderer` draws CSS shadows and gradients into bitmaps that real System.Windows.Forms controls paint. Its Skia
+calls moved into a new `RenderCanvas.Effects.cs` partial without change: `ClipRoundRectangle` (antialiased,
+intersect or difference), `FillRoundRectangleBlurred` and `FillFrameBlurred` (the even-odd frame an inset shadow is cast
+by). Each takes `RenderCornerRadii`, and the blur radius is still halved into a Gaussian sigma. The geometry stays in
+`EffectRenderer`, the same arithmetic as before:
+
+- Negative radii are clamped first, so `RenderCornerRadii.Grow` has the same rule as the old `Box` (`radius <= 0 ? 0 : max (0, radius + grow)`).
+- A collapsed hole goes to `Left + Width / 2`, which is `SKRect.MidX`.
+- Buffers are premultiplied BGRA `RenderBuffer`s, cleared to transparent white (all zeros), as `Erase (SKColors.Transparent)` left them.
+- The gradient background clears to the colour by value.
+
+The `ToBitmap` row copy reads `RenderBuffer.Pixels`/`RowBytes`. The unused `ThemeRuleSet.ToColor (SKColor)` was removed.
+The project never referenced a Skia package itself, so its Skia came through the core.
+
+Not checked by running: the project is Windows-only. It compiles with `-p:OS=Windows_NT`, but no suite on this machine
+exercises `EffectRenderer`, so the shadows and gradients need a look on Windows (the Theming.WinForms gallery) before release.
+
+### Stage 5 checks
+
+- `dotnet build Majorsilence.Forms.slnx -c Release`: clean. The Windows-only projects (WinForms, Wpf, Theming.WinForms,
+  WindowsUIAutomation.Tests) build with `-p:OS=Windows_NT -p:EnableWindowsTargeting=true`.
+- All suites: only the 9 failures known from before the epic.
+- Allocation gate: passed (63 benchmarks, against the unchanged baseline).
+- Inventory: the SK* names left outside Drawing.Common are the core's two (the `GetBackBuffer` test hook and the
+  `SKControl` name in a string), `Majorsilence.Forms.Skia` (the opt-in SkiaSharp package, which is its purpose),
+  Avalonia's single-view host (`SKPicture`, `SharedPicture`) and Uno's `SKXamlCanvas` presenter.
+- No public API changed in Stage 5; `docs/skia-isolation-migration.md` notes the package-reference change.

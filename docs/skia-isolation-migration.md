@@ -97,3 +97,12 @@ and return `Majorsilence.Forms.Drawing.Bitmap` instead of `SKBitmap`:
 The cursor's image is the one the `Cursor` holds, the same instance on every call. A backend may key a cache on
 it and must not dispose it. A bitmap returned from the clipboard belongs to the caller. `HeadlessWindowHost.CustomCursor`
 is a `Bitmap` too. `SkiaConversions.ToSKBitmap` (`Majorsilence.Forms.Skia`) gives a copy of a `Bitmap`'s pixels as an `SKBitmap`.
+
+## The backend packages no longer reference SkiaSharp themselves
+
+`Majorsilence.Forms.Headless`, `.Terminal` and `.Gtk4` dropped their direct `SkiaSharp` package reference, and
+`Majorsilence.Forms.Media` dropped its reference to `Majorsilence.Forms.Skia`. Each of them still gets SkiaSharp
+through `Majorsilence.Forms.Drawing.Common`, so nothing an application restores changes. An application that used
+SkiaSharp types while referencing only one of these packages still compiles. If it should name the dependency
+itself, it can reference `SkiaSharp` directly, or `Majorsilence.Forms.Skia` for the `SKControl`/`SkiaGraphics` surface.
+No public API of these packages changed.

@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using SkiaSharp;
 using WI = System.Windows.Input;
 using MF = Majorsilence.Forms;
 using WPoint = System.Windows.Point;
@@ -32,7 +31,7 @@ namespace Majorsilence.Forms.Wpf
         private bool _renderQueued;
 
         /// <summary>Cleared onto the canvas before each frame; null leaves the scene's own background to paint.</summary>
-        internal SKColor? ClearColor { get; set; }
+        internal System.Drawing.Color? ClearColor { get; set; }
 
         internal SkiaWpfElement (Func<MF.WindowBase?> owner)
         {
@@ -147,14 +146,13 @@ namespace Majorsilence.Forms.Wpf
             _bitmap.Lock ();
             try
             {
-                var info = new SKImageInfo (physW, physH, SKColorType.Bgra8888, SKAlphaType.Premul);
-                using var surface = SKSurface.Create (info, _bitmap.BackBuffer, _bitmap.BackBufferStride);
-                if (surface is not null)
+                using var target = Majorsilence.Forms.Drawing.Rendering.RenderTarget.OverBgra (_bitmap.BackBuffer, physW, physH, _bitmap.BackBufferStride);
+                if (target is not null)
                 {
                     if (ClearColor is { } clear)
-                        surface.Canvas.Clear (clear);
-                    _owner ()?.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), physW, physH, scale);
-                    surface.Canvas.Flush ();
+                        target.Canvas.Clear (clear);
+                    _owner ()?.RenderFrame (target.Canvas, physW, physH, scale);
+                    target.Canvas.Flush ();
                 }
                 _bitmap.AddDirtyRect (new Int32Rect (0, 0, physW, physH));
             }

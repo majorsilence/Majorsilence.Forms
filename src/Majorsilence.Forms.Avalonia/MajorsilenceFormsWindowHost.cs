@@ -7,7 +7,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using AvImage = Avalonia.Controls.Image;
 using Avalonia.Threading;
-using SkiaSharp;
 using System.Drawing;
 
 using AvKey = Avalonia.Input.Key;
@@ -220,15 +219,13 @@ namespace Majorsilence.Forms
                 var physW = fb.Size.Width;
                 var physH = fb.Size.Height;
 
-                var skInfo = new SKImageInfo (physW, physH, SKColorType.Bgra8888, SKAlphaType.Premul);
+                using var target = Majorsilence.Forms.Drawing.Rendering.RenderTarget.OverBgra (fb.Address, physW, physH, fb.RowBytes);
 
-                using var surface = SKSurface.Create (skInfo, fb.Address, fb.RowBytes);
-
-                if (surface is null)
+                if (target is null)
                     return;
 
-                // The Majorsilence.Forms paint pipeline is backend-neutral (SkiaSharp); it lives on WindowBase.
-                _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), physW, physH, scaling);
+                // The Majorsilence.Forms paint pipeline is backend-neutral; it lives on WindowBase.
+                _owner.RenderFrame (target.Canvas, physW, physH, scaling);
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[MF] PaintFrame error: {ex}");
             } finally {
@@ -547,7 +544,7 @@ namespace Majorsilence.Forms
         void Backends.IWindowBackend.SetCursor (Backends.CursorType cursor) => Cursor = MapCursor (cursor);
 
         void Backends.IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
-            => Cursor = AvaloniaCustomCursor.From (image.GetSKBitmap ()!, hotSpot);
+            => Cursor = AvaloniaCustomCursor.From (image, hotSpot);
 
         // ── File/folder pickers ──────────────────────────────────────────────────
         private static Avalonia.Platform.Storage.FilePickerFileType[] MapFilters (System.Collections.Generic.IReadOnlyList<Backends.FileDialogFilter> filters)

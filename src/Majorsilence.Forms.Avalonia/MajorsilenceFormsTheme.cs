@@ -1,6 +1,5 @@
 using Avalonia.Media;
 using Avalonia.Styling;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -60,7 +59,7 @@ namespace Majorsilence.Forms
                 Theme.SetBuiltInTheme (variant == ThemeVariant.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light);
 
                 if (TryGetAccent (app, variant, out var accent))
-                    Theme.AccentColor = System.Drawing.Color.FromArgb (accent.Alpha, accent.Red, accent.Green, accent.Blue);
+                    Theme.AccentColor = accent;
 
                 if (sheets.Count > 0)
                     Theme.ApplyStyleSheet (sheets[sheets.Count - 1]);
@@ -69,11 +68,11 @@ namespace Majorsilence.Forms
             }
         }
 
-        private static bool TryGetAccent (Avalonia.Application app, ThemeVariant variant, out SKColor accent)
+        private static bool TryGetAccent (Avalonia.Application app, ThemeVariant variant, out System.Drawing.Color accent)
         {
             // FluentTheme exposes the OS accent as the "SystemAccentColor" resource.
             if (app.TryGetResource ("SystemAccentColor", variant, out var value) && value is Color c) {
-                accent = new SKColor (c.R, c.G, c.B, c.A);
+                accent = System.Drawing.Color.FromArgb (c.A, c.R, c.G, c.B);
                 return true;
             }
 

@@ -6,7 +6,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using SkiaSharp;
 using Majorsilence.Forms.Backends;
 
 using System.Collections.Generic;
@@ -199,17 +198,17 @@ namespace Majorsilence.Forms
             _invalidatePending = false;
             try {
                 using var fb = _framebuffer.Lock ();
-                var info = new SKImageInfo (fb.Size.Width, fb.Size.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-                using var surface = SKSurface.Create (info, fb.Address, fb.RowBytes);
+                using var target = Majorsilence.Forms.Drawing.Rendering.RenderTarget.OverBgra (fb.Address, fb.Size.Width, fb.Size.Height, fb.RowBytes);
 
-                if (surface is null)
+                if (target is null)
                     return;
 
                 // Clear to transparent so the host's own background shows through where the embedded
                 // scene draws nothing (HostedSurface defaults to a transparent background).
-                surface.Canvas.Clear (SKColors.Transparent);
+                // Transparent white, as SKColors.Transparent was; premultiplied it is all zeros either way.
+                target.Canvas.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255));
 
-                _host.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), fb.Size.Width, fb.Size.Height, Scale);
+                _host.RenderFrame (target.Canvas, fb.Size.Width, fb.Size.Height, Scale);
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[CF] Presenter PaintFrame error: {ex.Message}");
             } finally {
@@ -377,7 +376,7 @@ namespace Majorsilence.Forms
         void IWindowBackend.SetCursor (CursorType cursor) => Cursor = MapCursor (cursor);
 
         void IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
-            => Cursor = AvaloniaCustomCursor.From (image.GetSKBitmap ()!, hotSpot);
+            => Cursor = AvaloniaCustomCursor.From (image, hotSpot);
 
         // Cursor property is Avalonia.Input.Cursor (aliased AvCursor below to avoid the Majorsilence.Forms.Cursor collision).
 

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Theming.Avalonia
 {
@@ -575,8 +574,6 @@ namespace Majorsilence.Forms.Theming.Avalonia
             "oblique" => FontStyle.Oblique,
             _ => FontStyle.Normal
         };
-
-        internal static Color ToColor (SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         internal static Color ToColor (ThemeCssValue v) => Color.FromArgb (v.Alpha, v.Red, v.Green, v.Blue);
 

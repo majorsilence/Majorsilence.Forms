@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Drawing.Imaging;
-using SkiaSharp;
 using WF = System.Windows.Forms;
 using MF = Majorsilence.Forms;
 
@@ -28,7 +27,7 @@ namespace Majorsilence.Forms.WinForms
         /// the scene's own background paint everything (the standalone window host does that).</summary>
         [System.ComponentModel.Browsable (false)]
         [System.ComponentModel.DesignerSerializationVisibility (System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        internal SKColor? ClearColor { get; set; }
+        internal System.Drawing.Color? ClearColor { get; set; }
 
         internal SkiaHostControl (Func<MF.WindowBase?> owner, Func<double> scaling)
         {
@@ -87,16 +86,15 @@ namespace Majorsilence.Forms.WinForms
 
             var data = _backBuffer.LockBits (new Rectangle (0, 0, width, height), ImageLockMode.WriteOnly, _backBuffer.PixelFormat);
             try {
-                var info = new SKImageInfo (width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-                using var surface = SKSurface.Create (info, data.Scan0, data.Stride);
-                if (surface is null)
+                using var target = Majorsilence.Forms.Drawing.Rendering.RenderTarget.OverBgra (data.Scan0, width, height, data.Stride);
+                if (target is null)
                     return;
 
                 if (ClearColor is { } clear)
-                    surface.Canvas.Clear (clear);
+                    target.Canvas.Clear (clear);
 
-                _owner ()?.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (surface.Canvas), width, height, _scaling ());
-                surface.Canvas.Flush ();
+                _owner ()?.RenderFrame (target.Canvas, width, height, _scaling ());
+                target.Canvas.Flush ();
             } finally {
                 _backBuffer.UnlockBits (data);
             }

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Theming.WinForms
 {
@@ -46,8 +45,6 @@ namespace Majorsilence.Forms.Theming.WinForms
             UIFontFamily = Theme.TypefaceTokenFamily (nameof (Theme.UIFont)) ?? "",
             FontSize = Theme.FontSize,
         };
-
-        public static Color ToColor (SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         public static double Luminance (Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
 
