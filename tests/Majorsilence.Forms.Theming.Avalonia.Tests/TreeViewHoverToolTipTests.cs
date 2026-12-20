@@ -138,5 +138,38 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
                 form.Dispose ();
             }
         });
+
+        // #817: the tip's window has to be owned by the form, or the window manager may stack it below the
+        // form (Muffin/Mutter put a window that maps without focus just under the focused one unless it is
+        // transient for it), and kept off the taskbar, where every tip added an entry. The tip's window is
+        // reused, and Avalonia drops the owner on Hide, so it has to come back on each show.
+        [Fact]
+        public Task The_tip_window_is_owned_by_its_form_and_off_the_taskbar_on_every_show () => Headless.RunAsync (async () => {
+            var (form, tree) = TreeForm ();
+            var tip = new MF.ToolTip ();
+
+            try {
+                form.Show ();
+                var host = Assert.IsType<MF.MajorsilenceFormsWindowHost> (form.Backend);
+                await NodesLaidOut (tree);
+
+                for (var i = 0; i < 3; i++) {
+                    tip.Show ("Tip " + i, tree, 10, 10);
+                    Assert.True (Shown (tip));
+
+                    var popup = Assert.Single (MF.PopupWindow.ShownPopups);
+                    var popupHost = Assert.IsAssignableFrom<MF.MajorsilenceFormsWindowHost> (popup.Backend);
+                    Assert.Same (host, popupHost.Owner);
+                    Assert.False (popupHost.ShowInTaskbar);
+
+                    tip.Hide (tree);
+                    Assert.False (Shown (tip));
+                }
+            } finally {
+                tip.Dispose ();
+                form.Close ();
+                form.Dispose ();
+            }
+        });
     }
 }

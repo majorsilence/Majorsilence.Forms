@@ -433,7 +433,10 @@ namespace Majorsilence.Forms
         System.IntPtr Backends.IWindowBackend.TryGetPlatformHandle ()
             => TryGetPlatformHandle ()?.Handle ?? System.IntPtr.Zero;
 
-        void Backends.IWindowBackend.Show () => Show ();
+        void Backends.IWindowBackend.Show () => ShowWindow ();
+
+        // A popup shows owned by the window it was opened for; see MajorsilenceFormsPopupWindowHost.
+        private protected virtual void ShowWindow () => Show ();
 
         void Backends.IWindowBackend.ShowDialog (Backends.IWindowBackend? owner)
         {
@@ -780,9 +783,16 @@ namespace Majorsilence.Forms
     /// </summary>
     internal sealed class MajorsilenceFormsPopupWindowHost : MajorsilenceFormsWindowHost
     {
+        private readonly WindowBase _popup;
+
         internal MajorsilenceFormsPopupWindowHost (WindowBase owner) : base (owner)
         {
+            _popup = owner;
             Topmost = true;
+
+            // A drop-down or tip is part of its window, not a window of the application's own: without this
+            // every tool tip shown added an entry to the Linux taskbar (#817).
+            ShowInTaskbar = false;
 
             // The popup MUST activate. A non-activating (ShowActivated=false/Focusable=false) window
             // on Windows becomes WS_EX_NOACTIVATE, and clicking it yields WM_MOUSEACTIVATE handled as
@@ -812,6 +822,26 @@ namespace Majorsilence.Forms
                 ExtendClientAreaToDecorationsHint = false;
                 TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
             }
+        }
+
+        // Shown OWNED by the window it was opened for (WM_TRANSIENT_FOR on X11, the owner HWND on Windows),
+        // which is what keeps it stacked above that window. Topmost alone is not enough: a tip shows without
+        // activating, and Muffin/Mutter stack a window that maps without focus just below the focused one
+        // unless it is transient for it -- so the tip appeared behind its form, and once it had, the reused
+        // window kept appearing there (#817). A drop-down activates and was spared that, but is owned for the
+        // same reason. Avalonia drops the owner on Hide, so it is given again on every show.
+        private protected override void ShowWindow ()
+        {
+            if (_popup is Majorsilence.Forms.PopupWindow popup
+                && popup.OwnerWindow.Backend is MajorsilenceFormsWindowHost host
+                && !ReferenceEquals (host, this)
+                && host.IsVisible
+                && Owner is null) {
+                Show (host);
+                return;
+            }
+
+            Show ();
         }
     }
 }
