@@ -8,11 +8,11 @@ using HbBuffer = HarfBuzzSharp.Buffer;
 using HbFace = HarfBuzzSharp.Face;
 using HbFont = HarfBuzzSharp.Font;
 
-namespace Majorsilence.Forms
+namespace Majorsilence.Forms.Drawing.Rendering
 {
     /// <summary>
     /// Lays text out on GDI's pixel grid, as upstream's <c>TextRenderer</c> does, for an app that chose its default
-    /// font (<see cref="SystemFonts.HasDefaultFontOverride"/>, the ported mode every upstream-look change is gated on).
+    /// font (<c>SystemFonts.HasDefaultFontOverride</c>, the ported mode every upstream-look change is gated on).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -38,7 +38,7 @@ namespace Majorsilence.Forms
     /// whole-pixel kerning and subtracts what HarfBuzz's own kerning will add. Positions are in 512ths of the size, so
     /// they cannot hit every whole pixel exactly: each pen position is rounded down to the 512th below it, at most
     /// <c>size / 512</c> px short, so a caption never measures wider than GDI's and never wraps where GDI does not.
-    /// <see cref="TextMeasurer"/> rounds the measured width back to the whole pixel.
+    /// <c>TextMeasurer</c> rounds the measured width back to the whole pixel.
     /// </para>
     /// </remarks>
     internal static class GdiTextLayout
@@ -51,7 +51,9 @@ namespace Majorsilence.Forms
         private static int scope_size;
 
         /// <summary>Whether text is laid out on GDI's grid: the app chose its default font.</summary>
-        internal static bool Applies => SystemFonts.HasDefaultFontOverride;
+        // Set by Majorsilence.Forms' SystemFonts whenever Application.SetDefaultFont changes the default font override:
+        // that setting lives in the core, which Drawing.Common cannot reference (#686 stage 2 moved this class here).
+        internal static bool Applies { get; set; }
 
         /// <summary>
         /// Starts a GDI layout of text at <paramref name="fontSize"/> pixels on this thread, when <see cref="Applies"/>.

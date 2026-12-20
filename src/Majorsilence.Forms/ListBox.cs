@@ -1,10 +1,9 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -100,8 +99,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColor = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColor = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundPaintColor = SystemColors.Highlight.ToPaintColor ();
+                style.ForegroundPaintColor = SystemColors.HighlightText.ToPaintColor ();
             });
 
         // Upstream's list box scrolls a selection set in code into view, the least distance: measured on WinForms, a
@@ -871,10 +870,12 @@ namespace Majorsilence.Forms
             if (snapshot is null)
                 return false;
 
-            using (var canvas = new SKCanvas (buffer)) {
+            using (var paint = buffer.Open (subpixelText: false)) {
+                var canvas = paint.Render;
+
                 canvas.Save ();
-                canvas.ClipRect (contentRect.ToSKRect ());
-                canvas.DrawBitmap (snapshot, 0, shiftPx);
+                canvas.ClipRect (contentRect);
+                canvas.DrawBuffer (snapshot, 0, shiftPx);
                 canvas.Restore ();
 
                 var exposed = shiftPx > 0
@@ -882,14 +883,12 @@ namespace Majorsilence.Forms
                     : new Rectangle (contentRect.Left, contentRect.Bottom + shiftPx, contentRect.Width, -shiftPx);
 
                 canvas.Save ();
-                canvas.ClipRect (exposed.ToSKRect ());
+                canvas.ClipRect (exposed);
                 canvas.Clear (GetEffectiveBackgroundColor ());
 
-                var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (buffer.Width, buffer.Height);
                 RenderManager.Render (this, new PaintEventArgs (info, canvas, Scaling));
                 canvas.Restore ();
-
-                canvas.Flush ();
             }
 
             // Invalidate (), not a quieter window-only nudge: a control's own IsDirty is what makes
@@ -1249,7 +1248,7 @@ namespace Majorsilence.Forms
         // handed to the event is a scratch surface: upstream gives a Graphics for measuring text
         // against, nothing more.
         private List<int>? variable_heights;
-        private static readonly SkiaSharp.SKCanvas MeasureCanvas = new (new SkiaSharp.SKBitmap (1, 1));
+        private static readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas MeasureCanvas = Majorsilence.Forms.Drawing.Rendering.RenderCanvas.ForMeasuring ();
 
         /// <summary>The height of one item in device pixels: the fixed height, or the measured one in
         /// <see cref="DrawMode.OwnerDrawVariable"/>.</summary>

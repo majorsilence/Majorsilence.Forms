@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Collections.Concurrent;
 using System.Drawing;
@@ -26,7 +27,7 @@ namespace Majorsilence.Forms.Tests
             Parallel.For (0, 16, t => {
                 try {
                     for (var i = 0; i < 600; i++) {
-                        var size = TextMeasurer.MeasureText ($"text {t} {i}", typeface, 12, new Size (300, 100));
+                        var size = TextMeasurer.MeasureText ($"text {t} {i}", RenderTypeface.From (typeface), 12, new Size (300, 100));
                         Assert.True (size.Width > 0);
                     }
                 } catch (Exception ex) {
@@ -42,12 +43,12 @@ namespace Majorsilence.Forms.Tests
         {
             HeadlessRenderer.Use ();
             var typeface = SKTypeface.Default;
-            var expected = TextMeasurer.MeasureText ("The quick brown fox", typeface, 12, new Size (200, 100));
-            var wrong = new ConcurrentBag<SKSize> ();
+            var expected = TextMeasurer.MeasureText ("The quick brown fox", RenderTypeface.From (typeface), 12, new Size (200, 100));
+            var wrong = new ConcurrentBag<System.Drawing.SizeF> ();
 
             Parallel.For (0, 16, _ => {
                 for (var i = 0; i < 200; i++) {
-                    var size = TextMeasurer.MeasureText ("The quick brown fox", typeface, 12, new Size (200, 100));
+                    var size = TextMeasurer.MeasureText ("The quick brown fox", RenderTypeface.From (typeface), 12, new Size (200, 100));
                     if (size != expected)
                         wrong.Add (size);
                 }

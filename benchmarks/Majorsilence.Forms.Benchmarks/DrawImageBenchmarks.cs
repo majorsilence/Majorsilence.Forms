@@ -29,7 +29,7 @@ public class DrawImageBenchmarks
         using (var pg = Graphics.FromImage (photo))
             pg.Clear (Color.Coral);
         canvas = new SkiaSharp.SKCanvas (new Bitmap (2000, 1500).GetSKBitmap ()!);
-        onCanvas = new Graphics (canvas);
+        onCanvas = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas));
         images = new ImageList { ImageSize = new Size (16, 16) };
         images.Images.Add (new Bitmap (16, 16));
     }

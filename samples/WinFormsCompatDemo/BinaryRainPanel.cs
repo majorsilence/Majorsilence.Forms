@@ -77,7 +77,7 @@ namespace WinFormsCompatDemo
 
             public RainCanvas()
             {
-                Style.BackgroundColor = SkiaSharp.SKColors.Black;
+                Style.BackgroundColor = Color.Black;
             }
 
             // Width/Height are still default until the object initializer that constructs this

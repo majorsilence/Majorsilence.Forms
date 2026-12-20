@@ -26,17 +26,17 @@ namespace Majorsilence.Forms.Tests
             var grid = new PropertyGrid ();
             Theme.SetBuiltInTheme (BuiltInTheme.Dark);
 
-            Assert.Equal (C (Theme.ControlLowColor), grid.ViewBackColor);
-            Assert.Equal (C (Theme.ForegroundColor), grid.ViewForeColor);
-            Assert.Equal (C (Theme.BackgroundColor), grid.HelpBackColor);
-            Assert.Equal (C (Theme.ForegroundDisabledColor), grid.DisabledItemForeColor);
+            Assert.Equal (C (Theme.ControlLowColor.ToSKColor ()), grid.ViewBackColor);
+            Assert.Equal (C (Theme.ForegroundColor.ToSKColor ()), grid.ViewForeColor);
+            Assert.Equal (C (Theme.BackgroundColor.ToSKColor ()), grid.HelpBackColor);
+            Assert.Equal (C (Theme.ForegroundDisabledColor.ToSKColor ()), grid.DisabledItemForeColor);
         }
 
         [Fact]
         public void Colours_follow_a_scope ()
         {
             var grid = new PropertyGrid ();
-            var scope = new ThemeScope { ControlLowColor = SKColors.Magenta };
+            var scope = new ThemeScope { ControlLowColor = SKColors.Magenta.ToDrawingColor () };
 
             using (scope.Enter ())
                 Assert.Equal (C (SKColors.Magenta), grid.ViewBackColor);
@@ -51,7 +51,7 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (Color.Orange, grid.ViewBackColor);
 
             grid.ViewBackColor = Color.Empty;
-            Assert.Equal (C (Theme.ControlLowColor), grid.ViewBackColor);
+            Assert.Equal (C (Theme.ControlLowColor.ToSKColor ()), grid.ViewBackColor);
         }
     }
 }

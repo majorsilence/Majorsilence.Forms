@@ -81,7 +81,7 @@ namespace Majorsilence.Forms.Tests
                 var client = grid.DeviceClientRectangle;
                 var band = new Rectangle (client.Left, client.Top, client.Width, grid.GroupPanelBandHeight);
 
-                var hint = BoxOf (bitmap, Theme.ForegroundDisabledColor, band);
+                var hint = BoxOf (bitmap, Theme.ForegroundDisabledColor.ToSKColor (), band);
                 Assert.False (hint.IsEmpty, "the hint should be drawn");
 
                 var leftGap = hint.Left - band.Left;
@@ -147,7 +147,7 @@ namespace Majorsilence.Forms.Tests
                     grid.SortDescriptors.Add (new SortDescriptor (grid.Columns[0]!.Name, System.ComponentModel.ListSortDirection.Ascending));
                     var bitmap = Capture (form);
 
-                    var glyph = BoxOf (bitmap, grid.ThemePalette!.HeaderForeground, grid.DeviceClientRectangle);
+                    var glyph = BoxOf (bitmap, grid.ThemePalette!.HeaderForeground.ToSKColor (), grid.DeviceClientRectangle);
                     Assert.False (glyph.IsEmpty, "the glyph should take the theme's header foreground");
                 }
             } finally {

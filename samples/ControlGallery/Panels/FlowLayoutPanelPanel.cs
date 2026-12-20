@@ -1,20 +1,19 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms;
-using SkiaSharp;
 
 namespace ControlGallery.Panels;
 
 public class FlowLayoutPanelPanel : Panel
 {
-    private readonly SKColor[] colors = [
-        SKColors.CornflowerBlue,
-        SKColors.LightPink,
-        SKColors.LightSeaGreen,
-        SKColors.LightYellow,
-        SKColors.LightCoral,
-        SKColors.LightGray,
-        SKColors.LightGreen,
-        SKColors.LightGoldenrodYellow
+    private readonly System.Drawing.Color[] colors = [
+        System.Drawing.Color.CornflowerBlue,
+        System.Drawing.Color.LightPink,
+        System.Drawing.Color.LightSeaGreen,
+        System.Drawing.Color.LightYellow,
+        System.Drawing.Color.LightCoral,
+        System.Drawing.Color.LightGray,
+        System.Drawing.Color.LightGreen,
+        System.Drawing.Color.LightGoldenrodYellow
     ];
 
     public FlowLayoutPanelPanel ()
@@ -35,7 +34,7 @@ public class FlowLayoutPanelPanel : Panel
             ttb.Controls.Add (CreatePanel (color));
     }
 
-    private static Panel CreatePanel (SKColor color)
+    private static Panel CreatePanel (System.Drawing.Color color)
     {
         var panel = new Panel { Height = 100, Width = 100 };
         panel.Style.BackgroundColor = color;

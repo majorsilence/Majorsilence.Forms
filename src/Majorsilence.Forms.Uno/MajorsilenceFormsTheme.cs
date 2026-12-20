@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Uno
 {
@@ -52,13 +51,13 @@ namespace Majorsilence.Forms.Uno
             }
         }
 
-        private static bool TryGetAccent (out SKColor accent)
+        private static bool TryGetAccent (out System.Drawing.Color accent)
         {
             try {
                 if (Microsoft.UI.Xaml.Application.Current?.Resources is { } res
                     && res.TryGetValue ("SystemAccentColor", out var value)
                     && value is Windows.UI.Color c) {
-                    accent = new SKColor (c.R, c.G, c.B, c.A);
+                    accent = System.Drawing.Color.FromArgb (c.A, c.R, c.G, c.B);
                     return true;
                 }
             } catch { }

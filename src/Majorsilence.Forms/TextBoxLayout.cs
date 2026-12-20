@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using SkiaSharp;
-using Topten.RichTextKit;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms
 {
@@ -24,18 +23,18 @@ namespace Majorsilence.Forms
     {
         /// <summary>Everything a piece is laid out from other than its own text and spans. A layout is only reused for pieces
         /// laid out from the same key.</summary>
-        internal readonly record struct Key (int FontSize, SKTypeface? Typeface, Size MaxSize, TextAlignment Alignment, SKColor Color,
+        internal readonly record struct Key (int FontSize, RenderTypeface? Typeface, Size MaxSize, RenderTextAlignment Alignment, Color Color,
                                             bool Multiline, bool Gdi, bool Placeholder, bool Colorized);
 
         private readonly string source;
-        private readonly TextBlock[] blocks;
+        private readonly RenderTextBlock[] blocks;
         private readonly TextSpanStyle[]?[] spans;      // what each piece was laid out with, relative to its start
         private readonly int[] starts;                  // UTF-16 index of each piece, then the text's length
         private readonly int[] cp_starts;               // code point of each piece, then the total
         private readonly float[] tops;                  // y of each piece, then the height of the lot
         private readonly int[] first_lines;             // the first line of each piece, then the count
 
-        private TextBoxLayout (string source, Key key, TextBlock[] blocks, TextSpanStyle[]?[] spans, int[] starts, TextIndexMap index_map)
+        private TextBoxLayout (string source, Key key, RenderTextBlock[] blocks, TextSpanStyle[]?[] spans, int[] starts, TextIndexMap index_map)
         {
             this.source = source;
             this.blocks = blocks;
@@ -55,7 +54,7 @@ namespace Majorsilence.Forms
 
                 cp_starts[i] = index_map.ToCodePoint (starts[i]);
                 tops[i + 1] = tops[i] + block.MeasuredHeight;
-                first_lines[i + 1] = first_lines[i] + block.Lines.Count;
+                first_lines[i + 1] = first_lines[i] + block.LineCount;
                 MeasuredWidth = Math.Max (MeasuredWidth, block.MeasuredWidth);
             }
 
@@ -76,10 +75,10 @@ namespace Majorsilence.Forms
         internal int PieceCount => blocks.Length;
 
         /// <summary>The block of the only piece: the whole text's, in a layout of one.</summary>
-        internal TextBlock FirstBlock => blocks[0];
+        internal RenderTextBlock FirstBlock => blocks[0];
 
         /// <summary>The block of the whole text, once something asked for it; see TextBoxDocument.GetTextBlock.</summary>
-        internal TextBlock? WholeBlock { get; set; }
+        internal RenderTextBlock? WholeBlock { get; set; }
 
         /// <summary>
         /// Lays <paramref name="text"/> out, keeping the blocks of <paramref name="previous"/> that still fit.
@@ -92,11 +91,11 @@ namespace Majorsilence.Forms
         /// <param name="lay_out">Lays out one piece from its text and its spans (relative to it).</param>
         /// <param name="laid_out">Counts the pieces laid out.</param>
         internal static TextBoxLayout Build (string text, Key key, bool by_paragraph, IReadOnlyList<TextSpanStyle>? styles, TextBoxLayout? previous,
-                                             Func<string, TextSpanStyle[]?, TextBlock> lay_out, ref int laid_out)
+                                             Func<string, TextSpanStyle[]?, RenderTextBlock> lay_out, ref int laid_out)
         {
             var starts = Split (text, by_paragraph);
             var count = starts.Length - 1;
-            var blocks = new TextBlock[count];
+            var blocks = new RenderTextBlock[count];
             var spans = new TextSpanStyle[]?[count];
             var reuse = previous is not null && previous.LaidOutFrom.Equals (key) ? previous : null;
             var first = 0;
@@ -262,18 +261,10 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>The caret at a code point, with its rectangle and line in the layout's coordinates.</summary>
-        internal CaretInfo GetCaretInfo (int code_point)
+        internal RenderCaret GetCaretInfo (int code_point)
         {
             var piece = PieceOfCodePoint (code_point);
-            var info = blocks[piece].GetCaretInfo (new CaretPosition (code_point - cp_starts[piece]));
-            var rect = info.CaretRectangle;
-
-            rect.Offset (0, tops[piece]);
-            info.CaretRectangle = rect;
-            info.CodePointIndex += cp_starts[piece];
-            info.LineIndex += first_lines[piece];
-
-            return info;
+            return blocks[piece].GetCaretInfo (code_point - cp_starts[piece]).Shifted (tops[piece], cp_starts[piece], first_lines[piece]);
         }
 
         /// <summary>The cursor rectangle at a code point, in device pixels from <paramref name="location"/>.</summary>
@@ -362,14 +353,14 @@ namespace Majorsilence.Forms
         internal int GetLineFromCodePoint (int code_point)
         {
             var piece = PieceOfCodePoint (code_point);
-            var lines = blocks[piece].Lines;
+            var block = blocks[piece];
             var local = code_point - cp_starts[piece];
 
-            for (var i = 0; i < lines.Count; i++)
-                if (local < lines[i].Start + lines[i].Length)
+            for (var i = 0; i < block.LineCount; i++)
+                if (local < block.LineStart (i) + block.LineLength (i))
                     return first_lines[piece] + i;
 
-            return first_lines[piece] + Math.Max (lines.Count - 1, 0);
+            return first_lines[piece] + Math.Max (block.LineCount - 1, 0);
         }
 
         /// <summary>The code point a line starts at, or -1 past the last line.</summary>
@@ -392,14 +383,14 @@ namespace Majorsilence.Forms
             }
 
             // A piece with no lines (an empty text) has none to be asked for: LineCount is 0 there.
-            return cp_starts[lo] + blocks[lo].Lines[line - first_lines[lo]].Start;
+            return cp_starts[lo] + blocks[lo].LineStart (line - first_lines[lo]);
         }
 
         /// <summary>Draws the pieces that are in view, with the part of the selection that falls in each.</summary>
         /// <param name="canvas">Where to draw; its clip decides which pieces are in view.</param>
         /// <param name="origin">Where the layout's top left is on the canvas.</param>
         /// <param name="selection">The selection, in code points of the whole text.</param>
-        internal void Paint (SKCanvas canvas, Point origin, TextSelection selection)
+        internal void Paint (RenderCanvas canvas, Point origin, TextSelection selection)
         {
             var clip = canvas.LocalClipBounds;
             var from = PieceAtY (clip.Top - origin.Y);
@@ -421,7 +412,7 @@ namespace Majorsilence.Forms
                         local = new TextSelection (lo, hi, selection.Color) { TextColor = selection.TextColor };
                 }
 
-                canvas.DrawTextBlock (blocks[i], new SKPoint (origin.X, origin.Y + tops[i]), local);
+                canvas.DrawTextBlock (blocks[i], new PointF (origin.X, origin.Y + tops[i]), local);
             }
         }
     }

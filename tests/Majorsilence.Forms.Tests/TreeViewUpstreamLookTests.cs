@@ -41,7 +41,7 @@ namespace Majorsilence.Forms.Tests
             var red = new SKBitmap (16, 16);
             using (var canvas = new SKCanvas (red))
                 canvas.Clear (Red);
-            images.Images.Add (red);
+            images.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (red));
             return images;
         }
 

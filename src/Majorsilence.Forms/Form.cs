@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -890,7 +889,7 @@ namespace Majorsilence.Forms
                     using var sk = value.ToSKBitmap ();
                     if (sk is not null) {
                         using var ms = new System.IO.MemoryStream ();
-                        sk.Encode (ms, SKEncodedImageFormat.Png, 100);
+                        sk.WritePng (ms);
                         Backend.SetIcon (ms.ToArray ());
                     }
                 }
@@ -2643,7 +2642,7 @@ namespace Majorsilence.Forms
             /// hidden once its data arrived stayed on screen.
             /// </para>
             /// </remarks>
-            protected override void OnPaintBackground (PaintEventArgs e) => e.Canvas.Clear (SkiaSharp.SKColors.Transparent);
+            protected override void OnPaintBackground (PaintEventArgs e) => e.Render.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255));
         }
 
         /// <summary>Gets or sets the MenuStrip that is the main menu for the form.</summary>

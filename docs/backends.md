@@ -1,22 +1,25 @@
 # Platform backends
 
-Majorsilence.Forms does **all of its own drawing** with SkiaSharp. Every control paints into an
-`SKSurface`/`SKCanvas`; the windowing toolkit underneath is only a *host* — it creates native
-windows, runs the message loop, delivers input, and presents the Skia surface to the screen.
+Majorsilence.Forms does **all of its own drawing**. Every control paints through an internal render seam in
+`Majorsilence.Forms.Drawing.Common` (`RenderCanvas`, `RenderBuffer`, `RenderTarget`), which is the only assembly
+that draws with SkiaSharp. The windowing toolkit underneath is only a *host*: it creates native windows, runs
+the message loop, delivers input, and presents the rendered pixels to the screen.
 
 That host is abstracted behind a small seam so Majorsilence.Forms can run on more than one toolkit:
 
 | Assembly | Backend | Notes |
 |----------|---------|-------|
 | `Majorsilence.Forms.Avalonia` | Avalonia 12 (`AvaloniaPlatformBackend`) | Default desktop backend (Windows/macOS/Linux). Also multi-targets Browser/WASM, Android, and iOS through Avalonia's own platform packages, so it is a second path to mobile and web alongside Uno — see [The Avalonia backend](#the-avalonia-backend). |
-| `Majorsilence.Forms.Headless` | Dependency-free SkiaSharp (`HeadlessPlatformBackend`) | Offscreen rendering for tests/servers; the reference second backend. |
+| `Majorsilence.Forms.Headless` | No toolkit (`HeadlessPlatformBackend`) | Offscreen rendering for tests/servers; the reference second backend. |
 | `Majorsilence.Forms.Uno` | Uno Platform / Skia (`UnoPlatformBackend`) | Builds against `Uno.WinUI 6.5.237` + `SkiaSharp.Views.Uno.WinUI`; presents via `SKXamlCanvas`. Runs through a Uno app head (`samples/Gallery.Uno`) — verified bootstrapping + rendering Majorsilence.Forms on macOS. |
 | `Majorsilence.Forms.Gtk4` | GTK 4 via gir.core (`Gtk4PlatformBackend`) | Builds against `GirCore.Gtk-4.0 0.8.1`; a real `Gtk.Window` per Form, Skia rendered into a Cairo image surface behind a `Gtk.DrawingArea`, GLib main loop. Runs through `samples/Gallery.Gtk4` — verified rendering + timers on Wayland. See [The GTK 4 backend](#the-gtk-4-backend). |
 | `Majorsilence.Forms.Terminal` | Console / ANSI (`TerminalPlatformBackend`) | Runs a Form in a terminal as a single-view host (like a phone: the form fills the screen, no title bar): Skia renders offscreen and is shown as Kitty graphics or Sixel at the terminal's real pixel resolution, else as Unicode block elements (2×4 pixels per cell, truecolor/256/16; classic `▄` half-blocks, 1×2, when pinned). The mode comes from asking the terminal (graphics and keyboard-protocol queries plus device attributes), with environment variables as the first guess and fallback. Only changed cells/regions/tiles are rewritten. Mouse and keyboard input via raw mode + SGR mouse reporting (pixel-exact with Kitty) and, where offered, the Kitty keyboard protocol (real releases, exact modifiers); Ctrl+C exits. Run `samples/Gallery.Terminal`. |
 | `Majorsilence.Forms.WinForms` | System.Windows.Forms (`WinFormsPlatformBackend`) | Windows-only migration backend: real WinForms windows on the classic Win32 pump, presenting Skia through a GDI-backed control. Exists for incremental migration — embed MF controls in a WinForms app via `ToWinFormsControl()`, then swap to Avalonia/Uno when fully ported. See [The WinForms backend](#the-winforms-backend). |
 | `Majorsilence.Forms.Wpf` | WPF / System.Windows (`WpfPlatformBackend`) | Windows-only migration backend: a real WPF `Window` on the `Dispatcher` loop, presenting Skia through a `WriteableBitmap`. Same shape and purpose as the WinForms backend — embed MF controls in a WPF app via `ToWpfElement()`, then swap to Avalonia/Uno when ported. |
 
-The **core `Majorsilence.Forms` assembly references no windowing toolkit** — only SkiaSharp. Backends are
+The **core `Majorsilence.Forms` assembly references no windowing toolkit, and no SkiaSharp package of its own**:
+it draws through `Majorsilence.Forms.Drawing.Common`, which carries SkiaSharp and RichTextKit (so they still reach
+an application transitively). Backends are
 separate assemblies that depend on the core and reach into its internal render/input plumbing via
 `[InternalsVisibleTo]`.
 
@@ -72,8 +75,12 @@ Headless backends do. `OpenFileDialog` prefers it, exposes the files as `Selecte
 side (native input → Majorsilence.Forms, and paint requests) is delivered by the backend calling the
 owning window's neutral methods directly, none of which expose any platform type:
 
-- **Paint:** `WindowBase.RenderFrame(SKCanvas canvas, int physW, int physH, double scaling)` — the
-  backend creates/obtains a Skia surface for the window and calls this to draw a frame.
+- **Paint:** `WindowBase.RenderFrame(RenderCanvas canvas, int physW, int physH, double scaling)`. The
+  backend wraps the window's pixels in a `RenderTarget` (`RenderTarget.OverBgra (pointer, width, height,
+  rowBytes)` over a framebuffer, a locked bitmap or a cairo image surface), or renders into a `RenderBuffer`
+  it owns, and calls this to draw a frame. Two hosts hand Skia's own canvas over instead, as documented
+  exceptions: Uno's `SKXamlCanvas` and Avalonia's single-view (mobile and browser) host, which records an
+  `SKPicture` for Avalonia's compositor.
 - **Pointer:** `HandlePointerPressed/Released/Moved/Wheel/Exited(MouseButtons, int x, int y, …, Keys)`
 - **Keyboard:** `HandleKeyDown(Keys)→bool`, `HandleKeyUp(Keys)→bool`, `HandleTextInput(string)→bool`
   (the `bool` is "handled" — the backend maps it to its native "handled" flag).
@@ -898,10 +905,10 @@ ported, swapping this backend for Avalonia or Uno takes the same code cross-plat
   hidden marshaling control for `Post`/`Invoke`, `System.Windows.Forms.Timer`, the WinForms
   clipboard, `Screen.AllScreens`, and a `DoEvents`-pumping `RunModalLoop`.
 - `WinFormsWindowHost : IWindowBackend` — a real `System.Windows.Forms.Form` filled by a
-  `SkiaHostControl`, which renders `owner.RenderFrame` into a SkiaSharp surface backed by a GDI
-  bitmap (the same present technique as SkiaSharp's own WinForms `SKControl`, done in-repo because
-  that package's types collide with the core assembly's `SkiaSharp.Views.Desktop` compatibility
-  shims). WinForms mouse/keyboard events are already in physical device pixels and the WinForms
+  `SkiaHostControl`, which renders `owner.RenderFrame` through a `RenderTarget` over a locked GDI
+  bitmap (the present technique of SkiaSharp's own WinForms `SKControl`, done in-repo because that
+  package's types collide with the `SkiaSharp.Views.Desktop` compatibility shims in
+  `Majorsilence.Forms.Skia`). WinForms mouse/keyboard events are already in physical device pixels and the WinForms
   `Keys`/`MouseButtons` enums are numerically identical to Majorsilence.Forms' own, so input
   translation is a cast (`WinFormsKeyInterop`). Popups are borderless `WS_EX_NOACTIVATE` tool
   windows; `BeginMoveDrag`/`BeginResizeDrag` use the classic `WM_NCLBUTTONDOWN` non-client-hit
@@ -1203,5 +1210,5 @@ does, for the same reason: which speech engine exists has nothing to do with whi
 
 A new backend is a new assembly referencing `Majorsilence.Forms` (core) + the toolkit, implementing the two
 interfaces — mirror the Avalonia/Headless/Uno trio: drive the dispatcher + lifecycle in the
-`IPlatformBackend`, and present a Skia surface (calling `owner.RenderFrame`) + translate input
-(`owner.Handle*`) in the `IWindowBackend`. Add an `[InternalsVisibleTo]` entry in the core `.csproj`.
+`IPlatformBackend`, and present a `RenderTarget` over the window's pixels (calling `owner.RenderFrame`) + translate input
+(`owner.Handle*`) in the `IWindowBackend`. Add an `[InternalsVisibleTo]` entry in the core `.csproj` and in `Majorsilence.Forms.Drawing.Common.csproj` (the render seam is internal there).

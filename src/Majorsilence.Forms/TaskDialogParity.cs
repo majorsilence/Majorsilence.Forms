@@ -396,7 +396,7 @@ namespace Majorsilence.Forms
 
             if (ShowShield) {
                 var side = LogicalToDeviceUnits (12);
-                Renderers.MessageGlyphs.Draw (e.Canvas, Renderers.MessageGlyph.Shield,
+                Renderers.MessageGlyphs.Draw (e.Render, Renderers.MessageGlyph.Shield,
                     new Rectangle (LogicalToDeviceUnits (4), (ScaledHeight - side) / 2, side, side));
             }
 
@@ -408,7 +408,7 @@ namespace Majorsilence.Forms
             var inset = LogicalToDeviceUnits (8);
             var bounds = new Rectangle (inset, ScaledHeight / 2, Math.Max (0, ScaledWidth - (inset * 2)), ScaledHeight / 2);
 
-            e.Canvas.DrawText (Description!, GetEffectiveFont (), LogicalToDeviceUnits (GetEffectiveFontSize ()),
+            e.Render.DrawText (Description!, GetEffectiveFont (), LogicalToDeviceUnits (GetEffectiveFontSize ()),
                 bounds, GetEffectiveForegroundColor (), ContentAlignment.TopLeft, maxLines: 2);
         }
     }
@@ -418,7 +418,7 @@ namespace Majorsilence.Forms
     {
         internal Renderers.MessageGlyph? Glyph { get; set; }
 
-        internal SkiaSharp.SKBitmap? Image { get; set; }
+        internal Majorsilence.Forms.Drawing.Bitmap? Image { get; set; }
 
         /// <inheritdoc/>
         protected override void OnPaint (PaintEventArgs e)
@@ -429,9 +429,9 @@ namespace Majorsilence.Forms
             var box = new Rectangle (0, 0, ScaledWidth, ScaledHeight);
 
             if (Image is { } image)
-                e.Canvas.DrawBitmap (image, box);
+                e.Render.DrawBitmap (image, box);
             else if (Glyph is { } glyph)
-                Renderers.MessageGlyphs.Draw (e.Canvas, glyph, box);
+                Renderers.MessageGlyphs.Draw (e.Render, glyph, box);
         }
     }
 

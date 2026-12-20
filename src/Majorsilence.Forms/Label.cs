@@ -2,7 +2,7 @@
 using System.Drawing;
 using Majorsilence.Forms.Layout;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms
 {
@@ -145,12 +145,12 @@ namespace Majorsilence.Forms
         // cannot go stale. Unlike the shared TextMeasurer cache, which holds a thousand entries a generation,
         // it does not thrash once a panel holds more labels than that.
         private string? memo_text;
-        private SKTypeface? memo_font;
+        private RenderTypeface? memo_font;
         private int memo_font_size;
         private Size memo_constraint;
-        private SKSize memo_size;
+        private SizeF memo_size;
 
-        private SKSize MeasureMemoised (string text, SKTypeface font, int fontSize, Size constraint)
+        private SizeF MeasureMemoised (string text, RenderTypeface font, int fontSize, Size constraint)
         {
             if (memo_text is not null
                 && ReferenceEquals (memo_font, font)
@@ -305,7 +305,9 @@ namespace Majorsilence.Forms
 #pragma warning restore CA1416
 
         /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-        public SKBitmap? ImageSK => Properties.GetObject<SKBitmap> (s_propImageSK);
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageSK => Properties.GetObject<Majorsilence.Forms.Drawing.Bitmap> (s_propImageSK);
+
+        Majorsilence.Forms.Drawing.Bitmap? IHaveTextAndImageAlign.ImageSK => ImageSK;
 
         /// <summary>
         /// Gets or sets the alignment of the image on the <see cref='Label'/>.
@@ -418,20 +420,18 @@ namespace Majorsilence.Forms
             var h = ScaledHeight;
 
             // The whole ring in the background first, written through (a transparent label shows its parent there).
-            using var paint = new SKPaint { Color = GetEffectiveBackgroundColor (), BlendMode = SKBlendMode.Src };
-            e.Canvas.DrawRect (SKRect.Create (0, 0, w, 2 * px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, h - 2 * px, w, 2 * px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, 0, 2 * px, h), paint);
-            e.Canvas.DrawRect (SKRect.Create (w - 2 * px, 0, 2 * px, h), paint);
+            var canvas = e.Render;
+            var back = GetEffectiveBackgroundColor ();
+            canvas.FillRectangle (back, 0, 0, w, 2 * px, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, 0, h - 2 * px, w, 2 * px, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, 0, 0, 2 * px, h, blend: RenderBlendMode.Src);
+            canvas.FillRectangle (back, w - 2 * px, 0, 2 * px, h, blend: RenderBlendMode.Src);
 
-            paint.BlendMode = SKBlendMode.SrcOver;
-            paint.Color = SystemColors.ControlDark.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (0, 0, w - px, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (0, 0, px, h - px), paint);
+            canvas.FillRectangle (SystemColors.ControlDark, 0, 0, w - px, px);
+            canvas.FillRectangle (SystemColors.ControlDark, 0, 0, px, h - px);
 
-            paint.Color = SystemColors.ControlLightLight.ToSKColor ();
-            e.Canvas.DrawRect (SKRect.Create (0, h - px, w, px), paint);
-            e.Canvas.DrawRect (SKRect.Create (w - px, 0, px, h), paint);
+            canvas.FillRectangle (SystemColors.ControlLightLight, 0, h - px, w, px);
+            canvas.FillRectangle (SystemColors.ControlLightLight, w - px, 0, px, h);
         }
 
         /// <inheritdoc/>

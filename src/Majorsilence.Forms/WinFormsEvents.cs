@@ -1502,13 +1502,13 @@ namespace Majorsilence.Forms
         // only a Graphics because GDI+ carries its own transform; this library's renderers draw straight
         // onto a canvas, and a handler that has to go through Graphics loses access to the text and
         // measurement helpers the rest of the drawing code uses. They are populated when the event is
-        // raised from a paint pass, and null otherwise -- so guard Canvas before drawing with it.
+        // raised from a paint pass, and null otherwise -- so guard Render before drawing with it.
 
         /// <summary>Gets the tree the node belongs to, when raised from a paint pass.</summary>
         public TreeView? TreeView { get; internal set; }
 
         /// <summary>Gets the canvas the tree is being painted onto, when raised from a paint pass.</summary>
-        public SkiaSharp.SKCanvas? Canvas { get; internal set; }
+        internal Majorsilence.Forms.Drawing.Rendering.RenderCanvas? Render { get; set; }
 
         /// <summary>Gets the scale factor between logical and device units.</summary>
         /// <remarks>A double, matching <see cref="PaintEventArgs.Scaling"/>, which is where it comes from.</remarks>

@@ -18,7 +18,7 @@ public class TreeViewDrawEventArgs : PaintEventArgs
     /// <summary>
     ///  Initializes a new instance of the TreeViewDrawEventArgs class.
     /// </summary>
-    public TreeViewDrawEventArgs (TreeView treeView, TreeNode item, PaintEventArgs pea) : base (pea.Info, pea.Canvas, pea.Scaling)
+    public TreeViewDrawEventArgs (TreeView treeView, TreeNode item, PaintEventArgs pea) : base (pea.Info, pea.Render, pea.Scaling)
     {
         TreeView = treeView;
         Item = item;

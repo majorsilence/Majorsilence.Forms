@@ -528,7 +528,7 @@ Form { font-family: ""Segoe UI"", sans-serif; font-size: 14px; }
         {
             TrackAndApply ();
 
-            Assert.Equal (new SkiaSharp.SKColor (0xf2, 0xa9, 0x3b), MF.Theme.AccentColor);
+            Assert.Equal (System.Drawing.Color.FromArgb (0xf2, 0xa9, 0x3b), MF.Theme.AccentColor);
             Assert.Single (MF.Theme.CurrentStyleSheets);
         }
 
@@ -566,7 +566,7 @@ Form { font-family: ""Segoe UI"", sans-serif; font-size: 14px; }
             try {
                 using var watcher = WinFormsCssTheme.Watch (path);
                 Assert.Equal (1, watcher.LoadCount);
-                Assert.Equal (new SkiaSharp.SKColor (0x11, 0x11, 0x11), MF.Theme.AccentColor);
+                Assert.Equal (System.Drawing.Color.FromArgb (0x11, 0x11, 0x11), MF.Theme.AccentColor);
 
                 File.WriteAllText (path, ":root { --accent-color: #222222; }");
 
@@ -575,7 +575,7 @@ Form { font-family: ""Segoe UI"", sans-serif; font-size: 14px; }
                     Thread.Sleep (50);
 
                 Assert.True (watcher.LoadCount >= 2, "the watcher did not reload after the file changed");
-                Assert.Equal (new SkiaSharp.SKColor (0x22, 0x22, 0x22), MF.Theme.AccentColor);
+                Assert.Equal (System.Drawing.Color.FromArgb (0x22, 0x22, 0x22), MF.Theme.AccentColor);
                 Assert.DoesNotContain (watcher.SheetDiagnostics, d => d.Severity == MF.ThemeCssSeverity.Error);
             } finally {
                 File.Delete (path);
@@ -592,7 +592,7 @@ Form { font-family: ""Segoe UI"", sans-serif; font-size: 14px; }
                 using var watcher = WinFormsCssTheme.Watch (path);
 
                 Assert.Contains (watcher.SheetDiagnostics, d => d.Severity == MF.ThemeCssSeverity.Error);
-                Assert.Equal (new SkiaSharp.SKColor (0x33, 0x33, 0x33), MF.Theme.AccentColor);
+                Assert.Equal (System.Drawing.Color.FromArgb (0x33, 0x33, 0x33), MF.Theme.AccentColor);
             } finally {
                 File.Delete (path);
             }

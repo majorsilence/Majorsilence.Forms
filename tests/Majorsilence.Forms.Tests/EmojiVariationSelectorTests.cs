@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Linq;
 using Majorsilence.Forms.Drawing;
@@ -198,7 +199,7 @@ namespace Majorsilence.Forms.Tests
             // every call in this class measure the current code, not whatever ran earlier in the same host.
             TextMeasurer.ClearTextBlockCache ();
             var primary = PlainFontWithWarningGlyph ();
-            return TextMeasurer.CreateTextBlock (text, primary, 24, new Size (2000, 2000));
+            return TextMeasurer.CreateTextBlock (text, RenderTypeface.From (primary), 24, new Size (2000, 2000)).SkiaBlock;
         }
 
         private static int TotalRunLength (Topten.RichTextKit.TextBlock block)
@@ -266,7 +267,7 @@ namespace Majorsilence.Forms.Tests
             var bitmap = new SKBitmap (60, 60, SKColorType.Bgra8888, SKAlphaType.Premul);
             using var canvas = new SKCanvas (bitmap);
             canvas.Clear (SKColors.White);
-            using (var graphics = new Graphics (canvas))
+            using (var graphics = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)))
                 graphics.DrawString (text, font, new SolidBrush (Color.Black), 4, 4);
             canvas.Flush ();
             return bitmap;

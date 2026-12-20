@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Layout;
 
 namespace Majorsilence.Forms.Renderers
@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Renderers
             // The legacy bar's Divider: a rule along the top edge (W6 mechanisms).
             if (control.LegacyChrome && control.Divider) {
                 var client = control.DeviceClientRectangle;
-                e.Canvas.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColor, Math.Max (1, e.LogicalToDeviceUnits (1)));
+                e.Render.DrawLine (client.Left, client.Top, client.Right, client.Top, Theme.BorderLowColor, Math.Max (1, e.LogicalToDeviceUnits (1)));
             }
 
             RenderGrip (control, e);
@@ -73,7 +73,7 @@ namespace Majorsilence.Forms.Renderers
                 var dot_h = Math.Max (1, e.LogicalToDeviceUnits (1));
 
                 for (var x_dot = left; x_dot < right; x_dot += step_h)
-                    e.Canvas.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColor);
+                    e.Render.FillRectangle (new Rectangle (x_dot, y_dot, dot_h, dot_h), Theme.BorderMidColor);
 
                 return;
             }
@@ -83,7 +83,7 @@ namespace Majorsilence.Forms.Renderers
             // Under the upstream look, the professional renderer's grip: a column of white 2x2 squares each overlaid a pixel up
             // and left by a ControlText one. The theme's dotted rule stood in for it.
             if (control is ToolStrip { IsUpstreamPlainStrip: true } upstream_strip) {
-                ToolStripUpstreamLook.Grip (e.Canvas, upstream_strip, upstream_strip.LogicalToDeviceUnits (upstream_strip.GripRectangle));
+                ToolStripUpstreamLook.Grip (e.Render, upstream_strip, upstream_strip.LogicalToDeviceUnits (upstream_strip.GripRectangle));
                 return;
             }
 
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Renderers
             var dot = Math.Max (1, e.LogicalToDeviceUnits (1));
 
             for (var y = top; y < bottom; y += step)
-                e.Canvas.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
+                e.Render.FillRectangle (new Rectangle (x, y, dot, dot), Theme.BorderMidColor);
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ namespace Majorsilence.Forms.Renderers
 
             // The renderer sees the item first; Handled means it painted the background itself.
             if (!StripRendererBridge.ItemBackground (control, item, e) && !shows_strip)
-                e.Canvas.FillRectangle (item.DeviceBounds, background_color);
+                e.Render.FillRectangle (item.DeviceBounds, background_color);
 
             // ToolBarAppearance.Normal: each button carries a raised 3D border; Flat carries none.
             if (legacy is not null && control.LegacyChrome && control.Appearance == ToolBarAppearance.Normal)
@@ -151,8 +151,8 @@ namespace Majorsilence.Forms.Renderers
             // style. Both were stored and documented as read by the strip renderers, but nothing read
             // them unless a ToolStripRenderer was installed, so a strip themed dark (BackColor dark,
             // ForeColor light) drew its item text in the default near-black on the dark background.
-            var explicit_color = item is ToolStripItem { ForeColor.IsEmpty: false } colored ? colored.ForeColor.ToSKColor ()
-                : control.Style.ForegroundColor;
+            var explicit_color = item is ToolStripItem { ForeColor.IsEmpty: false } colored ? colored.ForeColor.ToPaintColor ()
+                : control.Style.ForegroundPaintColor;
             var font_color = !item.Enabled ? Theme.ForegroundDisabledColor
                 : is_link ? LinkColour (link!)
                 : explicit_color ?? item_style.GetForegroundColor ();
@@ -189,7 +189,7 @@ namespace Majorsilence.Forms.Renderers
 
             // ImageTransparentColor (W6 mechanisms): the keyed colour is drawn transparent.
             if (image != null && strip_item is { ImageTransparentColor: { IsEmpty: false } key })
-                image = ColorKeyedBitmaps.Apply (image, key.ToSKColor ());
+                image = ColorKeyedBitmaps.Apply (image, key.ToPaintColor ());
 
             var image_align = strip_item?.ImageAlign ?? ContentAlignment.MiddleCenter;
 
@@ -309,14 +309,14 @@ namespace Majorsilence.Forms.Renderers
                 var mirror = strip_item is { RightToLeftAutoMirrorImage: true } && control.RightToLeft == RightToLeft.Yes;
 
                 if (mirror) {
-                    e.Canvas.Save ();
-                    e.Canvas.Scale (-1, 1, image_rect.Left + image_rect.Width / 2f, 0);
+                    e.Render.Save ();
+                    e.Render.Scale (-1, 1, image_rect.Left + image_rect.Width / 2f, 0);
                 }
 
-                e.Canvas.DrawBitmap (image, image_rect, !item.Enabled);
+                e.Render.DrawBitmap (image, image_rect, !item.Enabled);
 
                 if (mirror)
-                    e.Canvas.Restore ();
+                    e.Render.Restore ();
             }
 
             // The renderer may recolour, move or take over the text. Null back means it took over.
@@ -333,13 +333,13 @@ namespace Majorsilence.Forms.Renderers
                     var centre_y = text_rect.Top + text_rect.Height / 2f;
                     var rotated = new Rectangle (-text_rect.Height / 2, -text_rect.Width / 2, text_rect.Height, text_rect.Width);
 
-                    e.Canvas.Save ();
-                    e.Canvas.Translate (centre_x, centre_y);
-                    e.Canvas.RotateDegrees (tp.direction == ToolStripTextDirection.Vertical90 ? 90 : 270);
-                    e.Canvas.DrawText (tp.text, item_typeface, font_size, rotated, font_color, ContentAlignment.MiddleCenter);
-                    e.Canvas.Restore ();
+                    e.Render.Save ();
+                    e.Render.Translate (centre_x, centre_y);
+                    e.Render.RotateDegrees (tp.direction == ToolStripTextDirection.Vertical90 ? 90 : 270);
+                    e.Render.DrawText (tp.text, item_typeface, font_size, rotated, font_color, ContentAlignment.MiddleCenter);
+                    e.Render.Restore ();
                 } else
-                    e.Canvas.DrawText (tp.text, item_typeface, font_size, text_rect, font_color, text_align);
+                    e.Render.DrawText (tp.text, item_typeface, font_size, text_rect, font_color, text_align);
 
                 // Drawn as a line under the text rather than as a font style, matching
                 // LinkLabelRenderer -- the two link surfaces should not underline differently.
@@ -348,7 +348,7 @@ namespace Majorsilence.Forms.Renderers
                     var thickness = Math.Max (1, e.LogicalToDeviceUnits (1));
                     var y = Math.Min (text_rect.Bottom, run.Y) - thickness;
 
-                    e.Canvas.DrawLine (run.X, y, run.X + run.Width, y, font_color, thickness);
+                    e.Render.DrawLine (run.X, y, run.X + run.Width, y, font_color, thickness);
                 }
             }
 
@@ -420,17 +420,17 @@ namespace Majorsilence.Forms.Renderers
             var top_left = sunken ? Theme.BorderMidColor : Theme.ControlHighColor;
             var bottom_right = sunken ? Theme.ControlHighColor : Theme.BorderMidColor;
 
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
-            e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
-            e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, top_left);
+            e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
+            e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, bottom_right);
         }
 
         // The colour a link draws in: ActiveLinkColor while the button is held on it (the strip tracks
         // the pressed item as of W6 mechanisms; TSM-42 recorded why it could not before), else the
         // visited or the plain colour.
-        private static SkiaSharp.SKColor LinkColour (ToolStripLabel link)
-            => (link.Pressed ? link.ActiveLinkColor : link.LinkVisited ? link.VisitedLinkColor : link.LinkColor).ToSKColor ();
+        private static System.Drawing.Color LinkColour (ToolStripLabel link)
+            => (link.Pressed ? link.ActiveLinkColor : link.LinkVisited ? link.VisitedLinkColor : link.LinkColor).ToPaintColor ();
 
         // The image's top/left within the content box for an ImageAlign; the middle when it has no room.
         private static int AlignedTop (Rectangle content, int height, ContentAlignment align)
@@ -475,13 +475,13 @@ namespace Majorsilence.Forms.Renderers
         private static void DrawSeparatorRule (ToolBar control, MenuItem item, PaintEventArgs e)
         {
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Render.DrawLine (center.X, item.DeviceBounds.Top + padding.Top + thickness, center.X, item.DeviceBounds.Bottom - padding.Bottom - thickness, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         // The font an item on a ported app's plain ToolStrip is measured and drawn in: its own or its strip's, else upstream's
@@ -494,7 +494,7 @@ namespace Majorsilence.Forms.Renderers
                 ? StripItemFont.ResolveFont (item, control) ?? SystemFonts.MenuFont
                 : null;
 
-        private static (SkiaSharp.SKTypeface Typeface, int Size) ItemFont (ToolBar control, MenuItem item)
+        private static (RenderTypeface Typeface, int Size) ItemFont (ToolBar control, MenuItem item)
             => UpstreamPlainItemFont (control, item) is { } font
                 ? (TypefaceCache.Resolve (font), (int) Math.Round (font.PixelSize))
                 : StripItemFont.Resolve (item, control);

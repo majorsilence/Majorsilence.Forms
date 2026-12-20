@@ -106,8 +106,8 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (new Point (5, 7), cursor.HotSpot);
 
             // The pixels are the file's, the right way up.
-            Assert.Equal (red, cursor.Image.GetPixel (0, 0));
-            Assert.Equal (mark_color, cursor.Image.GetPixel (3, 2));
+            Assert.Equal (red, cursor.Image.GetSKBitmap ()!.GetPixel (0, 0));
+            Assert.Equal (mark_color, cursor.Image.GetSKBitmap ()!.GetPixel (3, 2));
 
             // Upstream's Size is the system cursor size, whatever the image.
             Assert.Equal (SystemInformation.CursorSize, cursor.Size);
@@ -122,7 +122,7 @@ namespace Majorsilence.Forms.Tests
                 new Frame (64, 64, 30, 31, red)));
 
             Assert.Equal (32, cursor.Image!.Width);
-            Assert.Equal (blue, cursor.Image.GetPixel (4, 4));
+            Assert.Equal (blue, cursor.Image.GetSKBitmap ()!.GetPixel (4, 4));
             Assert.Equal (new Point (10, 12), cursor.HotSpot);
         }
 
@@ -357,8 +357,8 @@ namespace Majorsilence.Forms.Tests
 
             using var again = Load (encoded);
             Assert.Equal (new Point (7, 9), again.HotSpot);
-            Assert.Equal (mark_color, again.Image!.GetPixel (30, 1));
-            Assert.Equal (red, again.Image.GetPixel (0, 31));
+            Assert.Equal (mark_color, again.Image!.GetSKBitmap ()!.GetPixel (30, 1));
+            Assert.Equal (red, again.Image.GetSKBitmap ()!.GetPixel (0, 31));
         }
     }
 }

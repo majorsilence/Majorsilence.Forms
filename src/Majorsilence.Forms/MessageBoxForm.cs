@@ -25,7 +25,7 @@ namespace Majorsilence.Forms
 
                 if (Glyph is { } glyph) {
                     var size = LogicalToDeviceUnits (32);
-                    MessageGlyphs.Draw (e.Canvas, glyph, new Rectangle (LogicalToDeviceUnits (IconLeft), LogicalToDeviceUnits (MessageMargin), size, size));
+                    MessageGlyphs.Draw (e.Render, glyph, new Rectangle (LogicalToDeviceUnits (IconLeft), LogicalToDeviceUnits (MessageMargin), size, size));
                 }
             }
         }

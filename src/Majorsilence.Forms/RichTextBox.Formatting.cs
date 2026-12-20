@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -261,11 +260,11 @@ namespace Majorsilence.Forms
                         yield return new TextSpanStyle (
                             previous,
                             cut - previous,
-                            linked ? Theme.AccentColor : format.ForeColor is { } fore ? fore.ToSKColor () : fallback,
+                            linked ? Theme.AccentColor : format.ForeColor is { } fore ? fore : fallback,
                             format.Bold ?? false,
                             linked || (format.Underline ?? false),
                             format.Italic ?? false,
-                            format.BackColor is { } back ? back.ToSKColor () : default (SKColor),
+                            format.BackColor ?? default,
                             format.CharOffset ?? 0);
                     }
                 }

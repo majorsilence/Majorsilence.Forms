@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -10,8 +10,8 @@ namespace Majorsilence.Forms.Renderers
         /// <inheritdoc/>
         protected override void Render (ListBox control, PaintEventArgs e)
         {
-            e.Canvas.Save ();
-            e.Canvas.Clip (control.ItemsArea);
+            e.Render.Save ();
+            e.Render.Clip (control.ItemsArea);
 
             // +2: with a sub-row touch-scroll offset item[FirstVisibleIndex] is partly above the top
             // and one extra row peeks in at the bottom. The Clip above trims both.
@@ -27,10 +27,10 @@ namespace Majorsilence.Forms.Renderers
                 var client = control.DeviceClientRectangle;
                 client.Height = control.ScaledItemHeight;
 
-                e.Canvas.DrawFocusRectangle (client, 1);
+                e.Render.DrawFocusRectangle (client, 1);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>
@@ -72,15 +72,15 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (selected)
-                e.Canvas.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (bounds, ListBox.DefaultSelectionStyle.GetBackgroundColor ());
 
             // Draw hover background
             else if (control.ShowHover && control.Items.HoveredIndex == index)
-                e.Canvas.FillRectangle (bounds, Theme.ControlMidColor);
+                e.Render.FillRectangle (bounds, Theme.ControlMidColor);
 
             // Draw focus rectangle
             if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == index)
-                e.Canvas.DrawFocusRectangle (bounds, 1);
+                e.Render.DrawFocusRectangle (bounds, 1);
 
             // This fixes text positioning for partially shown items
             bounds.Height = control.ItemHeightDeviceAt (index);
@@ -92,17 +92,17 @@ namespace Majorsilence.Forms.Renderers
 
             // Tab stops (W6 mechanisms): a tabbed item is drawn segment by segment at the stops.
             if (control.UseTabStops && text.Contains ('\t')) {
-                var colour = selected && ListBox.DefaultSelectionStyle.ForegroundColor is { } sel_fg && control.Enabled
+                var colour = selected && ListBox.DefaultSelectionStyle.ForegroundPaintColor is { } sel_fg && control.Enabled
                     ? sel_fg
                     : control.Enabled ? control.GetEffectiveForegroundColor () : Theme.ForegroundDisabledColor;
                 RenderTabbedText (control, text, bounds, colour, e);
                 return;
             }
 
-            if (selected && ListBox.DefaultSelectionStyle.ForegroundColor is { } selection_fg && control.Enabled)
-                e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, selection_fg, ContentAlignment.MiddleLeft, maxLines: 1);
+            if (selected && ListBox.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg && control.Enabled)
+                e.Render.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, selection_fg, ContentAlignment.MiddleLeft, maxLines: 1);
             else
-                e.Canvas.DrawText (text, bounds, control, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (text, bounds, control, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // A row of a combo box's drop-down as upstream's native list draws it (ListBox.PaintsUpstreamDropDown): the
@@ -114,13 +114,13 @@ namespace Majorsilence.Forms.Renderers
             bounds.Height = control.ItemHeightDeviceAt (index);
 
             if (highlighted) {
-                e.Canvas.FillRectangle (bounds, SystemColors.Highlight.ToSKColor ());
+                e.Render.FillRectangle (bounds, SystemColors.Highlight.ToPaintColor ());
 
                 if (control.UpstreamDropDownFocusCue)
-                    DrawUpstreamDropDownFocus (e, bounds, SystemColors.Highlight.ToSKColor ());
+                    DrawUpstreamDropDownFocus (e, bounds, SystemColors.Highlight.ToPaintColor ());
             }
 
-            var colour = highlighted ? SystemColors.HighlightText.ToSKColor () : control.UpstreamDropDownForeColor;
+            var colour = highlighted ? SystemColors.HighlightText.ToPaintColor () : control.UpstreamDropDownForeColor;
             var text = control.GetItemText (item);
             var inset = e.LogicalToDeviceUnits (2);
             bounds = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
@@ -130,20 +130,20 @@ namespace Majorsilence.Forms.Renderers
                 return;
             }
 
-            e.Canvas.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (text, control.GetEffectiveFont (), control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
         }
 
         // Upstream's focus cue in the drop-down, measured: a one-pixel border round the highlighted row, every other
         // pixel the inverse of the highlight (#FF8728 on #0078D7) and the rest left alone, the top-left one left.
-        private static void DrawUpstreamDropDownFocus (PaintEventArgs e, Rectangle bounds, SkiaSharp.SKColor background)
+        private static void DrawUpstreamDropDownFocus (PaintEventArgs e, Rectangle bounds, System.Drawing.Color background)
         {
             var dot = e.LogicalToDeviceUnits (1);
-            var inverse = new SkiaSharp.SKColor ((byte) (255 - background.Red), (byte) (255 - background.Green), (byte) (255 - background.Blue));
+            var inverse = System.Drawing.Color.FromArgb ((byte) (255 - background.R), (byte) (255 - background.G), (byte) (255 - background.B));
 
             void Dot (int x, int y)
             {
                 if (((x - bounds.Left) / dot + (y - bounds.Top) / dot) % 2 == 1)
-                    e.Canvas.FillRectangle (x, y, dot, dot, inverse);
+                    e.Render.FillRectangle (x, y, dot, dot, inverse);
             }
 
             var right = bounds.Right - dot;
@@ -166,7 +166,7 @@ namespace Majorsilence.Forms.Renderers
         /// item's left) when <see cref="ListBox.UseCustomTabOffsets"/> is on, then the default spacing
         /// beyond the last custom stop.
         /// </summary>
-        protected virtual void RenderTabbedText (ListBox control, string text, Rectangle bounds, SkiaSharp.SKColor colour, PaintEventArgs e)
+        internal virtual void RenderTabbedText (ListBox control, string text, Rectangle bounds, System.Drawing.Color colour, PaintEventArgs e)
         {
             var font = control.GetEffectiveFont ();
             var font_size = control.LogicalToDeviceUnits (control.GetEffectiveFontSize ());
@@ -203,7 +203,7 @@ namespace Majorsilence.Forms.Renderers
                     continue;
 
                 var segment_bounds = new Rectangle (x, bounds.Top, bounds.Right - x, bounds.Height);
-                e.Canvas.DrawText (segments[i], font, font_size, segment_bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (segments[i], font, font_size, segment_bounds, colour, ContentAlignment.MiddleLeft, maxLines: 1);
                 x += (int) Math.Ceiling (TextMeasurer.MeasureText (segments[i], font, font_size).Width);
             }
         }

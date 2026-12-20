@@ -252,6 +252,13 @@ namespace Majorsilence.Forms.Drawing
             return skFont;
         }
 
+        /// <summary>
+        /// The run font at <paramref name="scale"/> times <see cref="PixelSize"/>: this font's own at a scale of 1, the
+        /// kept scaled one otherwise (see <see cref="GetScaledSKFont"/>). Neither is the caller's to dispose.
+        /// </summary>
+        internal Text.RunFont GetRunFont (float scale)
+            => GetRunFont (scale == 1f ? GetSKFont () : GetScaledSKFont (PixelSize * scale));
+
         // Lazily resolves and caches the SkiaSharp font.
         internal SKFont GetSKFont ()
         {
@@ -290,6 +297,9 @@ namespace Majorsilence.Forms.Drawing
             GetSKFont ();
             return typeface!;
         }
+
+        // The same face as the engine-neutral handle the core holds (#686 stage 4).
+        internal Rendering.RenderTypeface GetTypeface () => Rendering.RenderTypeface.From (GetSKTypeface ());
 
         /// <summary>Creates an exact copy of this font.</summary>
         public object Clone () => new Font (FamilyName, Size, Style, Unit, GdiCharSet);

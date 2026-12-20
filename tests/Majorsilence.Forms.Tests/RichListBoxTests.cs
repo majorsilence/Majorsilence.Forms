@@ -140,7 +140,7 @@ public class RichListBoxTests
         }
 
         Assert.NotEqual (InCard (0), InCard (1));
-        Assert.InRange (InCard (0).Red, Theme.ControlLowColor.Red - 3, Theme.ControlLowColor.Red + 3);
+        Assert.InRange (InCard (0).Red, Theme.ControlLowColor.R - 3, Theme.ControlLowColor.R + 3);
     }
 
     [Theory]

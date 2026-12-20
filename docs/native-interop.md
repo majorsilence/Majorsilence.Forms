@@ -178,6 +178,8 @@ public class VideoView : Control
     protected override void OnPaint (PaintEventArgs e)
     {
         base.OnPaint (e);
+        // e.Canvas comes from the Majorsilence.Forms.Skia package (PaintEventArgsSkiaExtensions.GetCanvas (e)
+        // before C# 14); the core exposes no SkiaSharp types.
         if (frame is not null)
             e.Canvas.DrawBitmap (frame, new SKRect (0, 0, Width, Height));
     }

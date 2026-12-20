@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using Majorsilence.Forms.Drawing;
 using Majorsilence.Forms.Headless;
 using SkiaSharp;
@@ -12,8 +13,8 @@ namespace Majorsilence.Forms.Tests;
 [Collection ("Headless")]
 public sealed class HeadlessDeterministicTests
 {
-    private static SKTypeface Bundled (SKFontStyleWeight weight)
-        => FontSubstitution.EmbeddedFaces ("Noto Sans").Single (f => f.FontWeight == (int) weight && f.FontSlant == SKFontStyleSlant.Upright);
+    private static RenderTypeface Bundled (SKFontStyleWeight weight)
+        => RenderTypeface.From (FontSubstitution.EmbeddedFaces ("Noto Sans").Single (f => f.FontWeight == (int) weight && f.FontSlant == SKFontStyleSlant.Upright));
 
     [Fact]
     public void Controls_draw_with_the_bundled_font ()

@@ -179,16 +179,10 @@ public class SystemColorPaletteTests
 
     // Files whose colours are not System.Drawing colours, or must not be resolved, with the reason.
     private static readonly Dictionary<string, string> allowed = new () {
-        // The palette itself.
+        // The palette itself. The hosts' accent and clear colours (Avalonia, Uno, WPF, the real WinForms host's
+        // BackColor) were exempt while they built SKColors; since #686 stage 5 they hand the core a System.Drawing
+        // colour by value, so there is nothing left to exempt.
         ["src/Majorsilence.Forms.Drawing.Common/SystemColorPalette.cs"] = "the resolver",
-        // Avalonia.Media.Color / Windows.UI.Color: the host's accent, not a System.Drawing colour.
-        ["src/Majorsilence.Forms.Avalonia/MajorsilenceFormsTheme.cs"] = "Avalonia colour",
-        ["src/Majorsilence.Forms.Uno/MajorsilenceFormsTheme.cs"] = "WinUI colour",
-        // System.Windows.Media.Color: the WPF host's own background brush.
-        ["src/Majorsilence.Forms.Wpf/MajorsilenceFormsPresenter.cs"] = "WPF colour",
-        // Clears to the REAL WinForms host's BackColor so the embedded scene blends into a form the OS
-        // paints with its live colours -- the runtime's channels are the right ones there.
-        ["src/Majorsilence.Forms.WinForms/MajorsilenceFormsPresenter.cs"] = "real WinForms host colour",
     };
 
     [Fact]

@@ -10,7 +10,7 @@ using System.Collections.Concurrent;
 using SkiaSharp;
 using Topten.RichTextKit;
 
-namespace Majorsilence.Forms
+namespace Majorsilence.Forms.Drawing.Rendering
 {
     // RichTextKit's built-in FontMapper.Default resolves an IStyle's FontFamily string to an
     // SKTypeface via SKFontManager.MatchFamily on *every* TextBlock layout pass, not just the
@@ -53,8 +53,8 @@ namespace Majorsilence.Forms
             // a typeface the collection owns and disposes, and hide a family registered after the
             // name's first use. The IsEmpty check keeps the (overwhelmingly common) no-private-fonts
             // path down to one uncontended lock.
-            if (!Drawing.Text.PrivateFontRegistry.IsEmpty) {
-                var privateFace = Drawing.Text.PrivateFontRegistry.Resolve (
+            if (!Majorsilence.Forms.Drawing.Text.PrivateFontRegistry.IsEmpty) {
+                var privateFace = Majorsilence.Forms.Drawing.Text.PrivateFontRegistry.Resolve (
                     style.FontFamily ?? string.Empty,
                     new SKFontStyle (
                         (SKFontStyleWeight)style.FontWeight,
@@ -87,7 +87,7 @@ namespace Majorsilence.Forms
             var family = style.FontFamily;
 
             // Only a platform with no fonts of its own needs this; elsewhere the inner mapper's answer stands.
-            if (Drawing.FontSubstitution.PlatformHasFonts)
+            if (Majorsilence.Forms.Drawing.FontSubstitution.PlatformHasFonts)
                 return typeface;
 
             if (string.IsNullOrWhiteSpace (family)
@@ -99,7 +99,7 @@ namespace Majorsilence.Forms
                 style.FontWidth,
                 style.FontItalic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
 
-            var substitute = Drawing.FontSubstitution.Resolve (family, wanted);
+            var substitute = Majorsilence.Forms.Drawing.FontSubstitution.Resolve (family, wanted);
 
             return substitute is not null && !ReferenceEquals (substitute, typeface) ? substitute : typeface;
         }

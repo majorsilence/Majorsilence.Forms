@@ -162,10 +162,10 @@ Majorsilence.Forms.Design.ToolboxItem.TypeName    -- framework-written (outbound
 Majorsilence.Forms.DragEventArgs.DropImageType    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.DragEventArgs.Message    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.DragEventArgs.MessageReplacementToken    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
-Majorsilence.Forms.DrawTreeNodeEventArgs.Canvas    -- framework-written (outbound state)
 Majorsilence.Forms.DrawTreeNodeEventArgs.TreeView    -- framework-written (outbound state)
 Majorsilence.Forms.Drawing.BufferedGraphicsContext.MaximumBuffer    -- every surface is double-buffered by the Skia pipeline; nothing to switch
 Majorsilence.Forms.Drawing.SkiaGraphics.DpiX    -- framework-written (outbound state)
+Majorsilence.Forms.Drawing.SkiaGraphics.DpiY    -- read by PrintPageEventArgs until it moved to Majorsilence.Forms.Skia (#686 stage 4); the print page now takes its DPI from Graphics
 Majorsilence.Forms.ErrorProvider.Tag    -- user-data slot; upstream reads it nowhere either
 Majorsilence.Forms.FileDialog.AddToRecent    -- native picker option; not forwarded to the backend dialog (needs a backend capability)
 Majorsilence.Forms.FileDialog.AutoUpgradeEnabled    -- native picker option; not forwarded to the backend dialog (needs a backend capability)

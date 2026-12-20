@@ -1,5 +1,4 @@
-﻿using System.Drawing;
-using SkiaSharp;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -40,7 +39,7 @@ namespace Majorsilence.Forms.Renderers
         {
             var hovered = item.Hovered || item.IsDropDownOpened;
             var item_style = hovered ? Menu.DefaultItemHoverStyle : Menu.DefaultItemStyle;
-            e.Canvas.FillRectangle (item.DeviceBounds, item_style.TryGetBackgroundColor () ?? control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (item.DeviceBounds, item_style.TryGetBackgroundColor () ?? control.GetEffectiveBackgroundColor ());
 
             var bounds = item.DeviceBounds;
 
@@ -52,9 +51,9 @@ namespace Majorsilence.Forms.Renderers
                         var size = Math.Min (e.LogicalToDeviceUnits (16), Math.Min (bounds.Width, bounds.Height));
                         var x = bounds.X + (bounds.Width - size) / 2;
                         var y = bounds.Y + (bounds.Height - size) / 2;
-                        using var small = bitmap.Resize (new SKSizeI (size, size), new SKSamplingOptions (SKCubicResampler.Mitchell));
+                        using var small = Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (bitmap, size, size);
                         if (small is not null)
-                            e.Canvas.DrawBitmap (small, x, y);
+                            e.Render.DrawBitmap (small, x, y);
                     }
                 }
                 return;
@@ -71,19 +70,19 @@ namespace Majorsilence.Forms.Renderers
 
             switch (item.ControlKind) {
                 case MdiControlItem.Kind.Minimize:
-                    e.Canvas.DrawLine (box.X, box.Bottom - 1, box.Right, box.Bottom - 1, color);
+                    e.Render.DrawLine (box.X, box.Bottom - 1, box.Right, box.Bottom - 1, color);
                     break;
                 case MdiControlItem.Kind.Restore:
                     var offset = e.LogicalToDeviceUnits (2);
-                    e.Canvas.DrawRectangle (new Rectangle (box.X, box.Y + offset, box.Width - offset, box.Height - offset), color);
-                    e.Canvas.DrawLine (box.X + offset, box.Y + offset, box.X + offset, box.Y, color);
-                    e.Canvas.DrawLine (box.X + offset, box.Y, box.Right, box.Y, color);
-                    e.Canvas.DrawLine (box.Right, box.Y, box.Right, box.Bottom - offset, color);
-                    e.Canvas.DrawLine (box.Right, box.Bottom - offset, box.Right - offset, box.Bottom - offset, color);
+                    e.Render.DrawRectangle (new Rectangle (box.X, box.Y + offset, box.Width - offset, box.Height - offset), color);
+                    e.Render.DrawLine (box.X + offset, box.Y + offset, box.X + offset, box.Y, color);
+                    e.Render.DrawLine (box.X + offset, box.Y, box.Right, box.Y, color);
+                    e.Render.DrawLine (box.Right, box.Y, box.Right, box.Bottom - offset, color);
+                    e.Render.DrawLine (box.Right, box.Bottom - offset, box.Right - offset, box.Bottom - offset, color);
                     break;
                 case MdiControlItem.Kind.Close:
-                    e.Canvas.DrawLine (box.X, box.Y, box.Right, box.Bottom, color);
-                    e.Canvas.DrawLine (box.X, box.Bottom, box.Right, box.Y, color);
+                    e.Render.DrawLine (box.X, box.Y, box.Right, box.Bottom, color);
+                    e.Render.DrawLine (box.X, box.Bottom, box.Right, box.Y, color);
                     break;
             }
         }
@@ -92,16 +91,16 @@ namespace Majorsilence.Forms.Renderers
         // buttons (measured from it): a 7 x 2 bar; two boxes with 2px tops, the front one 8px wide over
         // the back one; an X of 2px strokes, 10px square. Solid pixels in the text colour -- the 1px
         // outlines drawn for the theme read as a lighter, different set beside WinForms'.
-        private static void DrawUpstreamCaptionGlyph (PaintEventArgs e, MdiControlItem.Kind kind, Rectangle cell, SKColor color)
+        private static void DrawUpstreamCaptionGlyph (PaintEventArgs e, MdiControlItem.Kind kind, Rectangle cell, Color color)
         {
             var px = (int) Math.Max (1, Math.Round (e.Scaling));
             var ox = cell.X + (cell.Width - 24 * px) / 2;
             var oy = cell.Y + (cell.Height - 24 * px) / 2;
 
-            using var paint = new SKPaint { Color = color };
+            var canvas = e.Render;
 
             // A run of whole cell pixels: x, y, width, height in the 24px cell.
-            void Fill (int x, int y, int w, int h) => e.Canvas.DrawRect (SKRect.Create (ox + x * px, oy + y * px, w * px, h * px), paint);
+            void Fill (int x, int y, int w, int h) => canvas.FillRectangle (color, ox + x * px, oy + y * px, w * px, h * px);
 
             switch (kind) {
                 case MdiControlItem.Kind.Minimize:
@@ -152,7 +151,7 @@ namespace Majorsilence.Forms.Renderers
                 item_style = Menu.DefaultItemStyle;
             } else {
                 var background_color = item_style.TryGetBackgroundColor () ?? control.GetEffectiveBackgroundColor ();
-                e.Canvas.FillRectangle (item.DeviceBounds, background_color);
+                e.Render.FillRectangle (item.DeviceBounds, background_color);
             }
 
             // Text
@@ -160,7 +159,7 @@ namespace Majorsilence.Forms.Renderers
                 : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColor;
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
-            e.Canvas.DrawMnemonicText (item.Text, control.ItemTypeface, font_size, item.DeviceBounds, font_color, ContentAlignment.MiddleCenter, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
+            e.Render.DrawMnemonicText (item.Text, control.ItemTypeface, font_size, item.DeviceBounds, font_color, ContentAlignment.MiddleCenter, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
         }
 
         /// <summary>
@@ -178,13 +177,13 @@ namespace Majorsilence.Forms.Renderers
         private static void DrawSeparatorRule (Menu control, MenuItem item, PaintEventArgs e)
         {
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Render.DrawLine (center.X, item.DeviceBounds.Top + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         /// <summary>

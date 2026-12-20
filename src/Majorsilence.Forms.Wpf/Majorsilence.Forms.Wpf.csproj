@@ -71,7 +71,7 @@
     <Compile Include="..\Majorsilence.Forms.WinForms\ShellTrayIcon.cs" Link="ShellTrayIcon.cs" />
   </ItemGroup>
 
-  <!-- SkiaSharp comes transitively from Majorsilence.Forms; no SkiaSharp.Views.WPF (its SKElement /
+  <!-- No Skia reference: frames render into the WriteableBitmap through RenderTarget. No SkiaSharp.Views.WPF (its SKElement /
        WriteableBitmap present path is done directly here, mirroring the WinForms backend's
        SkiaHostControl, to avoid that package's SkiaSharp.Views.Desktop shim collisions). -->
 

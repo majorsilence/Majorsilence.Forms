@@ -982,7 +982,7 @@ var scope = new ThemeScope ();
 scope.LoadFromCss (File.ReadAllText ("Themes/ocean.css"));   // or scope.SetBuiltInTheme (BuiltInTheme.Dark)
 designerControl.ThemeScope = scope;                           // or form.ThemeScope = scope
 
-scope.AccentColor = SKColors.Orange;                          // one token; the controls repaint
+scope.AccentColor = Color.Orange;                             // one token; the controls repaint
 scope.Reset (nameof (Theme.AccentColor));                     // follow Theme again
 ```
 

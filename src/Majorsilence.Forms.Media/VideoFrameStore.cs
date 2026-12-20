@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Media
 {
@@ -11,16 +11,6 @@ namespace Majorsilence.Forms.Media
     {
         private const int IndexMask = 3;
         private const int Fresh = 4;
-
-        /// <summary>What a frame from <see cref="Acquire"/> has to be drawn with.</summary>
-        public static readonly SKPaint SwapRedAndBlue = new () {
-            ColorFilter = SKColorFilter.CreateColorMatrix ([
-                0, 0, 1, 0, 0,
-                0, 1, 0, 0, 0,
-                1, 0, 0, 0, 0,
-                0, 0, 0, 1, 0,
-            ]),
-        };
 
         private readonly Frame[] frames = [new (), new (), new ()];
         private readonly Action frame_ready;
@@ -39,16 +29,15 @@ namespace Majorsilence.Forms.Media
 
             if (frame.Bitmap is null || frame.PaddedWidth != padded_width || frame.Rows != rows) {
                 frame.Bitmap?.Dispose ();
-                // Rgb888x although the bytes are B, G, R, X: it is the format whose fourth byte Skia ignores. Decoders
-                // leave anything there, often zero, and Bgra8888 blends by it even when marked opaque. Red and blue
-                // are swapped back as the frame is drawn, by SwapRedAndBlue.
-                frame.Bitmap = new SKBitmap (new SKImageInfo (padded_width, rows, SKColorType.Rgb888x, SKAlphaType.Opaque));
+                // B, G, R, X bytes; RenderVideoFrame says why its format ignores the fourth, and swaps red and blue back
+                // as the frame is drawn.
+                frame.Bitmap = new RenderVideoFrame (padded_width, rows);
 
                 // Kept rather than asked of the bitmap on every frame.
                 frame.PaddedWidth = padded_width;
                 frame.Rows = rows;
                 frame.RowBytes = frame.Bitmap.RowBytes;
-                frame.Pixels = frame.Bitmap.GetPixels ();
+                frame.Pixels = frame.Bitmap.Pixels;
             }
 
             frame.Width = width;
@@ -59,14 +48,13 @@ namespace Majorsilence.Forms.Media
 
         public void Publish ()
         {
-            // Skia caches by generation id, which writing through the pointer does not move.
             frames[write_index].Bitmap?.NotifyPixelsChanged ();
             write_index = Interlocked.Exchange (ref shared, write_index | Fresh) & IndexMask;
             frame_ready ();
         }
 
         /// <summary>The newest finished frame, or null if there is none. UI thread only.</summary>
-        public SKBitmap? Acquire (out int width, out int height)
+        public RenderVideoFrame? Acquire (out int width, out int height)
         {
             if ((Volatile.Read (ref shared) & Fresh) != 0)
                 paint_index = Interlocked.Exchange (ref shared, paint_index) & IndexMask;
@@ -93,7 +81,7 @@ namespace Majorsilence.Forms.Media
 
         private sealed class Frame
         {
-            public SKBitmap? Bitmap;
+            public RenderVideoFrame? Bitmap;
             public IntPtr Pixels;
             public int RowBytes;
             public int PaddedWidth;

@@ -18,8 +18,8 @@ public class ToolStripItemImageListTests
     private static ImageList TwoColourList ()
     {
         var list = new ImageList ();
-        list.Images.Add ("red", Filled (SKColors.Red));
-        list.Images.Add ("blue", Filled (SKColors.Blue));
+        list.Images.Add ("red", Majorsilence.Forms.Drawing.Bitmap.Own (Filled (SKColors.Red)));
+        list.Images.Add ("blue", Majorsilence.Forms.Drawing.Bitmap.Own (Filled (SKColors.Blue)));
         return list;
     }
 
@@ -41,7 +41,7 @@ public class ToolStripItemImageListTests
         item.ImageIndex = 1;
 
         Assert.NotNull (item.Image);
-        Assert.Equal (SKColors.Blue, item.ImageSK!.GetPixel (0, 0));
+        Assert.Equal (SKColors.Blue, item.ImageSK!.GetSKBitmap ()!.GetPixel (0, 0));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class ToolStripItemImageListTests
 
         item.ImageKey = "red";
 
-        Assert.Equal (SKColors.Red, item.ImageSK!.GetPixel (0, 0));
+        Assert.Equal (SKColors.Red, item.ImageSK!.GetSKBitmap ()!.GetPixel (0, 0));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class ToolStripItemImageListTests
 
         strip.ImageList = TwoColourList ();
 
-        Assert.Equal (SKColors.Red, item.ImageSK!.GetPixel (0, 0));
+        Assert.Equal (SKColors.Red, item.ImageSK!.GetSKBitmap ()!.GetPixel (0, 0));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class ToolStripItemImageListTests
 
         strip.Items.Add (item);
 
-        Assert.Equal (SKColors.Blue, item.ImageSK!.GetPixel (0, 0));
+        Assert.Equal (SKColors.Blue, item.ImageSK!.GetSKBitmap ()!.GetPixel (0, 0));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class ToolStripItemImageListTests
 
         item.Image = Filled (SKColors.Green);
 
-        Assert.Equal (SKColors.Green, item.ImageSK!.GetPixel (0, 0));
+        Assert.Equal (SKColors.Green, item.ImageSK!.GetSKBitmap ()!.GetPixel (0, 0));
     }
 
     [Fact]

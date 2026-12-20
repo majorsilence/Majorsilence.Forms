@@ -328,7 +328,7 @@ namespace Majorsilence.Forms
         /// <summary>Releases the resources used by this cell.</summary>
         protected virtual void Dispose (bool disposing) { }
 
-        private static SkiaSharp.SKTypeface ToTypeface (Font? font)
+        private static RenderTypeface ToTypeface (Font? font)
             => TypefaceCache.Resolve (font);
 
         private static int FontSize (Font? font) => (int)Math.Round (font?.Size ?? 12f);

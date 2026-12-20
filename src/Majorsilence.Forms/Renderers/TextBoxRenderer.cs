@@ -1,7 +1,6 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.SpellCheck;
-using SkiaSharp;
-using Topten.RichTextKit;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -14,7 +13,7 @@ namespace Majorsilence.Forms.Renderers
         // squiggle most word processors and browsers use for spelling errors.
         private const float SquiggleAmplitude = 1.5f;
         private const float SquigglePeriod = 4f;
-        private static readonly SKColor SquiggleColor = new SKColor (0xE8, 0x1E, 0x1E);
+        private static readonly Color SquiggleColor = Color.FromArgb (0xE8, 0x1E, 0x1E);
 
         /// <inheritdoc/>
         protected override void Render (TextBox control, PaintEventArgs e)
@@ -32,27 +31,27 @@ namespace Majorsilence.Forms.Renderers
 
             control.UpdateScrollBars (laid_out.MeasuredWidth, laid_out.MeasuredHeight);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (control.PaddedClientRectangle);
+            e.Render.Save ();
+            e.Render.Clip (control.PaddedClientRectangle);
 
             if (text.Length > 0)
-                laid_out.Paint (e.Canvas, GetTextOrigin (control), GetTextSelection (control));
+                laid_out.Paint (e.Render, GetTextOrigin (control), GetTextSelection (control));
 
             // Only tokenizes/looks up misspellings when a checker is attached to this control (the
             // attachment dictionary lookup is the only cost otherwise) - see TextBoxSpellCheck.
             if (control.Text.Length > 0 && TextBoxSpellCheck.GetSpellChecker (control) != null)
-                DrawMisspellingSquiggles (control, e.Canvas);
+                DrawMisspellingSquiggles (control, e.Render);
 
             if (control.Selected) {
                 var caret = control.CaretRectangle (GetCursorIndex (control));
-                e.Canvas.DrawRectangle (caret, Theme.ForegroundColor);
+                e.Render.DrawRectangle (caret, Theme.ForegroundColor);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         // Draws a wavy red underline beneath each misspelled word currently in the TextBox's text.
-        private static void DrawMisspellingSquiggles (TextBox control, SKCanvas canvas)
+        private static void DrawMisspellingSquiggles (TextBox control, RenderCanvas canvas)
         {
             var ranges = TextBoxSpellCheck.GetMisspelledRanges (control);
 
@@ -82,11 +81,11 @@ namespace Majorsilence.Forms.Renderers
             }
         }
 
-        // Builds a horizontal zig-zag SKPath between x=left and x=right at the given baseline y.
-        private static SKPath BuildSquigglePath (float left, float right, float baseline)
+        // Builds a horizontal zig-zag path between x=left and x=right at the given baseline y.
+        private static RenderPath BuildSquigglePath (float left, float right, float baseline)
         {
-            var path = new SKPath ();
-            SkiaCalls.MoveTo (path, left, baseline);
+            var path = new RenderPath ();
+            path.MoveTo (left, baseline);
 
             var x = left;
             var up = true;
@@ -95,7 +94,7 @@ namespace Majorsilence.Forms.Renderers
                 var nextX = Math.Min (x + SquigglePeriod, right);
                 var y = baseline + (up ? -SquiggleAmplitude : SquiggleAmplitude);
 
-                SkiaCalls.LineTo (path, nextX, y);
+                path.LineTo (nextX, y);
 
                 x = nextX;
                 up = !up;
@@ -117,7 +116,7 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Gets the TextBox's text block.
         /// </summary>
-        protected TextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
+        internal RenderTextBlock GetTextBlock (TextBox control) => control.document.GetTextBlock ();
 
         /// <summary>
         /// Gets the TextBox's text origin.
@@ -137,6 +136,6 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>
         /// Updates the TextBox's scroll bars.
         /// </summary>
-        protected void UpdateScrollBars (TextBox control, TextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
+        internal void UpdateScrollBars (TextBox control, RenderTextBlock block) => control.UpdateScrollBars (block.MeasuredWidth, block.MeasuredHeight);
     }
 }

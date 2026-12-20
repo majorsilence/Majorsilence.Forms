@@ -1,5 +1,5 @@
 using System;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Headless
 {
@@ -22,17 +22,17 @@ namespace Majorsilence.Forms.Headless
         private readonly byte[]? expected, actual;
         private readonly int tolerance;
 
-        private PixelComparison (SKBitmap expected, SKBitmap actual, int tolerance)
+        private PixelComparison (byte[] expected, System.Drawing.Size expectedSize, byte[] actual, System.Drawing.Size actualSize, int tolerance)
         {
-            ExpectedSize = new System.Drawing.Size (expected.Width, expected.Height);
-            ActualSize = new System.Drawing.Size (actual.Width, actual.Height);
+            ExpectedSize = expectedSize;
+            ActualSize = actualSize;
             this.tolerance = tolerance;
 
             if (ExpectedSize != ActualSize)
                 return;
 
-            this.expected = expected.GetPixelSpan ().ToArray ();
-            this.actual = actual.GetPixelSpan ().ToArray ();
+            this.expected = expected;
+            this.actual = actual;
             DifferingPixels = Count ();
         }
 
@@ -65,9 +65,9 @@ namespace Majorsilence.Forms.Headless
             ArgumentNullException.ThrowIfNull (actualPng);
             if (channelTolerance is < 0 or > 255) throw new ArgumentOutOfRangeException (nameof (channelTolerance));
 
-            using var expected = Decode (expectedPng, nameof (expectedPng));
-            using var actual = Decode (actualPng, nameof (actualPng));
-            return new PixelComparison (expected, actual, channelTolerance);
+            var expected = Decode (expectedPng, nameof (expectedPng), out var expectedSize);
+            var actual = Decode (actualPng, nameof (actualPng), out var actualSize);
+            return new PixelComparison (expected, expectedSize, actual, actualSize, channelTolerance);
         }
 
         /// <summary>
@@ -87,9 +87,8 @@ namespace Majorsilence.Forms.Headless
             if (expected is null || actual is null)
                 return null;
 
-            using var diff = new SKBitmap (new SKImageInfo (ActualSize.Width, ActualSize.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
             ReadOnlySpan<byte> e = expected, a = actual;
-            var d = diff.GetPixelSpan ();
+            var d = new byte[a.Length];
 
             for (var i = 0; i < a.Length; i += 4) {
                 if (Differs (e, a, i)) {
@@ -99,9 +98,7 @@ namespace Majorsilence.Forms.Headless
                 }
             }
 
-            using var image = SKImage.FromBitmap (diff);
-            using var data = image.Encode (SKEncodedImageFormat.Png, 100);
-            return data.ToArray ();
+            return RenderPixels.EncodeRgbaPng (d, ActualSize.Width, ActualSize.Height);
         }
 
         /// <inheritdoc/>
@@ -125,14 +122,12 @@ namespace Majorsilence.Forms.Headless
             || Math.Abs (e[i + 2] - a[i + 2]) > tolerance || Math.Abs (e[i + 3] - a[i + 3]) > tolerance;
 
         // One pixel layout for both, whatever each file was encoded as.
-        private static SKBitmap Decode (byte[] png, string name)
+        private static byte[] Decode (byte[] png, string name, out System.Drawing.Size size)
         {
-            using var decoded = SKBitmap.Decode (png) ?? throw new ArgumentException ("Not an image SkiaSharp can decode.", name);
-            var bitmap = new SKBitmap (new SKImageInfo (decoded.Width, decoded.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
-            if (!decoded.CopyTo (bitmap, SKColorType.Rgba8888))
-                using (var canvas = new SKCanvas (bitmap))
-                    canvas.DrawBitmap (decoded, 0, 0);
-            return bitmap;
+            var pixels = RenderPixels.DecodeRgba (png, out var width, out var height)
+                ?? throw new ArgumentException ("Not an image SkiaSharp can decode.", name);
+            size = new System.Drawing.Size (width, height);
+            return pixels;
         }
     }
 }

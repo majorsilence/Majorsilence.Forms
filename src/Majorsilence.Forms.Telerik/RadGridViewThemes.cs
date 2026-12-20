@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -31,28 +30,28 @@ namespace Majorsilence.Forms.Telerik
         public DataGridViewThemePalette Grid { get; init; } = null!;
 
         /// <summary>The theme's accent, after any recolouring.</summary>
-        public SKColor Accent { get; init; }
+        public Color Accent { get; init; }
 
         /// <summary>Text on the accent (the current page's number).</summary>
-        public SKColor AccentForeground { get; init; }
+        public Color AccentForeground { get; init; }
 
         /// <summary>The filtering row's fill.</summary>
-        public SKColor FilterRowBackground { get; init; }
+        public Color FilterRowBackground { get; init; }
 
         /// <summary>The filtering row's operator label and value: the accent.</summary>
-        public SKColor FilterRowForeground { get; init; }
+        public Color FilterRowForeground { get; init; }
 
         /// <summary>The filtering row's operator buttons' glyph while the column is not filtered.</summary>
-        public SKColor FilterButtonForeground { get; init; }
+        public Color FilterButtonForeground { get; init; }
 
         /// <summary>The group panel's fill.</summary>
-        public SKColor GroupPanelBackground { get; init; }
+        public Color GroupPanelBackground { get; init; }
 
         /// <summary>The paging panel's fill.</summary>
-        public SKColor PagerBackground { get; init; }
+        public Color PagerBackground { get; init; }
 
         /// <summary>The paging panel's text and arrows.</summary>
-        public SKColor PagerForeground { get; init; }
+        public Color PagerForeground { get; init; }
 
         /// <summary>The palette of the theme <paramref name="themeName"/>, recoloured to <paramref name="accent"/>, or null when this library does not paint that theme.</summary>
         public static RadGridThemePalette? For (string? themeName, Color accent)
@@ -72,52 +71,52 @@ namespace Majorsilence.Forms.Telerik
 
         private static RadGridThemePalette Create (bool dark, Color accent)
         {
-            var accent_sk = accent.ToSKColor ();
+            var accent_argb = accent.ToPaintColor ();
 
             return dark
                 ? new RadGridThemePalette {
                     Grid = new DataGridViewThemePalette {
-                        Background = SKColors.Black,
-                        Foreground = SKColors.White,
-                        HeaderBackground = SKColors.Black,
-                        HeaderForeground = SKColors.White,
-                        GridLine = new SKColor (0x4C, 0x4C, 0x4C),
-                        AlternatingRow = new SKColor (0x2B, 0x2B, 0x2B),
-                        HoverRow = new SKColor (0x4C, 0x4C, 0x4C),
-                        SelectionBackground = accent_sk,
-                        SelectionForeground = SKColors.White,
-                        CurrentCellBorder = SKColors.White,
+                        Background = Color.FromArgb (0, 0, 0),
+                        Foreground = Color.FromArgb (255, 255, 255),
+                        HeaderBackground = Color.FromArgb (0, 0, 0),
+                        HeaderForeground = Color.FromArgb (255, 255, 255),
+                        GridLine = (Color.FromArgb (0x4C, 0x4C, 0x4C)),
+                        AlternatingRow = (Color.FromArgb (0x2B, 0x2B, 0x2B)),
+                        HoverRow = (Color.FromArgb (0x4C, 0x4C, 0x4C)),
+                        SelectionBackground = accent_argb,
+                        SelectionForeground = Color.FromArgb (255, 255, 255),
+                        CurrentCellBorder = Color.FromArgb (255, 255, 255),
                     },
-                    Accent = accent_sk,
-                    AccentForeground = SKColors.White,
-                    FilterRowBackground = new SKColor (0x2B, 0x2B, 0x2B),
-                    FilterRowForeground = accent_sk,
-                    FilterButtonForeground = SKColors.White,
-                    GroupPanelBackground = new SKColor (0x33, 0x33, 0x33),
-                    PagerBackground = SKColors.Black,
-                    PagerForeground = SKColors.White,
+                    Accent = accent_argb,
+                    AccentForeground = Color.FromArgb (255, 255, 255),
+                    FilterRowBackground = Color.FromArgb (0x2B, 0x2B, 0x2B),
+                    FilterRowForeground = accent_argb,
+                    FilterButtonForeground = Color.FromArgb (255, 255, 255),
+                    GroupPanelBackground = Color.FromArgb (0x33, 0x33, 0x33),
+                    PagerBackground = Color.FromArgb (0, 0, 0),
+                    PagerForeground = Color.FromArgb (255, 255, 255),
                 }
                 : new RadGridThemePalette {
                     Grid = new DataGridViewThemePalette {
-                        Background = SKColors.White,
-                        Foreground = SKColors.Black,
-                        HeaderBackground = SKColors.White,
-                        HeaderForeground = SKColors.Black,
-                        GridLine = new SKColor (0xCC, 0xCC, 0xCC),
-                        AlternatingRow = new SKColor (0xF2, 0xF2, 0xF2),
-                        HoverRow = new SKColor (0xC7, 0xC7, 0xC7),
-                        SelectionBackground = accent_sk,
-                        SelectionForeground = SKColors.White,
-                        CurrentCellBorder = new SKColor (0x33, 0x33, 0x33),
+                        Background = Color.FromArgb (255, 255, 255),
+                        Foreground = Color.FromArgb (0, 0, 0),
+                        HeaderBackground = Color.FromArgb (255, 255, 255),
+                        HeaderForeground = Color.FromArgb (0, 0, 0),
+                        GridLine = (Color.FromArgb (0xCC, 0xCC, 0xCC)),
+                        AlternatingRow = (Color.FromArgb (0xF2, 0xF2, 0xF2)),
+                        HoverRow = (Color.FromArgb (0xC7, 0xC7, 0xC7)),
+                        SelectionBackground = accent_argb,
+                        SelectionForeground = Color.FromArgb (255, 255, 255),
+                        CurrentCellBorder = (Color.FromArgb (0x33, 0x33, 0x33)),
                     },
-                    Accent = accent_sk,
-                    AccentForeground = SKColors.White,
-                    FilterRowBackground = new SKColor (0xF2, 0xF2, 0xF2),
-                    FilterRowForeground = accent_sk,
-                    FilterButtonForeground = new SKColor (0x33, 0x33, 0x33),
-                    GroupPanelBackground = new SKColor (0xE6, 0xE6, 0xE6),
-                    PagerBackground = SKColors.White,
-                    PagerForeground = SKColors.Black,
+                    Accent = accent_argb,
+                    AccentForeground = Color.FromArgb (255, 255, 255),
+                    FilterRowBackground = Color.FromArgb (0xF2, 0xF2, 0xF2),
+                    FilterRowForeground = accent_argb,
+                    FilterButtonForeground = Color.FromArgb (0x33, 0x33, 0x33),
+                    GroupPanelBackground = Color.FromArgb (0xE6, 0xE6, 0xE6),
+                    PagerBackground = Color.FromArgb (255, 255, 255),
+                    PagerForeground = Color.FromArgb (0, 0, 0),
                 };
         }
 

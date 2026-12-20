@@ -1,6 +1,5 @@
 using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -78,7 +77,7 @@ namespace Majorsilence.Forms
             });
 
             // It's ok to hardcode SKColors.Transparent here.
-            form_image.Style.BackgroundColor = SKColors.Transparent;
+            form_image.Style.BackgroundPaintColor = Color.FromArgb (0, 255, 255, 255);
             form_image.SetControlBehavior (ControlBehaviors.ReceivesMouseEvents, false);
         }
 
@@ -115,7 +114,7 @@ namespace Majorsilence.Forms
 
             if (native_overlay && overlay_spacer is null) {
                 overlay_spacer = Controls.AddImplicitControl (new Control { Dock = DockStyle.Left, Width = MAC_TRAFFIC_LIGHT_INSET });
-                overlay_spacer.Style.BackgroundColor = SKColors.Transparent;
+                overlay_spacer.Style.BackgroundPaintColor = Color.FromArgb (0, 255, 255, 255);
                 overlay_spacer.SetControlBehavior (ControlBehaviors.ReceivesMouseEvents, false);
             }
 
@@ -257,12 +256,12 @@ namespace Majorsilence.Forms
         }
 #pragma warning restore CA1416
 
-        internal SKBitmap? SKImage => form_image.SKImage;
+        internal Majorsilence.Forms.Drawing.Bitmap? DisplayImage => form_image.DisplayImage;
 
-        internal void SetSKImage (SKBitmap? bmp)
+        internal void SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap? bmp)
         {
-            form_image.SetSKImage (bmp);
-            form_image.Visible = form_image.SKImage is not null && show_image;
+            form_image.SetDisplayImage (bmp);
+            form_image.Visible = form_image.DisplayImage is not null && show_image;
             Invalidate ();
         }
 
@@ -326,7 +325,7 @@ namespace Majorsilence.Forms
             set {
                 if (show_image != value) {
                     show_image = value;
-                    form_image.Visible = value && (form_image.Image is not null || form_image.SKImage is not null);
+                    form_image.Visible = value && (form_image.Image is not null || form_image.DisplayImage is not null);
                     Invalidate (); // TODO: Shouldn't be required
                 }
             }
@@ -382,7 +381,7 @@ namespace Majorsilence.Forms
                 // its own chrome (everywhere except macOS, which uses system decorations).
                 TabStop = false;
 
-                Style.BackgroundColor = SKColors.Transparent;
+                Style.BackgroundPaintColor = Color.FromArgb (0, 255, 255, 255);
 
                 // Borderless through the flat-appearance route rather than by writing Style.Border.Width:
                 // ButtonBase.ApplyFlatAppearance re-derives the border width from FlatStyle before every
@@ -398,14 +397,14 @@ namespace Majorsilence.Forms
                 using var device = e.DeviceSpace ();   // laid out in device pixels (EVT-37)
 
                 if (IsHovering && Enabled)
-                    e.Canvas.Clear (glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor);
+                    e.Render.Clear ((glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor));
 
                 // A disabled caption button (MaximizeBox = false beside a live MinimizeBox, as upstream
                 // draws it) keeps its slot but greys its glyph.
-                using var dim = Enabled ? null : new SKPaint { Color = SKColors.White.WithAlpha (0x60) };
+                var dim = !Enabled;
 
-                if (dim is not null)
-                    e.Canvas.SaveLayer (dim);
+                if (dim)
+                    e.Render.SaveLayer (0x60);
 
                 var glyph_bounds = glyph == TitleBarButtonGlyph.Minimize ?
                     DrawingExtensions.CenterRectangle (DeviceClientRectangle, e.LogicalToDeviceUnits (new Size (BUTTON_PADDING, 1))) :
@@ -425,13 +424,13 @@ namespace Majorsilence.Forms
                         ControlPaint.DrawRestoreGlyph (e, glyph_bounds);
                         break;
                     case TitleBarButtonGlyph.Help:
-                        e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
+                        e.Render.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
                             Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
                         break;
                 }
 
-                if (dim is not null)
-                    e.Canvas.Restore ();
+                if (dim)
+                    e.Render.Restore ();
             }
 
             /// <summary>

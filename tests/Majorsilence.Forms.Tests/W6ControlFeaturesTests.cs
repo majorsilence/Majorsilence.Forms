@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
 using Majorsilence.Forms.Headless;
@@ -205,20 +205,20 @@ public class W6ControlFeaturesTests
         var inset = tc.LogicalToDeviceUnits (1);
 
         using (var normal = PaintSurface.RenderOnForm (tc))
-            Assert.True (CountIn (normal, selected, Theme.AccentColor2) > 0, "Normal draws the accent underline");
+            Assert.True (CountIn (normal, selected, Theme.AccentColor2.ToSKColor ()) > 0, "Normal draws the accent underline");
 
         tc.Appearance = TabAppearance.Buttons;
 
         using (var buttons = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2));
-            Assert.Equal (Theme.ControlHighColor, buttons.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (buttons, selected, Theme.AccentColor2.ToSKColor ()));
+            Assert.Equal (Theme.ControlHighColor.ToSKColor (), buttons.GetPixel (other.Left + inset, other.Top + inset));
         }
 
         tc.Appearance = TabAppearance.FlatButtons;
 
         using (var flat = PaintSurface.RenderOnForm (tc)) {
-            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2));
-            Assert.NotEqual (Theme.ControlHighColor, flat.GetPixel (other.Left + inset, other.Top + inset));
+            Assert.Equal (0, CountIn (flat, selected, Theme.AccentColor2.ToSKColor ()));
+            Assert.NotEqual (Theme.ControlHighColor.ToSKColor (), flat.GetPixel (other.Left + inset, other.Top + inset));
         }
     }
 
@@ -252,13 +252,13 @@ public class W6ControlFeaturesTests
 
             using var with_icon = RenderTip (tip);
             var glyph = new Rectangle (0, 0, 20, with_icon.Height);
-            Assert.True (CountIn (with_icon, glyph, MessageGlyphs.InformationColor) > 0, "no information glyph in the leading band");
+            Assert.True (CountIn (with_icon, glyph, MessageGlyphs.InformationColor.ToSKColor ()) > 0, "no information glyph in the leading band");
 
             tip.ToolTipIcon = ToolTipIcon.None;
             tip.ShowItemTip (button, "hello again", new Point (5, 5));
 
             using var without = RenderTip (tip);
-            Assert.Equal (0, CountIn (without, glyph, MessageGlyphs.InformationColor));
+            Assert.Equal (0, CountIn (without, glyph, MessageGlyphs.InformationColor.ToSKColor ()));
         }
     }
 
@@ -323,12 +323,12 @@ public class W6ControlFeaturesTests
         var y = group.LogicalToDeviceUnits (group.CaptionHeight) / 2 + 1;
 
         using (var standard = PaintSurface.RenderOnForm (group))
-            Assert.Equal (Theme.ControlHighColor, standard.GetPixel (2, y));
+            Assert.Equal (Theme.ControlHighColor.ToSKColor (), standard.GetPixel (2, y));
 
         group.FlatStyle = FlatStyle.Flat;
 
         using (var flat = PaintSurface.RenderOnForm (group))
-            Assert.NotEqual (Theme.ControlHighColor, flat.GetPixel (2, y));
+            Assert.NotEqual (Theme.ControlHighColor.ToSKColor (), flat.GetPixel (2, y));
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class W6ControlFeaturesTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 400, Height = 320 };
         var pane = new NavigationPane { Width = 120, Height = 200 };
-        var item = new NavigationPaneItem (new SKBitmap (16, 16), "One") { Padding = Padding.Empty };
+        var item = new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SKBitmap (16, 16)), "One") { Padding = Padding.Empty };
         pane.Items.Add (item);
         form.Controls.Add (pane);
         form.Show ();
@@ -462,12 +462,12 @@ public class W6ControlFeaturesTests
             // Rendered where it stands: moving the grid onto another form takes the focus out of its
             // editor, which ends the edit (EVT-21).
             using (var editing = PaintSurface.Render (grid))
-                Assert.Equal (ink, editing.GetPixel (box.Right - 1, box.Top));
+                Assert.Equal (ink.ToSKColor (), editing.GetPixel (box.Right - 1, box.Top));
 
             grid.ShowEditingIcon = false;
 
             using (var plain = PaintSurface.Render (grid))
-                Assert.NotEqual (ink, plain.GetPixel (box.Right - 1, box.Top));
+                Assert.NotEqual (ink.ToSKColor (), plain.GetPixel (box.Right - 1, box.Top));
         }
     }
 
@@ -643,15 +643,15 @@ public class W6ControlFeaturesTests
         form.Show ();
 
         button.Hover ();
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
 
         button.RaiseMouseDown (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.True (button.IsPressed);
-        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.Equal (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
 
         button.RaiseMouseUp (new MouseEventArgs (MouseButtons.Left, 1, 5, 5, Point.Empty));
         Assert.False (button.IsPressed);
-        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundColor);
+        Assert.NotEqual (SKColors.Red, button.CurrentStyle.BackgroundPaintColor?.ToSKColor ());
     }
 
     // ── Images ──────────────────────────────────────────────────────────────────────────────────────
@@ -671,13 +671,13 @@ public class W6ControlFeaturesTests
     public void TransparentColor_keys_images_added_to_an_ImageList ()
     {
         using var plain = new ImageList ();
-        plain.Images.Add (HalfRedHalfMagenta ());
-        Assert.Equal (255, plain.Images.GetBitmap (0).GetPixel (12, 8).Alpha);
+        plain.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
+        Assert.Equal (255, plain.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (12, 8).Alpha);
 
         using var keyed = new ImageList { TransparentColor = Color.Magenta };
-        keyed.Images.Add (HalfRedHalfMagenta ());
-        Assert.Equal (0, keyed.Images.GetBitmap (0).GetPixel (12, 8).Alpha);
-        Assert.Equal (SKColors.Red, keyed.Images.GetBitmap (0).GetPixel (3, 8));
+        keyed.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
+        Assert.Equal (0, keyed.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (12, 8).Alpha);
+        Assert.Equal (SKColors.Red, keyed.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (3, 8));
     }
 
     private static ToolStripButton ImagedItem (out Form form, out ToolStrip strip, int stripHeight = 30)
@@ -686,7 +686,7 @@ public class W6ControlFeaturesTests
         form = new Form { Width = 400, Height = 200 };
         strip = new ToolStrip { Width = 300, Height = stripHeight };
         var item = new ToolStripButton { ImageScaling = ToolStripItemImageScaling.None, DisplayStyle = ToolStripItemDisplayStyle.Image };
-        ((MenuItem) item).SetImageSK (HalfRedHalfMagenta ());
+        ((MenuItem) item).SetImageSK (Majorsilence.Forms.Drawing.Bitmap.Own (HalfRedHalfMagenta ()));
         strip.Items.Add (item);
         form.Controls.Add (strip);
         form.Show ();

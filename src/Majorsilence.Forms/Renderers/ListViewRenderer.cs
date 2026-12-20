@@ -24,8 +24,8 @@ namespace Majorsilence.Forms.Renderers
 
             // Rows are clipped to the item area so a partially-scrolled row is cut off at the edge
             // rather than painted over the header or outside the control.
-            e.Canvas.Save ();
-            e.Canvas.Clip (area);
+            e.Render.Save ();
+            e.Render.Clip (area);
 
             foreach (var item in control.Items) {
                 // Items scrolled out of sight are laid out but not drawn. A collapsed group's items
@@ -58,9 +58,9 @@ namespace Majorsilence.Forms.Renderers
 
             // The insertion mark, over the rows it sits between (W6 mechanisms).
             if (control.InsertionMark.DeviceBounds is { IsEmpty: false } mark)
-                e.Canvas.FillRectangle (mark, control.InsertionMark.Color.ToSKColor ());
+                e.Render.FillRectangle (mark, control.InsertionMark.Color.ToPaintColor ());
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
 
             // After the rows, so a row scrolled up under the header cannot overdraw it.
             if (control.ScaledHeaderHeight > 0)
@@ -68,8 +68,8 @@ namespace Majorsilence.Forms.Renderers
         }
 
         // HotTracking: the item under the pointer takes the hot-track colour, as upstream's does (W6).
-        internal static SkiaSharp.SKColor ItemForeColour (ListView control, ListViewItem item, SkiaSharp.SKColor fallback)
-            => control.HotTracking && ReferenceEquals (control.HotItem, item) ? SystemColors.HotTrack.ToSKColor () : fallback;
+        internal static System.Drawing.Color ItemForeColour (ListView control, ListViewItem item, System.Drawing.Color fallback)
+            => control.HotTracking && ReferenceEquals (control.HotItem, item) ? SystemColors.HotTrack.ToPaintColor () : fallback;
 
         /// <summary>Renders the Details header band from <see cref="ListView.Columns"/>.</summary>
         protected virtual void RenderHeader (ListView control, PaintEventArgs e)
@@ -79,11 +79,11 @@ namespace Majorsilence.Forms.Renderers
             var band = new Rectangle (area.Left, area.Top - height, area.Width, height);
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
-            e.Canvas.FillRectangle (band, Theme.ControlMidColor);
-            e.Canvas.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
+            e.Render.FillRectangle (band, Theme.ControlMidColor);
+            e.Render.DrawLine (band.Left, band.Bottom - 1, band.Right, band.Bottom - 1, Theme.BorderMidColor);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (band);
+            e.Render.Save ();
+            e.Render.Clip (band);
 
             // Display order, so a reordered column's header sits over its cells; mirrored under
             // RightToLeftLayout (W6 mechanisms).
@@ -94,15 +94,15 @@ namespace Majorsilence.Forms.Renderers
                 if (control.OwnerDraw && !control.RaiseDrawColumnHeader (column, cell, e))
                     continue;
 
-                e.Canvas.DrawText (column.Text ?? string.Empty, control.ItemTypeface, font_size,
+                e.Render.DrawText (column.Text ?? string.Empty, control.ItemTypeface, font_size,
                     Padded (cell, e), Theme.ForegroundColor, Align (column.TextAlign), maxLines: 1);
 
                 var divider = control.MirrorsColumns ? cell.Left : cell.Right - 1;
-                e.Canvas.DrawLine (divider, cell.Top + e.LogicalToDeviceUnits (2),
+                e.Render.DrawLine (divider, cell.Top + e.LogicalToDeviceUnits (2),
                     divider, cell.Bottom - e.LogicalToDeviceUnits (2), Theme.BorderLowColor);
             }
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Renders one group header band: its rule, its header text, and its subtitle.</summary>
@@ -118,8 +118,8 @@ namespace Majorsilence.Forms.Renderers
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (bounds);
+            e.Render.Save ();
+            e.Render.Clip (bounds);
 
             // The header's own image, from the list's GroupImageList. TitleImageIndex and
             // TitleImageKey were both stored and read by nothing, so a group that named an icon showed
@@ -129,7 +129,7 @@ namespace Majorsilence.Forms.Renderers
                 var side = Math.Min (title_image.Height, bounds.Height - inset);
                 var image_bounds = new Rectangle (text.Left, bounds.Top + (bounds.Height - side) / 2, side, side);
 
-                e.Canvas.DrawBitmap (title_image, image_bounds);
+                e.Render.DrawBitmap (title_image, image_bounds);
 
                 // The caption starts after the image rather than under it.
                 text = new Rectangle (image_bounds.Right + inset, text.Top,
@@ -142,7 +142,7 @@ namespace Majorsilence.Forms.Renderers
             if (!string.IsNullOrEmpty (group.TaskLink)) {
                 var link = control.GroupTaskLinkBounds (group, bounds);
 
-                e.Canvas.DrawText (group.TaskLink, control.ItemTypeface, font_size, link,
+                e.Render.DrawText (group.TaskLink, control.ItemTypeface, font_size, link,
                     Theme.AccentColor, ContentAlignment.MiddleRight, maxLines: 1);
 
                 text = new Rectangle (text.Left, text.Top, Math.Max (0, link.Left - text.Left - inset), text.Height);
@@ -152,15 +152,15 @@ namespace Majorsilence.Forms.Renderers
                 ? group.Header
                 : $"{group.Header}  {group.Subtitle}";
 
-            e.Canvas.DrawText (caption, control.GroupHeaderTypeface, font_size, text,
+            e.Render.DrawText (caption, control.GroupHeaderTypeface, font_size, text,
                 Theme.ForegroundColor, HeaderAlign (group.HeaderAlignment), maxLines: 1);
 
             // The rule under the caption is what separates a band from a row at a glance; without it a
             // header reads as just another item in bold.
-            e.Canvas.DrawLine (bounds.Left + inset, bounds.Bottom - 1, bounds.Right - inset, bounds.Bottom - 1,
+            e.Render.DrawLine (bounds.Left + inset, bounds.Bottom - 1, bounds.Right - inset, bounds.Bottom - 1,
                 Theme.BorderLowColor);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Renders one group footer band: the group's <see cref="ListViewGroup.Footer"/>.</summary>
@@ -176,13 +176,13 @@ namespace Majorsilence.Forms.Renderers
             var inset = e.LogicalToDeviceUnits (4);
             var text = new Rectangle (bounds.Left + inset, bounds.Top, Math.Max (0, bounds.Width - inset * 2), bounds.Height);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (bounds);
+            e.Render.Save ();
+            e.Render.Clip (bounds);
 
-            e.Canvas.DrawText (group.Footer, control.ItemTypeface, font_size, text,
+            e.Render.DrawText (group.Footer, control.ItemTypeface, font_size, text,
                 Theme.ForegroundColor, HeaderAlign (group.FooterAlignment), maxLines: 1);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>The drawn width of a group's task-link text, in device pixels.</summary>
@@ -193,7 +193,7 @@ namespace Majorsilence.Forms.Renderers
 
         // The group header's image: by key first, then by index, which is the order every other image
         // pair in this renderer resolves in.
-        private static SkiaSharp.SKBitmap? TitleImage (ListView control, ListViewGroup group)
+        private static Majorsilence.Forms.Drawing.Bitmap? TitleImage (ListView control, ListViewGroup group)
         {
             if (control.GroupImageList is not { } images)
                 return null;
@@ -243,7 +243,7 @@ namespace Majorsilence.Forms.Renderers
                         : new Rectangle (item.DeviceBounds.Left, item.DeviceBounds.Top,
                             control.ScaledCheckWidth + control.ScaledColumnWidth (display[0]), item.DeviceBounds.Height);
 
-                e.Canvas.FillRectangle (highlight, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (highlight, ListView.DefaultSelectionStyle.GetBackgroundColor ());
             }
 
             RenderCheckBox (control, item, e);
@@ -256,7 +256,7 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (control.GridLines)
-                e.Canvas.DrawLine (item.DeviceBounds.Left, item.DeviceBounds.Bottom - 1,
+                e.Render.DrawLine (item.DeviceBounds.Left, item.DeviceBounds.Bottom - 1,
                     item.DeviceBounds.Right, item.DeviceBounds.Bottom - 1, Theme.BorderLowColor);
         }
 
@@ -284,16 +284,16 @@ namespace Majorsilence.Forms.Renderers
                         : new Rectangle (text_cell.Left + indent, text_cell.Top, text_cell.Width - indent, text_cell.Height);
                 }
 
-                e.Canvas.Save ();
-                e.Canvas.Clip (cell);
-                e.Canvas.DrawText (text, control.ItemTypeface, font_size, text_cell,
+                e.Render.Save ();
+                e.Render.Clip (cell);
+                e.Render.DrawText (text, control.ItemTypeface, font_size, text_cell,
                     ItemForeColour (control, item, Foreground (item, i, ShowsSelection (control, item))), Align (column.TextAlign), maxLines: 1);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             if (control.GridLines) {
                 var divider = control.MirrorsColumns ? cell.Left : cell.Right - 1;
-                e.Canvas.DrawLine (divider, cell.Top, divider, cell.Bottom, Theme.BorderLowColor);
+                e.Render.DrawLine (divider, cell.Top, divider, cell.Bottom, Theme.BorderLowColor);
             }
         }
 
@@ -315,7 +315,7 @@ namespace Majorsilence.Forms.Renderers
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
             if (item.Selected)
-                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
 
             RenderCheckBox (control, item, e);
 
@@ -327,24 +327,24 @@ namespace Majorsilence.Forms.Renderers
                 var image = new Rectangle (x + e.LogicalToDeviceUnits (1),
                     item.DeviceBounds.Top + (item.DeviceBounds.Height - size) / 2, size, size);
 
-                e.Canvas.DrawBitmap (item.ImageSK, image);
+                e.Render.DrawBitmap (item.ImageSK, image);
                 x = image.Right + e.LogicalToDeviceUnits (3);
             }
 
             var text_bounds = new Rectangle (x, item.DeviceBounds.Top, item.DeviceBounds.Right - x, item.DeviceBounds.Height);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (item.DeviceBounds);
-            e.Canvas.DrawText (item.Text, control.ItemTypeface, font_size, Padded (text_bounds, e),
+            e.Render.Save ();
+            e.Render.Clip (item.DeviceBounds);
+            e.Render.DrawText (item.Text, control.ItemTypeface, font_size, Padded (text_bounds, e),
                 Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleLeft, maxLines: 1);
-            e.Canvas.Restore ();
+            e.Render.Restore ();
         }
 
         /// <summary>Renders a large-icon or tile item: the icon above centred text.</summary>
         protected virtual void RenderTile (ListView control, ListViewItem item, PaintEventArgs e)
         {
             if (ShowsSelection (control, item))
-                e.Canvas.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
+                e.Render.FillRectangle (item.DeviceBounds, ListView.DefaultSelectionStyle.GetBackgroundColor ());
 
             RenderCheckBox (control, item, e);
 
@@ -354,13 +354,13 @@ namespace Majorsilence.Forms.Renderers
             image_bounds.Y = item.DeviceBounds.Top + e.LogicalToDeviceUnits (3);
 
             if (item.ImageSK != null)
-                e.Canvas.DrawBitmap (item.ImageSK, image_bounds);
+                e.Render.DrawBitmap (item.ImageSK, image_bounds);
 
             if (!string.IsNullOrWhiteSpace (item.Text)) {
                 var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
-                e.Canvas.Save ();
-                e.Canvas.Clip (item.DeviceBounds);
+                e.Render.Save ();
+                e.Render.Clip (item.DeviceBounds);
 
                 var text_bounds = new Rectangle (item.DeviceBounds.Left, image_bounds.Bottom + e.LogicalToDeviceUnits (3), item.DeviceBounds.Width, item.DeviceBounds.Bottom - image_bounds.Bottom - e.LogicalToDeviceUnits (3));
 
@@ -368,11 +368,11 @@ namespace Majorsilence.Forms.Renderers
                 // property's whole purpose is to stop it, and a list of long file names looked the
                 // same either way (LST-64). Null means "as many lines as fit", which is what wrapping
                 // is here; 1 caps it.
-                e.Canvas.DrawText (item.Text, control.ItemTypeface, font_size, text_bounds,
+                e.Render.DrawText (item.Text, control.ItemTypeface, font_size, text_bounds,
                     Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleCenter,
                     maxLines: control.LabelWrap ? null : 1);
 
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
 
@@ -391,7 +391,7 @@ namespace Majorsilence.Forms.Renderers
             // Both were stored and read by nothing, so a list using state images showed ordinary check
             // boxes instead.
             if (StateImage (control.StateImageList, item.StateImageIndex) is { } state) {
-                e.Canvas.DrawBitmap (state, box, !control.Enabled);
+                e.Render.DrawBitmap (state, box, !control.Enabled);
                 return;
             }
 
@@ -407,11 +407,11 @@ namespace Majorsilence.Forms.Renderers
         /// a list that disagree is an application mistake, and a painting path is the worst place to
         /// surface it.
         /// </remarks>
-        internal static SkiaSharp.SKBitmap? StateImage (ImageList? images, int index)
+        internal static Majorsilence.Forms.Drawing.Bitmap? StateImage (ImageList? images, int index)
             => images is { } list && index >= 0 && index < list.Images.Count ? list.Images.GetBitmap (index) : null;
 
         // A per-item or per-subitem ForeColor overrides the theme; Color.Empty means "use the theme".
-        private static SkiaSharp.SKColor Foreground (ListViewItem item, int column, bool selected)
+        private static System.Drawing.Color Foreground (ListViewItem item, int column, bool selected)
         {
             // UseItemStyleForSubItems (the WinForms default, true) means the sub-items take the item's
             // appearance and their own is ignored; false lets each sub-item colour itself. It was read
@@ -424,10 +424,10 @@ namespace Majorsilence.Forms.Renderers
                     : item.ForeColor;
 
             if (color != Color.Empty)
-                return color.ToSKColor ();
+                return color.ToPaintColor ();
 
             // A `ListView::selection { color }` rule recolours selected items' text.
-            return selected && ListView.DefaultSelectionStyle.ForegroundColor is { } selection_fg ? selection_fg : Theme.ForegroundColor;
+            return selected && ListView.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg ? selection_fg : Theme.ForegroundColor;
         }
 
         /// <summary>Whether <paramref name="item"/> should be drawn as selected right now.</summary>

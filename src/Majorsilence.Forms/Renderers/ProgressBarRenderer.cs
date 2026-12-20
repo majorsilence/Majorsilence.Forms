@@ -47,7 +47,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             if (control.Style == ProgressBarStyle.Continuous) {
-                e.Canvas.FillRectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height, fill);
+                e.Render.FillRectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height, fill);
                 return;
             }
 
@@ -56,7 +56,7 @@ namespace Majorsilence.Forms.Renderers
 
         // Blocks -- the WinForms default -- is a row of discrete chunks, not a solid fill. Drawing it
         // solid is why a Blocks bar and a Continuous one were indistinguishable.
-        private static void RenderBlocks (ProgressBar control, PaintEventArgs e, Rectangle clientArea, int filledPixels, SkiaSharp.SKColor fill)
+        private static void RenderBlocks (ProgressBar control, PaintEventArgs e, Rectangle clientArea, int filledPixels, System.Drawing.Color fill)
         {
             var block = control.LogicalToDeviceUnits (BlockWidth);
             var gap = control.LogicalToDeviceUnits (BlockGap);
@@ -71,11 +71,11 @@ namespace Majorsilence.Forms.Renderers
                 var width = Math.Min (block, clientArea.X + filledPixels - x);
 
                 if (width > 0)
-                    e.Canvas.FillRectangle (x, clientArea.Y, width, clientArea.Height, fill);
+                    e.Render.FillRectangle (x, clientArea.Y, width, clientArea.Height, fill);
             }
         }
 
-        private static void RenderMarquee (ProgressBar control, PaintEventArgs e, Rectangle clientArea, SkiaSharp.SKColor fill)
+        private static void RenderMarquee (ProgressBar control, PaintEventArgs e, Rectangle clientArea, System.Drawing.Color fill)
         {
             var block_width = Math.Max (1, Math.Min (clientArea.Width, control.MarqueeBlockWidth (clientArea.Width)));
 
@@ -89,7 +89,7 @@ namespace Majorsilence.Forms.Renderers
             var visible_right = Math.Min (left + block_width, clientArea.Right);
 
             if (visible_right > visible_left)
-                e.Canvas.FillRectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height, fill);
+                e.Render.FillRectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height, fill);
         }
     }
 }

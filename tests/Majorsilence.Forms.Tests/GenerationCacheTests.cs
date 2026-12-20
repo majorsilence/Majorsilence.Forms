@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System.Threading;
 using Xunit;
 

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Drawing;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -50,7 +50,7 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // The panel's font: the cells', so the grid's own once it has one.
-        private (SKTypeface Typeface, int Size, int Line) PagingFont ()
+        private (RenderTypeface Typeface, int Size, int Line) PagingFont ()
         {
             var (typeface, size) = CellFallbackFont ();
             var style = (typeface.IsBold ? Majorsilence.Forms.Drawing.FontStyle.Bold : Majorsilence.Forms.Drawing.FontStyle.Regular)
@@ -65,13 +65,13 @@ namespace Majorsilence.Forms.Telerik
         internal int PagingPanelLogicalHeight => Math.Max (29, PagingItemHeight + 3);
 
         // GDI+'s width of a string: the glyphs and a sixth of the em either side.
-        private static float GdiPlusWidth (string text, SKTypeface typeface, int size)
+        private static float GdiPlusWidth (string text, RenderTypeface typeface, int size)
             => TextMeasurer.MeasureText (text, typeface, size).Width + size / 3f;
 
         // A label's width, GDI+'s rounded up. GDI+'s hinted glyphs come out a little wider than Skia's: half a pixel more
         // gives "Page", "of" and the page counts Telerik's widths in Segoe UI 9 and 12pt and Microsoft Sans Serif 12pt, but
         // for Segoe UI 12pt's "Page", a pixel short.
-        private static int LabelWidth (string text, SKTypeface typeface, int size)
+        private static int LabelWidth (string text, RenderTypeface typeface, int size)
             => (int) Math.Ceiling (GdiPlusWidth (text, typeface, size) + 0.5f);
 
         /// <summary>Whether there are no rows to page (none, or none the filter lets through): Telerik's paging panel then

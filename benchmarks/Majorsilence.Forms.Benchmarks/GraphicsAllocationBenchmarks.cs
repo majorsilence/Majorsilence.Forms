@@ -49,9 +49,9 @@ public class GraphicsAllocationBenchmarks
     {
         for (var i = 0; i < Iterations; i++) {
             var x = i % 400;
-            g.FillRectangle (SKColors.CornflowerBlue, new Rectangle (x, x, 20, 10));
-            g.DrawRectangle (SKColors.Black, new Rectangle (x, x, 20, 10));
-            g.DrawLine (SKColors.Gray, new Point (x, 0), new Point (x, 100));
+            g.FillRectangle (System.Drawing.Color.CornflowerBlue, new Rectangle (x, x, 20, 10));
+            g.DrawRectangle (System.Drawing.Color.Black, new Rectangle (x, x, 20, 10));
+            g.DrawLine (System.Drawing.Color.Gray, new Point (x, 0), new Point (x, 100));
         }
     }
 

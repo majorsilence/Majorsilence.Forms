@@ -80,8 +80,8 @@ namespace Majorsilence.Forms.Tests
                 var edge_y = (int) ((strip_top + 1.5f) * scale);
 
                 // The frame edge shows above the unselected tab, and not above the selected one.
-                Assert.Equal (TabControl.UpstreamTabBorder, bitmap.GetPixel ((int) ((other.Left + other.Width / 2) * scale), edge_y));
-                Assert.Equal (TabControl.UpstreamSelectedTabFill, bitmap.GetPixel ((int) ((selected.Left + selected.Width / 2) * scale), edge_y));
+                Assert.Equal (TabControl.UpstreamTabBorder.ToSKColor (), bitmap.GetPixel ((int) ((other.Left + other.Width / 2) * scale), edge_y));
+                Assert.Equal (TabControl.UpstreamSelectedTabFill.ToSKColor (), bitmap.GetPixel ((int) ((selected.Left + selected.Width / 2) * scale), edge_y));
             } finally {
                 Application.SetDefaultFont (null!);
             }

@@ -19,7 +19,7 @@ namespace ControlGallery.Panels
             Controls.Add (new TextBox { Left = 10, Top = 355, Width = 150, Placeholder = "Password", PasswordCharacter = (char)0x25CF });
 
             var padded = Controls.Add (new TextBox { Text = "With Padding", Left = 200, Top = 10, Width = 150, Padding = new Padding (5) });
-            padded.Style.ForegroundColor = SKColors.Red;
+            padded.Style.ForegroundColor = System.Drawing.Color.Red;
 
             Controls.Add (new Adorner { Left = 304, Top = 196, Width = 10, Height = 10 });
         }
@@ -34,7 +34,9 @@ namespace ControlGallery.Panels
 
             protected override void OnPaint (PaintEventArgs e)
             {
-                e.Canvas.FillCircle (Width / 2, Height / 2, Width / 2, SKColors.Red);
+                using var red = new SolidBrush (System.Drawing.Color.Red);
+                e.Graphics.SmoothingMode = Majorsilence.Forms.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                e.Graphics.FillEllipse (red, 0, 0, Width, Height);
             }
         }
     }

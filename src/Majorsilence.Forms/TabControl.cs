@@ -248,7 +248,7 @@ namespace Majorsilence.Forms
             page.TabStripItem.Image = ResolveTabImage (page);
         }
 
-        private SkiaSharp.SKBitmap? ResolveTabImage (TabPage page)
+        private Majorsilence.Forms.Drawing.Bitmap? ResolveTabImage (TabPage page)
         {
             var images = ImageList?.Images;
 

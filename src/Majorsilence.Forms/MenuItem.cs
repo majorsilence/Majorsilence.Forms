@@ -1,6 +1,5 @@
 ﻿using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -22,9 +21,13 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>
-        /// Initializes a new instance of the MenuItem class.
+        /// Initializes a new instance of the MenuItem class with the specified text.
         /// </summary>
-        public MenuItem (string text, SKBitmap? image = null, EventHandler? onClick = null)
+        public MenuItem (string text) : this (text, (Majorsilence.Forms.Drawing.Bitmap?) null)
+        {
+        }
+
+        internal MenuItem (string text, Majorsilence.Forms.Drawing.Bitmap? image = null, EventHandler? onClick = null)
         {
             Text = text;
             SetImageSK (image);
@@ -230,7 +233,7 @@ namespace Majorsilence.Forms
         internal virtual void OnParentChangedCore () { }
 
         private Majorsilence.Forms.Drawing.Image? _image;
-        private SKBitmap? _imageSK;
+        private Majorsilence.Forms.Drawing.Bitmap? _imageSK;
 
         /// <summary>
         /// Gets or sets an image to be displayed on the menu item. Accepts <see cref="Majorsilence.Forms.Drawing.Image"/> for WinForms compatibility.
@@ -251,10 +254,10 @@ namespace Majorsilence.Forms
         /// drawing). Virtual so <see cref="ToolStripItem"/> can fall back to the image its
         /// <see cref="ToolStripItem.ImageIndex"/> names in the owning strip's ImageList.
         /// </summary>
-        internal virtual SKBitmap? ImageSK => _imageSK;
+        internal virtual Majorsilence.Forms.Drawing.Bitmap? ImageSK => _imageSK;
 
         /// <summary>Sets the image directly from an SKBitmap (internal use).</summary>
-        internal void SetImageSK (SKBitmap? bmp) { _image = null; _imageSK = bmp; }
+        internal void SetImageSK (Majorsilence.Forms.Drawing.Bitmap? bmp) { _image = null; _imageSK = bmp; }
 
         /// <summary>
         /// Gets a value indicating this menu item's drop down is currently open.

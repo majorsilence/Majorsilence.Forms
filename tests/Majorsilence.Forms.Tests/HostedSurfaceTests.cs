@@ -96,7 +96,7 @@ public class HostedSurfaceTests
             try {
                 using var sk = SKSurface.Create (new SKImageInfo (ClientSizeValue.Width, ClientSizeValue.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
                 sk.Canvas.Clear (SKColors.Transparent);
-                RenderTarget.RenderFrame (sk.Canvas, ClientSizeValue.Width, ClientSizeValue.Height, 1.0);
+                RenderTarget.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (sk.Canvas), ClientSizeValue.Width, ClientSizeValue.Height, 1.0);
                 sk.Canvas.Flush ();
                 using var img = sk.Snapshot ();
                 using var px = img.PeekPixels ();
@@ -116,7 +116,7 @@ public class HostedSurfaceTests
     {
         using var sk = SKSurface.Create (new SKImageInfo (w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
         sk.Canvas.Clear (SKColors.Transparent);
-        surface.RenderFrame (sk.Canvas, w, h, 1.0);
+        surface.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (sk.Canvas), w, h, 1.0);
         sk.Canvas.Flush ();
         using var img = sk.Snapshot ();
         using var data = img.Encode (SKEncodedImageFormat.Png, 100);
@@ -127,7 +127,7 @@ public class HostedSurfaceTests
     {
         using var sk = SKSurface.Create (new SKImageInfo (w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
         sk.Canvas.Clear (SKColors.Transparent);
-        surface.RenderFrame (sk.Canvas, w, h, 1.0);
+        surface.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (sk.Canvas), w, h, 1.0);
         sk.Canvas.Flush ();
         using var img = sk.Snapshot ();
         using var pixmap = img.PeekPixels ();
@@ -173,7 +173,7 @@ public class HostedSurfaceTests
 
             using var sk = SKSurface.Create (new SKImageInfo (200, 100, SKColorType.Bgra8888, SKAlphaType.Premul));
             sk.Canvas.Clear (SKColors.Transparent);
-            surface.RenderFrame (sk.Canvas, 200, 100, 1.0);
+            surface.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (sk.Canvas), 200, 100, 1.0);
             sk.Canvas.Flush ();
             using var img = sk.Snapshot ();
             using var pixmap = img.PeekPixels ();
@@ -243,7 +243,7 @@ public class HostedSurfaceTests
     {
         using var sk = SKSurface.Create (new SKImageInfo (w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
         sk.Canvas.Clear (SKColors.Transparent);
-        surface.RenderFrame (sk.Canvas, w, h, 1.0);
+        surface.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (sk.Canvas), w, h, 1.0);
         sk.Canvas.Flush ();
         using var img = sk.Snapshot ();
         using var pixmap = img.PeekPixels ();

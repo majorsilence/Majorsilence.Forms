@@ -86,12 +86,12 @@ namespace Majorsilence.Forms.Tests
             form.Controls.Add (box);
 
             Assert.Same (box.GetEffectiveFont (), box.document.Font);
-            Assert.Equal (700, box.document.Font.FontWeight);
+            Assert.Equal (700, box.document.Font.SkiaTypeface.FontWeight);
             var before = box.document.GetTextBlock ();
 
             box.Font = new Majorsilence.Forms.Drawing.Font ("Arial", 12F);
 
-            Assert.Equal (400, box.document.Font.FontWeight);
+            Assert.Equal (400, box.document.Font.SkiaTypeface.FontWeight);
             Assert.NotSame (before, box.document.GetTextBlock ());
         }
 
@@ -162,8 +162,8 @@ namespace Majorsilence.Forms.Tests
             using var bitmap = new SkiaSharp.SKBitmap (48, 48);
             bitmap.Erase (SkiaSharp.SKColors.Red);
             var box = new PictureBox { Bounds = new Rectangle (0, 0, 34, 34), SizeMode = PictureBoxSizeMode.Zoom, Padding = new Padding (9) };
-            box.SetSKImage (bitmap.Copy ());
-            box.Style.BackgroundColor = SkiaSharp.SKColors.White;
+            box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (bitmap.Copy ()));
+            box.Style.BackgroundPaintColor = SkiaSharp.SKColors.White.ToDrawingColor ();
             form.Controls.Add (box);
             form.Show ();
             HeadlessRenderer.CapturePng (form);
@@ -238,7 +238,7 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (Theme.ForegroundColor, label.GetEffectiveForegroundColor ());
 
             view.ForeColor = Color.DarkBlue;
-            Assert.Equal (Color.DarkBlue.ToArgb (), view.TabStrip.GetEffectiveForegroundColor ().ToDrawingColor ().ToArgb ());
+            Assert.Equal (Color.DarkBlue.ToArgb (), view.TabStrip.GetEffectiveForegroundColor ().ToArgb ());
             Assert.Equal (Color.DarkBlue.ToArgb (), label.ForeColor.ToArgb ());
         }
 

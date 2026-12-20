@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Tests
 
         // A Graphics needs a canvas to exist, though measurement never touches it.
         private static Graphics Measurer ()
-            => new Graphics (new SKCanvas (new SKBitmap (8, 8, SKColorType.Bgra8888, SKAlphaType.Premul)));
+            => new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (new SKCanvas (new SKBitmap (8, 8, SKColorType.Bgra8888, SKAlphaType.Premul))));
 
         [Fact]
         public void Zero_width_measures_unbounded_like_the_no_width_overload ()

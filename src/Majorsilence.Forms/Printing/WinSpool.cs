@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Printing
 {
@@ -512,7 +512,7 @@ namespace Majorsilence.Forms.Printing
             // Copies the driver was not asked for, sent here: each page repeated (uncollated), or the
             // whole document again (collated), which needs its pages kept until the last one.
             private readonly int extra_copies;
-            private readonly List<(SKPicture Picture, PageSettings Page)> kept = new ();
+            private readonly List<(RenderPicture Picture, PageSettings Page)> kept = new ();
 
             /// <summary>Test seam: the file the spooler writes the job to instead of the printer's port
             /// (DOCINFO's lpszOutput), which is how a job to a virtual printer is checked unattended.</summary>
@@ -572,7 +572,7 @@ namespace Majorsilence.Forms.Printing
             }
 
             /// <summary>Prints one page, drawn in hundredths of an inch. The job takes the picture.</summary>
-            internal void Page (SKPicture picture, PageSettings page)
+            internal void Page (RenderPicture picture, PageSettings page)
             {
                 var keep = false;
 
@@ -606,7 +606,7 @@ namespace Majorsilence.Forms.Printing
                 finished = true;
             }
 
-            private void Send (SKPicture picture, PageSettings page)
+            private void Send (RenderPicture picture, PageSettings page)
             {
                 Prepare (page);
 
@@ -702,7 +702,7 @@ namespace Majorsilence.Forms.Printing
             // resolution. At a 1200 DPI printer's own resolution a Letter page is 540 MB of pixels, and a
             // page with one line down its margin sends all of it: minutes in the spooler for a page that
             // prints no better, since a laser's halftoning, not the raster, sets what it can show.
-            private void Draw (SKPicture picture)
+            private void Draw (RenderPicture picture)
             {
                 var dpi_x = GetDeviceCaps (dc, LogPixelsX);
                 var dpi_y = GetDeviceCaps (dc, LogPixelsY);
@@ -717,8 +717,9 @@ namespace Majorsilence.Forms.Printing
                 var raster = RasterFor (dpi_x, dpi_y, width, height);
                 var band = Math.Max (1, Math.Min (raster.Height, BandBytes / (raster.Width * 4)));
 
-                using var bitmap = new SKBitmap (new SKImageInfo (raster.Width, band, SKColorType.Bgra8888, SKAlphaType.Premul));
-                using var canvas = new SKCanvas (bitmap);
+                using var bitmap = new RenderBuffer (raster.Width, band, RenderPixelFormat.Bgra8888);
+                using var paint = bitmap.Open (subpixelText: false);
+                var canvas = paint.Render;
 
                 var header = new BitmapInfoHeader {
                     Size = Marshal.SizeOf<BitmapInfoHeader> (),
@@ -733,17 +734,17 @@ namespace Majorsilence.Forms.Printing
                 for (var top = 0; top < raster.Height; top += band) {
                     var rows = Math.Min (band, raster.Height - top);
 
-                    canvas.Clear (SKColors.White);
-                    canvas.Save ();
+                    canvas.Clear (System.Drawing.Color.White);
+                    var saved = canvas.Save ();
                     canvas.Translate (0, -top);
                     canvas.Scale (raster.DpiX / 100f, raster.DpiY / 100f);
                     canvas.DrawPicture (picture);
-                    canvas.Restore ();
+                    canvas.RestoreToCount (saved);
                     canvas.Flush ();
 
                     // Paper is already white: only the part of the band with ink in it is sent, which
                     // keeps a text page's spool file a fraction of the full raster.
-                    if (InkBounds (bitmap.GetPixelSpan (), raster.Width, rows) is not { } ink)
+                    if (InkBounds (bitmap.PixelBytes, raster.Width, rows) is not { } ink)
                         continue;
 
                     // Each edge is placed by the same rounding, so neighbouring bands meet exactly.
@@ -758,7 +759,7 @@ namespace Majorsilence.Forms.Printing
 
                     if (StretchDIBits (dc, left - offset_x, first - offset_y, right - left, last - first,
                             ink.Left, 0, ink.Width, ink.Height,
-                            bitmap.GetPixels () + (ink.Top * bitmap.RowBytes), ref header, 0, SourceCopy) == 0)
+                            bitmap.Pixels + (ink.Top * bitmap.RowBytes), ref header, 0, SourceCopy) == 0)
                         throw Refused ();
                 }
             }

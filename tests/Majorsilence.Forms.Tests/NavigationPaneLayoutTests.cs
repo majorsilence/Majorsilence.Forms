@@ -24,8 +24,8 @@ namespace Majorsilence.Forms.Tests
             HeadlessRenderer.Use ();
 
             var pane = new NavigationPane { Width = 80, Height = 200 };
-            pane.Items.Add (new NavigationPaneItem (new SkiaSharp.SKBitmap (16, 16), "One"));
-            pane.Items.Add (new NavigationPaneItem (new SkiaSharp.SKBitmap (16, 16), "Two"));
+            pane.Items.Add (new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SkiaSharp.SKBitmap (16, 16)), "One"));
+            pane.Items.Add (new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SkiaSharp.SKBitmap (16, 16)), "Two"));
 
             form = new Form { Width = 400, Height = 320 };
             form.Controls.Add (pane);

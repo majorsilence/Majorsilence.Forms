@@ -2,7 +2,6 @@
 using System.Drawing;
 using Majorsilence.Forms.Layout;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -160,7 +159,9 @@ namespace Majorsilence.Forms
 #pragma warning restore CA1416
 
         /// <summary>Gets the SKBitmap representation of the image (used by renderers).</summary>
-        public SKBitmap? ImageSK => Properties.GetObject<SKBitmap> (s_propImageSK);
+        internal Majorsilence.Forms.Drawing.Bitmap? ImageSK => Properties.GetObject<Majorsilence.Forms.Drawing.Bitmap> (s_propImageSK);
+
+        Majorsilence.Forms.Drawing.Bitmap? IHaveTextAndImageAlign.ImageSK => ImageSK;
 
         /// <summary>
         /// Gets or sets the alignment of the image on the <see cref='Button'/>. Defaults to

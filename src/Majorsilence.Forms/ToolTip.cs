@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -45,27 +44,27 @@ namespace Majorsilence.Forms
                 if (Owner is { OwnerDraw: true } owner && owner.RaiseDraw (this, e))
                     return;
 
-                if (Alpha < 255) {
-                    using var layer = new SKPaint { Color = new SKColor (0, 0, 0, Alpha) };
-                    e.Canvas.SaveLayer (layer);
-                } else
-                    e.Canvas.Save ();
+                // The layer composites back at Alpha; a layer paint's colour channels are not used, only its alpha.
+                if (Alpha < 255)
+                    e.Render.SaveLayer (Alpha);
+                else
+                    e.Render.Save ();
 
                 if (Icon != ToolTipIcon.None) {
                     var box = e.LogicalToDeviceUnits (14);
                     var glyph = new Rectangle (e.LogicalToDeviceUnits (4), (ScaledHeight - box) / 2, box, box);
                     RenderIcon (e, Icon, glyph);
-                    e.Canvas.Translate (e.LogicalToDeviceUnits (IconInset), 0);
+                    e.Render.Translate (e.LogicalToDeviceUnits (IconInset), 0);
                 }
 
                 base.OnPaint (e);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
 
             private static void RenderIcon (PaintEventArgs e, ToolTipIcon icon, Rectangle box)
             {
                 if (Renderers.MessageGlyphs.For (icon) is { } glyph)
-                    Renderers.MessageGlyphs.Draw (e.Canvas, glyph, box);
+                    Renderers.MessageGlyphs.Draw (e.Render, glyph, box);
             }
         }
 
@@ -557,8 +556,8 @@ namespace Majorsilence.Forms
                     text = ToolTipTitle + Environment.NewLine + text;
 
                 popup_label.Text = text;
-                popup_label.Style.BackgroundColor = BackColor.ToSKColor ();
-                popup_label.Style.ForegroundColor = ForeColor.ToSKColor ();
+                popup_label.Style.BackgroundPaintColor = BackColor.ToPaintColor ();
+                popup_label.Style.ForegroundPaintColor = ForeColor.ToPaintColor ();
 
                 // ToolTipIcon (W6 mechanisms): the glyph takes a band at the leading edge.
                 popup_label.Icon = ToolTipIcon;

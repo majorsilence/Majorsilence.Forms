@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Majorsilence.Forms.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Printing
 {
     /// <summary>
     /// Defines a reusable object that renders a document one page at a time. Cross-platform analogue
     /// of System.Drawing.Printing.PrintDocument: the <see cref="PrintPage"/> handler draws each page
-    /// onto a Skia-backed <see cref="SkiaGraphics"/>, and the document is produced as a PDF (which is
+    /// onto <see cref="PrintPageEventArgs.Graphics"/>, and the document is produced as a PDF (which is
     /// portable across Windows, macOS, and Linux).
     /// </summary>
     public class PrintDocument : IDisposable
@@ -145,14 +144,14 @@ namespace Majorsilence.Forms.Printing
         // Returns false when BeginPrint cancelled the job. With `pageOut`, each page is recorded and the
         // recording both drawn into the PDF and handed over (which then owns it), still in hundredths of
         // an inch.
-        private bool PrintToPdf (Stream stream, PrintAction action, Action<SKPicture, PageSettings>? pageOut = null)
+        private bool PrintToPdf (Stream stream, PrintAction action, Action<Majorsilence.Forms.Drawing.Rendering.RenderPicture, PageSettings>? pageOut = null)
         {
             Guard.ThrowIfNull (stream);
 
             // The handler draws in hundredths of an inch; the PDF is sized in points.
             var scale = 72f / UnitsPerInch;
 
-            using var document = SKDocument.CreatePdf (stream);
+            using var document = Majorsilence.Forms.Drawing.Rendering.RenderDocument.CreatePdf (stream);
 
             var printed = WalkPages (action, settings => {
                 // Page size in PDF points (1/72"), per page: QueryPageSettings may turn one landscape.
@@ -164,8 +163,8 @@ namespace Majorsilence.Forms.Printing
                 if (pageOut is null)
                     return (page_canvas, () => document.EndPage ());
 
-                var recorder = new SKPictureRecorder ();
-                var recording = recorder.BeginRecording (new SKRect (0, 0, width, height));
+                var recorder = new Majorsilence.Forms.Drawing.Rendering.RenderRecorder ();
+                var recording = recorder.BeginRecording (width, height);
 
                 return (recording, () => {
                     var picture = recorder.EndRecording ();
@@ -215,7 +214,7 @@ namespace Majorsilence.Forms.Printing
         // Printing/PrintController.cs): one PrintEventArgs travels from BeginPrint to EndPrint; a
         // BeginPrint cancel raises only the document's EndPrint, the controller never having started;
         // an OnStartPrint cancel ends both. Returns false for a job cancelled before its first page.
-        private bool WalkPages (PrintAction action, Func<PageSettings, (SKCanvas Canvas, Action End)>? beginPage)
+        private bool WalkPages (PrintAction action, Func<PageSettings, (Majorsilence.Forms.Drawing.Rendering.RenderCanvas Canvas, Action End)>? beginPage)
         {
             const float dpi = UnitsPerInch;
 
@@ -240,8 +239,9 @@ namespace Majorsilence.Forms.Printing
             // A throwaway surface for the args the controller is offered when there is no PDF page to
             // draw into: PreviewPrintController reads the page geometry from them and answers with a
             // surface of its own, which is then what the page is drawn on.
-            using var probe_bitmap = new SKBitmap (1, 1);
-            using var probe_canvas = new SKCanvas (probe_bitmap);
+            using var probe_bitmap = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (1, 1);
+            using var probe_paint = probe_bitmap.Open (subpixelText: false);
+            var probe_canvas = probe_paint.Render;
 
             var page = 0;
             bool has_more;
@@ -269,19 +269,19 @@ namespace Majorsilence.Forms.Printing
                 // the controller's own surface when it supplies one.
                 var e = pdf_canvas is null
                     ? null
-                    : new PrintPageEventArgs (new SkiaGraphics (pdf_canvas) { DpiX = dpi, DpiY = dpi }, reported_margins, pageBounds, settings);
+                    : new PrintPageEventArgs (pdf_canvas, dpi, reported_margins, pageBounds, settings);
 
-                var probe = e ?? new PrintPageEventArgs (new SkiaGraphics (probe_canvas) { DpiX = dpi, DpiY = dpi }, reported_margins, pageBounds, settings);
+                var probe = e ?? new PrintPageEventArgs (probe_canvas, dpi, reported_margins, pageBounds, settings);
                 var supplied = controller?.OnStartPage (this, probe);
 
-                if (supplied?.Canvas is { } surface)
-                    e = new PrintPageEventArgs (new SkiaGraphics (surface) { DpiX = dpi, DpiY = dpi }, reported_margins, pageBounds, settings);
+                if (supplied?.Render is { } surface)
+                    e = new PrintPageEventArgs (surface, dpi, reported_margins, pageBounds, settings);
 
                 if (e is null)
                     break;
 
                 if (OriginAtMargins)
-                    e.SkiaGraphics.Canvas.Translate (marginBounds.Left, marginBounds.Top);
+                    e.Page!.Translate (marginBounds.Left, marginBounds.Top);
 
                 OnPrintPage (e);
 

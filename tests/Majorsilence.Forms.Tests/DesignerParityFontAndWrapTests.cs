@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
+using System.Drawing;
 using Majorsilence.Forms.Headless;
 using Majorsilence.Forms.Renderers;
 using SkiaSharp;
@@ -871,8 +872,8 @@ namespace Majorsilence.Forms.Tests
             var selected = grid.GetCellBounds (0, 0);
             var other = grid.GetCellBounds (0, 1);
             var expected = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
-            Assert.Equal (expected, bitmap.GetPixel (selected.Left + selected.Width / 2, selected.Top + selected.Height / 2));
-            Assert.NotEqual (expected, bitmap.GetPixel (other.Left + other.Width / 2, other.Top + other.Height / 2));
+            Assert.Equal (expected.ToSKColor (), bitmap.GetPixel (selected.Left + selected.Width / 2, selected.Top + selected.Height / 2));
+            Assert.NotEqual (expected.ToSKColor (), bitmap.GetPixel (other.Left + other.Width / 2, other.Top + other.Height / 2));
         }
 
         // Upstream wraps column header captions (the header style's WrapMode defaults to True) and, with
@@ -1006,14 +1007,14 @@ namespace Majorsilence.Forms.Tests
                 return;   // not installed here
 
             var synthetic = new DFont ("Microsoft Sans Serif", 12F, DStyle.Bold).GetSKTypeface ();
-            var spacing = TextMeasurer.GdiBoldSpacing (synthetic, 16);
+            var spacing = TextMeasurer.GdiBoldSpacing (RenderTypeface.From (synthetic), 16);
 
             Assert.InRange (spacing, 0.1f, 1f);
-            Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (regular, 16));
+            Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (RenderTypeface.From (regular), 16));
 
             using var arial_bold = SKFontManager.Default.MatchFamily ("Arial", SKFontStyle.Bold);
             if (arial_bold is { FamilyName: "Arial" })
-                Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (arial_bold, 16));
+                Assert.Equal (0f, TextMeasurer.GdiBoldSpacing (RenderTypeface.From (arial_bold), 16));
         }
     }
 }

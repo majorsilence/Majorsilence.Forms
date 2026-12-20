@@ -25,6 +25,8 @@
   <ItemGroup>
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <!-- Text layout and font fallback (GdiTextLayout, CachingFontMapper) moved here from the core (#686). -->
+    <PackageReference Include="Topten.RichTextKit" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
@@ -55,9 +57,28 @@
          exists to hide. Granting the consuming assemblies access keeps the published surface clean.
          Same pattern Majorsilence.Forms.csproj already uses for its own backends. -->
     <InternalsVisibleTo Include="Majorsilence.Forms" />
+    <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media.Tests" />
+    <!-- Telerik paints with the core's RenderCanvas helpers, as the core's own renderers do (#686 stage 4). -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Telerik" />
+    <!-- The backends hand the core's Bitmap to the platform (cursors, the clipboard) and will present RenderBuffer
+         frames, as they reach the core's internals (#686 stage 5). -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Avalonia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Gtk4" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Headless" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Terminal" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Uno" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.WinForms" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Wpf" />
+    <!-- Composites the core's gradient layers, which are Bitmaps, onto real WinForms controls' backgrounds. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Theming.WinForms" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Benchmarks" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Drawing.Common.Tests" />
+    <!-- Skia-isolation spike (#686): the AOT smoke drives the internal render seam in a native image. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.AotSmoke" />
   </ItemGroup>
 
 </Project>

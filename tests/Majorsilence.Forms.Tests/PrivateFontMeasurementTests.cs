@@ -1,5 +1,6 @@
 using System.IO;
 using Majorsilence.Forms.Drawing.Text;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Xunit;
 
@@ -43,7 +44,7 @@ public class PrivateFontMeasurementTests
         // The old lookup passed weight only, so an italic Font measured as upright.
         using var font = new Font ("Arial", 14f, FontStyle.Italic);
 
-        Assert.Equal (SKFontStyleSlant.Italic, TypefaceCache.Resolve (font).FontSlant);
+        Assert.Equal (SKFontStyleSlant.Italic, TypefaceCache.Resolve (font).SkiaTypeface.FontSlant);
     }
 
     [Fact]

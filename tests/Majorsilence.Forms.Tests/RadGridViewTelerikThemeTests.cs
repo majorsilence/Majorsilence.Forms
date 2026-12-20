@@ -70,13 +70,13 @@ namespace Majorsilence.Forms.Tests
                 var (form, grid) = Grid ("Fluent");
 
                 using (form) {
-                    Assert.Equal (SKColors.White, grid.ThemePalette!.Background);
+                    Assert.Equal (SKColors.White, grid.ThemePalette!.Background.ToSKColor ());
 
                     ThemeResolutionService.ApplicationThemeName = "FluentDark";
-                    Assert.Equal (SKColors.Black, grid.ThemePalette!.Background);
+                    Assert.Equal (SKColors.Black, grid.ThemePalette!.Background.ToSKColor ());
 
                     grid.ThemeName = "ControlDefault";
-                    Assert.Equal (SKColors.Black, grid.ThemePalette!.Background);
+                    Assert.Equal (SKColors.Black, grid.ThemePalette!.Background.ToSKColor ());
 
                     ThemeResolutionService.ApplicationThemeName = string.Empty;
                     Assert.Null (grid.ThemePalette);
@@ -96,7 +96,7 @@ namespace Majorsilence.Forms.Tests
 
                 using var bitmap = Capture (form);
                 var panel_y = grid.DeviceClientRectangle.Top + grid.GroupPanelBandHeight / 2;
-                Assert.Equal (Theme.ControlLowColor, bitmap.GetPixel (grid.DeviceClientRectangle.Right - grid.LogicalToDeviceUnits (10), panel_y));
+                Assert.Equal (Theme.ControlLowColor.ToSKColor (), bitmap.GetPixel (grid.DeviceClientRectangle.Right - grid.LogicalToDeviceUnits (10), panel_y));
             }
         }
 

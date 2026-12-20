@@ -95,7 +95,7 @@ namespace ControlGallery.Panels
 
             public LifeCanvas ()
             {
-                Style.BackgroundColor = SkiaSharp.SKColors.Black;
+                Style.BackgroundColor = System.Drawing.Color.Black;
             }
 
             public void Randomize (double density)

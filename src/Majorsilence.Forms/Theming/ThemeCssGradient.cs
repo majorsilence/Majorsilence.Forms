@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms
 {
@@ -54,7 +54,7 @@ namespace Majorsilence.Forms
             Css = source.Css;
             Kind = source.Kind;
             Repeating = source.Repeating;
-            Stops = source.Stops.Select (s => new ThemeCssGradientStop ((uint) s.Color, s.Position, s.Unit switch {
+            Stops = source.Stops.Select (s => new ThemeCssGradientStop ((uint) s.Color.ToArgb (), s.Position, s.Unit switch {
                 ControlGradient.StopUnit.Percent => "percent",
                 ControlGradient.StopUnit.Length => "length",
                 ControlGradient.StopUnit.Angle => "angle",
@@ -126,19 +126,14 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <param name="width">The width in pixels.</param>
         /// <param name="height">The height in pixels.</param>
-        public SKBitmap Render (int width, int height)
+        internal Majorsilence.Forms.Drawing.Bitmap Render (int width, int height)
         {
             if (width <= 0 || height <= 0)
-                return new SKBitmap ();
+                return Majorsilence.Forms.Drawing.Bitmap.Empty ();
 
-            var bitmap = new SKBitmap (width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-            bitmap.Erase (SKColors.Transparent);
-
-            using var canvas = new SKCanvas (bitmap);
-            using var shader = source.CreateShader (new SKRect (0, 0, width, height));
-            using var paint = new SKPaint { Shader = shader, IsAntialias = true };
-            canvas.DrawRect (0, 0, width, height, paint);
-            return bitmap;
+            // Never null: the box is not empty.
+            using var shader = source.CreateShader (new System.Drawing.RectangleF (0, 0, width, height))!;
+            return shader.ToBitmap (width, height);
         }
 
         /// <inheritdoc/>

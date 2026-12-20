@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System.Drawing;
 using BenchmarkDotNet.Attributes;
 using SkiaSharp;
@@ -27,7 +28,7 @@ public class TextMeasurerCacheBenchmarks
         // Plenty of distinct strings so the stream never repeats within a run.
         stream = Enumerable.Range (0, 1_000_000).Select (i => $"Row value {i}").ToArray ();
         foreach (var text in hot)
-            TextMeasurer.MeasureText (text, typeface, 12);
+            TextMeasurer.MeasureText (text, RenderTypeface.From (typeface), 12);
     }
 
     // Every call a cache hit: the cost of building the key and looking it up.
@@ -37,7 +38,7 @@ public class TextMeasurerCacheBenchmarks
     {
         var total = 0f;
         for (var i = 0; i < OpsPerInvoke; i++)
-            total += TextMeasurer.MeasureText (hot[i % 16], typeface, 12).Width;
+            total += TextMeasurer.MeasureText (hot[i % 16], RenderTypeface.From (typeface), 12).Width;
         return total;
     }
 
@@ -48,7 +49,7 @@ public class TextMeasurerCacheBenchmarks
     {
         var total = 0f;
         for (var i = 0; i < OpsPerInvoke; i++)
-            total += TextMeasurer.CreateTextBlock (hot[i % 16], typeface, 12, new Size (300, 30), maxLines: 1).MeasuredWidth;
+            total += TextMeasurer.CreateTextBlock (hot[i % 16], RenderTypeface.From (typeface), 12, new Size (300, 30), maxLines: 1).MeasuredWidth;
         return total;
     }
 
@@ -60,7 +61,7 @@ public class TextMeasurerCacheBenchmarks
         var total = 0f;
         for (var i = 0; i < OpsPerInvoke; i++) {
             var text = (i & 3) == 3 ? stream[next++ % stream.Length] : hot[(i * 7) % HotSetSize];
-            total += TextMeasurer.MeasureText (text, typeface, 12).Width;
+            total += TextMeasurer.MeasureText (text, RenderTypeface.From (typeface), 12).Width;
         }
         return total;
     }

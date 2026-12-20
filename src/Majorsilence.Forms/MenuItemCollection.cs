@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -66,9 +65,17 @@ namespace Majorsilence.Forms
         /// from a menu's item collection. Returning a bare MenuItem compiled fine and then threw
         /// InvalidCastException at the assignment, which is the worse failure of the two.
         /// </remarks>
-        public MenuItem Add (string text, SKBitmap? image = null, EventHandler? onClick = null)
+        internal MenuItem Add (string text, Majorsilence.Forms.Drawing.Bitmap? image = null, EventHandler? onClick = null)
         {
             return Add (new ToolStripMenuItem (text, image, onClick));
+        }
+
+        /// <summary>
+        /// Adds a new MenuItem with the specified text to the collection.
+        /// </summary>
+        public new MenuItem Add (string text)
+        {
+            return Add (new ToolStripMenuItem (text, (Majorsilence.Forms.Drawing.Bitmap?) null, null));
         }
 
         /// <summary>
@@ -80,7 +87,7 @@ namespace Majorsilence.Forms
 #pragma warning disable CA1416
         public new MenuItem Add (string text, Majorsilence.Forms.Drawing.Image? image, EventHandler? onClick = null)
         {
-            var item = new ToolStripMenuItem (text, (SKBitmap?)null, onClick);
+            var item = new ToolStripMenuItem (text, (Majorsilence.Forms.Drawing.Bitmap?)null, onClick);
             item.Image = image;
             return Add (item);
         }

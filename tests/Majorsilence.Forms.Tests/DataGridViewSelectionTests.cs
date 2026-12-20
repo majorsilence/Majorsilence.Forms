@@ -428,14 +428,14 @@ namespace Majorsilence.Forms.Tests
 
                 using (var before = PaintSurface.RenderOnForm (grid, 1f)) {
                     Assert.Equal (grid.Width, before.Width);         // a 0x0 surface would pass anything
-                    Assert.True (Coverage (before, grid.GetCellBounds (2, 0), highlight) < Unfilled);
+                    Assert.True (Coverage (before, grid.GetCellBounds (2, 0), highlight.ToSKColor ()) < Unfilled);
                 }
 
                 grid.Rows[2].Selected = true;
 
                 using var after = PaintSurface.RenderOnForm (grid, 1f);
 
-                Assert.True (Coverage (after, grid.GetCellBounds (2, 0), highlight) > Filled,
+                Assert.True (Coverage (after, grid.GetCellBounds (2, 0), highlight.ToSKColor ()) > Filled,
                     "the selected row was not painted highlighted");
             } finally {
                 form.Dispose ();
@@ -456,9 +456,9 @@ namespace Majorsilence.Forms.Tests
                 using var bitmap = PaintSurface.RenderOnForm (grid, 1f);
                 var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
 
-                Assert.True (Coverage (bitmap, grid.GetCellBounds (0, 0), highlight) > Filled, "row 0 not painted");
-                Assert.True (Coverage (bitmap, grid.GetCellBounds (2, 0), highlight) > Filled, "row 2 not painted");
-                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 0), highlight) < Unfilled, "row 1 should not be painted");
+                Assert.True (Coverage (bitmap, grid.GetCellBounds (0, 0), highlight.ToSKColor ()) > Filled, "row 0 not painted");
+                Assert.True (Coverage (bitmap, grid.GetCellBounds (2, 0), highlight.ToSKColor ()) > Filled, "row 2 not painted");
+                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 0), highlight.ToSKColor ()) < Unfilled, "row 1 should not be painted");
             } finally {
                 form.Dispose ();
             }
@@ -479,9 +479,9 @@ namespace Majorsilence.Forms.Tests
                 // Filled with the selection colour, as upstream paints a selected cell (it was outlined
                 // only); the rest of its row is not.
                 var highlight = DataGridView.DefaultSelectionStyle.GetBackgroundColor ();
-                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 1), highlight) > Filled,
+                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 1), highlight.ToSKColor ()) > Filled,
                     "the selected cell was not filled");
-                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 0), highlight) < Unfilled,
+                Assert.True (Coverage (bitmap, grid.GetCellBounds (1, 0), highlight.ToSKColor ()) < Unfilled,
                     "cell selection must not highlight the whole row");
             } finally {
                 form.Dispose ();
@@ -700,7 +700,7 @@ namespace Majorsilence.Forms.Tests
                 Assert.Equal (System.Drawing.Color.White, style.Clone ().BackColor);
 
                 // The colour in effect wins over the name once something else has set it.
-                style.BackgroundColor = SkiaSharp.SKColors.Red;
+                style.BackgroundPaintColor = SkiaSharp.SKColors.Red.ToDrawingColor ();
                 Assert.Equal (System.Drawing.Color.Red.ToArgb (), style.BackColor.ToArgb ());
 
                 style.BackColor = System.Drawing.Color.Empty;

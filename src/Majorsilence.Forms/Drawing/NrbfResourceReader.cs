@@ -1,3 +1,4 @@
+using System.Linq;
 // Stays in Majorsilence.Forms rather than moving to Majorsilence.Forms.Drawing.Common with the rest of
 // the GDI+ layer: it materialises ImageListStreamer, a control-side type declared in ImageList.cs. It is
 // resource-deserialisation glue rather than a drawing primitive, so the Forms assembly is its natural
@@ -66,7 +67,8 @@ namespace Majorsilence.Forms
                     if (frames.Count == 0)
                         return null;
                     var size = new System.Drawing.Size (frames[0].Width, frames[0].Height);
-                    return new ImageListStreamer (frames, size);
+                    // Freshly decoded, so the streamer owns them.
+                    return new ImageListStreamer (frames.Select (f => Majorsilence.Forms.Drawing.Bitmap.Own (f)).ToList (), size);
                 }
 
                 if (typeName.StartsWith ("System.Data.SqlTypes.", StringComparison.Ordinal))

@@ -117,7 +117,7 @@ namespace Majorsilence.Forms.Uno
                 // Transparent so the host's own background shows through where the embedded scene draws
                 // nothing (HostedSurface defaults to a transparent background).
                 e.Surface.Canvas.Clear (SKColors.Transparent);
-                _host.RenderFrame (e.Surface.Canvas, info.Width, info.Height, scaling);
+                _host.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (e.Surface.Canvas), info.Width, info.Height, scaling);
             } finally {
                 _painting = false;
             }
@@ -467,7 +467,7 @@ namespace Majorsilence.Forms.Uno
         // app; there is no cursor made from a bitmap at run time, so a cursor loaded from .cur/.ico data
         // shows the arrow (SVC-38).
         /// <inheritdoc/>
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
             => _canvas.SetCursorShape (UnoKeyInterop.ToCursorShape (CursorType.Arrow));
 
         /// <inheritdoc/>

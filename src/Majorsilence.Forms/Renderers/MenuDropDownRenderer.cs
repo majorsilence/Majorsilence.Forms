@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -29,7 +29,7 @@ namespace Majorsilence.Forms.Renderers
         private static bool UpstreamMetrics => ControlPaint.UsesUpstreamGlyphs;
 
         // Upstream's selected drop-down item fill under Windows 11 (ProfessionalColorTable.MenuItemSelected), as measured.
-        internal static readonly SkiaSharp.SKColor UpstreamSelectionFill = new SkiaSharp.SKColor (0xB3, 0xD7, 0xF3);
+        internal static readonly System.Drawing.Color UpstreamSelectionFill = System.Drawing.Color.FromArgb (0xB3, 0xD7, 0xF3);
 
         private static int ImageMarginWidth => UpstreamMetrics ? UpstreamImageMarginWidth : ThemeImageMarginWidth;
 
@@ -55,7 +55,7 @@ namespace Majorsilence.Forms.Renderers
         // The typeface and size an item is measured and drawn in: under upstream's metrics, the font above; otherwise
         // the item's own, its chain's, or the theme's. Drawn in the theme's font while measured in another, a context
         // menu's captions did not fill the width they were given.
-        private static (SkiaSharp.SKTypeface Typeface, int Size) ItemFont (MenuDropDown control, MenuItem item)
+        private static (RenderTypeface Typeface, int Size) ItemFont (MenuDropDown control, MenuItem item)
             => UpstreamMetrics ? StripItemFont.Of (UpstreamFont (control, item)) : StripItemFont.Resolve (item, control);
 
         // The padding TextRenderer measures a string with, in logical pixels, as the menu bar measures its items.
@@ -74,7 +74,7 @@ namespace Majorsilence.Forms.Renderers
 
             // Under the upstream look, the professional renderer's near-white drop-down.
             if (MenuUpstreamLook.Applies)
-                e.Canvas.FillRectangle (full, MenuUpstreamLook.DropDownBackground);
+                e.Render.FillRectangle (full, MenuUpstreamLook.DropDownBackground);
 
             // The icon gutter, offered once for the whole drop-down as upstream does.
             if (ShowsImageMargin (control)) {
@@ -103,7 +103,7 @@ namespace Majorsilence.Forms.Renderers
             // BarBreak bars between the columns (W6 mechanisms).
             foreach (var bar in control.ColumnBars) {
                 var x = e.LogicalToDeviceUnits (bar);
-                e.Canvas.DrawLine (x, e.LogicalToDeviceUnits (2), x, control.DeviceClientRectangle.Height - e.LogicalToDeviceUnits (2), Theme.BorderMidColor);
+                e.Render.DrawLine (x, e.LogicalToDeviceUnits (2), x, control.DeviceClientRectangle.Height - e.LogicalToDeviceUnits (2), Theme.BorderMidColor);
             }
 
             StripRendererBridge.Border (control, e);
@@ -121,7 +121,7 @@ namespace Majorsilence.Forms.Renderers
             if (control.DropDownOwnerItem is { OwnerControl: Menu } opener) {
                 var px = e.LogicalToDeviceUnits (1);
                 var gap = Math.Min (opener.DeviceBounds.Width, full.Width) - 2 * px;
-                e.Canvas.FillRectangle (new Rectangle (px, 0, gap, px), MenuUpstreamLook.DropDownBackground);
+                e.Render.FillRectangle (new Rectangle (px, 0, gap, px), MenuUpstreamLook.DropDownBackground);
             }
         }
 
@@ -150,14 +150,14 @@ namespace Majorsilence.Forms.Renderers
                     MenuUpstreamLook.Selection (e, new Rectangle (cell.Left + left, cell.Top, cell.Width - e.LogicalToDeviceUnits (3), cell.Height));
                 }
             } else if (!StripRendererBridge.ItemBackground (control, item, e)) {
-                e.Canvas.FillRectangle (item.DeviceBounds, background_color);
+                e.Render.FillRectangle (item.DeviceBounds, background_color.ToPaintColor ());
 
                 // Under the upstream look, upstream's professional renderer's selection: Highlight at about a third
                 // over the menu's white, inside a Highlight line, where the theme's grey stood.
                 if (highlighted && UpstreamMetrics && item.Enabled) {
                     var cell = item.DeviceBounds;
-                    e.Canvas.FillRectangle (cell, UpstreamSelectionFill);
-                    e.Canvas.DrawRectangle (Rectangle.FromLTRB (cell.Left, cell.Top, cell.Right - 1, cell.Bottom - 1), SystemColors.Highlight.ToSKColor ());
+                    e.Render.FillRectangle (cell, UpstreamSelectionFill);
+                    e.Render.DrawRectangle (Rectangle.FromLTRB (cell.Left, cell.Top, cell.Right - 1, cell.Bottom - 1), SystemColors.Highlight.ToPaintColor ());
                 }
             }
 
@@ -192,7 +192,7 @@ namespace Majorsilence.Forms.Renderers
                 var image_rect = new Rectangle (item.DeviceBounds.Left + e.LogicalToDeviceUnits (6), image_bounds.Top, image_size, image_size);
 
                 if (!StripRendererBridge.Image (control, item, image_rect, e))
-                    e.Canvas.DrawBitmap (item.ImageSK, image_rect, !item.Enabled);
+                    e.Render.DrawBitmap (item.ImageSK, image_rect, !item.Enabled);
             }
 
             // Text
@@ -213,7 +213,7 @@ namespace Majorsilence.Forms.Renderers
             if (StripRendererBridge.Text (control, item, item.Text, bounds, font_color, e) is { } tp) {
                 bounds = tp.rect;
                 font_color = tp.colour;
-                e.Canvas.DrawMnemonicText (tp.text, item_typeface, font_size, bounds, font_color, ContentAlignment.MiddleLeft, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
+                e.Render.DrawMnemonicText (tp.text, item_typeface, font_size, bounds, font_color, ContentAlignment.MiddleLeft, maxLines: null, ellipsis: false, underline: control.ShowKeyboardCues);
             }
 
             // Shortcut text, right-aligned in the gutter the submenu arrow also uses. Drawn only when
@@ -227,7 +227,7 @@ namespace Majorsilence.Forms.Renderers
                     shortcut_bounds.Width -= e.LogicalToDeviceUnits (12);
 
                     // Same colour as the caption, so a disabled item's shortcut greys out with it.
-                    e.Canvas.DrawText (shortcut, item_typeface, font_size, shortcut_bounds, font_color,
+                    e.Render.DrawText (shortcut, item_typeface, font_size, shortcut_bounds, font_color,
                         ContentAlignment.MiddleRight, maxLines: 1);
                 }
             }
@@ -252,13 +252,13 @@ namespace Majorsilence.Forms.Renderers
                 return;
             }
 
-            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
+            e.Render.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, Theme.ControlHighlightLowColor, thickness);
+            e.Render.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, Theme.ControlHighlightLowColor, thickness);
         }
 
         /// <summary>
@@ -272,13 +272,13 @@ namespace Majorsilence.Forms.Renderers
             }
 
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
+            e.Render.FillRectangle (item.DeviceBounds, Theme.ControlLowColor);
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Render.DrawLine (item.DeviceBounds.X + padding.Top, center.Y, item.DeviceBounds.Right - padding.Right, center.Y, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         private const int UpstreamSeparatorHeight = 6;
@@ -292,7 +292,7 @@ namespace Majorsilence.Forms.Renderers
             var end = control.ScaledWidth - e.LogicalToDeviceUnits (2);
             var y = bounds.Top + bounds.Height / 2;
 
-            e.Canvas.FillRectangle (new Rectangle (start, y, end - start, e.LogicalToDeviceUnits (1)), MenuUpstreamLook.Separator);
+            e.Render.FillRectangle (new Rectangle (start, y, end - start, e.LogicalToDeviceUnits (1)), MenuUpstreamLook.Separator);
         }
 
         /// <summary>

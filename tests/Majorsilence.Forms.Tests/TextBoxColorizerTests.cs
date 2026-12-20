@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.Tests
 
             var block = control.document.GetTextBlock ();
 
-            Assert.Single (block.Lines.SelectMany (l => l.Runs));
+            Assert.Single (block.SkiaBlock.Lines.SelectMany (l => l.Runs));
         }
 
         [Fact]
@@ -27,10 +27,10 @@ namespace Majorsilence.Forms.Tests
             using var control = new TextBox { Text = "hello world" };
 
             // Color just "world" (positions 6-10) red; "hello " stays the default color.
-            control.Colorizer = text => new[] { new TextSpanStyle (6, 5, SKColors.Red) };
+            control.Colorizer = text => new[] { new TextSpanStyle (6, 5, SKColors.Red.ToDrawingColor ()) };
 
             var block = control.document.GetTextBlock ();
-            var runs = block.Lines.SelectMany (l => l.Runs).ToList ();
+            var runs = block.SkiaBlock.Lines.SelectMany (l => l.Runs).ToList ();
 
             Assert.True (runs.Count >= 2);
         }
@@ -41,7 +41,7 @@ namespace Majorsilence.Forms.Tests
             using var control = new TextBox { Text = "abc" };
             var before = control.document.GetTextBlock ();
 
-            control.Colorizer = text => new[] { new TextSpanStyle (0, 1, SKColors.Blue) };
+            control.Colorizer = text => new[] { new TextSpanStyle (0, 1, SKColors.Blue.ToDrawingColor ()) };
             var after = control.document.GetTextBlock ();
 
             Assert.NotSame (before, after);
@@ -52,7 +52,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var control = new TextBox { Text = "abc" };
 
-            control.Colorizer = _ => new[] { new TextSpanStyle (10, 5, SKColors.Red) };
+            control.Colorizer = _ => new[] { new TextSpanStyle (10, 5, SKColors.Red.ToDrawingColor ()) };
 
             var block = control.document.GetTextBlock ();
 

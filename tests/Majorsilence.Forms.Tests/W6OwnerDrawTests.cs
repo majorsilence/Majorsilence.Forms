@@ -95,6 +95,29 @@ public class W6OwnerDrawTests
         Assert.Equal ([(0, false), (1, true)], drawn);
     }
 
+    // Upstream's MeasureItem handler measures with e.Graphics; it was an SKCanvas here until #686 stage 4, so the
+    // usual `e.ItemHeight = (int) e.Graphics.MeasureString (...).Height` did not compile.
+    [Fact]
+    public void A_MeasureItem_handler_measures_with_Graphics ()
+    {
+        HeadlessRenderer.Use ();
+        using var box = new ListBox { Size = new Size (200, 200), DrawMode = DrawMode.OwnerDrawVariable };
+        box.Items.Add ("short");
+        box.Items.Add ("a rather longer item");
+        var widths = new List<float> ();
+        box.MeasureItem += (_, e) => {
+            var size = e.Graphics.MeasureString ((string) box.Items[e.Index]!, box.Font);
+            widths.Add (size.Width);
+            e.ItemHeight = (int) Math.Ceiling (size.Height);
+        };
+
+        var first = box.GetItemRectangle (0);
+
+        Assert.Equal (2, widths.Count);
+        Assert.True (widths[1] > widths[0], $"{widths[1]} should exceed {widths[0]}");
+        Assert.True (first.Height > 0);
+    }
+
     [Fact]
     public void OwnerDrawVariable_lays_the_rows_out_from_MeasureItem ()
     {

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -597,7 +596,10 @@ namespace Majorsilence.Forms
             => Selectors.SelectMany (s => s.Parts.Select (p => (s, p)));
 
         /// <summary>The CSS named colours a colour value may use (case-insensitive), plus <c>transparent</c>.</summary>
-        public static IReadOnlyDictionary<string, SKColor> NamedColors => ThemeCssValues.NamedColors;
+        public static IReadOnlyDictionary<string, System.Drawing.Color> NamedColors => named_colors ??= ThemeCssValues.NamedColors
+            .ToDictionary (p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
+
+        private static IReadOnlyDictionary<string, System.Drawing.Color>? named_colors;
 
         /// <summary>Finds a token by its CSS name (case-insensitive), or null.</summary>
         public static ThemeCssToken? FindToken (string name)

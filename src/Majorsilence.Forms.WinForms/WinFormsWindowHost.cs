@@ -200,7 +200,7 @@ namespace Majorsilence.Forms.WinForms
 
         public void SetCursor (CursorType cursor) => WinFormsKeyInterop.ApplyCursor (_skia, cursor);
 
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, Point hotSpot) => WinFormsKeyInterop.ApplyCustomCursor (_skia, image, hotSpot);
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot) => WinFormsKeyInterop.ApplyCustomCursor (_skia, image, hotSpot);
 
         public void SetIcon (byte[]? iconPng)
         {

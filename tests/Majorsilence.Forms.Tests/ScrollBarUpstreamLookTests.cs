@@ -60,7 +60,7 @@ namespace Majorsilence.Forms.Tests
                 var scale = bitmap.Width / 100f;
 
                 int Ink (int top) => Enumerable.Range ((int) (bar.Left * scale), (int) (bar.Width * scale))
-                    .Sum (x => Enumerable.Range ((int) (top * scale), (int) (14 * scale)).Count (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack && c != SKColors.White));
+                    .Sum (x => Enumerable.Range ((int) (top * scale), (int) (14 * scale)).Count (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack.ToSKColor () && c != SKColors.White));
 
                 Assert.True (Ink (bar.Top + 1) > 0, "the up arrow");
                 Assert.True (Ink (bar.Bottom - 15) > 0, "the down arrow");
@@ -105,7 +105,7 @@ namespace Majorsilence.Forms.Tests
                 // The bottom arrow's area: no thumb reaches it with the list scrolled to the top.
                 var arrow_top = (int) ((origin.Y + bar.Height - 14) * scale);
                 var ink = Enumerable.Range (left, width)
-                    .Sum (x => Enumerable.Range (arrow_top, (int) (12 * scale)).Count (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack && c != SKColors.White));
+                    .Sum (x => Enumerable.Range (arrow_top, (int) (12 * scale)).Count (y => bitmap.GetPixel (x, y) is var c && c != ScrollBar.UpstreamTrack.ToSKColor () && c != SKColors.White));
 
                 return ((int) System.Math.Round (columns / scale), ink);
             } finally {

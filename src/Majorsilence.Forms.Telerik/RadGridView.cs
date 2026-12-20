@@ -1,11 +1,11 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using System.Reflection;
 using System.Xml.Linq;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Telerik
         internal static int Pitch (int declared) => Math.Max (1, declared - 1);
 
         // A font's Height (its line spacing, rounded up), from the typeface and pixel size the grid draws with.
-        private static int FontHeight ((SKTypeface Typeface, int Size) font)
+        private static int FontHeight ((RenderTypeface Typeface, int Size) font)
         {
             var style = (font.Typeface.IsBold ? Majorsilence.Forms.Drawing.FontStyle.Bold : Majorsilence.Forms.Drawing.FontStyle.Regular)
                       | (font.Typeface.IsItalic ? Majorsilence.Forms.Drawing.FontStyle.Italic : Majorsilence.Forms.Drawing.FontStyle.Regular);
@@ -501,14 +501,14 @@ namespace Majorsilence.Forms.Telerik
         // Not matched: Telerik fills the CURRENT row with a vertical gradient around #FFE3A2, a shade darker
         // than the selection. There is no current-row style in the model underneath and no per-row gradient,
         // so a current row takes this same flat fill.
-        internal override SkiaSharp.SKColor SelectionBackgroundFallback
+        internal override System.Drawing.Color SelectionBackgroundFallback
             => DefaultCellStyle.SelectionBackColor.IsEmpty
-                ? new SkiaSharp.SKColor (0xFF, 0xE7, 0xAE)
+                ? System.Drawing.Color.FromArgb (0xFF, 0xE7, 0xAE)
                 : base.SelectionBackgroundFallback;
 
-        internal override SkiaSharp.SKColor? SelectionForegroundFallback
+        internal override System.Drawing.Color? SelectionForegroundFallback
             => DefaultCellStyle.SelectionForeColor.IsEmpty
-                ? SkiaSharp.SKColors.Black
+                ? System.Drawing.Color.FromArgb (0, 0, 0)
                 : base.SelectionForegroundFallback;
 
         /// <summary>Gets the root element of the grid (stub).</summary>
@@ -1337,12 +1337,12 @@ namespace Majorsilence.Forms.Telerik
         /// <remarks>GDI+ lays text out with hinted glyphs, unkerned, and a sixth of the em either side. Measured against it
         /// in Microsoft Sans Serif 12pt and Segoe UI 8.25 and 12pt (84 strings), its width is the glyphs' unkerned advance
         /// widths 3% wider, and a third of the em: rounded up, every one came out as GDI+'s.</remarks>
-        internal static int GdiPlusTextWidth (string text, SKTypeface typeface, int size)
+        internal static int GdiPlusTextWidth (string text, RenderTypeface typeface, int size)
         {
             if (string.IsNullOrEmpty (text))
                 return 0;
 
-            using var font = new SKFont (typeface, size);
+            using var font = new RenderFont (typeface, size);
             return (int) Math.Ceiling (font.MeasureText (text) * 1.03f + size * 0.333f);
         }
 
@@ -3426,37 +3426,37 @@ namespace Majorsilence.Forms.Telerik
             var menu = new ContextMenu ();
 
             if (EnableSorting && column.Sortable) {
-                menu.Items.Add (new MenuItem ("Sort Ascending", (SKBitmap?)null, (_, _) => SetSort (name, ListSortDirection.Ascending)));
-                menu.Items.Add (new MenuItem ("Sort Descending", (SKBitmap?)null, (_, _) => SetSort (name, ListSortDirection.Descending)));
-                menu.Items.Add (new MenuItem ("Clear Sorting", (SKBitmap?)null, (_, _) => { SortDescriptors.Clear (); SyncSortGlyphs (); }));
+                menu.Items.Add (new MenuItem ("Sort Ascending", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetSort (name, ListSortDirection.Ascending)));
+                menu.Items.Add (new MenuItem ("Sort Descending", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetSort (name, ListSortDirection.Descending)));
+                menu.Items.Add (new MenuItem ("Clear Sorting", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => { SortDescriptors.Clear (); SyncSortGlyphs (); }));
             }
 
             if (EnableGrouping && ColumnAllowsGrouping (column)) {
                 var isGrouped = GroupDescriptors.Any (g => NameMatches (g.PropertyName, name));
-                menu.Items.Add (new MenuItem (isGrouped ? "Ungroup This Column" : "Group By This Column", (SKBitmap?)null,
+                menu.Items.Add (new MenuItem (isGrouped ? "Ungroup This Column" : "Group By This Column", (Majorsilence.Forms.Drawing.Bitmap?)null,
                     (_, _) => { if (isGrouped) UngroupColumn (name); else GroupByColumn (name); }));
                 if (GroupDescriptors.Count > 0)
-                    menu.Items.Add (new MenuItem ("Clear Grouping", (SKBitmap?)null, (_, _) => ClearGrouping ()));
+                    menu.Items.Add (new MenuItem ("Clear Grouping", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ClearGrouping ()));
             }
 
             if (EnableFiltering && ColumnAllowsFiltering (column)) {
-                menu.Items.Add (new MenuItem ("Filter…", (SKBitmap?)null, (_, _) => ShowFilterPopup (columnIndex)));
+                menu.Items.Add (new MenuItem ("Filter…", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ShowFilterPopup (columnIndex)));
                 if (FilterDescriptors.Any (f => NameMatches (f.PropertyName, name)))
-                    menu.Items.Add (new MenuItem ("Clear Filter", (SKBitmap?)null, (_, _) => ClearColumnFilter (name)));
+                    menu.Items.Add (new MenuItem ("Clear Filter", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => ClearColumnFilter (name)));
             }
 
             // Pin submenu-style entries (the API exists via PinPosition; expose it in the UI).
             if (column.Frozen || column.PinnedRight)
-                menu.Items.Add (new MenuItem ("Unpin Column", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.None)));
+                menu.Items.Add (new MenuItem ("Unpin Column", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.None)));
             if (!column.Frozen)
-                menu.Items.Add (new MenuItem ("Pin Left", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Left)));
+                menu.Items.Add (new MenuItem ("Pin Left", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Left)));
             if (!column.PinnedRight)
-                menu.Items.Add (new MenuItem ("Pin Right", (SKBitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Right)));
+                menu.Items.Add (new MenuItem ("Pin Right", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => SetColumnPin (column, PinnedColumnPosition.Right)));
 
-            menu.Items.Add (new MenuItem ("Best Fit Columns", (SKBitmap?)null, (_, _) => BestFitColumns ()));
+            menu.Items.Add (new MenuItem ("Best Fit Columns", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => BestFitColumns ()));
 
             if (AllowColumnChooser)
-                menu.Items.Add (new MenuItem ("Column Chooser…", (SKBitmap?)null, (_, _) => RadGridColumnChooser.Show (this, PointToScreen (location))));
+                menu.Items.Add (new MenuItem ("Column Chooser…", (Majorsilence.Forms.Drawing.Bitmap?)null, (_, _) => RadGridColumnChooser.Show (this, PointToScreen (location))));
 
             if (menu.Items.Count > 0)
                 menu.Show (this, PointToScreen (location));
@@ -3662,13 +3662,13 @@ namespace Majorsilence.Forms.Telerik
             if (element.BackColor != Color.Empty) {
                 var sk = ToSK (element.BackColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.BackgroundColor = sk;
+                    cell.Style.BackgroundPaintColor = sk;
             }
 
             if (element.ForeColor != Color.Empty) {
                 var sk = ToSK (element.ForeColor);
                 foreach (DataGridViewCell cell in row.Cells)
-                    cell.Style.ForegroundColor = sk;
+                    cell.Style.ForegroundPaintColor = sk;
             }
         }
 
@@ -3721,9 +3721,9 @@ namespace Majorsilence.Forms.Telerik
 
                 // Cell formatting overrides any row-level color for this specific cell.
                 if (element.BackColor != Color.Empty)
-                    cell.Style.BackgroundColor = ToSK (element.BackColor);
+                    cell.Style.BackgroundPaintColor = ToSK (element.BackColor);
                 if (element.ForeColor != Color.Empty)
-                    cell.Style.ForegroundColor = ToSK (element.ForeColor);
+                    cell.Style.ForegroundPaintColor = ToSK (element.ForeColor);
 
                 // Alignment and wrapping reach the cell too (W6 mechanisms, #176). The element starts at
                 // MiddleLeft and no wrap, so only a change a handler made is applied -- otherwise every
@@ -3780,12 +3780,12 @@ namespace Majorsilence.Forms.Telerik
         private static void SetRuleColors (DataGridViewCell cell, ConditionalFormattingObject rule, Color back, Color fore)
         {
             if (back != Color.Empty) {
-                cell.Style.BackgroundColor = ToSK (back);
+                cell.Style.BackgroundPaintColor = ToSK (back);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionBackColor = back;
             }
             if (fore != Color.Empty) {
-                cell.Style.ForegroundColor = ToSK (fore);
+                cell.Style.ForegroundPaintColor = ToSK (fore);
                 if (rule.ApplyOnSelectedRows)
                     cell.Style.SelectionForeColor = fore;
             }
@@ -3836,7 +3836,7 @@ namespace Majorsilence.Forms.Telerik
             }
         }
 
-        private static SKColor ToSK (Color c) => c.ToSKColor ();
+        private static Color ToSK (Color c) => c.ToPaintColor ();
 
         // Builds a Telerik cell-event-args from row/column indices, reading the underlying grid.
         private GridViewCellEventArgs BuildCellArgs (int columnIndex, int rowIndex)

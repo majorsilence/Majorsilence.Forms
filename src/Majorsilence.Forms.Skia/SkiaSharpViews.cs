@@ -102,7 +102,7 @@ namespace SkiaSharp.Views.Desktop
         {
             base.OnPaint (e);
 
-            if (e?.Graphics?.Canvas is not { } canvas)
+            if (e?.Graphics?.Render?.SkiaCanvas is not { } canvas)
                 return;
 
             // Device pixels, not logical: the surface is what the handler measures its drawing against, so
@@ -164,7 +164,7 @@ namespace SkiaSharp.Views.Desktop
         {
             base.OnPaint (e);
 
-            if (e?.Graphics?.Canvas is not { } canvas)
+            if (e?.Graphics?.Render?.SkiaCanvas is not { } canvas)
                 return;
 
             var width = LogicalToDeviceUnits (ClientSize.Width);

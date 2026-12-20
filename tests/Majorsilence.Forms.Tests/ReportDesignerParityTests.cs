@@ -156,7 +156,7 @@ namespace Majorsilence.Forms.Tests
             surface.Erase (SKColors.White);
 
             using (var canvas = new SKCanvas (surface))
-                canvas.DrawBitmap (glyph, new Rectangle (0, 0, 4, 4), disabled: true);
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawBitmap (Majorsilence.Forms.Drawing.Bitmap.Own (glyph), new Rectangle (0, 0, 4, 4), disabled: true);
 
             var pixel = surface.GetPixel (1, 1);
 
@@ -181,7 +181,7 @@ namespace Majorsilence.Forms.Tests
                 using var canvas = new SKCanvas (bitmap);
                 bitmap.Erase (SKColors.White);
 
-                var g = new Graphics (canvas) { PageUnit = unit };
+                var g = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)) { PageUnit = unit };
                 g.DrawString ("Chart: Sales by Category", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), 0, 0);
 
                 var right = 0;
@@ -209,7 +209,7 @@ namespace Majorsilence.Forms.Tests
             bitmap.Erase (SKColors.White);
 
             using var font = new Majorsilence.Forms.Drawing.Font ("Arial", 9f);
-            var g = new Graphics (canvas);
+            var g = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas));
             g.DrawString ("Clothing = 15316", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), new RectangleF (10, 10, 70, 100), format);
 
             int first = -1, last = -1;
@@ -252,7 +252,7 @@ namespace Majorsilence.Forms.Tests
                 bitmap.Erase (SKColors.White);
 
                 using var font = new Majorsilence.Forms.Drawing.Font ("Arial", 14f, style);
-                new Graphics (canvas).DrawString ("Sales 2002", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), 5, 5);
+                new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)).DrawString ("Sales 2002", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), 5, 5);
 
                 return bitmap.Bytes;
             }
@@ -275,7 +275,7 @@ namespace Majorsilence.Forms.Tests
                 Alignment = Majorsilence.Forms.Drawing.StringAlignment.Center,
                 LineAlignment = Majorsilence.Forms.Drawing.StringAlignment.Center,
             };
-            new Graphics (canvas).DrawString ("WWW.........", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), new RectangleF (0, 0, 60, 300), format);
+            new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)).DrawString ("WWW.........", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), new RectangleF (0, 0, 60, 300), format);
 
             int Ink (int top, int bottom)
             {
@@ -305,7 +305,7 @@ namespace Majorsilence.Forms.Tests
                 bitmap.Erase (SKColors.White);
 
                 using var font = new Majorsilence.Forms.Drawing.Font ("Arial", 30f);   // 40px em: a 6.7px inset
-                new Graphics (canvas).DrawString ("IIII", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), new RectangleF (20, 0, 260, 60), format);
+                new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)).DrawString ("IIII", font, new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), new RectangleF (20, 0, 260, 60), format);
 
                 for (var x = 0; x < bitmap.Width; x++)
                     for (var y = 0; y < bitmap.Height; y++)

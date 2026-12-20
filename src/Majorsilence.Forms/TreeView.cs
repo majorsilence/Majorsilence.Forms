@@ -1,7 +1,6 @@
 ﻿using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -1297,7 +1296,7 @@ namespace Majorsilence.Forms
             var args = new DrawTreeNodeEventArgs (e.Graphics, e.Item, e.Item.DeviceBounds, state) {
                 DrawDefault = e.DrawDefault,
                 TreeView = this,
-                Canvas = e.Canvas,
+                Render = e.Render,
                 Scaling = e.Scaling,
             };
 
@@ -1588,14 +1587,16 @@ namespace Majorsilence.Forms
             LayoutItems ();
 
             var contentRect = new Rectangle (client.Left, client.Top, contentWidth, contentHeight);
-            using var snapshot = Majorsilence.Forms.Drawing.BitmapCopy.Of (buffer)!;
+            using var snapshot = buffer.Copy ();
             if (snapshot is null)
                 return false;
 
-            using (var canvas = new SKCanvas (buffer)) {
+            using (var paint = buffer.Open (subpixelText: false)) {
+                var canvas = paint.Render;
+
                 canvas.Save ();
-                canvas.ClipRect (contentRect.ToSKRect ());
-                canvas.DrawBitmap (snapshot, 0, shiftPx);
+                canvas.ClipRect (contentRect);
+                canvas.DrawBuffer (snapshot, 0, shiftPx);
                 canvas.Restore ();
 
                 var exposed = shiftPx > 0
@@ -1603,12 +1604,11 @@ namespace Majorsilence.Forms
                     : new Rectangle (contentRect.Left, contentRect.Bottom + shiftPx, contentRect.Width, -shiftPx);
 
                 canvas.Save ();
-                canvas.ClipRect (exposed.ToSKRect ());
+                canvas.ClipRect (exposed);
                 canvas.Clear (GetEffectiveBackgroundColor ());
-                var info = new SKImageInfo (buffer.Width, buffer.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (buffer.Width, buffer.Height);
                 RenderManager.Render (this, new PaintEventArgs (info, canvas, Scaling));
                 canvas.Restore ();
-                canvas.Flush ();
             }
 
             _invalidatingForFastScroll = true;
@@ -1840,15 +1840,13 @@ namespace Majorsilence.Forms
             {
             }
 
-            /// <summary>
-            /// Gets or sets the background color of the currently selected item.
-            /// </summary>
-            public SKColor? SelectedItemBackgroundColor { get; set; }
+            private System.Drawing.Color? selected_item_background_color;
 
-            /// <summary>
-            /// Gets the computed selected item background color.
-            /// </summary>
-            public SKColor GetSelectedItemBackgroundColor () => SelectedItemBackgroundColor ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColor () ?? TreeView.DefaultSelectionStyle.GetBackgroundColor ();
+            /// <summary>Gets or sets the background colour of the selected node, or null to inherit it.</summary>
+            public System.Drawing.Color? SelectedItemBackgroundColor { get => selected_item_background_color; set => selected_item_background_color = value?.ToPaintColor (); }
+
+            /// <summary>Gets the selected node's background colour in effect: this style's, its parent's, or the selection style's.</summary>
+            public System.Drawing.Color GetSelectedItemBackgroundColor () => SelectedItemBackgroundColor ?? (_parent as TreeViewControlStyle)?.GetSelectedItemBackgroundColor () ?? TreeView.DefaultSelectionStyle.GetBackgroundColor ();
         }
     }
 }

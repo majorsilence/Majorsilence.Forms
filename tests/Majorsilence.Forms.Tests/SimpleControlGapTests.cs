@@ -293,7 +293,7 @@ namespace Majorsilence.Forms.Tests
 
             using var bitmap = PaintSurface.Render (bar, 1f);
 
-            Assert.Equal (Theme.AccentColor2, bitmap.GetPixel (25, 11));
+            Assert.Equal (Theme.AccentColor2.ToSKColor (), bitmap.GetPixel (25, 11));
         }
 
         [Fact]
@@ -649,8 +649,8 @@ namespace Majorsilence.Forms.Tests
             // The designer order the finding names: the streamer populates Images first.
             using var list = new ImageList ();
             using var frame = new SKBitmap (16, 16);
-            list.Images.Add (frame);
-            list.Images.Add (frame);
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (frame));
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (frame));
 
             list.ImageSize = new Size (32, 32);
 
@@ -663,10 +663,10 @@ namespace Majorsilence.Forms.Tests
         {
             using var list = new ImageList ();
             using var frame = new SKBitmap (16, 16);
-            list.Images.Add (frame);
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (frame));
             using var target = new SKBitmap (40, 40);
             using var canvas = new SKCanvas (target);
-            var g = new Graphics (canvas);
+            var g = new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas));
 
             list.Draw (g, 0, 0, 0);   // a held index draws
             Assert.Throws<ArgumentOutOfRangeException> (() => list.Draw (g, 0, 0, 1));

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -21,7 +21,7 @@ namespace Majorsilence.Forms.Renderers
                 var focus_bounds = control.DeviceClientRectangle;
                 focus_bounds.Width -= 1;
                 focus_bounds.Height -= 1;
-                e.Canvas.DrawRectangle (focus_bounds, Theme.AccentColor2);
+                e.Render.DrawRectangle (focus_bounds, Theme.AccentColor2);
             }
         }
 
@@ -93,8 +93,8 @@ namespace Majorsilence.Forms.Renderers
             draw_bounds.Height -= 1;
 
             var radius = e.LogicalToDeviceUnits (2);
-            e.Canvas.FillRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, fill_color, radius, radius);
-            e.Canvas.DrawRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, border_color, radius, radius);
+            e.Render.FillRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, fill_color.ToPaintColor (), radius, radius);
+            e.Render.DrawRoundedRectangle (draw_bounds.X, draw_bounds.Y, draw_bounds.Width, draw_bounds.Height, border_color.ToPaintColor (), radius, radius);
         }
 
         private void DrawTicks (TrackBar control, PaintEventArgs e, Rectangle track_bounds)
@@ -108,16 +108,16 @@ namespace Majorsilence.Forms.Renderers
             foreach (var position in GetTickPositions (control, e, track_bounds)) {
                 if (control.Orientation == Orientation.Horizontal) {
                     if (control.TickStyle == TickStyle.TopLeft || control.TickStyle == TickStyle.Both)
-                        e.Canvas.DrawLine (position, track_bounds.Top - tick_length - 1, position, track_bounds.Top - 1, tick_color);
+                        e.Render.DrawLine (position, track_bounds.Top - tick_length - 1, position, track_bounds.Top - 1, tick_color);
 
                     if (control.TickStyle == TickStyle.BottomRight || control.TickStyle == TickStyle.Both)
-                        e.Canvas.DrawLine (position, track_bounds.Bottom + 1, position, track_bounds.Bottom + tick_length + 1, tick_color);
+                        e.Render.DrawLine (position, track_bounds.Bottom + 1, position, track_bounds.Bottom + tick_length + 1, tick_color);
                 } else {
                     if (control.TickStyle == TickStyle.TopLeft || control.TickStyle == TickStyle.Both)
-                        e.Canvas.DrawLine (track_bounds.Left - tick_length - 1, position, track_bounds.Left - 1, position, tick_color);
+                        e.Render.DrawLine (track_bounds.Left - tick_length - 1, position, track_bounds.Left - 1, position, tick_color);
 
                     if (control.TickStyle == TickStyle.BottomRight || control.TickStyle == TickStyle.Both)
-                        e.Canvas.DrawLine (track_bounds.Right + 1, position, track_bounds.Right + tick_length + 1, position, tick_color);
+                        e.Render.DrawLine (track_bounds.Right + 1, position, track_bounds.Right + tick_length + 1, position, tick_color);
                 }
             }
         }
@@ -129,8 +129,8 @@ namespace Majorsilence.Forms.Renderers
             var track_color = control.Enabled ? Theme.ControlLowColor : Theme.ControlMidColor;
             var border_color = control.Enabled ? Theme.BorderHighColor : Theme.BorderLowColor;
 
-            e.Canvas.FillRectangle (track_bounds, track_color);
-            e.Canvas.DrawRectangle (track_bounds, border_color);
+            e.Render.FillRectangle (track_bounds, track_color.ToPaintColor ());
+            e.Render.DrawRectangle (track_bounds, border_color.ToPaintColor ());
         }
 
         private Rectangle GetTrackBounds (TrackBar control, PaintEventArgs? e)

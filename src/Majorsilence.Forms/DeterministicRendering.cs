@@ -1,4 +1,3 @@
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -28,9 +27,9 @@ namespace Majorsilence.Forms
         {
             var previous = new State (ForceCustomChrome, Theme.UIFont, Theme.UIFontBold, SystemFonts.DefaultFontOverride);
 
-            var faces = Drawing.FontSubstitution.EmbeddedFaces (FontFamily);
-            var regular = faces.FirstOrDefault (f => f.FontWeight == (int) SKFontStyleWeight.Normal && f.FontSlant == SKFontStyleSlant.Upright);
-            var bold = faces.FirstOrDefault (f => f.FontWeight == (int) SKFontStyleWeight.Bold && f.FontSlant == SKFontStyleSlant.Upright);
+            var faces = RenderTypeface.EmbeddedFaces (FontFamily);
+            var regular = faces.FirstOrDefault (f => f.Weight == RenderFontWeight.Normal && f.Slant == RenderFontSlant.Upright);
+            var bold = faces.FirstOrDefault (f => f.Weight == RenderFontWeight.Bold && f.Slant == RenderFontSlant.Upright);
             if (regular is null || bold is null)
                 throw new System.InvalidOperationException ($"The bundled {FontFamily} faces are missing from Majorsilence.Forms.Drawing.Common.");
 
@@ -45,9 +44,9 @@ namespace Majorsilence.Forms
             return new Restore (previous, faces);
         }
 
-        private sealed record State (bool ForceCustomChrome, SKTypeface UIFont, SKTypeface UIFontBold, Drawing.Font? DefaultFont);
+        private sealed record State (bool ForceCustomChrome, RenderTypeface UIFont, RenderTypeface UIFontBold, Drawing.Font? DefaultFont);
 
-        private sealed class Restore (State previous, IReadOnlyList<SKTypeface> faces) : System.IDisposable
+        private sealed class Restore (State previous, IReadOnlyList<RenderTypeface> faces) : System.IDisposable
         {
             private bool disposed;
 

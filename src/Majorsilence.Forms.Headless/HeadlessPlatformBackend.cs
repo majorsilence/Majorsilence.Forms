@@ -401,7 +401,7 @@ namespace Majorsilence.Forms.Headless
         }
 
         // As a system clipboard does, this one holds either text or a picture: setting one drops the other.
-        private SkiaSharp.SKBitmap? _clipboard_image;
+        private Majorsilence.Forms.Drawing.Bitmap? _clipboard_image;
 
         private void DropClipboardImage ()
         {
@@ -410,13 +410,13 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public bool TrySetImage (SkiaSharp.SKBitmap image)
+        public bool TrySetImage (Majorsilence.Forms.Drawing.Bitmap image)
         {
             if (DropsClipboardImages)
                 return true;
 
             ClearClipboard ();
-            _clipboard_image = image.Copy ();
+            _clipboard_image = Majorsilence.Forms.Drawing.Bitmap.Own (image.GetSKBitmap ()!.Copy ());
             return true;
         }
 
@@ -431,15 +431,15 @@ namespace Majorsilence.Forms.Headless
         }
 
         /// <inheritdoc/>
-        public bool TryGetImage (out SkiaSharp.SKBitmap? image)
+        public bool TryGetImage (out Majorsilence.Forms.Drawing.Bitmap? image)
         {
-            image = _clipboard_image?.Copy ();
+            image = Majorsilence.Forms.Drawing.Bitmap.Own (_clipboard_image?.GetSKBitmap ()?.Copy ());
             return true;
         }
 
         /// <inheritdoc/>
-        public System.Threading.Tasks.Task<(bool Read, SkiaSharp.SKBitmap? Image)> GetImageAsync ()
-            => System.Threading.Tasks.Task.FromResult<(bool, SkiaSharp.SKBitmap?)> ((true, _clipboard_image?.Copy ()));
+        public System.Threading.Tasks.Task<(bool Read, Majorsilence.Forms.Drawing.Bitmap? Image)> GetImageAsync ()
+            => System.Threading.Tasks.Task.FromResult<(bool, Majorsilence.Forms.Drawing.Bitmap?)> ((true, Majorsilence.Forms.Drawing.Bitmap.Own (_clipboard_image?.GetSKBitmap ()?.Copy ())));
 
         /// <summary>
         /// Test seam: the displays <see cref="GetScreens"/> reports instead of the single fixed one, so a

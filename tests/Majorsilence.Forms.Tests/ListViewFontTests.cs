@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Drawing;
 using Majorsilence.Forms.Headless;
@@ -111,8 +112,8 @@ namespace Majorsilence.Forms.Tests
             using var view = Details ();
             view.Font = new Majorsilence.Forms.Drawing.Font ("Courier New", 12);
 
-            Assert.Same (view.Font.GetSKTypeface (), view.ItemTypeface);
-            Assert.True (view.GroupHeaderTypeface.FontWeight >= (int) SKFontStyleWeight.SemiBold);
+            Assert.Same (view.Font.GetTypeface (), view.ItemTypeface);
+            Assert.True (view.GroupHeaderTypeface.SkiaTypeface.FontWeight >= (int) SKFontStyleWeight.SemiBold);
             Assert.Equal (view.ItemTypeface.FamilyName, view.GroupHeaderTypeface.FamilyName);
         }
 

@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.IO;
 using System.Linq;
@@ -114,12 +115,12 @@ namespace Majorsilence.Forms.Tests
             var family = FamilyOfPrivateFont ();
             var list = new[] { family };
 
-            var before = ThemeCssValues.GetTypeface (list, SKFontStyleWeight.Normal, SKFontStyleSlant.Upright);
+            var before = ThemeCssValues.GetTypeface (list, RenderFontWeight.Normal, RenderFontSlant.Upright);
             Assert.NotEqual (family, before.FamilyName);
 
             Register ();
 
-            var after = ThemeCssValues.GetTypeface (list, SKFontStyleWeight.Normal, SKFontStyleSlant.Upright);
+            var after = ThemeCssValues.GetTypeface (list, RenderFontWeight.Normal, RenderFontSlant.Upright);
             Assert.Equal (family, after.FamilyName);
         }
 
@@ -128,12 +129,12 @@ namespace Majorsilence.Forms.Tests
         {
             var family = Register ();
             var list = new[] { family };
-            Assert.Equal (family, ThemeCssValues.GetTypeface (list, SKFontStyleWeight.Normal, SKFontStyleSlant.Upright).FamilyName);
+            Assert.Equal (family, ThemeCssValues.GetTypeface (list, RenderFontWeight.Normal, RenderFontSlant.Upright).FamilyName);
 
             collection!.Dispose ();
             collection = null;
 
-            Assert.NotEqual (family, ThemeCssValues.GetTypeface (list, SKFontStyleWeight.Normal, SKFontStyleSlant.Upright).FamilyName);
+            Assert.NotEqual (family, ThemeCssValues.GetTypeface (list, RenderFontWeight.Normal, RenderFontSlant.Upright).FamilyName);
         }
 
         // ---- a rule on a control ------------------------------------------------------------------

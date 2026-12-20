@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Tests
                 canvas.Clear (new SkiaSharp.SKColor (0, 0, 255));   // blue, so a no-op would be visible
                 var info = new SkiaSharp.SKImageInfo (buffer.Width, buffer.Height);
                 ReflectedLookup ()!.Invoke (child,
-                    [new PaintEventArgs (info, canvas, 1.0), child.ClientRectangle, null!]);
+                    [new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0), child.ClientRectangle, null!]);
                 canvas.Flush ();
             }
 

@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -14,7 +13,7 @@ namespace Majorsilence.Forms
         internal const int IMAGE_TEXT_GAP = 4;
 
         private bool enabled = true;
-        private SKBitmap? image;
+        private Majorsilence.Forms.Drawing.Bitmap? image;
         private string text;
 
         /// <summary>
@@ -90,7 +89,7 @@ namespace Majorsilence.Forms
         /// Set by <see cref="TabControl"/> from its <c>ImageList</c> and the page's
         /// <c>ImageIndex</c>/<c>ImageKey</c>; the bitmap is owned by the image list, not by the tab.
         /// </remarks>
-        public SKBitmap? Image {
+        internal Majorsilence.Forms.Drawing.Bitmap? Image {
             get => image;
             set {
                 if (image == value)

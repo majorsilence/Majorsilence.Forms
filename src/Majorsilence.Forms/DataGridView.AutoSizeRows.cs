@@ -161,7 +161,7 @@ namespace Majorsilence.Forms
 
         // One line of cell text in logical pixels: GDI's line height under the upstream look, where the rows are meant to
         // come out the size upstream's do, and never less than the line the text is drawn with.
-        private int LogicalCellLineHeight (SkiaSharp.SKTypeface font, int size)
+        private int LogicalCellLineHeight (RenderTypeface font, int size)
         {
             var drawn = DeviceToLogicalUnits ((int) Math.Ceiling (TextMeasurer.MeasureText ("Wg", font, LogicalToDeviceUnits (size)).Height));
 

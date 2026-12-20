@@ -1,18 +1,17 @@
 using System.Collections.Generic;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Theming.Avalonia
 {
     /// <summary>One declaration the tokens imply for a control that has no rule of its own for it.</summary>
     internal readonly struct TokenDefault
     {
-        public TokenDefault (string selector, string? part, ThemeCssState state, string property, SKColor color)
+        public TokenDefault (string selector, string? part, ThemeCssState state, string property, System.Drawing.Color color)
         {
             Selector = selector;
             Part = part;
             State = state;
             Property = property;
-            Argb = (uint) color;
+            Argb = (uint) color.ToArgb ();
         }
 
         public string Selector { get; }
@@ -47,10 +46,10 @@ namespace Majorsilence.Forms.Theming.Avalonia
         {
             var list = new List<TokenDefault> ();
 
-            void Add (string selector, string? part, ThemeCssState state, string property, SKColor color)
+            void Add (string selector, string? part, ThemeCssState state, string property, System.Drawing.Color color)
                 => list.Add (new TokenDefault (selector, part, state, property, color));
 
-            void Face (string selector, SKColor background, SKColor border)
+            void Face (string selector, System.Drawing.Color background, System.Drawing.Color border)
             {
                 Add (selector, null, ThemeCssState.Normal, "background-color", background);
                 Add (selector, null, ThemeCssState.Normal, "color", Theme.ForegroundColor);

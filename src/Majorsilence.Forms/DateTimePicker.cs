@@ -100,7 +100,7 @@ namespace Majorsilence.Forms
             if (ShowCheckBox)
                 DrawCheckBox (e);
 
-            e.Canvas.DrawText (base.Text, font, font_size, TextBounds, foreground, ContentAlignment.MiddleLeft, maxLines: 1);
+            e.Render.DrawText (base.Text, font, font_size, TextBounds, foreground, ContentAlignment.MiddleLeft, maxLines: 1);
 
             var glyph = Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
 
@@ -126,15 +126,15 @@ namespace Majorsilence.Forms
                 var arrow = Enabled ? FieldUpstreamLook.Chevron : Theme.ForegroundDisabledColor;
 
                 foreach (var (button, direction) in new[] { (upper, ArrowDirection.Up), (lower, ArrowDirection.Down) }) {
-                    e.Canvas.FillRectangle (button.X, button.Y, button.Width, button.Height, FieldUpstreamLook.SpinFace);
-                    e.Canvas.DrawRectangle (Rectangle.FromLTRB (button.Left, button.Top, button.Right - px, button.Bottom - px), FieldUpstreamLook.SpinOutline);
+                    e.Render.FillRectangle (button.X, button.Y, button.Width, button.Height, FieldUpstreamLook.SpinFace);
+                    e.Render.DrawRectangle (Rectangle.FromLTRB (button.Left, button.Top, button.Right - px, button.Bottom - px), FieldUpstreamLook.SpinOutline);
                     ControlPaint.DrawArrowGlyph (e, button, arrow, direction);
                 }
 
                 return;
             }
 
-            e.Canvas.FillRectangle (rect.X, rect.Y, rect.Width, rect.Height, Theme.ControlMidColor);
+            e.Render.FillRectangle (rect.X, rect.Y, rect.Width, rect.Height, Theme.ControlMidColor);
 
             if (ShowUpDown) {
                 // ShowUpDown replaces the drop-down button with a spin control, as upstream does. It was
@@ -145,7 +145,7 @@ namespace Majorsilence.Forms
                 return;
             }
 
-            e.Canvas.DrawText ("▾", font, font_size, rect, glyph, ContentAlignment.MiddleCenter, maxLines: 1);
+            e.Render.DrawText ("▾", font, font_size, rect, glyph, ContentAlignment.MiddleCenter, maxLines: 1);
         }
 
         // As for a combo box (FieldUpstreamLook): a ported app that chose its font gets upstream's field.
@@ -171,16 +171,16 @@ namespace Majorsilence.Forms
 
         /// <inheritdoc/>
         /// <remarks>Under the upstream look GrayText, as the native picker draws a disabled date.</remarks>
-        internal override SkiaSharp.SKColor DisabledForeColor
-            => FieldUpstreamLook.Applies ? SystemColors.GrayText.ToSKColor () : base.DisabledForeColor;
+        internal override System.Drawing.Color DisabledForeColor
+            => FieldUpstreamLook.Applies ? SystemColors.GrayText.ToPaintColor () : base.DisabledForeColor;
 
         // The optional-date check box: a box, and a tick when the date is set.
         private void DrawCheckBox (PaintEventArgs e)
         {
             var box = CheckBoxBounds;
 
-            e.Canvas.FillRectangle (box.X, box.Y, box.Width, box.Height, Enabled ? Theme.BackgroundColor : Theme.ControlMidColor);
-            e.Canvas.DrawRectangle (box, Theme.BorderLowColor);
+            e.Render.FillRectangle (box.X, box.Y, box.Width, box.Height, Enabled ? Theme.BackgroundColor : Theme.ControlMidColor);
+            e.Render.DrawRectangle (box, Theme.BorderLowColor);
 
             if (!Checked)
                 return;
@@ -194,8 +194,8 @@ namespace Majorsilence.Forms
             var mid_x = tick.Left + tick.Width / 3;
             var mid_y = tick.Bottom - 1 - tick.Height / 4;
 
-            e.Canvas.DrawLine (tick.Left, tick.Top + tick.Height / 2, mid_x, mid_y, ink);
-            e.Canvas.DrawLine (mid_x, mid_y, tick.Right - 1, tick.Top, ink);
+            e.Render.DrawLine (tick.Left, tick.Top + tick.Height / 2, mid_x, mid_y, ink);
+            e.Render.DrawLine (mid_x, mid_y, tick.Right - 1, tick.Top, ink);
         }
 
         /// <summary>Gets the minimum date/time value supported by the control.</summary>

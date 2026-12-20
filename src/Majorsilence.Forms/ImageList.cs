@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using SkiaSharp;
 
 namespace Majorsilence.Forms;
 
@@ -11,7 +10,7 @@ namespace Majorsilence.Forms;
 public partial class ImageList : Component
 {
     // WinForms default ImageList.ImageSize is 16x16.
-    private static readonly SKSize s_defaultImageSize = new (16, 16);
+    private static readonly System.Drawing.SizeF s_defaultImageSize = new (16, 16);
 
     /// <summary>
     /// Initializes a new instance of the ImageList class.
@@ -32,17 +31,17 @@ public partial class ImageList : Component
 
     // The colour key is applied as an image is added, which is when upstream applies it too: a
     // change to TransparentColor affects images added afterwards.
-    private SKBitmap ApplyTransparentColor (SKBitmap bitmap)
+    private Majorsilence.Forms.Drawing.Bitmap ApplyTransparentColor (Majorsilence.Forms.Drawing.Bitmap bitmap)
     {
         var key = TransparentColor;
 
         if (key.IsEmpty || key.A == 0)
             return bitmap;
 
-        var keyed = ColorKeyedBitmaps.Apply (bitmap, key.ToSKColor ());
+        var keyed = ColorKeyedBitmaps.Apply (bitmap, key.ToPaintColor ());
 
         // Apply returns a cached copy tied to the source; the collection owns what it stores.
-        return ReferenceEquals (keyed, bitmap) ? bitmap : keyed.Copy ();
+        return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.Bitmap.Own (keyed.GetSKBitmap ()!.Copy ());
     }
 
     /// <summary>
@@ -72,7 +71,7 @@ public partial class ImageList : Component
             if (value.Height <= 0 || value.Height > MaxImageDimension)
                 throw new ArgumentOutOfRangeException (nameof (value), value, $"Value of '{value.Height}' is not valid for 'ImageSize.Height'. 'ImageSize.Height' must be between 1 and {MaxImageDimension}.");
 
-            Images.SetImageSize (new SKSize (value.Width, value.Height));
+            Images.SetImageSize (new System.Drawing.SizeF (value.Width, value.Height));
         }
     }
 
@@ -110,7 +109,7 @@ public partial class ImageList : Component
 
         // Adopt the streamer's native frame size so frames aren't resized to the 16x16 default.
         if (streamer.FrameSize is { Width: > 0, Height: > 0 } size)
-            Images.SetImageSize (new SKSize (size.Width, size.Height));
+            Images.SetImageSize (new System.Drawing.SizeF (size.Width, size.Height));
 
         foreach (var frame in streamer.Frames)
             Images.Add (frame);
@@ -124,7 +123,7 @@ public partial class ImageList : Component
     public void Draw (Graphics g, int x, int y, int index)
     {
         ThrowIfBadIndex (index);
-        g.DrawImage (Images.GetBitmap (index), x, y);
+        g.DrawBitmapPixels (Images.GetBitmap (index), x, y);
     }
 
     /// <summary>Draws the image at the specified index scaled to the given size.</summary>
@@ -132,7 +131,7 @@ public partial class ImageList : Component
     public void Draw (Graphics g, int x, int y, int width, int height, int index)
     {
         ThrowIfBadIndex (index);
-        g.DrawImage (Images.GetBitmap (index), new System.Drawing.Rectangle (x, y, width, height));
+        g.DrawBitmapPixels (Images.GetBitmap (index), new System.Drawing.Rectangle (x, y, width, height));
     }
 
     // Upstream ImageList.Draw throws for a bad index (Controls/ImageList/ImageList.cs). Painting nothing
@@ -162,17 +161,17 @@ public partial class ImageList : Component
 public sealed partial class ImageListStreamer
 {
     /// <summary>Initializes a new, empty instance of the ImageListStreamer class.</summary>
-    public ImageListStreamer () => Frames = Array.Empty<SKBitmap> ();
+    public ImageListStreamer () => Frames = Array.Empty<Majorsilence.Forms.Drawing.Bitmap> ();
 
     /// <summary>Initializes a streamer carrying frames decoded from a WinForms ImageStream resource.</summary>
-    internal ImageListStreamer (IReadOnlyList<SKBitmap> frames, System.Drawing.Size frameSize)
+    internal ImageListStreamer (IReadOnlyList<Majorsilence.Forms.Drawing.Bitmap> frames, System.Drawing.Size frameSize)
     {
         Frames = frames;
         FrameSize = frameSize;
     }
 
     /// <summary>The decoded frames (empty when the streamer was constructed without a resource).</summary>
-    internal IReadOnlyList<SKBitmap> Frames { get; }
+    internal IReadOnlyList<Majorsilence.Forms.Drawing.Bitmap> Frames { get; }
 
     /// <summary>The native frame size of the image list, or empty when unknown.</summary>
     internal System.Drawing.Size FrameSize { get; }

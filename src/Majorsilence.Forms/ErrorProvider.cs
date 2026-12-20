@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -250,7 +249,7 @@ namespace Majorsilence.Forms
             // Icon (W6 mechanisms): the application's own glyph when it supplied one, else the drawn
             // one below. It was stored and read by nothing, so a branded error icon never appeared.
             if (icon?.GetSKBitmap () is { } bitmap) {
-                e.Canvas.DrawBitmap (bitmap, bounds);
+                e.Render.DrawPixels (bitmap, bounds);
                 return;
             }
 
@@ -258,24 +257,24 @@ namespace Majorsilence.Forms
             var centre_x = bounds.Left + radius;
             var centre_y = bounds.Top + radius;
 
-            e.Canvas.FillCircle (centre_x, centre_y, radius, ErrorIconColor);
+            e.Render.FillCircle (centre_x, centre_y, radius, ErrorIconColor);
 
             // The bar and the dot of the "!", sized off the icon so they hold at any scale.
             var bar_width = Math.Max (1, bounds.Width / 8);
             var bar_top = bounds.Top + (bounds.Height / 4);
             var bar_height = bounds.Height / 3;
 
-            e.Canvas.FillRectangle (
+            e.Render.FillRectangle (
                 new Rectangle (centre_x - (bar_width / 2), bar_top, bar_width, bar_height),
                 ErrorIconGlyphColor);
 
-            e.Canvas.FillRectangle (
+            e.Render.FillRectangle (
                 new Rectangle (centre_x - (bar_width / 2), bar_top + bar_height + Math.Max (1, bounds.Height / 12), bar_width, bar_width),
                 ErrorIconGlyphColor);
         }
 
-        internal static readonly SKColor ErrorIconColor = new SKColor (0xC4, 0x22, 0x1E);
-        internal static readonly SKColor ErrorIconGlyphColor = new SKColor (0xFF, 0xFF, 0xFF);
+        internal static readonly Color ErrorIconColor = Color.FromArgb (0xC4, 0x22, 0x1E);
+        internal static readonly Color ErrorIconGlyphColor = Color.FromArgb (0xFF, 0xFF, 0xFF);
 
         /// <summary>Gets the error description string for the specified control.</summary>
         public string GetError (Control control)

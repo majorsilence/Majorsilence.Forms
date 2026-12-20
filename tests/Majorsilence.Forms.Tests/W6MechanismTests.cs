@@ -98,7 +98,7 @@ public class W6MechanismTests
     {
         for (var y = device.Top; y < device.Bottom; y++)
             for (var x = device.Left; x < device.Right; x++)
-                if (bitmap.GetPixel (x, y) == Renderers.DataGridViewRenderer.ErrorGlyphColor)
+                if (bitmap.GetPixel (x, y) == Renderers.DataGridViewRenderer.ErrorGlyphColor.ToSKColor ())
                     return true;
         return false;
     }

@@ -1,6 +1,5 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -41,10 +40,10 @@ namespace Majorsilence.Forms
         private Link? hovered_link;
         private Link? pressed_link;
 
-        private SKColor link_color = SKColor.Empty;
-        private SKColor active_link_color = SKColor.Empty;
-        private SKColor visited_link_color = SKColor.Empty;
-        private SKColor disabled_link_color = SKColor.Empty;
+        private Color link_color = Color.Empty;
+        private Color active_link_color = Color.Empty;
+        private Color visited_link_color = Color.Empty;
+        private Color disabled_link_color = Color.Empty;
 
         private LinkBehavior link_behavior = LinkBehavior.SystemDefault;
         private LinkCollection? link_collection;
@@ -129,9 +128,9 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color ActiveLinkColor {
-            get => (active_link_color == SKColor.Empty ? Theme.AccentColor2 : active_link_color).ToDrawingColor ();
+            get => (active_link_color == Color.Empty ? Theme.AccentColor2 : active_link_color);
             set {
-                var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
+                var sk = value.IsEmpty ? Color.Empty : value.ToPaintColor ();
                 if (active_link_color != sk) {
                     active_link_color = sk;
                     Invalidate ();
@@ -143,9 +142,9 @@ namespace Majorsilence.Forms
         /// Gets or sets the color used to display disabled links.
         /// </summary>
         public System.Drawing.Color DisabledLinkColor {
-            get => (disabled_link_color == SKColor.Empty ? Theme.ForegroundDisabledColor : disabled_link_color).ToDrawingColor ();
+            get => (disabled_link_color == Color.Empty ? Theme.ForegroundDisabledColor : disabled_link_color);
             set {
-                var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
+                var sk = value.IsEmpty ? Color.Empty : value.ToPaintColor ();
                 if (disabled_link_color != sk) {
                     disabled_link_color = sk;
                     Invalidate ();
@@ -210,9 +209,9 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color LinkColor {
-            get => (link_color == SKColor.Empty ? Theme.AccentColor : link_color).ToDrawingColor ();
+            get => (link_color == Color.Empty ? Theme.AccentColor : link_color);
             set {
-                var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
+                var sk = value.IsEmpty ? Color.Empty : value.ToPaintColor ();
                 if (link_color != sk) {
                     link_color = sk;
                     Invalidate ();
@@ -247,9 +246,9 @@ namespace Majorsilence.Forms
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color VisitedLinkColor {
-            get => (visited_link_color == SKColor.Empty ? SKColors.Purple : visited_link_color).ToDrawingColor ();
+            get => (visited_link_color == Color.Empty ? Color.FromArgb (128, 0, 128) : visited_link_color);
             set {
-                var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
+                var sk = value.IsEmpty ? Color.Empty : value.ToPaintColor ();
                 if (visited_link_color != sk) {
                     visited_link_color = sk;
                     Invalidate ();
@@ -276,16 +275,16 @@ namespace Majorsilence.Forms
             }
         }
 
-        private SKColor hover_link_color = SKColor.Empty;
+        private Color hover_link_color = Color.Empty;
 
         /// <summary>
         /// Gets or sets the color used to display hovered links.
         /// </summary>
 #pragma warning disable CA1416
         public System.Drawing.Color HoverLinkColor {
-            get => (hover_link_color == SKColor.Empty ? Theme.AccentColor2 : hover_link_color).ToDrawingColor ();
+            get => (hover_link_color == Color.Empty ? Theme.AccentColor2 : hover_link_color);
             set {
-                var sk = value.IsEmpty ? SKColor.Empty : value.ToSKColor ();
+                var sk = value.IsEmpty ? Color.Empty : value.ToPaintColor ();
                 if (hover_link_color != sk) {
                     hover_link_color = sk;
                     Invalidate ();
@@ -541,21 +540,21 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <param name="link">The link whose color should be resolved.</param>
         /// <returns>The color that should be used when drawing the link.</returns>
-        internal SKColor ResolveLinkColor (Link link)
+        internal Color ResolveLinkColor (Link link)
         {
             if (!Enabled || !link.Enabled)
-                return DisabledLinkColor.ToSKColor ();
+                return DisabledLinkColor.ToPaintColor ();
 
             if ((link.State & LinkState.Active) == LinkState.Active)
-                return ActiveLinkColor.ToSKColor ();
+                return ActiveLinkColor.ToPaintColor ();
 
             if ((link.State & LinkState.Visited) == LinkState.Visited)
-                return VisitedLinkColor.ToSKColor ();
+                return VisitedLinkColor.ToPaintColor ();
 
             if ((link.State & LinkState.Hover) == LinkState.Hover)
-                return HoverLinkColor.ToSKColor ();
+                return HoverLinkColor.ToPaintColor ();
 
-            return LinkColor.ToSKColor ();
+            return LinkColor.ToPaintColor ();
         }
 
         /// <summary>
@@ -709,7 +708,7 @@ namespace Majorsilence.Forms
 
     internal static class LinkLabelColorExtensions
     {
-        internal static Color ToColor (this SkiaSharp.SKColor color)
-            => Color.FromArgb (color.Alpha, color.Red, color.Green, color.Blue);
+        internal static Color ToColor (this System.Drawing.Color color)
+            => Color.FromArgb (color.A, color.R, color.G, color.B);
     }
 }

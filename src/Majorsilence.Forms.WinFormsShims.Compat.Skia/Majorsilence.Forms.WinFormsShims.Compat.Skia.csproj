@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Generated copy of Majorsilence.Forms.Skia, retargeted at Majorsilence.Forms.WinFormsShims.Compat: SKControl,
+       SkiaGraphics and Graphics.FromCanvas for an application on the System.Windows.Forms-namespace build. The core
+       stopped exposing SkiaSharp types (#686 stage 4), so this is where they went for that build too. -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <CompatSyncProject>skia</CompatSyncProject>
+    <RootNamespace>Majorsilence.Forms.WinFormsShims.Compat.SkiaSurface</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Majorsilence.Forms.WinFormsShims.Compat.Skia</PackageId>
+    <Description>The SkiaSharp surface of Majorsilence.Forms.WinFormsShims.Compat: SKControl, SKGLControl, SkiaGraphics and Graphics.FromCanvas. Generated from Majorsilence.Forms.Skia.</Description>
+    <PackageTags>Majorsilence;Forms;Winforms;System.Windows.Forms;Compat;SkiaSharp</PackageTags>
+    <PackageOutputPath>../../nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <ProjectReference Include="..\Majorsilence.Forms.WinFormsShims.Compat\Majorsilence.Forms.WinFormsShims.Compat.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <Import Project="..\..\tools\CompatSync\CompatSync.targets" />
+
+</Project>

@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
-using SkiaSharp;
 
 #pragma warning disable CA1416  // WinForms compat — intentionally uses Windows-only System.Drawing types
 
@@ -280,7 +279,7 @@ namespace Majorsilence.Forms
                 return null;
 
             using var ms = new System.IO.MemoryStream ();
-            sk.Encode (ms, SKEncodedImageFormat.Png, 100);
+            sk.WritePng (ms);
             return ms.ToArray ();
         }
 

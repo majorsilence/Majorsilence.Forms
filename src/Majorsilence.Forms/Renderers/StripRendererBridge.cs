@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -60,13 +59,13 @@ namespace Majorsilence.Forms.Renderers
         internal static void Background (ToolBar control, PaintEventArgs e)
         {
             if (Resolve (control) is { } r && control is ToolStrip strip)
-                r.DrawToolStripBackground (new ToolStripRenderEventArgs (e.Graphics, strip, control.DeviceClientRectangle, control.GetEffectiveBackgroundColor ().ToDrawingColor ()));
+                r.DrawToolStripBackground (new ToolStripRenderEventArgs (e.Graphics, strip, control.DeviceClientRectangle, control.GetEffectiveBackgroundColor ()));
         }
 
         internal static void Border (ToolBar control, PaintEventArgs e)
         {
             if (Resolve (control) is { } r && control is ToolStrip strip)
-                r.DrawToolStripBorder (new ToolStripRenderEventArgs (e.Graphics, strip, control.DeviceClientRectangle, control.GetEffectiveBackgroundColor ().ToDrawingColor ()));
+                r.DrawToolStripBorder (new ToolStripRenderEventArgs (e.Graphics, strip, control.DeviceClientRectangle, control.GetEffectiveBackgroundColor ()));
         }
 
         internal static void Grip (ToolBar control, Rectangle deviceBand, PaintEventArgs e)
@@ -125,11 +124,11 @@ namespace Majorsilence.Forms.Renderers
         internal static void ImageMargin (ToolBar control, Rectangle deviceMargin, PaintEventArgs e)
         {
             if (Resolve (control) is { } r && control is ToolStrip strip)
-                r.DrawImageMargin (new ToolStripRenderEventArgs (e.Graphics, strip, deviceMargin, control.GetEffectiveBackgroundColor ().ToDrawingColor ()));
+                r.DrawImageMargin (new ToolStripRenderEventArgs (e.Graphics, strip, deviceMargin, control.GetEffectiveBackgroundColor ()));
         }
 
         /// <summary>The text parts after the renderer has seen them; null when handled and nothing should be drawn.</summary>
-        internal static (string text, Rectangle rect, SKColor colour)? Text (ToolBar control, MenuItem item, string text, Rectangle deviceRect, SKColor colour, PaintEventArgs e)
+        internal static (string text, Rectangle rect, Color colour)? Text (ToolBar control, MenuItem item, string text, Rectangle deviceRect, Color colour, PaintEventArgs e)
             => TextDirected (control, item, text, deviceRect, colour, ToolStripTextDirection.Horizontal, e) is { } parts
                 ? (parts.text, parts.rect, parts.colour)
                 : null;
@@ -137,31 +136,31 @@ namespace Majorsilence.Forms.Renderers
         /// <summary>The text parts after the renderer has seen them, direction included; null when handled.</summary>
         /// <remarks>The renderer args carry the direction the strip resolved (<c>TextDirection</c>), and a
         /// handler may change it along with the text, rectangle and colour (W6 mechanisms).</remarks>
-        internal static (string text, Rectangle rect, SKColor colour, ToolStripTextDirection direction)? TextDirected (ToolBar control, MenuItem item, string text, Rectangle deviceRect, SKColor colour, ToolStripTextDirection direction, PaintEventArgs e)
+        internal static (string text, Rectangle rect, Color colour, ToolStripTextDirection direction)? TextDirected (ToolBar control, MenuItem item, string text, Rectangle deviceRect, Color colour, ToolStripTextDirection direction, PaintEventArgs e)
         {
             if (Resolve (control) is not { } r || item is not ToolStripItem strip_item)
                 return (text, deviceRect, colour, direction);
 
             var args = new ToolStripItemTextRenderEventArgs (e.Graphics, strip_item, text, deviceRect,
-                colour.ToDrawingColor (), strip_item.Font ?? Control.DefaultFont, TextFormatFlags.Default) {
+                colour, strip_item.Font ?? Control.DefaultFont, TextFormatFlags.Default) {
                 TextDirection = direction,
             };
 
             r.DrawItemText (args);
 
-            return args.Handled ? null : (args.Text, args.TextRectangle, args.TextColor.ToSKColor (), args.TextDirection);
+            return args.Handled ? null : (args.Text, args.TextRectangle, args.TextColor.ToPaintColor (), args.TextDirection);
         }
 
         /// <summary>The arrow parts after the renderer has seen them; null when handled.</summary>
-        internal static (Rectangle rect, SKColor colour, ArrowDirection direction)? Arrow (ToolBar control, MenuItem item, Rectangle deviceRect, SKColor colour, ArrowDirection direction, PaintEventArgs e)
+        internal static (Rectangle rect, Color colour, ArrowDirection direction)? Arrow (ToolBar control, MenuItem item, Rectangle deviceRect, Color colour, ArrowDirection direction, PaintEventArgs e)
         {
             if (Resolve (control) is not { } r || item is not ToolStripItem strip_item)
                 return (deviceRect, colour, direction);
 
-            var args = new ToolStripArrowRenderEventArgs (e.Graphics, strip_item, deviceRect, colour.ToDrawingColor (), direction);
+            var args = new ToolStripArrowRenderEventArgs (e.Graphics, strip_item, deviceRect, colour, direction);
             r.DrawArrow (args);
 
-            return args.Handled ? null : (args.ArrowRectangle, args.ArrowColor.ToSKColor (), args.Direction);
+            return args.Handled ? null : (args.ArrowRectangle, args.ArrowColor.ToPaintColor (), args.Direction);
         }
 
         internal static bool Separator (ToolBar control, ToolStripSeparator separator, bool vertical, PaintEventArgs e)

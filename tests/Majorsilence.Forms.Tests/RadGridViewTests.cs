@@ -873,7 +873,7 @@ namespace Majorsilence.Forms.Tests
             var dave = dgv.Rows[3];     // 105000 → matches
             grid.RaiseRowFormatting (dave, 3);
             grid.RaiseCellFormatting (dave, 3, col);
-            Assert.Equal (new SkiaSharp.SKColor (255, 0, 0), dave.Cells[col].Style.BackgroundColor);
+            Assert.Equal (new SkiaSharp.SKColor (255, 0, 0), dave.Cells[col].Style.BackgroundPaintColor?.ToSKColor ());
 
             var bob = dgv.Rows[1];      // 48000 → no match
             grid.RaiseRowFormatting (bob, 1);
@@ -897,7 +897,7 @@ namespace Majorsilence.Forms.Tests
 
             var yellow = new SkiaSharp.SKColor (255, 255, 0);
             foreach (DataGridViewCell cell in dave.Cells)
-                Assert.Equal (yellow, cell.Style.BackgroundColor);
+                Assert.Equal (yellow, cell.Style.BackgroundPaintColor?.ToSKColor ());
         }
 
         [Fact]
@@ -1109,7 +1109,7 @@ namespace Majorsilence.Forms.Tests
             var info = new SkiaSharp.SKImageInfo (800, 400);
             using (var bmp = new SkiaSharp.SKBitmap (info))
             using (var canvas = new SkiaSharp.SKCanvas (bmp))
-                Majorsilence.Forms.Renderers.RenderManager.Render (grid, new PaintEventArgs (info, canvas, 1.0));
+                Majorsilence.Forms.Renderers.RenderManager.Render (grid, new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0));
 
             grid.CollapseRow (alice);
             Assert.False (grid.IsRowExpanded (alice));
@@ -1210,7 +1210,7 @@ namespace Majorsilence.Forms.Tests
             var info = new SkiaSharp.SKImageInfo (800, 400);
             using var bitmap = new SkiaSharp.SKBitmap (info);
             using var canvas = new SkiaSharp.SKCanvas (bitmap);
-            var e = new PaintEventArgs (info, canvas, 1.0);
+            var e = new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0);
 
             // Expanded render populates the renderer's hit-test rects (pills + filter glyphs).
             Majorsilence.Forms.Renderers.RenderManager.Render (grid, e);

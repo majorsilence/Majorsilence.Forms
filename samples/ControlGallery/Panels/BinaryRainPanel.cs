@@ -66,7 +66,7 @@ namespace ControlGallery.Panels
 
             public RainCanvas ()
             {
-                Style.BackgroundColor = SkiaSharp.SKColors.Black;
+                Style.BackgroundColor = System.Drawing.Color.Black;
             }
 
             // Width/Height are still default until the object initializer that constructs this

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -32,16 +32,16 @@ namespace Majorsilence.Forms.Telerik
     public partial class RadPageView
     {
         // Telerik's default theme.
-        private static readonly SKColor ExplorerBorder = new SKColor (0x65, 0x93, 0xCF);
-        private static readonly SKColor[] ExplorerTitleFill = { new SKColor (0xE3, 0xEF, 0xFF), new SKColor (0xB4, 0xD5, 0xFF) };
-        private static readonly SKColor ExplorerTitleText = new SKColor (0x15, 0x42, 0x8B);
-        private static readonly SKColor[] ExplorerItemFill = {
-            new SKColor (0xE3, 0xEF, 0xFF), new SKColor (0xC4, 0xDD, 0xFF), new SKColor (0xAD, 0xD1, 0xFF), new SKColor (0xC0, 0xDB, 0xFF) };
-        private static readonly SKColor[] ExplorerSelectedFill = {
-            new SKColor (0xFF, 0xD9, 0xAA), new SKColor (0xFF, 0xBB, 0x6E), new SKColor (0xFF, 0xAB, 0x3F), new SKColor (0xFE, 0xE1, 0x7A) };
+        private static readonly Color ExplorerBorder = Color.FromArgb (0x65, 0x93, 0xCF);
+        private static readonly Color[] ExplorerTitleFill = { Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xB4, 0xD5, 0xFF) };
+        private static readonly Color ExplorerTitleText = Color.FromArgb (0x15, 0x42, 0x8B);
+        private static readonly Color[] ExplorerItemFill = {
+            Color.FromArgb (0xE3, 0xEF, 0xFF), Color.FromArgb (0xC4, 0xDD, 0xFF), Color.FromArgb (0xAD, 0xD1, 0xFF), Color.FromArgb (0xC0, 0xDB, 0xFF) };
+        private static readonly Color[] ExplorerSelectedFill = {
+            Color.FromArgb (0xFF, 0xD9, 0xAA), Color.FromArgb (0xFF, 0xBB, 0x6E), Color.FromArgb (0xFF, 0xAB, 0x3F), Color.FromArgb (0xFE, 0xE1, 0x7A) };
         private static readonly float[] ExplorerItemStops = { 0f, 0.4f, 0.4f, 1f };
-        private static readonly SKColor ExplorerItemText = new SKColor (0x20, 0x4D, 0x89);
-        private static readonly SKColor ExplorerContentFill = SKColors.White;
+        private static readonly Color ExplorerItemText = Color.FromArgb (0x20, 0x4D, 0x89);
+        private static readonly Color ExplorerContentFill = Color.FromArgb (255, 255, 255);
 
         private static readonly Majorsilence.Forms.Drawing.Font ExplorerItemFont
             = new Majorsilence.Forms.Drawing.Font ("Segoe UI", 8.25f, Majorsilence.Forms.Drawing.FontStyle.Bold);
@@ -385,26 +385,15 @@ namespace Majorsilence.Forms.Telerik
 
         private void PaintExplorerBar (PaintEventArgs e)
         {
-            var canvas = e.Canvas;
+            var canvas = e.Render;
             float D (float logical) => logical * (float) e.Scaling;
             var one = D (1);
             var width = LogicalWidth;
             var height = LogicalHeight;
 
-            using var paint = new SKPaint { IsAntialias = false };
-
             // The title band: a white line inside the frame round the fill.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (-1)), new SKPoint (0, D (ExplorerStackTop)), ExplorerTitleFill, null, SKShaderTileMode.Clamp)) {
-                paint.Shader = shader;
-                canvas.DrawRect (new SKRect (D (1), D (1), D (width - 1), D (ExplorerStackTop)), paint);
-                paint.Shader = null;
-            }
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = SKColors.White;
-            canvas.DrawRect (new SKRect (D (1) + one / 2, D (1) + one / 2, D (width - 1) - one / 2, D (ExplorerStackTop) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.FillLinearGradientLTRB (D (1), D (1), D (width - 1), D (ExplorerStackTop), new PointF (0, D (-1)), new PointF (0, D (ExplorerStackTop)), ExplorerTitleFill);
+            canvas.StrokeRectangle (Color.FromArgb (255, 255, 255), one, D (1) + one / 2, D (1) + one / 2, D (width - 1) - one / 2, D (ExplorerStackTop) - one / 2);
 
             if (SelectedTabPage is { } selected && !string.IsNullOrEmpty (selected.Text)) {
                 var title = new Rectangle (4, 1, Math.Max (0, width - 8), ExplorerStackTop - 1);
@@ -414,30 +403,24 @@ namespace Majorsilence.Forms.Telerik
 
             // The stack, inside the frame and under the title band.
             canvas.Save ();
-            canvas.ClipRect (new SKRect (0, D (ExplorerStackTop), D (width), D (height - 1)));
+            canvas.ClipRect (System.Drawing.RectangleF.FromLTRB (0, D (ExplorerStackTop), D (width), D (height - 1)));
 
             var step = ExplorerItemStep;
 
             foreach (var (page, item, content) in explorer_items) {
-                if (!content.IsEmpty) {
-                    paint.Color = ExplorerContentFill;
-                    canvas.DrawRect (new SKRect (D (content.Left), D (content.Top), D (content.Right), D (content.Bottom)), paint);
-                }
+                if (!content.IsEmpty)
+                    canvas.FillRectangleLTRB (ExplorerContentFill, D (content.Left), D (content.Top), D (content.Right), D (content.Bottom));
 
-                PaintExplorerItem (e, canvas, paint, page, item, step, D);
+                PaintExplorerItem (e, canvas, page, item, step, D);
             }
 
             canvas.Restore ();
 
             // The frame round the whole view.
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder;
-            canvas.DrawRect (new SKRect (one / 2, one / 2, D (width) - one / 2, D (height) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.StrokeRectangle (ExplorerBorder, one, one / 2, one / 2, D (width) - one / 2, D (height) - one / 2);
         }
 
-        private void PaintExplorerItem (PaintEventArgs e, SKCanvas canvas, SKPaint paint, RadPageViewPage page, Rectangle item, int step, Func<float, float> D)
+        private void PaintExplorerItem (PaintEventArgs e, RenderCanvas canvas, RadPageViewPage page, Rectangle item, int step, Func<float, float> D)
         {
             var one = D (1);
             var fill = page == SelectedTabPage ? ExplorerSelectedFill : ExplorerItemFill;
@@ -446,24 +429,15 @@ namespace Majorsilence.Forms.Telerik
             var slot = new Rectangle (item.Left, item.Bottom - 1 - step, item.Width, step + 1);
 
             // The fill runs over the item as Telerik sizes it, a row more above and below its lines.
-            using (var shader = SKShader.CreateLinearGradient (new SKPoint (0, D (slot.Top - 1)), new SKPoint (0, D (slot.Bottom + 1)), fill,
-                       ExplorerItemStops, SKShaderTileMode.Clamp)) {
-                paint.Shader = shader;
-                canvas.DrawRect (new SKRect (D (item.Left), D (item.Top), D (item.Right), D (item.Bottom)), paint);
-                paint.Shader = null;
-            }
-
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = one;
-            paint.Color = ExplorerBorder;
-            canvas.DrawRect (new SKRect (D (item.Left) + one / 2, D (item.Top) + one / 2, D (item.Right) - one / 2, D (item.Bottom) - one / 2), paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.FillLinearGradientLTRB (D (item.Left), D (item.Top), D (item.Right), D (item.Bottom), new PointF (0, D (slot.Top - 1)), new PointF (0, D (slot.Bottom + 1)),
+                fill, ExplorerItemStops);
+            canvas.StrokeRectangle (ExplorerBorder, one, D (item.Left) + one / 2, D (item.Top) + one / 2, D (item.Right) - one / 2, D (item.Bottom) - one / 2);
 
             var text_left = 5;
 
             if (page.ImageBitmap is { } image) {
                 var top = slot.Top + (slot.Height - image.Height) / 2;
-                canvas.DrawBitmap (image, new SKRect (D (5), D (top), D (5 + image.Width), D (top + image.Height)));
+                RenderPrimitives.DrawBitmapLTRB (canvas, image, D (5), D (top), D (5 + image.Width), D (top + image.Height));
                 text_left += image.Width;
             }
 
@@ -475,7 +449,7 @@ namespace Majorsilence.Forms.Telerik
             var lines = page.Text.Contains ('\n') ? (int?) null : 1;
 
             canvas.DrawText (page.Text, TabStripLook.TypefaceOf (ExplorerItemFont), LogicalToDeviceUnits ((int) Math.Round (TabStripLook.PixelSizeOf (ExplorerItemFont))),
-                LogicalToDeviceUnits (text), page.Enabled ? ExplorerItemText : new SKColor (0x7B, 0x7B, 0x7B), ContentAlignment.MiddleLeft,
+                LogicalToDeviceUnits (text), page.Enabled ? ExplorerItemText : Color.FromArgb (0x7B, 0x7B, 0x7B), ContentAlignment.MiddleLeft,
                 maxLines: lines, ellipsis: lines is not null);
         }
     }

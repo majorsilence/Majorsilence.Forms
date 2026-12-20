@@ -59,8 +59,8 @@ namespace Majorsilence.Forms.WinForms
 
             // The embedded scene is transparent where it paints nothing; clear to this control's
             // (ambient, parent-inherited) background so it blends into the host form.
-            _skia.ClearColor = ToSKColor (BackColor);
-            BackColorChanged += (_, _) => { _skia.ClearColor = ToSKColor (BackColor); _skia.Invalidate (); };
+            _skia.ClearColor = ToClearColor (BackColor);
+            BackColorChanged += (_, _) => { _skia.ClearColor = ToClearColor (BackColor); _skia.Invalidate (); };
         }
 
         // True when a non-WinForms backend (e.g. Avalonia via WindowsFormsInterop) is already active;
@@ -71,7 +71,9 @@ namespace Majorsilence.Forms.WinForms
             catch { return false; }
         }
 
-        private static SkiaSharp.SKColor ToSKColor (Color color) => new (color.R, color.G, color.B, color.A);
+        // The colour by value alone, as the SKColor it used to be: the REAL WinForms host's BackColor, which the OS paints
+        // with its live colours, so a system colour clears to the runtime's channels, not this library's palette.
+        private static System.Drawing.Color ToClearColor (Color color) => System.Drawing.Color.FromArgb (color.A, color.R, color.G, color.B);
 
         /// <summary>
         /// Gets or sets the root Majorsilence.Forms control hosted by this presenter. Setting it docks
@@ -140,7 +142,7 @@ namespace Majorsilence.Forms.WinForms
         bool IWindowBackend.Topmost { get; set; }
         void IWindowBackend.SetSystemDecorations (bool useSystemDecorations) { }
         void IWindowBackend.SetCursor (CursorType cursor) => WinFormsKeyInterop.ApplyCursor (_skia, cursor);
-        void IWindowBackend.SetCustomCursor (SkiaSharp.SKBitmap image, Point hotSpot) => WinFormsKeyInterop.ApplyCustomCursor (_skia, image, hotSpot);
+        void IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot) => WinFormsKeyInterop.ApplyCustomCursor (_skia, image, hotSpot);
         void IWindowBackend.SetIcon (byte[]? iconPng) { }
         Size IWindowBackend.MinimumSize { set { } }
         Size IWindowBackend.MaximumSize { set { } }

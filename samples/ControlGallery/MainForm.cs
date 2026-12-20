@@ -1,6 +1,5 @@
 using ControlGallery.Panels;
 using Majorsilence.Forms;
-using SkiaSharp;
 
 namespace ControlGallery
 {
@@ -132,26 +131,27 @@ namespace ControlGallery
             base.OnPaint (e);
 
             if (tree.SelectedItem.Text == "FormPaint") {
-                e.Canvas.FillRectangle (Scale (300), Scale (50), Scale (100), Scale (100), SKColors.Red);
+                using (var red = new SolidBrush (System.Drawing.Color.Red))
+                    e.Graphics.FillRectangle (red, 300, 50, 100, 100);
 
-                DrawThemeColor (e.Canvas, Scale (450), Scale (50), Scale (150), Scale (40), Theme.BackgroundColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (90), Scale (150), Scale (40), Theme.ControlLowColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (130), Scale (150), Scale (40), Theme.ControlMidColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (170), Scale (150), Scale (40), Theme.ControlMidHighColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (210), Scale (150), Scale (40), Theme.ControlHighColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (250), Scale (150), Scale (40), Theme.ControlVeryHighColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (290), Scale (150), Scale (40), Theme.ControlHighlightLowColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (330), Scale (150), Scale (40), Theme.ControlHighlightMidColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (370), Scale (150), Scale (40), Theme.ControlHighlightHighColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (410), Scale (150), Scale (40), Theme.BorderLowColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (450), Scale (150), Scale (40), Theme.BorderMidColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (490), Scale (150), Scale (40), Theme.BorderHighColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (530), Scale (150), Scale (40), Theme.ForegroundColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (570), Scale (150), Scale (40), Theme.ForegroundDisabledColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (610), Scale (150), Scale (40), Theme.ForegroundColorOnAccent);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (650), Scale (150), Scale (40), Theme.AccentColor);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (690), Scale (150), Scale (40), Theme.AccentColor2);
-                DrawThemeColor (e.Canvas, Scale (450), Scale (730), Scale (150), Scale (40), Theme.WarningHighlightColor);
+                DrawThemeColor (e.Graphics, 450, (50), 150, 40, Theme.BackgroundColor);
+                DrawThemeColor (e.Graphics, 450, (90), 150, 40, Theme.ControlLowColor);
+                DrawThemeColor (e.Graphics, 450, (130), 150, 40, Theme.ControlMidColor);
+                DrawThemeColor (e.Graphics, 450, (170), 150, 40, Theme.ControlMidHighColor);
+                DrawThemeColor (e.Graphics, 450, (210), 150, 40, Theme.ControlHighColor);
+                DrawThemeColor (e.Graphics, 450, (250), 150, 40, Theme.ControlVeryHighColor);
+                DrawThemeColor (e.Graphics, 450, (290), 150, 40, Theme.ControlHighlightLowColor);
+                DrawThemeColor (e.Graphics, 450, (330), 150, 40, Theme.ControlHighlightMidColor);
+                DrawThemeColor (e.Graphics, 450, (370), 150, 40, Theme.ControlHighlightHighColor);
+                DrawThemeColor (e.Graphics, 450, (410), 150, 40, Theme.BorderLowColor);
+                DrawThemeColor (e.Graphics, 450, (450), 150, 40, Theme.BorderMidColor);
+                DrawThemeColor (e.Graphics, 450, (490), 150, 40, Theme.BorderHighColor);
+                DrawThemeColor (e.Graphics, 450, (530), 150, 40, Theme.ForegroundColor);
+                DrawThemeColor (e.Graphics, 450, (570), 150, 40, Theme.ForegroundDisabledColor);
+                DrawThemeColor (e.Graphics, 450, (610), 150, 40, Theme.ForegroundColorOnAccent);
+                DrawThemeColor (e.Graphics, 450, (650), 150, 40, Theme.AccentColor);
+                DrawThemeColor (e.Graphics, 450, (690), 150, 40, Theme.AccentColor2);
+                DrawThemeColor (e.Graphics, 450, (730), 150, 40, Theme.WarningHighlightColor);
             }
 
             // After each paint, silently pre-warm the next uncached panel so that
@@ -326,15 +326,20 @@ namespace ControlGallery
             base.OnPaintBackground (e);
 
             if (tree.SelectedItem.Text == "FormPaint")
-                e.Canvas.Clear (SKColors.Green);
+                e.Graphics.Clear (System.Drawing.Color.Green);
         }
 
-        private static void DrawThemeColor (SKCanvas canvas, int x, int y, int width, int height, SKColor color)
+        // Graphics draws in the form's own units, so unlike the canvas these need no scaling.
+        private void DrawThemeColor (Majorsilence.Forms.Drawing.Graphics g, int x, int y, int width, int height, System.Drawing.Color color)
         {
-            canvas.FillRectangle (x, y, width, height, color);
-            canvas.DrawText (color.ToString (), Theme.UIFont, 12, new System.Drawing.Rectangle (x + 4, y + 4, width - 8, height - 8), Theme.ForegroundColor, ContentAlignment.MiddleLeft);
+            using (var fill = new SolidBrush (color))
+                g.FillRectangle (fill, x, y, width, height);
+            swatch_font ??= new Font ((Font ?? SystemFonts.DefaultFont).FontFamily, 12, FontStyle.Regular, GraphicsUnit.Pixel);
+            TextRenderer.DrawText (g, $"#{color.ToArgb ():x8}", swatch_font, new System.Drawing.Rectangle (x + 4, y + 4, width - 8, height - 8), Theme.ForegroundColor,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
 
-        private int Scale (int value) => (int)(value * Scaling);
+        private Font? swatch_font;
+
     }
 }

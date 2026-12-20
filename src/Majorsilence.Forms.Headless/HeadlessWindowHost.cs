@@ -2,7 +2,6 @@ using System;
 using System.Drawing;
 using System.Threading.Tasks;
 using Majorsilence.Forms.Backends;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Headless
 {
@@ -112,10 +111,10 @@ namespace Majorsilence.Forms.Headless
 
         // The image of a cursor loaded from .cur/.ico data while one is shown, else null; Cursor then reads
         // Arrow, what a backend without bitmap cursors would show.
-        public SkiaSharp.SKBitmap? CustomCursor { get; private set; }
+        public Majorsilence.Forms.Drawing.Bitmap? CustomCursor { get; private set; }
         public System.Drawing.Point CustomCursorHotSpot { get; private set; }
 
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot)
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot)
         {
             Cursor = CursorType.Arrow;
             CustomCursor = image;
@@ -240,25 +239,26 @@ namespace Majorsilence.Forms.Headless
         public Task<string?> ShowOpenFolderDialog (FolderDialogRequest request)
             => Task.FromResult (HeadlessRenderer.OpenFolderResponse?.Invoke (request));
 
-        /// <summary>Renders the current frame into a fresh offscreen surface and returns the snapshot.</summary>
-        internal SKImage Render ()
+        /// <summary>Renders the current frame into a fresh offscreen buffer (BGRA, premultiplied) and returns it.</summary>
+        internal Majorsilence.Forms.Drawing.Rendering.RenderBuffer Render ()
         {
             var scaling = Scaling;
             var physW = Math.Max (1, (int) (_size.Width * scaling));
             var physH = Math.Max (1, (int) (_size.Height * scaling));
 
-            using var surface = SKSurface.Create (new SKImageInfo (physW, physH, SKColorType.Bgra8888, SKAlphaType.Premul));
-            _owner.RenderFrame (surface.Canvas, physW, physH, scaling);
-            surface.Canvas.Flush ();
-            return surface.Snapshot ();
+            var buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
+
+            using (var paint = buffer.Open (subpixelText: false))
+                _owner.RenderFrame (paint.Render, physW, physH, scaling);
+
+            return buffer;
         }
 
         /// <summary>Renders the current frame and encodes it as PNG bytes.</summary>
         internal byte[] CapturePng ()
         {
-            using var image = Render ();
-            using var data = image.Encode (SKEncodedImageFormat.Png, 100);
-            return data.ToArray ();
+            using var buffer = Render ();
+            return buffer.EncodePng ();
         }
     }
 }

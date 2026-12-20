@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 ﻿using Majorsilence.Forms.Headless;
 using SkiaSharp;
 using Xunit;
@@ -29,7 +30,7 @@ public class SelectedTextClipTests
     {
         var bounds = new System.Drawing.Rectangle (0, top, 200, height);
 
-        var y = SkiaTextExtensions.VerticalTextOrigin (vertical, bounds, measured);
+        var y = SkiaTextExtensions.VerticalTextOrigin ((Majorsilence.Forms.Drawing.Rendering.RenderTextAlign) vertical, bounds, measured);
 
         Assert.Equal (expected, y);
         Assert.True (y >= bounds.Top, "text origin must never be above the top of its bounds");
@@ -48,9 +49,9 @@ public class SelectedTextClipTests
         // same font size, MiddleLeft, single line -- so `measured` is the real line height the
         // renderer clamps against.
         var font = new Font ("Microsoft Sans Serif", 22f, FontStyle.Regular);
-        var block = TextMeasurer.CreateTextBlock ("Customer Code", font.GetSKTypeface (),
+        var block = TextMeasurer.CreateTextBlock ("Customer Code", RenderTypeface.From (font.GetSKTypeface ()),
             (int) System.Math.Round (font.PixelSize), new System.Drawing.Size (180, int.MaxValue),
-            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black,
+            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black.ToDrawingColor (),
             maxLines: 1, ellipsis: false);
         var measured = (int) block.MeasuredHeight;
 
@@ -68,7 +69,7 @@ public class SelectedTextClipTests
         // ... the clamp pins the origin to the top instead, so the caps stay inside and only the
         // descenders overflow the bottom (as in GDI+).
         Assert.Equal (box.Top,
-            SkiaTextExtensions.VerticalTextOrigin (SKTextAlign.Center, box, measured));
+            SkiaTextExtensions.VerticalTextOrigin (Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Center, box, measured));
     }
 
     // ── Behavioural: the rendered combo keeps its caps ────────────────────────────────────────────
@@ -138,9 +139,9 @@ public class SelectedTextClipTests
         // Reference: the same text in a box that exactly fits its line, so the render is effectively
         // top-aligned. Its first inked row is the clearance the face keeps above its caps.
         var refFont = new Font ("Microsoft Sans Serif", FontPoints, FontStyle.Regular);
-        var refBlock = TextMeasurer.CreateTextBlock ("Customer Code", refFont.GetSKTypeface (),
+        var refBlock = TextMeasurer.CreateTextBlock ("Customer Code", RenderTypeface.From (refFont.GetSKTypeface ()),
             (int) System.Math.Round (refFont.PixelSize), new System.Drawing.Size (180, int.MaxValue),
-            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black,
+            TextMeasurer.GetTextAlign (ContentAlignment.MiddleLeft), SKColors.Black.ToDrawingColor (),
             maxLines: 1, ellipsis: false);
         var measured = (int) refBlock.MeasuredHeight;
 

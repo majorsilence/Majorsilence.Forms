@@ -184,6 +184,16 @@ namespace Majorsilence.Forms.Drawing.Text
 
         public static bool IsEmpty => familyCount == 0;
 
+        /// <summary>Registers the face behind a typeface handle (#686 stage 4).</summary>
+        public static void Add (Rendering.RenderTypeface typeface) => Add (typeface.SkiaTypeface);
+
+        /// <summary>The registered face for a family at a weight and slant (normal width), as a typeface handle.</summary>
+        public static Rendering.RenderTypeface? Resolve (string familyName, Rendering.RenderFontWeight weight, Rendering.RenderFontSlant slant)
+            => Rendering.RenderTypeface.FromNullable (Resolve (familyName, new SKFontStyle (Rendering.RenderConvert.ToSkia (weight), SKFontStyleWidth.Normal, Rendering.RenderConvert.ToSkia (slant))));
+
+        /// <summary>Unregisters the face behind a typeface handle.</summary>
+        public static void Remove (Rendering.RenderTypeface typeface) => Remove (typeface.SkiaTypeface);
+
         public static void Add (SKTypeface typeface)
         {
             lock (gate) {

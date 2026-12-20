@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -30,7 +29,7 @@ namespace Majorsilence.Forms.Telerik
         internal RadTreeNodeLayout (RadTreeView tree) => this.tree = tree;
 
         private static readonly Drawing.Font ThemeFont = new Drawing.Font ("Segoe UI", 9f);
-        private static readonly SKColor LineColour = new SKColor (0x80, 0x80, 0x80);
+        private static readonly Color LineColour = Color.FromArgb (0x80, 0x80, 0x80);
 
         // The expander, pixel by pixel: "." is the white inside.
         private static readonly string[] OpenButton = {
@@ -57,18 +56,18 @@ namespace Majorsilence.Forms.Telerik
             "8697b2 2a4671 223d66 1c355c 1b3257 10274b 0c2145 0a1f42 6f7b90",
         };
 
-        private static readonly SKColor?[,] OpenPixels = Parse (OpenButton);
-        private static readonly SKColor?[,] ClosedPixels = Parse (ClosedButton);
+        private static readonly Color?[,] OpenPixels = Parse (OpenButton);
+        private static readonly Color?[,] ClosedPixels = Parse (ClosedButton);
 
-        private static SKColor?[,] Parse (string[] rows)
+        private static Color?[,] Parse (string[] rows)
         {
-            var pixels = new SKColor?[9, 9];
+            var pixels = new Color?[9, 9];
 
             for (var y = 0; y < 9; y++) {
                 var cells = rows[y].Split (' ');
 
                 for (var x = 0; x < 9; x++)
-                    pixels[y, x] = cells[x] == "." ? null : new SKColor (0xFF000000 | Convert.ToUInt32 (cells[x], 16));
+                    pixels[y, x] = cells[x] == "." ? null : Color.FromArgb (unchecked ((int) (0xFF000000 | Convert.ToUInt32 (cells[x], 16))));
             }
 
             return pixels;
@@ -97,14 +96,14 @@ namespace Majorsilence.Forms.Telerik
         }
 
         // The image element: the image's width plus 2, down the content.
-        private Rectangle ImageElement (TreeNode node, SKBitmap? image)
+        private Rectangle ImageElement (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
             => new Rectangle (ContentLeft (node) + tree.ScaledCheckWidth, node.DeviceBounds.Top + Device (1),
                 Device ((image?.Width ?? 0) + 2), Device (RowHeight - 2));
 
-        public override Rectangle ImageBounds (TreeNode node, SKBitmap? image)
+        public override Rectangle ImageBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
             => image is null ? Rectangle.Empty : ImageElement (node, image);
 
-        public override Rectangle LabelBounds (TreeNode node, SKBitmap? image)
+        public override Rectangle LabelBounds (TreeNode node, Majorsilence.Forms.Drawing.Bitmap? image)
         {
             var element = ImageElement (node, image);
 
@@ -113,23 +112,23 @@ namespace Majorsilence.Forms.Telerik
 
         public override Drawing.Font? DefaultFont => ThemeFont;
 
-        public override SKColor ForeColor => SKColors.Black;
+        public override Color ForeColor => Color.FromArgb (0, 0, 0);
 
-        public override void DrawImage (PaintEventArgs e, TreeNode node, SKBitmap image, bool disabled)
+        public override void DrawImage (PaintEventArgs e, TreeNode node, Majorsilence.Forms.Drawing.Bitmap image, bool disabled)
         {
             var element = ImageElement (node, image);
             var width = Device (image.Width);
             var height = Device (image.Height);
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (element);
-            e.Canvas.DrawBitmap (image, new Rectangle (element.Left + Device (1), element.Top + (element.Height - height) / 2, width, height), disabled);
-            e.Canvas.Restore ();
+            e.Render.Save ();
+            e.Render.Clip (element);
+            e.Render.DrawBitmap (image, new Rectangle (element.Left + Device (1), element.Top + (element.Height - height) / 2, width, height), disabled);
+            e.Render.Restore ();
         }
 
         // Telerik's text sits 2px further in and 1px higher than text centred down the content.
-        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, SKTypeface font, int fontSize, SKColor colour)
-            => e.Canvas.DrawText (node.Text.Trim (), font, fontSize, new Rectangle (label.Left + Device (2), label.Top - Device (1), Math.Max (0, label.Width - Device (2)), label.Height),
+        public override void DrawText (PaintEventArgs e, TreeNode node, Rectangle label, Majorsilence.Forms.Drawing.Rendering.RenderTypeface font, int fontSize, Color colour)
+            => e.Render.DrawText (node.Text.Trim (), font, fontSize, new Rectangle (label.Left + Device (2), label.Top - Device (1), Math.Max (0, label.Width - Device (2)), label.Height),
                 colour, ContentAlignment.MiddleLeft, maxLines: 1);
 
         public override void DrawButton (PaintEventArgs e, Rectangle bounds, bool expanded)
@@ -139,7 +138,7 @@ namespace Majorsilence.Forms.Telerik
 
             for (var y = 0; y < 9; y++)
                 for (var x = 0; x < 9; x++)
-                    e.Canvas.FillRectangle (bounds.Left + x * unit, bounds.Top + y * unit, unit, unit, pixels[y, x] ?? SKColors.White);
+                    e.Render.FillRectangle (bounds.Left + x * unit, bounds.Top + y * unit, unit, unit, pixels[y, x] ?? Color.FromArgb (255, 255, 255));
         }
 
         public override void DrawLines (PaintEventArgs e, TreeNode node)
@@ -158,13 +157,13 @@ namespace Majorsilence.Forms.Telerik
             void Down (int x, int from, int to)
             {
                 for (var y = top + (from - top + step - 1) / step * step; y <= to; y += step)
-                    e.Canvas.FillRectangle (x, y, thickness, dot, LineColour);
+                    e.Render.FillRectangle (x, y, thickness, dot, LineColour);
             }
 
             void Across (int from, int to)
             {
                 for (var x = from; x <= to; x += step)
-                    e.Canvas.FillRectangle (x, centre_y, dot, thickness, LineColour);
+                    e.Render.FillRectangle (x, centre_y, dot, thickness, LineColour);
             }
 
             if (level > 0 || tree.ShowRootLines) {

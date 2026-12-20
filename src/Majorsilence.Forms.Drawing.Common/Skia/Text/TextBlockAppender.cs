@@ -4,7 +4,7 @@ using SkiaSharp;
 using Topten.RichTextKit;
 using Topten.RichTextKit.Utils;
 
-namespace Majorsilence.Forms
+namespace Majorsilence.Forms.Drawing.Rendering
 {
     /// <summary>
     /// Appends a text's runs to a RichTextKit <see cref="TextBlock"/> in a way RichTextKit lays out in time that grows
@@ -23,7 +23,7 @@ namespace Majorsilence.Forms
     /// <item>Line breaking splits that font run again at every line, shifting the rest of the document each time.</item>
     /// </list>
     /// <para>
-    /// A 3 MB report's source in a <see cref="RichTextBox"/> never finished laying out. So, for long text only, the
+    /// A 3 MB report's source in a <c>RichTextBox</c> never finished laying out. So, for long text only, the
     /// buffers are sized once up front (by reflection, a HACK to delete on RichTextKit 0.6.171; see ShapingBuffers),
     /// and the text is cut into segments (each paragraph, and long unbroken stretches
     /// at a space) that RichTextKit cannot shape together: a split then only ever shifts the rest of one segment.

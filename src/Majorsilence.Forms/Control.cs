@@ -1,8 +1,7 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -41,7 +40,7 @@ namespace Majorsilence.Forms
         // re-snapshot anchored children against the display rectangle they never saw.
         private bool _resizedWhileLayoutSuspended;
 
-        private SKBitmap? back_buffer;
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? back_buffer;
         private Control? current_mouse_in;
 
         private bool is_captured;
@@ -860,21 +859,25 @@ namespace Majorsilence.Forms
         /// to READ the pixels already painted there needs (see
         /// <c>PaintTransparentBackground</c>): rebuilding the buffer would discard them.
         /// </summary>
-        internal SKBitmap? BackBufferPixels => back_buffer;
+        internal Majorsilence.Forms.Drawing.Rendering.RenderBuffer? BackBufferPixels => back_buffer;
 
         /// <summary>
         /// Gets or creates a back buffer for rendering the control.
         /// </summary>
-        internal SKBitmap GetBackBuffer ()
+        internal Majorsilence.Forms.Drawing.Rendering.RenderBuffer GetRenderBuffer ()
         {
             if (back_buffer is null || back_buffer.Width != ScaledSize.Width || back_buffer.Height != ScaledSize.Height) {
                 FreeBackBuffer ();
-                back_buffer = new SKBitmap (ScaledSize.Width, ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+                back_buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (ScaledSize.Width, ScaledSize.Height);
                 SetState (States.IsDirty, true);
             }
 
             return back_buffer;
         }
+
+        // The back buffer's pixels as a Skia bitmap. Only the tests use this, by reflection, to read what a control
+        // painted; it goes when they read RenderBuffer instead (#686 stage 4).
+        internal SkiaSharp.SKBitmap GetBackBuffer () => GetRenderBuffer ().Bitmap;
 
         /// <summary>
         ///  Returns the closest ContainerControl in the control's chain of parent controls
@@ -1225,10 +1228,9 @@ namespace Majorsilence.Forms
             if (w <= 0 || h <= 0)
                 return;
 
-            var info = new SKImageInfo (w, h, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-            using var bitmap = new SKBitmap (info);
-            using var canvas = new SKCanvas (bitmap);
-            var args = new PaintEventArgs (info, canvas, scaling);
+            using var buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (w, h);
+            using var paint = buffer.Open (subpixelText: false);
+            var args = new PaintEventArgs (new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (w, h), paint.Render, scaling);
             RaisePaintBackground (args);
             RaisePaint (args);
         }
@@ -1916,20 +1918,15 @@ namespace Majorsilence.Forms
                 if (!control.Visible || control.Width <= 0 || control.Height <= 0)
                     continue;
 
-                var info = new SKImageInfo (control.ScaledSize.Width, control.ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                var buffer = control.GetBackBuffer ();
+                var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (control.ScaledSize.Width, control.ScaledSize.Height);
+                var buffer = control.GetRenderBuffer ();
 
                 if (control.NeedsPaint) {
-                    using (var buffer_canvas = BufferCanvas.Open (buffer, control.PaintsOpaqueBackground)) {
-                        var canvas = buffer_canvas.Canvas;
-
-                        // start drawing
-                        var args = new PaintEventArgs (info, canvas, Scaling);
+                    using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
+                        var args = new PaintEventArgs (info, paint.Render, Scaling);
 
                         control.RaisePaintBackground (args);
                         control.RaisePaint (args);
-
-                        canvas.Flush ();
                     }
                 }
 
@@ -1939,49 +1936,29 @@ namespace Majorsilence.Forms
                 // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
                 // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
                 if (control.Region is { } shape) {
-                    var sk_region = shape.GetSKRegion ();
+                    e.Render.Save ();
+                    e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
 
-                    e.Canvas.Save ();
-
-                    if (sk_region.IsEmpty) {
-                        // Skia treats an empty path as no clip at all; an empty region shows nothing.
-                        e.Canvas.ClipRect (SKRect.Empty);
-                    } else {
-                        using var path = sk_region.GetBoundaryPath ();
-                        var scale = (float) Scaling;
-                        path.Transform (SKMatrix.CreateScale (scale, scale));
-                        path.Offset (left, top);
-                        e.Canvas.ClipPath (path, SKClipOperation.Intersect, antialias: true);
-                    }
-
-                    e.Canvas.DrawBitmap (buffer, left, top, ChildPaint (control));
-                    e.Canvas.Restore ();
-                    e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                    e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
+                    e.Render.Restore ();
+                    e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
                     continue;
                 }
 
-                e.Canvas.DrawBitmap (buffer, left, top, ChildPaint (control));
+                e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
 
                 // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
-                e.Canvas.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
             }
         }
 
-        [ThreadStatic]
-        private static SKPaint? t_child_paint;
-
-        // The paint a child's surface is composited with: none for an opaque child, a translucent one for a child whose style sets
-        // opacity (the CSS property), which therefore fades its whole subtree, as CSS's does.
-        private static SKPaint? ChildPaint (Control child)
+        // The alpha a child's surface is composited at: opaque, or what the style's opacity (the CSS property) sets, which
+        // therefore fades its whole subtree, as CSS's does.
+        private static byte ChildAlpha (Control child)
         {
             var opacity = child.CurrentStyle.GetOpacity ();
 
-            if (opacity >= 1f)
-                return null;
-
-            var paint = t_child_paint ??= new SKPaint ();
-            paint.Color = SKColors.White.WithAlpha ((byte) Math.Round (Math.Max (0f, opacity) * 255));
-            return paint;
+            return opacity >= 1f ? (byte) 255 : (byte) Math.Round (Math.Max (0f, opacity) * 255);
         }
 
         /// <summary>
@@ -2029,27 +2006,27 @@ namespace Majorsilence.Forms
 
             // Transparent controls should not draw a background or border
             if (behaviors.HasFlag (ControlBehaviors.Transparent)) {
-                e.Canvas.Clear ();
+                e.Render.Clear ();
                 return;
             }
 
-            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, GetEffectiveBackgroundColor ());
+            e.Render.DrawBackground (ScaledBounds, CurrentStyle, GetEffectiveBackgroundColor ());
 
             if (BackgroundImage is not null)
                 PaintBackgroundImage (e);
 
             // As for the background: upstream's frame colour for this type when the control has none of its own.
             if (Style.Border.Color is null && UpstreamDefaultBorderColor is { } frame)
-                e.Canvas.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
+                e.Render.DrawBorder (ScaledBounds, new ControlStyle (CurrentStyle) { Border = { Color = frame } });
             else
-                e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
+                e.Render.DrawBorder (ScaledBounds, CurrentStyle);
         }
 
         /// <summary>
         /// The border colour upstream gives this control when it has none of its own, where that differs
         /// from the theme's: a grid's FixedSingle frame (SystemColors.WindowFrame). Null takes the theme's.
         /// </summary>
-        internal virtual SKColor? UpstreamDefaultBorderColor => null;
+        internal virtual Color? UpstreamDefaultBorderColor => null;
 
         /// <summary>
         /// Resolves the control's effective background the way WinForms' ambient BackColor does: an
@@ -2058,16 +2035,16 @@ namespace Majorsilence.Forms
         /// window's background (WinForms ambience terminates at Form.BackColor) and only then the
         /// theme default.
         /// </summary>
-        internal SKColor GetEffectiveBackgroundColor () => EffectiveBackgroundColorFor (CurrentStyle);
+        internal Color GetEffectiveBackgroundColor () => EffectiveBackgroundColorFor (CurrentStyle);
 
         // Whether this control's background covers its back buffer opaquely, so text drawn on it can take subpixel
         // edging (BufferCanvas.Open). A transparent control, or one whose background resolves to a translucent
         // colour, leaves the buffer see-through.
         internal bool PaintsOpaqueBackground
-            => !behaviors.HasFlag (ControlBehaviors.Transparent) && GetEffectiveBackgroundColor ().Alpha == 255;
+            => !behaviors.HasFlag (ControlBehaviors.Transparent) && GetEffectiveBackgroundColor ().A == 255;
 
         // The same resolution for a given current style, so a transition can resolve both of its ends the way painting will.
-        private SKColor EffectiveBackgroundColorFor (ControlStyle current)
+        private Color EffectiveBackgroundColorFor (ControlStyle current)
         {
             // Where upstream's colour stands in for the control's own as well (see UpstreamAmbientBackColor).
             if (UpstreamAmbientBackColor is { } ambient)
@@ -2082,7 +2059,7 @@ namespace Majorsilence.Forms
             // the type default, not to this instance, so a focused button with an explicit BackColor drew the
             // default face instead.
             if (Style.BackgroundColor is { } own_back && IsFocusStyle (current))
-                return own_back;
+                return own_back.ToPaintColor ();
 
             var chain = current.TryGetBackgroundColor ();
             if (chain is not null)
@@ -2095,7 +2072,7 @@ namespace Majorsilence.Forms
             // transparent window background is an embedding artifact (HostedSurface composites over
             // its host), not an ambient color; fall through to the theme for it.
             var window = FindWindow ()?.CurrentStyle.GetBackgroundColor ();
-            if (window is { Alpha: > 0 })
+            if (window is { A: > 0 })
                 return window.Value;
 
             return Theme.BackgroundColor;
@@ -2106,13 +2083,13 @@ namespace Majorsilence.Forms
         /// from the theme's: a text or list box's white field (SystemColors.Window) once the app has
         /// chosen a font. Null takes the theme's.
         /// </summary>
-        internal virtual SKColor? UpstreamDefaultBackColor => null;
+        internal virtual Color? UpstreamDefaultBackColor => null;
 
         /// <summary>
         /// The background upstream paints this control with, and its children inherit, even where its own
         /// colour is the default one assigned explicitly: a themed TabPage's body. Null where there is none.
         /// </summary>
-        internal virtual SKColor? UpstreamAmbientBackColor => null;
+        internal virtual Color? UpstreamAmbientBackColor => null;
 
         /// <summary>
         /// Resolves the control's effective foreground the way WinForms' ambient ForeColor does: an
@@ -2122,13 +2099,13 @@ namespace Majorsilence.Forms
         /// default. Drawing resolves through here too, so what <see cref="ForeColor"/> reports and
         /// what is painted cannot disagree.
         /// </summary>
-        internal SKColor GetEffectiveForegroundColor () => EffectiveForegroundColorFor (CurrentStyle);
+        internal Color GetEffectiveForegroundColor () => EffectiveForegroundColorFor (CurrentStyle);
 
-        private SKColor EffectiveForegroundColorFor (ControlStyle current)
+        private Color EffectiveForegroundColorFor (ControlStyle current)
         {
             // As for BackColor: the control's own ForeColor outlasts focus.
             if (Style.ForegroundColor is { } own_fore && IsFocusStyle (current))
-                return own_fore;
+                return own_fore.ToPaintColor ();
 
             var chain = current.TryGetForegroundColor ();
             if (chain is not null)
@@ -2148,12 +2125,12 @@ namespace Majorsilence.Forms
         /// as the <see cref="Font"/> getter is what makes designer-fixed control widths (sized for the
         /// form's 8.25pt font in GDI) hold instead of clipping at the larger theme font.
         /// </summary>
-        internal SKTypeface GetEffectiveFont ()
+        internal RenderTypeface GetEffectiveFont ()
             => TryGetEffectiveFont () ?? Majorsilence.Forms.SystemFonts.DefaultTypeface;
 
         /// <summary>The typeface this control or its ambient chain chose, or null when nothing did and
         /// <see cref="GetEffectiveFont"/> would fall back to the default font.</summary>
-        internal SKTypeface? TryGetEffectiveFont ()
+        internal RenderTypeface? TryGetEffectiveFont ()
             => StateStyle?.Font
                 ?? Style.Font
                 ?? CurrentStyle.TryGetFont ()
@@ -3520,16 +3497,16 @@ namespace Majorsilence.Forms
         public virtual System.Drawing.Color BackColor {
             // Ambient like WinForms: with no explicit color anywhere in the style chain, the value
             // reflects the parent control's effective background.
-            get => GetEffectiveBackgroundColor ().ToDrawingColor ();
+            get => GetEffectiveBackgroundColor ();
             set {
-                var color = value.ToSKColor ();
+                var color = value.ToPaintColor ();
 
                 // Only a real change notifies -- assigning the same color again must not fire
                 // BackColorChanged (nor re-cascade it to every child).
-                if (Style.BackgroundColor == color)
+                if (Style.BackgroundPaintColor == color)
                     return;
 
-                Style.BackgroundColor = color;
+                Style.BackgroundPaintColor = color;
                 OnBackColorChanged (EventArgs.Empty);
             }
         }
@@ -3541,14 +3518,14 @@ namespace Majorsilence.Forms
         public virtual System.Drawing.Color ForeColor {
             // Ambient like WinForms: with no explicit color anywhere in the style chain, the value
             // reflects the parent control's effective foreground.
-            get => GetEffectiveForegroundColor ().ToDrawingColor ();
+            get => GetEffectiveForegroundColor ();
             set {
-                var color = value.ToSKColor ();
+                var color = value.ToPaintColor ();
 
-                if (Style.ForegroundColor == color)
+                if (Style.ForegroundPaintColor == color)
                     return;
 
-                Style.ForegroundColor = color;
+                Style.ForegroundPaintColor = color;
                 OnForeColorChanged (EventArgs.Empty);
             }
         }
@@ -3587,7 +3564,7 @@ namespace Majorsilence.Forms
                     Style.Font = null;
                     Style.FontSize = null;
                 } else {
-                    Style.Font = value.GetSKTypeface ();
+                    Style.Font = value.GetTypeface ();
 
                     // PixelSize, not SizeInPoints. Style.FontSize is in PIXELS -- Theme.FontSize is
                     // 14, which is a pixel size -- so assigning the point size drew every control's

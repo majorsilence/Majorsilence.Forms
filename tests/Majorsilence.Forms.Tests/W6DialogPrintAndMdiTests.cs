@@ -41,10 +41,10 @@ public class W6DialogPrintAndMdiTests
 
         // The page's glyph is the warning triangle and the footnote's the information disc.
         using var page_icon = PaintSurface.Render (boxes[0]);
-        Assert.True (CountIn (page_icon, MessageGlyphs.WarningColor) > 0, "no warning glyph");
+        Assert.True (CountIn (page_icon, MessageGlyphs.WarningColor.ToSKColor ()) > 0, "no warning glyph");
 
         using var note_icon = PaintSurface.Render (boxes[1]);
-        Assert.True (CountIn (note_icon, MessageGlyphs.InformationColor) > 0, "no information glyph");
+        Assert.True (CountIn (note_icon, MessageGlyphs.InformationColor.ToSKColor ()) > 0, "no information glyph");
 
         // The footnote text is shown at all now, which it never was.
         Assert.Contains (Of<Label> (form), l => l.Text == "small print");
@@ -113,8 +113,8 @@ public class W6DialogPrintAndMdiTests
         using var shielded = PaintSurface.Render (buttons[0]);
         using var plain = PaintSurface.Render (buttons[1]);
 
-        Assert.True (CountIn (shielded, MessageGlyphs.ShieldColor) > 0, "no shield on the elevating button");
-        Assert.Equal (0, CountIn (plain, MessageGlyphs.ShieldColor));
+        Assert.True (CountIn (shielded, MessageGlyphs.ShieldColor.ToSKColor ()) > 0, "no shield on the elevating button");
+        Assert.Equal (0, CountIn (plain, MessageGlyphs.ShieldColor.ToSKColor ()));
     }
 
     [Fact]

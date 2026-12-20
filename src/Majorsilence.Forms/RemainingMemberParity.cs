@@ -639,7 +639,7 @@ namespace Majorsilence.Forms
         {
             // Two null checks, not one: the args carry no Graphics outside a paint pass, and a Graphics
             // made for measurement rather than painting carries no canvas.
-            if (Graphics?.Canvas is { } canvas)
+            if (Graphics?.Render is { } canvas)
                 canvas.DrawFocusRectangle (bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }
     }
@@ -649,7 +649,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc cref="DataGridViewRowPostPaintEventArgs.DrawFocus"/>
         public void DrawFocus (Rectangle bounds, bool cellsPaintSelectionBackground)
         {
-            if (Graphics?.Canvas is { } canvas)
+            if (Graphics?.Render is { } canvas)
                 canvas.DrawFocusRectangle (bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }
     }

@@ -58,9 +58,9 @@ namespace Majorsilence.Forms.Backends
         /// image must not be modified or disposed. A backend with no bitmap cursor shows the arrow.
         /// </summary>
 #if NETSTANDARD2_0
-        void SetCustomCursor (SkiaSharp.SKBitmap image, Point hotSpot);
+        void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot);
 #else
-        void SetCustomCursor (SkiaSharp.SKBitmap image, Point hotSpot) => SetCursor (CursorType.Arrow);
+        void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot) => SetCursor (CursorType.Arrow);
 #endif
         /// <summary>Sets the window icon from PNG bytes, or clears it when null.</summary>
         void SetIcon (byte[]? iconPng);

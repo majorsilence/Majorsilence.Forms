@@ -2,7 +2,6 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Threading;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Media
 {
@@ -176,17 +175,19 @@ namespace Majorsilence.Forms.Media
             if (bitmap is null || width <= 0 || height <= 0)
                 return;
 
-            e.Canvas.Save ();
-            e.Canvas.ClipRect (new SKRect (0, 0, Width, Height));
-            e.Canvas.DrawBitmap (bitmap, new SKRect (0, 0, width, height), Fit (width, height, Width, Height, stretch), VideoFrameStore.SwapRedAndBlue);
-            e.Canvas.Restore ();
+            var canvas = e.Render;
+            var (left, top, right, bottom) = Fit (width, height, Width, Height, stretch);
+            canvas.Save ();
+            canvas.ClipRectLTRB (0, 0, Width, Height);
+            canvas.DrawVideoFrame (bitmap, width, height, left, top, right, bottom);
+            canvas.Restore ();
         }
 
-        // Where a frame of the given size lands in a control of the given size.
-        internal static SKRect Fit (int frameWidth, int frameHeight, int width, int height, VideoStretch stretch)
+        // Where a frame of the given size lands in a control of the given size, as edges.
+        internal static (float Left, float Top, float Right, float Bottom) Fit (int frameWidth, int frameHeight, int width, int height, VideoStretch stretch)
         {
             if (stretch == VideoStretch.Fill)
-                return new SKRect (0, 0, width, height);
+                return (0, 0, width, height);
 
             var horizontal = width / (float) frameWidth;
             var vertical = height / (float) frameHeight;
@@ -201,7 +202,7 @@ namespace Majorsilence.Forms.Media
             var left = (width - fitted_width) / 2;
             var top = (height - fitted_height) / 2;
 
-            return new SKRect (left, top, left + fitted_width, top + fitted_height);
+            return (left, top, left + fitted_width, top + fitted_height);
         }
 
         /// <inheritdoc/>

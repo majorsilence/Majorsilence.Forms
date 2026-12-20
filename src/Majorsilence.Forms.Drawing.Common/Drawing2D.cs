@@ -1106,6 +1106,11 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
 
         internal Matrix (SKMatrix skMatrix) => matrix = skMatrix;
 
+        // The rendering seam's matrix type (#686): the core holds transforms as Matrix3x2 and never sees SKMatrix.
+        internal Matrix (System.Numerics.Matrix3x2 value) => matrix = Majorsilence.Forms.Drawing.Rendering.RenderConvert.ToSkia (value);
+
+        internal System.Numerics.Matrix3x2 ToMatrix3x2 () => Majorsilence.Forms.Drawing.Rendering.RenderConvert.ToMatrix3x2 (matrix);
+
         internal SKMatrix ToSKMatrix () => matrix;
 
         /// <summary>Gets the matrix elements.</summary>

@@ -104,7 +104,7 @@ namespace Majorsilence.Forms.Tests
             alert.Show ();
 
             var expected = new SkiaSharp.SKColor (Color.Red.R, Color.Red.G, Color.Red.B, Color.Red.A);
-            Assert.Equal (expected, alert.Popup.Style.Border.GetColor ());
+            Assert.Equal (expected, alert.Popup.Style.Border.GetColor ().ToSKColor ());
             Assert.True (alert.Popup.Style.Border.GetWidth () > 0);
 
             alert.Close ();

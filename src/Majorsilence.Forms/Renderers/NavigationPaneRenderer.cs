@@ -1,5 +1,4 @@
-﻿using System.Drawing;
-using SkiaSharp;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers;
 
@@ -26,11 +25,11 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
         var bounds = control.LogicalToDeviceUnits (item.Bounds);
 
         if (item.Hovered && item.Enabled)
-            e.Canvas.FillRectangle (bounds, Theme.ControlLowColor);
+            e.Render.FillRectangle (bounds, Theme.ControlLowColor);
 
         // Draw focus rectangle
         if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == control.Items.IndexOf (item))
-            e.Canvas.DrawFocusRectangle (bounds, e.LogicalToDeviceUnits (1));
+            e.Render.DrawFocusRectangle (bounds, e.LogicalToDeviceUnits (1));
 
         var font_color = !item.Enabled ? Theme.ForegroundDisabledColor : Theme.ForegroundColor;
         var font = item.Selected || item.Hovered ? Theme.UIFontBold : Theme.UIFont;
@@ -43,11 +42,11 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
             Math.Max (0, bounds.Width - e.LogicalToDeviceUnits (item.Padding.Horizontal)),
             Math.Max (0, bounds.Height - e.LogicalToDeviceUnits (item.Padding.Vertical)));
 
-        e.Canvas.DrawText (item.Text, font, font_size, content, font_color, ContentAlignment.MiddleCenter);
+        e.Render.DrawText (item.Text, font, font_size, content, font_color, ContentAlignment.MiddleCenter);
 
-        if (item.ImageSK is SKBitmap image) {
+        if (item.ImageSK is Majorsilence.Forms.Drawing.Bitmap image) {
             var image_rect = content.CenterSquare (e.LogicalToDeviceUnits (20));
-            e.Canvas.DrawBitmap (image, image_rect, !item.Enabled);
+            e.Render.DrawBitmap (image, image_rect, !item.Enabled);
         }
 
         if (item.Selected) {
@@ -55,7 +54,7 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
             var highlight_padding = e.LogicalToDeviceUnits (3);
             var highlight_bounds = new Rectangle (bounds.Left - highlight_width, bounds.Top + highlight_padding, highlight_width, bounds.Height - (2 * highlight_padding));
 
-            e.Canvas.FillRectangle (highlight_bounds, Theme.AccentColor2);
+            e.Render.FillRectangle (highlight_bounds, Theme.AccentColor2);
         }
     }
 }

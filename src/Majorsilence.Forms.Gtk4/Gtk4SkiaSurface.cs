@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using SkiaSharp;
 using MF = Majorsilence.Forms;
 
 namespace Majorsilence.Forms.Gtk4
@@ -100,15 +99,15 @@ namespace Majorsilence.Forms.Gtk4
         {
             var data = surface.GetData ();
             fixed (byte* ptr = data) {
-                // Cairo ARGB32 on a little-endian host is byte-order BGRA, premultiplied — SkiaSharp's Bgra8888/Premul.
-                var info = new SKImageInfo (physW, physH, SKColorType.Bgra8888, SKAlphaType.Premul);
-                using var skSurface = SKSurface.Create (info, (IntPtr) ptr, surface.Stride);
-                if (skSurface is null)
+                // Cairo ARGB32 on a little-endian host is byte-order BGRA, premultiplied: what RenderTarget draws into.
+                using var target = Majorsilence.Forms.Drawing.Rendering.RenderTarget.OverBgra ((IntPtr) ptr, physW, physH, surface.Stride);
+                if (target is null)
                     return;
 
-                skSurface.Canvas.Clear (SKColors.Transparent);
-                owner.RenderFrame (skSurface.Canvas, physW, physH, scale);
-                skSurface.Canvas.Flush ();
+                // Transparent white, as SKColors.Transparent was; premultiplied it is all zeros either way.
+                target.Canvas.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255));
+                owner.RenderFrame (target.Canvas, physW, physH, scale);
+                target.Canvas.Flush ();
             }
         }
 

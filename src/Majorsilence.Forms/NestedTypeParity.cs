@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -100,7 +99,7 @@ namespace Majorsilence.Forms
         /// <summary>The images of an <see cref="ImageList"/>.</summary>
         public sealed class ImageCollection : Majorsilence.Forms.ImageCollection
         {
-            internal ImageCollection (SKSize imageSize) : base (imageSize) { }
+            internal ImageCollection (SizeF imageSize) : base (imageSize) { }
         }
     }
 

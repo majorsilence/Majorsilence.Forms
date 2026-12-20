@@ -4,7 +4,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using Majorsilence.Forms.Backends;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Terminal
 {
@@ -323,9 +322,10 @@ namespace Majorsilence.Forms.Terminal
                 return;
 
             var size = PixelSize;
-            using var bitmap = new SKBitmap (new SKImageInfo (size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
-            using (var canvas = new SKCanvas (bitmap)) {
-                canvas.Clear (SKColors.Black);
+            using var bitmap = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (size.Width, size.Height, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
+            using (var paint = bitmap.Open (subpixelText: false)) {
+                var canvas = paint.Render;
+                canvas.Clear (System.Drawing.Color.Black);
 
                 TerminalWindowHost[] windows;
                 lock (_shown)
@@ -341,7 +341,7 @@ namespace Majorsilence.Forms.Terminal
             }
 
             _buffer.Clear ();
-            Presenter.Encode (bitmap.GetPixelSpan (), size.Width, size.Height, bitmap.RowBytes, _buffer);
+            Presenter.Encode (bitmap.PixelBytes, size.Width, size.Height, bitmap.RowBytes, _buffer);
             if (_buffer.WrittenCount > 0) {
                 _session.Output.Write (_buffer.WrittenSpan);
                 _session.Output.Flush ();

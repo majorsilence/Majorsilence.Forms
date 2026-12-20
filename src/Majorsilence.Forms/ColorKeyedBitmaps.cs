@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -10,18 +9,18 @@ namespace Majorsilence.Forms
     /// </summary>
     internal static class ColorKeyedBitmaps
     {
-        private static readonly ConditionalWeakTable<SKBitmap, Entry> cache = new ();
+        private static readonly ConditionalWeakTable<Majorsilence.Forms.Drawing.Bitmap, Entry> cache = new ();
 
         private sealed class Entry
         {
-            internal SKColor Key;
-            internal SKBitmap? Keyed;
+            internal System.Drawing.Color Key;
+            internal Majorsilence.Forms.Drawing.Bitmap? Keyed;
         }
 
         /// <summary>The bitmap with every pixel of <paramref name="key"/> made transparent; the source itself when the key is transparent.</summary>
-        internal static SKBitmap Apply (SKBitmap source, SKColor key)
+        internal static Majorsilence.Forms.Drawing.Bitmap Apply (Majorsilence.Forms.Drawing.Bitmap source, System.Drawing.Color key)
         {
-            if (key.Alpha == 0)
+            if (key.A == 0)
                 return source;
 
             var entry = cache.GetValue (source, _ => new Entry ());
@@ -35,20 +34,9 @@ namespace Majorsilence.Forms
             return entry.Keyed;
         }
 
-        private static SKBitmap Build (SKBitmap source, SKColor key)
+        private static Majorsilence.Forms.Drawing.Bitmap Build (Majorsilence.Forms.Drawing.Bitmap source, System.Drawing.Color key)
         {
-            // Read once: each read is a call into Skia, and in a 32-bit process an inlined one costs stack
-            // until this method returns (see SkiaCalls).
-            int width = source.Width, height = source.Height;
-            var result = new SKBitmap (width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-
-            for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++) {
-                    var pixel = SkiaCalls.GetPixel (source, x, y);
-                    SkiaCalls.SetPixel (result, x, y, pixel.Red == key.Red && pixel.Green == key.Green && pixel.Blue == key.Blue ? SKColors.Transparent : pixel);
-                }
-
-            return result;
+            return Majorsilence.Forms.Drawing.Bitmap.ColorKeyed (source, key);
         }
     }
 }

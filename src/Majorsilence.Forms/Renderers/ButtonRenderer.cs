@@ -1,5 +1,4 @@
-﻿using Majorsilence.Forms.Layout;
-using SkiaSharp;
+using Majorsilence.Forms.Layout;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -18,17 +17,17 @@ namespace Majorsilence.Forms.Renderers
 
             // Draw the image
             // At its own size, clipped to the field: a 23x21 glyph on a 25x25 button shows its middle 17x17, as upstream.
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image) {
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image) {
                 var clip = layout.ImageClip;
-                e.Canvas.Save ();
-                e.Canvas.ClipRect (new SKRect (clip.Left, clip.Top, clip.Right, clip.Bottom));
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
-                e.Canvas.Restore ();
+                e.Render.Save ();
+                e.Render.ClipRect (clip);
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+                e.Render.Restore ();
             }
 
             // Draw the focus rectangle
             if (control.Selected && control.ShowFocusCues)
-                e.Canvas.DrawFocusRectangle (layout.Focus, 0);
+                e.Render.DrawFocusRectangle (layout.Focus, 0);
 
             // Draw the text (a Button always interprets the '&' mnemonic prefix).
             if (control.Text.HasValue ())
@@ -59,20 +58,20 @@ namespace Majorsilence.Forms.Renderers
             // white for the accent-filled face, which the upstream face (Button.PaintsUpstreamLook) is not.
             if (control.PaintsUpstreamLook) {
                 var colour = !control.Enabled ? control.DisabledForeColor
-                    : control.Style.ForegroundColor ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColor;
+                    : control.Style.ForegroundPaintColor ?? control.Parent?.GetEffectiveForegroundColor () ?? Theme.ForegroundColor;
 
-                e.Canvas.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
+                e.Render.DrawMnemonicText (control.Text, font, font_size, bounds, colour, alignment, null, control.AutoEllipsis, control.ShowKeyboardCues);
                 return;
             }
 
-            e.Canvas.DrawMnemonicText (control.Text, bounds, control, alignment, maxLines: null, ellipsis: control.AutoEllipsis);
+            e.Render.DrawMnemonicText (control.Text, bounds, control, alignment, maxLines: null, ellipsis: control.AutoEllipsis);
         }
 
         // A FlatStyle.System button is the native control, which draws every line a caption wraps to and places the
         // block as its alignment says, the button clipping what overflows -- a 75 x 23 "Show Emails" shows the bottom
         // of "Show" over the top of "Emails". It dropped the line that did not fit whole, as the themed (Standard)
         // adapter's TextBoxControl flag does, and showed "Show" alone.
-        private static System.Drawing.Rectangle NativeCaptionBox (string text, SKTypeface font, int fontSize, System.Drawing.Rectangle bounds, ContentAlignment alignment)
+        private static System.Drawing.Rectangle NativeCaptionBox (string text, RenderTypeface font, int fontSize, System.Drawing.Rectangle bounds, ContentAlignment alignment)
         {
             var height = (int) System.Math.Ceiling (TextMeasurer.MeasureText (Mnemonics.Strip (text), font, fontSize, new System.Drawing.Size (bounds.Width, int.MaxValue)).Height);
 
@@ -80,8 +79,8 @@ namespace Majorsilence.Forms.Renderers
                 return bounds;
 
             var top = TextMeasurer.GetVerticalAlign (alignment) switch {
-                SKTextAlign.Left => bounds.Top,
-                SKTextAlign.Right => bounds.Bottom - height,
+                RenderTextAlign.Left => bounds.Top,
+                RenderTextAlign.Right => bounds.Bottom - height,
                 _ => bounds.Top + (bounds.Height - height) / 2,
             };
 

@@ -150,7 +150,7 @@ namespace Majorsilence.Forms.Tests
             var sheet = ThemeStyleSheet.Parse ("Label { color: #102030; transition: color 1s; }");
             Assert.Single (sheet.Diagnostics, d => d.Severity == ThemeCssSeverity.Error);
             Theme.ApplyStyleSheet (sheet);
-            Assert.Equal (new SkiaSharp.SKColor (0x10, 0x20, 0x30), Label.DefaultStyle.ForegroundColor);
+            Assert.Equal (new SkiaSharp.SKColor (0x10, 0x20, 0x30), Label.DefaultStyle.ForegroundPaintColor?.ToSKColor ());
             Assert.Null (Label.DefaultStyle.GetTransition ());
         }
 

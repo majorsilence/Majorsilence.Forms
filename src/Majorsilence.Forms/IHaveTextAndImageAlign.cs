@@ -1,4 +1,3 @@
-using SkiaSharp;
 
 namespace Majorsilence.Forms;
 
@@ -9,7 +8,7 @@ interface IHaveTextAndImageAlign
     ContentAlignment TextAlign { get; set; }
     TextImageRelation TextImageRelation { get; set; }
     Majorsilence.Forms.Drawing.Image? Image { get; set; }
-    SKBitmap? ImageSK { get; }
+    Majorsilence.Forms.Drawing.Bitmap? ImageSK { get; }
     ImageList? ImageList { get; set; }
     int ImageIndex { get; set; }
     string ImageKey { get; set; }
@@ -23,7 +22,7 @@ interface IHaveTextAndImageAlign
 // default-interface-implementation support.
 static class HaveTextAndImageAlignExtensions
 {
-    public static SKBitmap? GetImage (this IHaveTextAndImageAlign? self)
+    public static Majorsilence.Forms.Drawing.Bitmap? GetImage (this IHaveTextAndImageAlign? self)
     {
         if (self is null)
             return null;

@@ -316,14 +316,14 @@ namespace Majorsilence.Forms.Tests
         {
             using var box = Box ("x");
             var editable = box.BackColor;
-            Assert.NotEqual (Theme.BackgroundColor.ToDrawingColor (), editable);   // precondition
+            Assert.NotEqual (Theme.BackgroundColor, editable);   // precondition
 
             box.ReadOnly = true;
 
-            Assert.Equal (Theme.BackgroundColor.ToDrawingColor (), box.BackColor);
+            Assert.Equal (Theme.BackgroundColor, box.BackColor);
 
             using (var bitmap = PaintSurface.Render (box, 1f))
-                Assert.Equal (Theme.BackgroundColor, bitmap.GetPixel (box.Width - 4, box.Height / 2));
+                Assert.Equal (Theme.BackgroundColor.ToSKColor (), bitmap.GetPixel (box.Width - 4, box.Height / 2));
 
             box.ReadOnly = false;
 
@@ -357,7 +357,7 @@ namespace Majorsilence.Forms.Tests
             box.Enabled = false;
 
             using (var bitmap = PaintSurface.Render (box, 1f))
-                Assert.Equal (Theme.BackgroundColor, bitmap.GetPixel (box.Width - 4, box.Height / 2));
+                Assert.Equal (Theme.BackgroundColor.ToSKColor (), bitmap.GetPixel (box.Width - 4, box.Height / 2));
 
             // ...and the colour it was given is still what it reports.
             if (own_colour)

@@ -82,8 +82,8 @@ namespace Majorsilence.Forms.Wpf
         private void SetClearColorFromBackground ()
         {
             _skia.ClearColor = Background is SolidColorBrush b
-                ? new SkiaSharp.SKColor (b.Color.R, b.Color.G, b.Color.B, b.Color.A)
-                : (SkiaSharp.SKColor?) null;
+                ? System.Drawing.Color.FromArgb (b.Color.A, b.Color.R, b.Color.G, b.Color.B)
+                : null;
         }
 
         /// <summary>Gets or sets the root Majorsilence.Forms control hosted by this presenter.</summary>
@@ -148,7 +148,7 @@ namespace Majorsilence.Forms.Wpf
         bool IWindowBackend.Topmost { get; set; }
         void IWindowBackend.SetSystemDecorations (bool useSystemDecorations) { }
         void IWindowBackend.SetCursor (CursorType cursor) => _skia.Cursor = WpfKeyInterop.ToCursor (cursor);
-        void IWindowBackend.SetCustomCursor (SkiaSharp.SKBitmap image, Point hotSpot) => _skia.Cursor = WpfKeyInterop.ToCursor (image, hotSpot);
+        void IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot) => _skia.Cursor = WpfKeyInterop.ToCursor (image, hotSpot);
         void IWindowBackend.SetIcon (byte[]? iconPng) { }
         Size IWindowBackend.MinimumSize { set { } }
         Size IWindowBackend.MaximumSize { set { } }

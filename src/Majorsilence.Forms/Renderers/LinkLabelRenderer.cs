@@ -1,6 +1,5 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -33,7 +32,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (control.Selected && control.ShowFocusCues && control.FocusLink is not null) {
                 foreach (var bounds in control.FocusLink.VisualBounds)
-                    e.Canvas.DrawFocusRectangle (bounds);
+                    e.Render.DrawFocusRectangle (bounds);
             }
         }
 
@@ -57,8 +56,8 @@ namespace Majorsilence.Forms.Renderers
 
         private static void DrawImage (LinkLabel control, PaintEventArgs e, LinkLabelTextLayout layout)
         {
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
         }
 
         private void DrawTextRuns (LinkLabel control, PaintEventArgs e, LinkLabelTextLayout layout)
@@ -66,14 +65,12 @@ namespace Majorsilence.Forms.Renderers
             EnsureLayoutCache (control);
 
             using var font = CreateFont (control);
-            var metrics = font.Metrics;
-            var line_height = (float)Math.Ceiling (metrics.Descent - metrics.Ascent + metrics.Leading);
-            var baseline_offset = -metrics.Ascent;
+            var line_height = (float)Math.Ceiling (font.Descent - font.Ascent + font.Leading);
+            var baseline_offset = -font.Ascent;
 
             var lines = BuildLines (control.Text ?? string.Empty);
             var line_rectangles = MeasureLines (font, lines, layout.TextBounds, line_height, control.TextAlign);
 
-            using var paint = new SKPaint { IsAntialias = true };
             var current_index = 0;
 
             for (var line_index = 0; line_index < lines.Count; line_index++) {
@@ -92,20 +89,20 @@ namespace Majorsilence.Forms.Renderers
                     var bounds = Rectangle.Round (new RectangleF (x, line_rect.Top, width, line_height));
 
                     if (link is not null) {
-                        paint.Color = control.ResolveLinkColor (link);
-                        e.Canvas.DrawText (character, x, baseline, SKTextAlign.Left, font, paint);
+                        var link_color = control.ResolveLinkColor (link);
+                        e.Render.DrawText (character, x, baseline, font, link_color);
 
                         if (control.ShouldUnderline (link)) {
                             var underline_offset = Math.Max (1, control.LogicalToDeviceUnits (1));
                             var underline_y = bounds.Bottom - underline_offset;
-                            e.Canvas.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, paint.Color);
+                            e.Render.DrawLine ((int)x, underline_y, (int)(x + width), underline_y, link_color);
                         }
                     } else {
-                        paint.Color = control.Enabled
-                            ? (control.Style.ForegroundColor ?? Theme.ForegroundColor)
+                        var text_color = control.Enabled
+                            ? (control.Style.ForegroundPaintColor ?? Theme.ForegroundColor)
                             : Theme.ForegroundDisabledColor;
 
-                        e.Canvas.DrawText (character, x, baseline, SKTextAlign.Left, font, paint);
+                        e.Render.DrawText (character, x, baseline, font, text_color);
                     }
 
                     x += width;
@@ -126,8 +123,7 @@ namespace Majorsilence.Forms.Renderers
             control.Links.ClearVisualBounds ();
 
             using var font = CreateFont (control);
-            var metrics = font.Metrics;
-            var line_height = (float)Math.Ceiling (metrics.Descent - metrics.Ascent + metrics.Leading);
+            var line_height = (float)Math.Ceiling (font.Descent - font.Ascent + font.Leading);
 
             var layout = LayoutTextAndImage (control);
             var lines = BuildLines (control.Text ?? string.Empty);
@@ -164,9 +160,9 @@ namespace Majorsilence.Forms.Renderers
             control.ValidateLayout ();
         }
 
-        private static SKFont CreateFont (LinkLabel control)
+        private static RenderFont CreateFont (LinkLabel control)
         {
-            return new SKFont (control.CurrentStyle.GetFont (),
+            return new RenderFont (control.CurrentStyle.GetFont (),
                 control.LogicalToDeviceUnits (control.CurrentStyle.GetFontSize ()));
         }
 
@@ -190,7 +186,7 @@ namespace Majorsilence.Forms.Renderers
         }
 
         private static List<RectangleF> MeasureLines (
-            SKFont font,
+            RenderFont font,
             List<string> lines,
             Rectangle available_bounds,
             float line_height,

@@ -56,7 +56,7 @@ namespace Majorsilence.Forms.Tests
             var panel = container.TopToolStripPanel;
 
             Assert.True (panel.Height > 0, "precondition: the panel holds the strip");
-            Assert.Equal (Theme.BackgroundColor, bitmap.GetPixel ((int) (390 * scale), (int) ((panel.Top + panel.Height / 2) * scale)));
+            Assert.Equal (Theme.BackgroundColor.ToSKColor (), bitmap.GetPixel ((int) (390 * scale), (int) ((panel.Top + panel.Height / 2) * scale)));
         }
     }
 }

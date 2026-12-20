@@ -1,5 +1,4 @@
-﻿using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms;
 
 namespace Explore
 {
@@ -91,36 +90,36 @@ namespace Explore
             switch (item?.Text) {
                 case "Default":
                     Theme.BeginUpdate ();
-                    Theme.AccentColor = new SKColor (42, 138, 208);
-                    Theme.AccentColor2 = new SKColor (16, 110, 190);
+                    Theme.AccentColor = System.Drawing.Color.FromArgb (42, 138, 208);
+                    Theme.AccentColor2 = System.Drawing.Color.FromArgb (16, 110, 190);
                     Theme.EndUpdate ();
                     break;
                 case "Green":
                     Theme.BeginUpdate ();
-                    Theme.AccentColor = new SKColor (67, 148, 103);
-                    Theme.AccentColor2 = new SKColor (33, 115, 70);
+                    Theme.AccentColor = System.Drawing.Color.FromArgb (67, 148, 103);
+                    Theme.AccentColor2 = System.Drawing.Color.FromArgb (33, 115, 70);
                     Theme.EndUpdate ();
                     break;
                 case "Orange":
                     Theme.BeginUpdate ();
-                    Theme.AccentColor = new SKColor (220, 89, 57);
-                    Theme.AccentColor2 = new SKColor (183, 71, 42);
+                    Theme.AccentColor = System.Drawing.Color.FromArgb (220, 89, 57);
+                    Theme.AccentColor2 = System.Drawing.Color.FromArgb (183, 71, 42);
                     Theme.EndUpdate ();
                     break;
                 case "Purple":
                     Theme.BeginUpdate ();
-                    Theme.AccentColor = new SKColor (163, 86, 158);
-                    Theme.AccentColor2 = new SKColor (128, 57, 123);
+                    Theme.AccentColor = System.Drawing.Color.FromArgb (163, 86, 158);
+                    Theme.AccentColor2 = System.Drawing.Color.FromArgb (128, 57, 123);
                     Theme.EndUpdate ();
                     break;
                 case "Hotdog Stand":
                     Theme.BeginUpdate ();
-                    Theme.AccentColor = new SKColor (255, 128, 128);
-                    Theme.BackgroundColor = SKColors.Yellow;
-                    Theme.ControlMidColor = SKColors.White;
-                    Theme.ControlLowColor = new SKColor (255, 0, 0);
-                    Theme.ControlHighlightLowColor = new SKColor (255, 255, 255);
-                    Theme.AccentColor2 = new SKColor (255, 0, 0);
+                    Theme.AccentColor = System.Drawing.Color.FromArgb (255, 128, 128);
+                    Theme.BackgroundColor = System.Drawing.Color.Yellow;
+                    Theme.ControlMidColor = System.Drawing.Color.White;
+                    Theme.ControlLowColor = System.Drawing.Color.FromArgb (255, 0, 0);
+                    Theme.ControlHighlightLowColor = System.Drawing.Color.FromArgb (255, 255, 255);
+                    Theme.AccentColor2 = System.Drawing.Color.FromArgb (255, 0, 0);
                     Theme.EndUpdate ();
                     break;
             }

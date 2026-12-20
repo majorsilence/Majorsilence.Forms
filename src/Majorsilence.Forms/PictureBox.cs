@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 #pragma warning disable CA1416
 
@@ -15,7 +14,7 @@ namespace Majorsilence.Forms
         private static HttpClient? client;
 
         private Majorsilence.Forms.Drawing.Image? _systemImage;
-        private SKBitmap? _skImage;
+        private Majorsilence.Forms.Drawing.Bitmap? _skImage;
         private string? image_location;
         private PictureBoxSizeMode size_mode;
 
@@ -71,7 +70,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the SKBitmap representation of the current image (for renderer use).
         /// </summary>
-        internal SKBitmap? SKImage => _skImage;
+        internal Majorsilence.Forms.Drawing.Bitmap? DisplayImage => _skImage;
 
         /// <summary>
         /// Gets or sets the path or URL of the image the PictureBox should display.
@@ -100,7 +99,7 @@ namespace Majorsilence.Forms
         public void SetImage (Majorsilence.Forms.Drawing.Bitmap bitmap) => Image = bitmap;
 
         /// <summary>Sets the image from a SKBitmap for Majorsilence.Forms usage.</summary>
-        public void SetSKImage (SKBitmap? bitmap)
+        internal void SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap? bitmap)
         {
             StopAnimate ();
             _systemImage = null;
@@ -320,7 +319,7 @@ namespace Majorsilence.Forms
         // Upstream PictureBox.GetPreferredSizeCore: the image plus SizeFromClientSize (Size.Empty) plus
         // Padding, so an auto-sized box grows to keep its border and padding outside the image instead
         // of clipping the image's right and bottom edges by them (SMP-25).
-        private Size AutoSizeFor (SKBitmap image)
+        private Size AutoSizeFor (Majorsilence.Forms.Drawing.Bitmap image)
         {
             var border = CurrentStyle.Border;
 

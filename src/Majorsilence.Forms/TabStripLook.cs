@@ -40,7 +40,7 @@ namespace Majorsilence.Forms
         public abstract bool OnStripPress (Point location);
 
         /// <summary>The typeface a font draws in.</summary>
-        protected internal static SkiaSharp.SKTypeface TypefaceOf (Drawing.Font font) => font.GetSKTypeface ();
+        protected internal static RenderTypeface TypefaceOf (Drawing.Font font) => font.GetTypeface ();
 
         /// <summary>A font's em, in logical pixels.</summary>
         protected internal static float PixelSizeOf (Drawing.Font font) => font.PixelSize;

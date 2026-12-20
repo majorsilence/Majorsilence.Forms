@@ -20,10 +20,10 @@ public class W6NoOpMethodTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 300, Height = 200 };
         var panel = new Panel { Bounds = new Rectangle (0, 0, 120, 60) };
-        panel.Style.BackgroundColor = SKColors.Red;
+        panel.Style.BackgroundPaintColor = SKColors.Red.ToDrawingColor ();
 
         var child = new Panel { Bounds = new Rectangle (10, 10, 30, 20) };
-        child.Style.BackgroundColor = SKColors.Blue;
+        child.Style.BackgroundPaintColor = SKColors.Blue.ToDrawingColor ();
         panel.Controls.Add (child);
 
         form.Controls.Add (panel);
@@ -46,7 +46,7 @@ public class W6NoOpMethodTests
         HeadlessRenderer.Use ();
         using var form = new Form { Width = 300, Height = 200 };
         var panel = new Panel { Bounds = new Rectangle (0, 0, 80, 40) };
-        panel.Style.BackgroundColor = SKColors.Lime;
+        panel.Style.BackgroundPaintColor = SKColors.Lime.ToDrawingColor ();
         form.Controls.Add (panel);
         form.Show ();
 
@@ -179,17 +179,17 @@ public class W6NoOpMethodTests
         var blue = new SKBitmap (8, 8);
         blue.Erase (SKColors.Blue);
 
-        list.Images.Add ("first", red);
-        list.Images.Add ("second", blue);
+        list.Images.Add ("first", Majorsilence.Forms.Drawing.Bitmap.Own (red));
+        list.Images.Add ("second", Majorsilence.Forms.Drawing.Bitmap.Own (blue));
 
         list.Images.SetKeyName (1, "renamed");
 
         // The image answers to the new key, keeps its index, and the old key is gone.
         Assert.True (list.Images.ContainsKey ("renamed"));
         Assert.False (list.Images.ContainsKey ("second"));
-        Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("renamed")!.GetPixel (1, 1));
-        Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetPixel (1, 1));
-        Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetPixel (1, 1));
+        Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("renamed")!.GetSKBitmap ()!.GetPixel (1, 1));
+        Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetSKBitmap ()!.GetPixel (1, 1));
+        Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (1, 1));
 
         // Upstream throws IndexOutOfRangeException here (ImageList.ImageCollection.SetKeyName).
         Assert.Throws<IndexOutOfRangeException> (() => list.Images.SetKeyName (5, "nope"));

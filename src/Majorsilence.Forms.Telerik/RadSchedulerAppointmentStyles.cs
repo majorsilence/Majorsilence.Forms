@@ -1,5 +1,5 @@
 using System.Drawing;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms.Telerik
 {
@@ -91,18 +91,15 @@ namespace Majorsilence.Forms.Telerik
         internal static bool HasStrip (int statusId) => statusId != (int)AppointmentStatus.Busy;
 
         /// <summary>Paints an appointment's block -- background, border and status strip -- and returns the area left for its text.</summary>
-        internal static Rectangle Paint (SKCanvas canvas, Rectangle bounds, Appointment appointment, int scale)
+        internal static Rectangle Paint (RenderCanvas canvas, Rectangle bounds, Appointment appointment, int scale)
         {
             var background = Background (appointment.BackgroundId);
 
             if (IsGradient (appointment.BackgroundId)) {
-                using var paint = new SKPaint {
-                    Shader = SKShader.CreateLinearGradient (new SKPoint (bounds.Left, bounds.Top), new SKPoint (bounds.Left, bounds.Bottom),
-                        [background.ToSKColor (), NoneGradientEnd.ToSKColor ()], SKShaderTileMode.Clamp),
-                };
-                canvas.DrawRect (bounds.ToSKRect (), paint);
+                canvas.FillLinearGradientLTRB (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, new PointF (bounds.Left, bounds.Top), new PointF (bounds.Left, bounds.Bottom),
+                    [background, NoneGradientEnd]);
             } else {
-                canvas.FillRectangle (bounds, background.ToSKColor ());
+                canvas.FillRectangle (bounds, background.ToPaintColor ());
             }
 
             var border = Math.Max (1, scale);
@@ -113,23 +110,23 @@ namespace Majorsilence.Forms.Telerik
 
                 if (StatusColor (appointment.StatusId) is { } status) {
                     if (appointment.StatusId == (int)AppointmentStatus.Tentative) {
-                        canvas.FillRectangle (strip, TentativeHatchBack.ToSKColor ());
+                        canvas.FillRectangle (strip, TentativeHatchBack.ToPaintColor ());
                         canvas.Save ();
-                        canvas.ClipRect (strip.ToSKRect ());
-                        using var hatch = new SKPaint { Color = status.ToSKColor (), StrokeWidth = scale, IsAntialias = true };
+                        canvas.ClipRect (strip);
+                        var hatch = new RenderStroke (scale);
                         for (var y = strip.Top - strip.Width; y < strip.Bottom; y += 4 * scale)
-                            canvas.DrawLine (strip.Left, y + strip.Width, strip.Right, y, hatch);
+                            canvas.StrokeLine (status, hatch, strip.Left, y + strip.Width, strip.Right, y, antialias: true);
                         canvas.Restore ();
                     } else {
-                        canvas.FillRectangle (strip, status.ToSKColor ());
+                        canvas.FillRectangle (strip, status.ToPaintColor ());
                     }
                 }
 
-                canvas.FillRectangle (new Rectangle (strip.Right, strip.Top, border, strip.Height), BorderColor.ToSKColor ());
+                canvas.FillRectangle (new Rectangle (strip.Right, strip.Top, border, strip.Height), BorderColor.ToPaintColor ());
                 text = Rectangle.FromLTRB (strip.Right + border, text.Top, text.Right, text.Bottom);
             }
 
-            canvas.DrawRectangle (bounds, BorderColor.ToSKColor (), border);
+            canvas.DrawRectangle (bounds, BorderColor.ToPaintColor (), border);
 
             return text;
         }

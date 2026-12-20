@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Drawing;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms;
 
@@ -16,8 +16,8 @@ public class TableLayoutCellPaintEventArgs : PaintEventArgs
     /// <summary>
     /// Initializes a new instance of the TableLayoutCellPaintEventArgs class.
     /// </summary>
-    public TableLayoutCellPaintEventArgs (SKImageInfo info, SKCanvas canvas, double scaling, Rectangle clipRectangle, Rectangle cellBounds, int column, int row)
-        : base (info, canvas, scaling)
+    internal TableLayoutCellPaintEventArgs (RenderSurfaceInfo info, RenderCanvas render, double scaling, Rectangle clipRectangle, Rectangle cellBounds, int column, int row)
+        : base (info, render, scaling)
     {
         CellBounds = cellBounds;
         Column = column;

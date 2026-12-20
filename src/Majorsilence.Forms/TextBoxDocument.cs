@@ -1,6 +1,5 @@
-﻿using System.Drawing;
-using SkiaSharp;
-using Topten.RichTextKit;
+using System.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms
 {
@@ -36,21 +35,21 @@ namespace Majorsilence.Forms
         // font. It used to be a fixed Theme.UIFont that nothing ever reassigned, so a TextBox ignored
         // its designer Font entirely: `Font = Microsoft Sans Serif 12pt Bold` laid the text out in the
         // theme's regular UI face (only the size followed the control).
-        private SKTypeface? font_override;
+        private RenderTypeface? font_override;
 
         // The typeface layout was laid out with, so a Font change -- on the box or on an
         // ancestor it inherits from -- rebuilds the layout instead of reusing the stale one.
-        private SKTypeface? layout_font;
+        private RenderTypeface? layout_font;
 
         // Whether layout holds the placeholder: it comes and goes with focus (TXT-27), which
         // changes nothing else the layout is keyed on.
         private bool layout_placeholder;
 
-        private SKTypeface font => font_override ?? textbox.GetEffectiveFont ();
-        private TextAlignment alignment = TextAlignment.Left;
+        private RenderTypeface font => font_override ?? textbox.GetEffectiveFont ();
+        private RenderTextAlignment alignment = RenderTextAlignment.Left;
         // null until set: the theme's colour, read when used so a later theme or a ThemeScope applies
-        private SKColor? placeholder_font_color;
-        private SKColor? selection_color;
+        private Color? placeholder_font_color;
+        private Color? selection_color;
 
         private static readonly string[] invalid_singleline_characters = ["\r", "\n"];
 
@@ -64,7 +63,7 @@ namespace Majorsilence.Forms
             width = textbox.PaddedClientRectangle.Width;
         }
 
-        public TextAlignment Alignment {
+        public RenderTextAlignment Alignment {
             get => alignment;
             set {
                 if (alignment != value) {
@@ -351,7 +350,7 @@ namespace Majorsilence.Forms
             }
         }
 
-        public SKTypeface Font {
+        public RenderTypeface Font {
             get => font;
             set {
                 if (font_override != value) {
@@ -380,7 +379,7 @@ namespace Majorsilence.Forms
         public TextSelection GetTextSelection ()
             => new TextSelection (selection_start < 0 ? selection_start : CodePointFromCharIndex (selection_start),
                                   selection_end < 0 ? selection_end : CodePointFromCharIndex (selection_end), SelectionColor) {
-                TextColor = selection_color is null && FieldUpstreamLook.Applies ? SystemColors.HighlightText.ToSKColor () : null,
+                TextColor = selection_color is null && FieldUpstreamLook.Applies ? SystemColors.HighlightText : null,
             };
 
         /// <summary>
@@ -444,7 +443,7 @@ namespace Majorsilence.Forms
         /// The whole text as one <c>TextBlock</c>. The box itself works from <see cref="GetLayout"/>, which does not build this
         /// for a document of paragraphs, so it is laid out here once for whoever asks, and again after the next change.
         /// </summary>
-        public TextBlock GetTextBlock ()
+        public RenderTextBlock GetTextBlock ()
         {
             var current = GetLayout ();
 
@@ -464,7 +463,7 @@ namespace Majorsilence.Forms
         }
 
         // The size the text is laid out in and the colour it is laid out in.
-        private (Size MaxSize, SKColor Color) LayoutParameters ()
+        private (Size MaxSize, Color Color) LayoutParameters ()
         {
             // A single line normally lays out in an unbounded width, so long text scrolls sideways
             // instead of wrapping. Centre/right alignment needs a real right edge to measure from --
@@ -479,7 +478,7 @@ namespace Majorsilence.Forms
             // log view or a code view uses, does not (TXT-11).
             // The right edge they align to keeps a margin, as the native edit control's does on both sides:
             // right-aligned text (a currency field) ran up against the border.
-            var unbounded = alignment == TextAlignment.Left ? TextMeasurer.MaxSize
+            var unbounded = alignment == RenderTextAlignment.Left ? TextMeasurer.MaxSize
                           : new Size (Math.Max (width - textbox.LogicalToDeviceUnits (RightMargin), 1), int.MaxValue);
             var max_size = multiline && !textbox.WordWrap ? unbounded
                          : multiline ? new Size (width, int.MaxValue)
@@ -513,54 +512,21 @@ namespace Majorsilence.Forms
         // Builds a TextBlock from multiple styled runs, instead of TextMeasurer's single-style cache (per-instance colorizer
         // output isn't safe to share across controls/keys the way the plain-text cache is). The spans are those of this text,
         // in order and inside it (see ColorizerSpans); the gaps between them take the default style.
-        private TextBlock LayOutColorized (string text, IReadOnlyList<TextSpanStyle> spans, Size max_size, SKColor defaultColor)
+        private RenderTextBlock LayOutColorized (string text, IReadOnlyList<TextSpanStyle> spans, Size max_size, Color defaultColor)
         {
-            var tb = TextBlockAppender.CreateBlock (text.Length);
-            tb.MaxWidth = max_size.Width;
-            tb.MaxHeight = max_size.Height == int.MaxValue ? (int?)null : max_size.Height;
-            tb.Alignment = alignment;
-            tb.MaxLines = MaxLines;
+            var runs = new RenderTextRun[spans.Count];
 
-            // A colorized document is thousands of runs, which RichTextKit lays out in quadratic time unless they
-            // are appended through this (#683).
-            var appender = new TextBlockAppender (tb, text);
-
-            var defaultStyle = new Style { FontFamily = font.FamilyName, FontSize = textbox.CurrentFontSize, TextColor = defaultColor, FontWeight = font.FontWeight, LetterSpacing = TextMeasurer.GdiBoldSpacing (font, textbox.CurrentFontSize) };
-            var next = 0;
-
-            foreach (var span in spans) {
-                if (span.Start > next)
-                    appender.Add (text.AsSpan (next, span.Start - next), defaultStyle);
-
-                var spanStyle = new Style {
-                    FontFamily = font.FamilyName,
-                    FontSize = textbox.CurrentFontSize,
-                    TextColor = span.Color,
-                    FontWeight = span.Bold ? (int)SkiaSharp.SKFontStyleWeight.Bold : font.FontWeight,
-                    Underline = span.Underline ? UnderlineStyle.Solid : UnderlineStyle.None,
-                    // Italic and a run background are what RichTextBox.SelectionItalic and
-                    // SelectionBackColor need to reach the paint (TXT-17); a transparent BackColor is
-                    // the "unset" value and paints nothing.
-                    FontItalic = span.Italic,
-                    BackgroundColor = span.BackColor,
-                    // CharOffset: superscript above the baseline, subscript below (W6 mechanisms).
-                    FontVariant = span.CharOffset > 0 ? FontVariant.SuperScript
-                                : span.CharOffset < 0 ? FontVariant.SubScript
-                                : FontVariant.Normal,
-                };
-                appender.Add (text.AsSpan (span.Start, span.Length), spanStyle);
-                next = span.Start + span.Length;
+            for (var i = 0; i < runs.Length; i++) {
+                var span = spans[i];
+                runs[i] = new RenderTextRun (span.Start, span.Length, span.Color, span.Bold, span.Underline, span.Italic, span.BackColor, span.CharOffset);
             }
 
-            if (next < text.Length)
-                appender.Add (text.AsSpan (next), defaultStyle);
-
-            return tb;
+            return TextLayoutEngine.LayOutRuns (text, font, textbox.CurrentFontSize, max_size, alignment, MaxLines, defaultColor, runs);
         }
 
         /// <summary>
         /// Discards the cached text layout so it is rebuilt on the next paint. The foreground colour is
-        /// baked into the cached <see cref="TextBlock"/>, so this must be called when the colour changes
+        /// baked into the cached <see cref="RenderTextBlock"/>, so this must be called when the colour changes
         /// out-of-band (e.g. a theme change) for the new colour to take effect without a text edit.
         /// </summary>
         internal void InvalidateTextBlock () => layout = null;
@@ -778,7 +744,7 @@ namespace Majorsilence.Forms
                         new_index = laid_out.IndexMap.ToUtf16 (laid_out.FirstStop);
                     // Home - Go to the beginning of the current line
                     else if (end)
-                        new_index = GetCharIndexFromPosition (0, current_caret.CaretRectangle.MidY);
+                        new_index = GetCharIndexFromPosition (0, current_caret.CaretMidY);
                     // Ctrl-Left - Go left one word
                     else if (wholeWord)
                         new_index = TextMeasurer.FindNextSeparator (text, cursor_index, false);
@@ -792,7 +758,7 @@ namespace Majorsilence.Forms
 
                     // Multiline - Go up one line
                     if (multiline)
-                        new_index = GetCharIndexFromPosition ((int)current_caret.CaretXCoord, (int)current_caret.CaretRectangle.MidY - textbox.CurrentFontSize);
+                        new_index = GetCharIndexFromPosition ((int)current_caret.CaretXCoord, (int)current_caret.CaretMidY - textbox.CurrentFontSize);
                     // Single line - Go left one character
                     else
                         new_index = StepCaret (laid_out, -1);
@@ -806,7 +772,7 @@ namespace Majorsilence.Forms
                         new_index = laid_out.IndexMap.ToUtf16 (laid_out.LastStop);
                     // End - Go to the end of the current line
                     else if (end)
-                        new_index = GetCharIndexFromPosition (int.MaxValue, current_caret.CaretRectangle.MidY);
+                        new_index = GetCharIndexFromPosition (int.MaxValue, current_caret.CaretMidY);
                     // Ctrl-Right - Go right one word
                     else if (wholeWord)
                         new_index = TextMeasurer.FindNextSeparator (text, cursor_index, true);
@@ -820,7 +786,7 @@ namespace Majorsilence.Forms
 
                     // Multiline - Go down one line
                     if (multiline)
-                        new_index = GetCharIndexFromPosition ((int)current_caret.CaretXCoord, (int)current_caret.CaretRectangle.MidY + textbox.CurrentFontSize);
+                        new_index = GetCharIndexFromPosition ((int)current_caret.CaretXCoord, (int)current_caret.CaretMidY + textbox.CurrentFontSize);
                     // Single line - Go left one character
                     else
                         new_index = StepCaret (laid_out, 1);
@@ -874,7 +840,7 @@ namespace Majorsilence.Forms
             }
         }
 
-        public SKColor PlaceholderFontColor {
+        public Color PlaceholderFontColor {
             get => placeholder_font_color ?? Theme.ForegroundDisabledColor;
             set {
                 if (placeholder_font_color != value) {
@@ -919,8 +885,8 @@ namespace Majorsilence.Forms
 
         // Under the upstream look (an app that chose its font) a box selects as upstream's edit control does: Highlight
         // behind HighlightText. It was the theme's pale blue behind the text's own colour.
-        public SKColor SelectionColor {
-            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToSKColor () : Theme.TextSelectionBackgroundColor);
+        public Color SelectionColor {
+            get => selection_color ?? (FieldUpstreamLook.Applies ? SystemColors.Highlight.ToPaintColor () : Theme.TextSelectionBackgroundColor);
             set {
                 if (selection_color != value) {
                     selection_color = value;

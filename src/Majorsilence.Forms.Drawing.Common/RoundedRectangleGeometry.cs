@@ -37,6 +37,18 @@ namespace Majorsilence.Forms.Drawing.Drawing2D
             return Build (rect, topLeft, topRight, bottomRight, bottomLeft);
         }
 
+        /// <summary>Throws as <see cref="Create(RectangleF, float)"/> would, without building anything: for a caller with no surface.</summary>
+        public static void Validate (float radius) => ValidateRadius (radius, nameof (radius));
+
+        /// <summary>Throws as <see cref="Create(RectangleF, float, float, float, float)"/> would, without building anything.</summary>
+        public static void Validate (float topLeft, float topRight, float bottomRight, float bottomLeft)
+        {
+            ValidateRadius (topLeft, nameof (topLeft));
+            ValidateRadius (topRight, nameof (topRight));
+            ValidateRadius (bottomRight, nameof (bottomRight));
+            ValidateRadius (bottomLeft, nameof (bottomLeft));
+        }
+
         private static SKRoundRect Build (RectangleF rect, float topLeft, float topRight, float bottomRight, float bottomLeft)
         {
             var rounded = new SKRoundRect ();

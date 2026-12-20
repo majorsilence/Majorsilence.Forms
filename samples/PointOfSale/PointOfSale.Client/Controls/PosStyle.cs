@@ -1,5 +1,6 @@
 using Majorsilence.Forms;
-using SkiaSharp;
+using Majorsilence.Forms.Skia;
+using Color = System.Drawing.Color;
 
 namespace PointOfSale.Client.Controls;
 
@@ -19,7 +20,7 @@ public static class PosStyle
     /// <summary>Bold section/screen heading, e.g. "Checkout", "Point of Sale — Sign In".</summary>
     public static void Heading(Control control, int fontSize = 34)
     {
-        control.Style.Font = Theme.UIFontBold;
+        control.Style.Font = ThemeSkia.UIFontBold;
         control.Style.FontSize = fontSize;
         // Label.DefaultSize is a fixed 23px tall, and changing Style.FontSize never triggers a
         // re-layout (only Text/Multiline/etc. do) — without an explicit Height a heading this
@@ -36,7 +37,7 @@ public static class PosStyle
     {
         control.Style.BackgroundColor = Theme.ControlMidColor;
         control.Style.ForegroundColor = Theme.AccentColor;
-        control.Style.Font = Theme.UIFontBold;
+        control.Style.Font = ThemeSkia.UIFontBold;
         control.Style.FontSize = fontSize;
         control.Style.Border.Width = 2;
         control.Style.Border.Color = Theme.BorderHighColor;
@@ -45,11 +46,11 @@ public static class PosStyle
 
     /// <summary>Primary "go" action — Log In, Tender/Pay, Add to Cart. Filled green.</summary>
     public static void PrimaryButton(Control control, int fontSize = 26) =>
-        ApplyButtonStyle(control, Theme.AccentColor2, SKColors.White, fontSize);
+        ApplyButtonStyle(control, Theme.AccentColor2, Color.White, fontSize);
 
     /// <summary>Manager-gated / destructive action — Remove Line, Void. Filled amber-orange.</summary>
     public static void CautionButton(Control control, int fontSize = 24) =>
-        ApplyButtonStyle(control, Theme.ControlHighlightMidColor, SKColors.White, fontSize);
+        ApplyButtonStyle(control, Theme.ControlHighlightMidColor, Color.White, fontSize);
 
     /// <summary>
     /// A plain/neutral action — Search, Edit, Cancel. Same bold weight and size as the accent
@@ -68,38 +69,38 @@ public static class PosStyle
     }
 
     /// <summary>A keypad/tile-style button — same background normal and hovered except brightness.</summary>
-    public static void Tile(Control control, SKColor background, int fontSize)
+    public static void Tile(Control control, Color background, int fontSize)
     {
-        control.Style.Font = Theme.UIFontBold;
+        control.Style.Font = ThemeSkia.UIFontBold;
         control.Style.FontSize = fontSize;
         control.Style.BackgroundColor = background;
         control.Style.Border.Radius = 8;
 
-        control.StyleHover.Font = Theme.UIFontBold;
+        control.StyleHover.Font = ThemeSkia.UIFontBold;
         control.StyleHover.FontSize = fontSize;
         control.StyleHover.BackgroundColor = Lighten(background, 24);
         control.StyleHover.ForegroundColor = Theme.ForegroundColor;
         control.StyleHover.Border.Radius = 8;
     }
 
-    private static void ApplyButtonStyle(Control control, SKColor background, SKColor foreground, int fontSize)
+    private static void ApplyButtonStyle(Control control, Color background, Color foreground, int fontSize)
     {
         control.Style.BackgroundColor = background;
         control.Style.ForegroundColor = foreground;
-        control.Style.Font = Theme.UIFontBold;
+        control.Style.Font = ThemeSkia.UIFontBold;
         control.Style.FontSize = fontSize;
         control.Style.Border.Radius = 6;
 
         control.StyleHover.BackgroundColor = Lighten(background, 24);
         control.StyleHover.ForegroundColor = foreground;
-        control.StyleHover.Font = Theme.UIFontBold;
+        control.StyleHover.Font = ThemeSkia.UIFontBold;
         control.StyleHover.FontSize = fontSize;
         control.StyleHover.Border.Radius = 6;
     }
 
-    private static SKColor Lighten(SKColor color, byte amount) => new(
-        (byte)Math.Min(255, color.Red + amount),
-        (byte)Math.Min(255, color.Green + amount),
-        (byte)Math.Min(255, color.Blue + amount),
-        color.Alpha);
+    private static Color Lighten(Color color, byte amount) => Color.FromArgb(
+        color.A,
+        Math.Min(255, color.R + amount),
+        Math.Min(255, color.G + amount),
+        Math.Min(255, color.B + amount));
 }

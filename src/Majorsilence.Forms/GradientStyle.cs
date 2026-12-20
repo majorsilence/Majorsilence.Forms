@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
+using System.Drawing;
 
 namespace Majorsilence.Forms
 {
@@ -33,14 +34,14 @@ namespace Majorsilence.Forms
 
         internal readonly struct Stop
         {
-            public Stop (SKColor color, double position, StopUnit unit)
+            public Stop (System.Drawing.Color color, double position, StopUnit unit)
             {
                 Color = color;
                 Position = position;
                 Unit = unit;
             }
 
-            public SKColor Color { get; }
+            public System.Drawing.Color Color { get; }
             public double Position { get; }
             public StopUnit Unit { get; }
         }
@@ -112,8 +113,8 @@ namespace Majorsilence.Forms
 
         // ---- geometry ---------------------------------------------------------------------------------
 
-        /// <summary>Makes the Skia shader that paints this gradient over <paramref name="box"/>, or null for an empty box.</summary>
-        internal SKShader? CreateShader (SKRect box)
+        /// <summary>Makes the shader that paints this gradient over <paramref name="box"/>, or null for an empty box.</summary>
+        internal RenderShader? CreateShader (RectangleF box)
         {
             if (box.Width <= 0 || box.Height <= 0)
                 return null;
@@ -125,7 +126,7 @@ namespace Majorsilence.Forms
             };
         }
 
-        private SKShader LinearShader (SKRect box)
+        private RenderShader LinearShader (RectangleF box)
         {
             double w = box.Width, h = box.Height;
             var angle = Angle;
@@ -146,47 +147,43 @@ namespace Majorsilence.Forms
             var dy = -Math.Cos (radians);
             var length = Math.Abs (w * Math.Sin (radians)) + Math.Abs (h * Math.Cos (radians));
 
-            var cx = box.MidX;
-            var cy = box.MidY;
-            var start = new SKPoint ((float) (cx - dx * length / 2), (float) (cy - dy * length / 2));
+            // SKRect's MidX and MidY, which this was written against.
+            var cx = box.Left + box.Width / 2;
+            var cy = box.Top + box.Height / 2;
+            var start = new PointF ((float) (cx - dx * length / 2), (float) (cy - dy * length / 2));
 
-            var (colors, positions, first, last) = Resolve (length);
-            var from = new SKPoint ((float) (start.X + dx * first * length), (float) (start.Y + dy * first * length));
-            var to = new SKPoint ((float) (start.X + dx * last * length), (float) (start.Y + dy * last * length));
+            var (stops, first, last) = Resolve (length);
+            var from = new PointF ((float) (start.X + dx * first * length), (float) (start.Y + dy * first * length));
+            var to = new PointF ((float) (start.X + dx * last * length), (float) (start.Y + dy * last * length));
 
             if (from == to)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return RenderShader.Solid (stops.Last);
 
-            return SKShader.CreateLinearGradient (from, to, colors, positions, Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp);
+            return RenderShader.Linear (from, to, stops, Repeating);
         }
 
-        private SKShader RadialShader (SKRect box)
+        private RenderShader RadialShader (RectangleF box)
         {
             var cx = X.Resolve (box.Left, box.Width);
             var cy = Y.Resolve (box.Top, box.Height);
             var (rx, ry) = Radii (box, cx, cy);
 
             if (rx <= 0 || ry <= 0)
-                return SKShader.CreateColor (Stops[Stops.Count - 1].Color);
+                return RenderShader.Solid (Stops[Stops.Count - 1].Color);
 
-            var (colors, positions, first, last) = Resolve (rx);
+            var (stops, first, last) = Resolve (rx);
             var inner = (float) (first * rx);
             var outer = (float) (last * rx);
 
             if (outer <= inner)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return RenderShader.Solid (stops.Last);
 
             // An ellipse is a circle of radius rx, squashed vertically by ry/rx about the centre.
-            var matrix = SKMatrix.CreateScale (1, ry / rx, cx, cy);
-            var mode = Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp;
-
-            return inner > 0
-                ? SKShader.CreateTwoPointConicalGradient (new SKPoint (cx, cy), inner, new SKPoint (cx, cy), outer, colors, positions, mode, matrix)
-                : SKShader.CreateRadialGradient (new SKPoint (cx, cy), outer, colors, positions, mode, matrix);
+            return RenderShader.Radial (cx, cy, inner, outer, ry / rx, stops, Repeating);
         }
 
         // The ending shape's radii, by CSS Images 3's sizing rules (radial-gradient(): "<radial-size>").
-        private (float Rx, float Ry) Radii (SKRect box, float cx, float cy)
+        private (float Rx, float Ry) Radii (RectangleF box, float cx, float cy)
         {
             var left = cx - box.Left;
             var right = box.Right - cx;
@@ -231,28 +228,27 @@ namespace Majorsilence.Forms
             static (float, float) Same (float r) => (r, r);
         }
 
-        private SKShader ConicShader (SKRect box)
+        private RenderShader ConicShader (RectangleF box)
         {
             var cx = X.Resolve (box.Left, box.Width);
             var cy = Y.Resolve (box.Top, box.Height);
-            var (colors, positions, first, last) = Resolve (360);
+            var (stops, first, last) = Resolve (360);
 
             // CSS's 0deg points up and Skia's sweep starts pointing right; both go clockwise. Skia wants its sweep inside 0..360, so
             // the start is a rotation and the sweep runs from 0 for the span the stops cover.
             var sweep = (float) ((last - first) * 360);
 
             if (sweep <= 0)
-                return SKShader.CreateColor (colors[colors.Length - 1]);
+                return RenderShader.Solid (stops.Last);
 
-            var rotation = SKMatrix.CreateRotationDegrees ((float) (From - 90 + first * 360), cx, cy);
-            return SKShader.CreateSweepGradient (new SKPoint (cx, cy), colors, positions, Repeating ? SKShaderTileMode.Repeat : SKShaderTileMode.Clamp, 0, sweep, rotation);
+            return RenderShader.Sweep (cx, cy, stops, Repeating, sweep, (float) (From - 90 + first * 360));
         }
 
         // Resolves the stops along a gradient line `length` long (pixels, or degrees for a conic) by CSS's fix-up rules: a missing
         // first or last position is the start or end, a position before an earlier one moves up to it, and the positions in between
-        // spread evenly. Returns Skia's colours and 0..1 positions over the span the stops cover, and where that span starts and ends
+        // spread evenly. Returns the stops at 0..1 positions over the span the stops cover, and where that span starts and ends
         // as fractions of the line, so a repeating gradient repeats exactly that span.
-        private (SKColor[] Colors, float[] Positions, double First, double Last) Resolve (double length)
+        private (RenderGradientStops Stops, double First, double Last) Resolve (double length)
         {
             var count = Stops.Count;
             var at = new double?[count];
@@ -297,8 +293,7 @@ namespace Majorsilence.Forms
             var last = at[count - 1]!.Value;
             var span = last - first;
 
-            var colors = new List<SKColor> (count + 2);
-            var positions = new List<float> (count + 2);
+            var stops = new RenderGradientStops (count + 2);
 
             for (var i = 0; i < count; i++) {
                 var position = span > 0 ? (float) ((at[i]!.Value - first) / span) : 0f;
@@ -306,26 +301,22 @@ namespace Majorsilence.Forms
 
                 // CSS interpolates in premultiplied colour and Skia does not, so a fully transparent stop takes its neighbours'
                 // colour (at zero alpha) on each side: fading to 'transparent' then fades the colour out instead of through black.
-                if (color.Alpha == 0) {
-                    var before = i > 0 ? Stops[i - 1].Color.WithAlpha (0) : (SKColor?) null;
-                    var after = i < count - 1 ? Stops[i + 1].Color.WithAlpha (0) : (SKColor?) null;
+                if (color.A == 0) {
+                    var before = i > 0 ? Stops[i - 1].Color.WithAlpha (0) : (System.Drawing.Color?) null;
+                    var after = i < count - 1 ? Stops[i + 1].Color.WithAlpha (0) : (System.Drawing.Color?) null;
 
-                    colors.Add (before ?? after ?? color);
-                    positions.Add (position);
+                    stops.Add (before ?? after ?? color, position);
 
-                    if (before is not null && after is not null && before != after) {
-                        colors.Add (after.Value);
-                        positions.Add (position);
-                    }
+                    if (before is not null && after is not null && before != after)
+                        stops.Add (after.Value, position);
 
                     continue;
                 }
 
-                colors.Add (color);
-                positions.Add (position);
+                stops.Add (color, position);
             }
 
-            return (colors.ToArray (), positions.ToArray (), first, span > 0 ? last : first + 1);
+            return (stops, first, span > 0 ? last : first + 1);
         }
     }
 }

@@ -441,7 +441,7 @@ namespace Majorsilence.Forms
                 using var recorder = new SKPictureRecorder ();
                 var canvas = recorder.BeginRecording (new SKRect (0, 0, physW, physH));
                 canvas.Clear (SKColors.Transparent);
-                _owner.RenderFrame (canvas, physW, physH, scaling);
+                _owner.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), physW, physH, scaling);
                 picture = recorder.EndRecording ();
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[CF] SingleViewHost RecordFrame error: {ex.Message}");
@@ -1137,7 +1137,7 @@ namespace Majorsilence.Forms
 
         // The browser, Android and iOS heads: a touch screen has no pointer image to replace, and the browser
         // canvas takes only CSS cursor names, so a cursor loaded from .cur/.ico data shows the arrow (SVC-38).
-        void IWindowBackend.SetCustomCursor (SKBitmap image, System.Drawing.Point hotSpot) => Cursor = MapCursor (CursorType.Arrow);
+        void IWindowBackend.SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot) => Cursor = MapCursor (CursorType.Arrow);
 
         // Avalonia's handler casts the args to this exact type; a bare RoutedEventArgs throws InvalidCastException out
         // of the event route (it was swallowed in SetTextInputActive, which is why the keyboard came up only

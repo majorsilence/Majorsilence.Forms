@@ -8,7 +8,7 @@ namespace Majorsilence.Forms.Renderers
     public class GroupBoxRenderer : Renderer<GroupBox>
     {
         // The Windows 11 theme's group box frame, as measured from upstream.
-        internal static readonly SkiaSharp.SKColor UpstreamFrameColor = new SkiaSharp.SKColor (0xDC, 0xDC, 0xDC);
+        internal static readonly System.Drawing.Color UpstreamFrameColor = System.Drawing.Color.FromArgb (0xDC, 0xDC, 0xDC);
 
         /// <inheritdoc/>
         protected override void Render (GroupBox control, PaintEventArgs e)
@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Renderers
             // A ported WinForms app (one that chose its font) gets the themed frame upstream draws under
             // Windows 11's visual styles: one pale line, no etched highlight. Flat keeps its own line.
             var themed = ControlPaint.UsesUpstreamGlyphs && control.FlatStyle != FlatStyle.Flat;
-            e.Canvas.DrawRectangle (border, themed ? UpstreamFrameColor : Theme.BorderLowColor);
+            e.Render.DrawRectangle (border, themed ? UpstreamFrameColor : Theme.BorderLowColor);
 
             // FlatStyle (W6 mechanisms): the etched frame is the dark line with a highlight line one
             // pixel inside it, as GroupBoxRenderer upstream draws for every style but Flat.
@@ -38,7 +38,7 @@ namespace Majorsilence.Forms.Renderers
                 var inner = new Rectangle (border.X + 1, border.Y + 1, border.Width - 2, border.Height - 2);
 
                 if (inner.Width > 0 && inner.Height > 0)
-                    e.Canvas.DrawRectangle (inner, Theme.ControlHighColor);
+                    e.Render.DrawRectangle (inner, Theme.ControlHighColor);
             }
 
             if (!string.IsNullOrEmpty (control.Text)) {
@@ -47,11 +47,11 @@ namespace Majorsilence.Forms.Renderers
                 var text_x = bounds.X + 10;
 
                 // Clear border behind title
-                e.Canvas.FillRectangle (text_x - 2, bounds.Y, text_width + 4, title_height, control.GetEffectiveBackgroundColor ());
+                e.Render.FillRectangle (text_x - 2, bounds.Y, text_width + 4, title_height, control.GetEffectiveBackgroundColor ());
 
                 var text_bounds = new Rectangle (text_x, bounds.Y, text_width, title_height);
                 // A GroupBox caption interprets the '&' mnemonic prefix.
-                e.Canvas.DrawMnemonicText (control.Text, font, font_size, text_bounds,
+                e.Render.DrawMnemonicText (control.Text, font, font_size, text_bounds,
                     control.Enabled ? control.GetEffectiveForegroundColor () : control.DisabledForeColor,
                     ContentAlignment.MiddleLeft, maxLines: 1, ellipsis: false, underline: control.ShowKeyboardCues);
             }

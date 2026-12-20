@@ -1,6 +1,5 @@
 ﻿using System.Drawing;
 using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -15,8 +14,8 @@ namespace Majorsilence.Forms.Renderers
             var layout = TextImageLayoutEngine.Layout (control);
 
             // Draw the image
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
 
             // Draw the text. A Label interprets the '&' mnemonic prefix only when UseMnemonic is set
             // (the default); with it off the text -- including any ampersand -- is drawn literally.
@@ -47,9 +46,9 @@ namespace Majorsilence.Forms.Renderers
                     (text_bounds, text_align) = SkiaTextExtensions.WholeLineBox (control, control.Text, text_bounds, text_align);
 
                 if (control.UseMnemonic)
-                    e.Canvas.DrawMnemonicText (control.Text, text_bounds, control, text_align, maxLines: control.Multiline ? null : 1, ellipsis: control.AutoEllipsis);
+                    e.Render.DrawMnemonicText (control.Text, text_bounds, control, text_align, maxLines: control.Multiline ? null : 1, ellipsis: control.AutoEllipsis);
                 else
-                    e.Canvas.DrawText (control.Text, text_bounds, control, text_align, maxLines: control.Multiline ? null : 1, ellipsis: control.AutoEllipsis);
+                    e.Render.DrawText (control.Text, text_bounds, control, text_align, maxLines: control.Multiline ? null : 1, ellipsis: control.AutoEllipsis);
             }
         }
     }

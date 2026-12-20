@@ -44,7 +44,7 @@ internal static class PaintSurface
         var bitmap = new SKBitmap (info);
 
         using (var canvas = new SKCanvas (bitmap)) {
-            var args = new PaintEventArgs (info, canvas, scaling);
+            var args = new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), scaling);
 
             control.RaisePaintBackground (args);
             control.RaisePaint (args);

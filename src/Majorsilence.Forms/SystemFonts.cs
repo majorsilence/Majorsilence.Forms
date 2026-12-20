@@ -1,4 +1,3 @@
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -25,7 +24,7 @@ namespace Majorsilence.Forms
         // a pixel taller at 9pt: an app that adopted SystemFonts.MessageBoxFont (ReportDesigner does) got
         // 16px list rows where WinForms' are 15. Emoji still draw: text falls back per character.
         private static readonly string system_font_family =
-            OperatingSystemCompat.IsWindows () && SKTypeface.FromFamilyName ("Segoe UI") is { FamilyName: "Segoe UI" }
+            OperatingSystemCompat.IsWindows () && RenderTypeface.FromFamilyName ("Segoe UI") is { FamilyName: "Segoe UI" }
                 ? "Segoe UI"
                 : Theme.UIFont.FamilyName;
 
@@ -73,6 +72,7 @@ namespace Majorsilence.Forms
         {
             var was_ported = _defaultFontOverride is not null;
             _defaultFontOverride = font;
+            Majorsilence.Forms.Drawing.Rendering.GdiTextLayout.Applies = font is not null;
 
             // Text laid out before is on the other grid (GdiTextLayout): drop it rather than draw a ported app's
             // captions at the theme's widths, or the reverse.
@@ -91,7 +91,7 @@ namespace Majorsilence.Forms
         // one upstream sets apart is DialogFont, which System.Drawing.SystemFonts maps to the shell dialog
         // font, Tahoma 8pt, whenever the system is not DBCS (real GDI+ on Windows 11 reports exactly that).
         private static readonly bool dialog_font_is_tahoma =
-            OperatingSystemCompat.IsWindows () && SKTypeface.FromFamilyName ("Tahoma") is { FamilyName: "Tahoma" };
+            OperatingSystemCompat.IsWindows () && RenderTypeface.FromFamilyName ("Tahoma") is { FamilyName: "Tahoma" };
 
         /// <summary>Gets the dialog box font.</summary>
         /// <remarks>Tahoma 8pt on Windows, as in WinForms, where it is the one system font that differs from the rest;
@@ -121,14 +121,14 @@ namespace Majorsilence.Forms
         // Lazily built once: SKTypeface.FromFamilyName involves a font-manager lookup, and
         // GetEffectiveFont() (Control.cs) calls this on every ambient-font resolution that
         // reaches the root of the parent chain.
-        private static readonly SKTypeface _defaultTypeface =
-            Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (_defaultFontFamily, SKFontStyle.Normal);
+        private static readonly RenderTypeface _defaultTypeface =
+            RenderTypeface.Substitute (_defaultFontFamily);
 
         /// <summary>Gets the default font as an SKTypeface (for internal Majorsilence.Forms use).</summary>
         /// <remarks>The font chosen with Application.SetDefaultFont when there is one. This returned the
         /// built-in face regardless, so Control.Font reported the app's default while every control that
         /// draws through GetEffectiveFont (TreeView, ListView, ...) still drew in the system font.</remarks>
-        internal static SKTypeface DefaultTypeface => _defaultFontOverride?.GetSKTypeface () ?? _defaultTypeface;
+        internal static RenderTypeface DefaultTypeface => _defaultFontOverride?.GetTypeface () ?? _defaultTypeface;
 
         /// <summary>Gets the default font size in points.</summary>
         /// <summary>

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -260,9 +259,9 @@ namespace Majorsilence.Forms
             var value = GetTokenValue (token);
 
             return token.Kind switch {
-                ThemeCssValueKind.Color => ThemeCssValues.FormatColor ((SKColor) value),
+                ThemeCssValueKind.Color => ThemeCssValues.FormatColor (((System.Drawing.Color) value).ToPaintColor ()),
                 ThemeCssValueKind.Length => $"{(int) value}px",
-                _ => $"\"{((SKTypeface) value).FamilyName}\"",
+                _ => $"\"{((RenderTypeface) value).FamilyName}\"",
             };
         }
 

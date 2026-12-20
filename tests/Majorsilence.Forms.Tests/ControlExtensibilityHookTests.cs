@@ -719,7 +719,7 @@ namespace Majorsilence.Forms.Tests
 
             // OnPrint draws directly; it does not go through RaisePaint, so Paint stays at 0. What
             // matters is that it is callable and completes a full background+foreground pass.
-            control.RaisePrint (new PaintEventArgs (info, canvas, 1));
+            control.RaisePrint (new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1));
 
             Assert.Equal (0, painted);
         }

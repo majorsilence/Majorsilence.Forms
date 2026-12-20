@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Linq;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Xunit;
 
@@ -152,7 +153,7 @@ namespace Majorsilence.Forms.Tests
             using var colored = Box (Crlf);
 
             // The first span ends between the CR and the LF.
-            colored.Colorizer = _ => new[] { new TextSpanStyle (0, 3, SKColors.Red), new TextSpanStyle (3, 4, SKColors.Blue) };
+            colored.Colorizer = _ => new[] { new TextSpanStyle (0, 3, SKColors.Red.ToDrawingColor ()), new TextSpanStyle (3, 4, SKColors.Blue.ToDrawingColor ()) };
 
             for (var line = 0; line < 4; line++)
                 Assert.Equal (plain.GetFirstCharIndexFromLine (line), colored.GetFirstCharIndexFromLine (line));
@@ -167,7 +168,7 @@ namespace Majorsilence.Forms.Tests
             // Past TextBlockAppender's segmenting threshold, which cuts at line ends.
             var text = string.Join ("\r\n", Enumerable.Range (0, 1200).Select (i => "line " + i));
             using var box = Box (text);
-            box.Colorizer = t => new[] { new TextSpanStyle (0, 5, SKColors.Red) };
+            box.Colorizer = t => new[] { new TextSpanStyle (0, 5, SKColors.Red.ToDrawingColor ()) };
 
             Assert.Equal (text.IndexOf ("line 1000", System.StringComparison.Ordinal), box.GetFirstCharIndexFromLine (1000));
         }

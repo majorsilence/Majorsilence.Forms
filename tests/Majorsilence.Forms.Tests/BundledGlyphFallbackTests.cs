@@ -1,4 +1,5 @@
 using Majorsilence.Forms.Drawing;
+using Majorsilence.Forms.Drawing.Rendering;
 using SkiaSharp;
 using Topten.RichTextKit;
 using Xunit;

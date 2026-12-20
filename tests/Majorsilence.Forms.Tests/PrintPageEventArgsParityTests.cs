@@ -49,7 +49,7 @@ public class PrintPageEventArgsParityTests
     public void Both_surfaces_draw_onto_the_same_canvas ()
     {
         var args = CapturePageArgs ();
-        Assert.Same (args.SkiaGraphics.Canvas, args.Graphics.Canvas);
+        Assert.Same (args.SkiaGraphics.Canvas, args.Graphics.Render!.SkiaCanvas);
     }
 
     [Fact]

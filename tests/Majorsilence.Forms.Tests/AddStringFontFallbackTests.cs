@@ -30,7 +30,7 @@ namespace Majorsilence.Forms.Tests
                 using var fontFamily = new Majorsilence.Forms.Drawing.FontFamily (family);
                 path.AddString (text, fontFamily, (int)Majorsilence.Forms.Drawing.FontStyle.Regular, 16f, new PointF (2, 2), null);
 
-                new Graphics (canvas).FillPath (new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), path);
+                new Graphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)).FillPath (new Majorsilence.Forms.Drawing.SolidBrush (Color.Black), path);
                 canvas.Flush ();
             }
 

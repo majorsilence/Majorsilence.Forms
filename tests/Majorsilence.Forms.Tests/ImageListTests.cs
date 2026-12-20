@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Tests
             // recreates the list with every image at the new size.
             using var list = new ImageList ();
             using var image = CreateBitmap ();
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             list.ImageSize = new Size (32, 24);
 
@@ -115,7 +115,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var list = new ImageList ();
             using var image = CreateBitmap ();
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             // Setting the same size is a no-op even after images are added.
             list.ImageSize = new Size (16, 16);
@@ -156,7 +156,7 @@ namespace Majorsilence.Forms.Tests
             using var list = new ImageList ();
             using var image = CreateBitmap ();
 
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             Assert.Equal (1, list.Images.Count);
             Assert.True (list.Images.ContainsKey ("key"));
@@ -169,8 +169,8 @@ namespace Majorsilence.Forms.Tests
             using var image1 = CreateBitmap ();
             using var image2 = CreateBitmap ();
 
-            list.Images.Add (image1);
-            list.Images.Add (image2);
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (image1));
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (image2));
 
             Assert.Equal (2, list.Images.Count);
         }
@@ -182,9 +182,9 @@ namespace Majorsilence.Forms.Tests
             // and IndexOfKey finds the first (ImageList.ImageCollection.Add / IndexOfKey).
             using var list = new ImageList ();
             using var image = CreateBitmap ();
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             Assert.Equal (2, list.Images.Count);
             Assert.Equal (0, list.Images.IndexOfKey ("key"));
@@ -196,7 +196,7 @@ namespace Majorsilence.Forms.Tests
             using var list = new ImageList { ImageSize = new Size (16, 16) };
             using var image = CreateBitmap (10, 10);
 
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             var stored = list.Images.GetBitmap ("key")!;
             Assert.Equal (16, stored.Width);
@@ -208,7 +208,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var list = new ImageList ();
             using var image = CreateBitmap ();
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             Assert.NotNull (list.Images["key"]);
         }
@@ -218,7 +218,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var list = new ImageList ();
             using var image = CreateBitmap ();
-            list.Images.Add ("key", image);
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (image));
 
             Assert.NotNull (list.Images[0]);
         }
@@ -227,8 +227,8 @@ namespace Majorsilence.Forms.Tests
         public void Images_Clear_RemovesAll ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("a", CreateBitmap ());
-            list.Images.Add ("b", CreateBitmap ());
+            list.Images.Add ("a", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
+            list.Images.Add ("b", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
             Assert.Equal (2, list.Images.Count);
 
             list.Images.Clear ();
@@ -239,7 +239,7 @@ namespace Majorsilence.Forms.Tests
         public void Images_RemoveByKey_ExistingKey_RemovesIt ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("key", CreateBitmap ());
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             list.Images.RemoveByKey ("key");
 
@@ -251,7 +251,7 @@ namespace Majorsilence.Forms.Tests
         public void Images_RemoveByKey_MissingKey_IsNoOp ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("key", CreateBitmap ());
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             list.Images.RemoveByKey ("missing");
 
@@ -262,8 +262,8 @@ namespace Majorsilence.Forms.Tests
         public void Images_RemoveAt_RemovesImage ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("a", CreateBitmap ());
-            list.Images.Add ("b", CreateBitmap ());
+            list.Images.Add ("a", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
+            list.Images.Add ("b", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             list.Images.RemoveAt (0);
 
@@ -279,7 +279,7 @@ namespace Majorsilence.Forms.Tests
         {
             // Upstream validates the index (ImageList.ImageCollection.RemoveAt).
             using var list = new ImageList ();
-            list.Images.Add ("a", CreateBitmap ());
+            list.Images.Add ("a", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             Assert.Throws<ArgumentOutOfRangeException> (() => list.Images.RemoveAt (index));
 
@@ -290,7 +290,7 @@ namespace Majorsilence.Forms.Tests
         public void Images_ContainsKey_ReturnsExpected ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("key", CreateBitmap ());
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             Assert.True (list.Images.ContainsKey ("key"));
             Assert.False (list.Images.ContainsKey ("missing"));
@@ -300,8 +300,8 @@ namespace Majorsilence.Forms.Tests
         public void Images_IndexOfKey_ReturnsExpected ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("a", CreateBitmap ());
-            list.Images.Add ("b", CreateBitmap ());
+            list.Images.Add ("a", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
+            list.Images.Add ("b", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             Assert.Equal (0, list.Images.IndexOfKey ("a"));
             Assert.Equal (1, list.Images.IndexOfKey ("b"));
@@ -312,8 +312,8 @@ namespace Majorsilence.Forms.Tests
         public void Images_Keys_ReturnsAllKeys ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("a", CreateBitmap ());
-            list.Images.Add ("b", CreateBitmap ());
+            list.Images.Add ("a", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
+            list.Images.Add ("b", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             Assert.Equal (new[] { "a", "b" }, list.Images.Keys.Cast<string> ());
         }
@@ -322,7 +322,7 @@ namespace Majorsilence.Forms.Tests
         public void Images_GetBitmapByKey_ReturnsExpected ()
         {
             using var list = new ImageList ();
-            list.Images.Add ("key", CreateBitmap ());
+            list.Images.Add ("key", Majorsilence.Forms.Drawing.Bitmap.Own (CreateBitmap ()));
 
             Assert.NotNull (list.Images.GetBitmap ("key"));
             Assert.Null (list.Images.GetBitmap ("missing"));

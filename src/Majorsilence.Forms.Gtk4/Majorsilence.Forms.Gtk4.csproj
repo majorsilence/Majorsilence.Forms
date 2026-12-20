@@ -43,7 +43,6 @@
          when a WebBrowser is actually created (IsSupported probes safely first). -->
     <PackageReference Include="GirCore.Gtk-4.0" />
     <PackageReference Include="GirCore.WebKit-6.0" />
-    <PackageReference Include="SkiaSharp" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
 

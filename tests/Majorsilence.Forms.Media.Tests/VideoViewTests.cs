@@ -17,7 +17,7 @@ namespace Majorsilence.Forms.Media.Tests
         {
             var engine = new FakeEngine ();
             var view = new VideoView { Engine = engine, Left = 20, Top = 20, Width = 200, Height = 200 };
-            view.Style.BackgroundColor = new SKColor (Backdrop.R, Backdrop.G, Backdrop.B);
+            view.Style.BackgroundColor = System.Drawing.Color.FromArgb (Backdrop.R, Backdrop.G, Backdrop.B);
             var form = new Form ();
             form.Controls.Add (view);
             form.Show ();
@@ -47,6 +47,26 @@ namespace Majorsilence.Forms.Media.Tests
             var backdrop = Pixels.Bounds (bitmap, Backdrop);
             Assert.InRange (painted.Width / (double) backdrop.Width, 0.97, 1.03);   // as wide as the control
             Assert.True (backdrop.Height > painted.Height * 1.8);
+            form.Close ();
+        }
+
+        // Decoders write B, G, R, X bytes, and the frame is drawn with red and blue swapped back. Magenta (the other tests'
+        // frame) is the same either way round, so a red frame checks the swap.
+        [Fact]
+        public void A_red_frame_is_painted_red_not_blue ()
+        {
+            var red = Color.FromArgb (255, 0, 0);
+            var blue = Color.FromArgb (0, 0, 255);
+            var (form, view, engine) = Show ();
+            view.Source = Anything;
+            view.Play ();
+            engine.Last!.Deliver (64, 64, red);
+
+            Pixels.Drain ();
+            using var bitmap = Pixels.Capture (form);
+
+            Assert.False (Pixels.Bounds (bitmap, red).IsEmpty, "the frame should be painted red");
+            Assert.True (Pixels.Bounds (bitmap, blue).IsEmpty, "red and blue should be swapped back, not painted blue");
             form.Close ();
         }
 
@@ -192,7 +212,7 @@ namespace Majorsilence.Forms.Media.Tests
 
             var fitted = VideoView.Fit (frame.Item1, frame.Item2, 200, 200, stretch);
 
-            Assert.Equal (new SKRect (left, top, right, bottom), fitted);
+            Assert.Equal ((left, top, right, bottom), fitted);
         }
 
         [Fact]
@@ -201,7 +221,7 @@ namespace Majorsilence.Forms.Media.Tests
             using var store = new VideoFrameStore (() => { });
             store.Lock (16, 16);
             store.Publish ();
-            var painting = store.Acquire (out _, out _)!.GetPixels ();
+            var painting = store.Acquire (out _, out _)!.Pixels;
 
             for (var i = 0; i < 5; i++) {
                 Assert.NotEqual (painting, store.Lock (16, 16).Pixels);

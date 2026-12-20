@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
 
 #pragma warning disable CA1416
 
@@ -94,7 +93,7 @@ namespace Majorsilence.Forms
 
             _ = Task.Run (async () => {
                 Exception? failure = null;
-                SKBitmap? bitmap = null;
+                Majorsilence.Forms.Drawing.Bitmap? bitmap = null;
 
                 try {
                     bitmap = await ReadAsync (url, cancellation.Token).ConfigureAwait (false);
@@ -210,24 +209,24 @@ namespace Majorsilence.Forms
             Invalidate ();
         }
 
-        private static SKBitmap? Read (string url)
+        private static Majorsilence.Forms.Drawing.Bitmap? Read (string url)
         {
             if (IsRemote (url))
                 // GetAwaiter ().GetResult () rather than .Result: it surfaces the inner exception
                 // (HttpRequestException) instead of wrapping it in an AggregateException, so the
                 // catch an upstream app already has around Load still matches.
-                return SKBitmap.Decode (Client.GetByteArrayAsync (url).GetAwaiter ().GetResult ());
+                return Majorsilence.Forms.Drawing.Bitmap.Decode (Client.GetByteArrayAsync (url).GetAwaiter ().GetResult ());
 
             // Open the file ourselves rather than handing the path to Decode: a missing file then
             // raises FileNotFoundException, which is what upstream's callers catch.
             using var stream = File.OpenRead (url);
 
-            return SKBitmap.Decode (stream);
+            return Majorsilence.Forms.Drawing.Bitmap.Decode (stream);
         }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage ("Reliability", "CA2016:Forward the CancellationToken parameter",
             Justification = "netstandard2.0's HttpClient.GetByteArrayAsync takes no CancellationToken; the token is honoured around the call instead.")]
-        private static async Task<SKBitmap?> ReadAsync (string url, CancellationToken cancellation)
+        private static async Task<Majorsilence.Forms.Drawing.Bitmap?> ReadAsync (string url, CancellationToken cancellation)
         {
             if (IsRemote (url)) {
                 // netstandard2.0's HttpClient has no cancellable GetByteArrayAsync overload, so the
@@ -237,25 +236,25 @@ namespace Majorsilence.Forms
 
                 cancellation.ThrowIfCancellationRequested ();
 
-                return SKBitmap.Decode (bytes);
+                return Majorsilence.Forms.Drawing.Bitmap.Decode (bytes);
             }
 
             using var stream = File.OpenRead (url);
 
             cancellation.ThrowIfCancellationRequested ();
 
-            return SKBitmap.Decode (stream);
+            return Majorsilence.Forms.Drawing.Bitmap.Decode (stream);
         }
 
         private static bool IsRemote (string url) => url.Contains ("://");
 
-        private void InstallLoadedImage (SKBitmap? bitmap)
+        private void InstallLoadedImage (Majorsilence.Forms.Drawing.Bitmap? bitmap)
         {
             IsErrored = false;
             SetLoadedImage (bitmap);
         }
 
-        private void SetLoadedImage (SKBitmap? bitmap)
+        private void SetLoadedImage (Majorsilence.Forms.Drawing.Bitmap? bitmap)
         {
             StopAnimate ();
             _systemImage = null;

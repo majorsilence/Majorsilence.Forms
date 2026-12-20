@@ -209,10 +209,9 @@ public class WindowsPrintJobTests
                 // Two pages, the second landscape, so the device context is reset between them.
                 foreach (var landscape in new[] { false, true }) {
                     var page = new PageSettings { Landscape = landscape };
-                    using var recorder = new SkiaSharp.SKPictureRecorder ();
-                    var canvas = recorder.BeginRecording (new SkiaSharp.SKRect (0, 0, page.Bounds.Width, page.Bounds.Height));
-                    using var paint = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black };
-                    canvas.DrawRect (100, 100, 300, 200, paint);
+                    using var recorder = new Majorsilence.Forms.Drawing.Rendering.RenderRecorder ();
+                    var canvas = recorder.BeginRecording (page.Bounds.Width, page.Bounds.Height);
+                    canvas.FillRectangle (System.Drawing.Color.Black, 100, 100, 300, 200);
                     job.Page (recorder.EndRecording (), page);
                 }
 

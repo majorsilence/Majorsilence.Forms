@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -14,7 +13,7 @@ namespace Majorsilence.Forms
 
         public static bool IsColorFunction (string name) => names.Contains (name, StringComparer.OrdinalIgnoreCase);
 
-        public static bool TryParse (CssFunction fn, out Func<SKColor> color, out string? error)
+        public static bool TryParse (CssFunction fn, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
             error = null;
@@ -53,7 +52,7 @@ namespace Majorsilence.Forms
         // ---- rgb(), hsl(), hwb(), lab(), lch(), oklab(), oklch(), color() --------------------------
 
         // `space` is null for color(), whose first component names it. rgb() writes its channels 0..255, which rgbScale undoes.
-        private static bool TryParseChannels (CssFunction fn, CssColorSpace? space, bool rgbScale, out Func<SKColor> color, out string? error)
+        private static bool TryParseChannels (CssFunction fn, CssColorSpace? space, bool rgbScale, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
             var name = fn.Name.ToLowerInvariant ();
@@ -65,7 +64,7 @@ namespace Majorsilence.Forms
             var position = 0;
 
             // The relative form: fn(from <color> ...), whose channel names read the origin colour.
-            Func<SKColor>? origin = null;
+            Func<System.Drawing.Color>? origin = null;
 
             if (position < components.Count && components[position] is CssIdent { Name: var from } && from.Equals ("from", StringComparison.OrdinalIgnoreCase)) {
                 if (position + 1 >= components.Count) {
@@ -252,7 +251,7 @@ namespace Majorsilence.Forms
         }
 
         // rgb(r, g, b[, a]) and hsl(h, s, l[, a]): the comma form, which takes no 'none', no relative origin and no '/'.
-        private static bool TryParseLegacy (CssFunction fn, CssColorSpace? space, bool rgbScale, out Func<SKColor> color, out string? error)
+        private static bool TryParseLegacy (CssFunction fn, CssColorSpace? space, bool rgbScale, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
             var name = fn.Name.ToLowerInvariant ();
@@ -302,7 +301,7 @@ namespace Majorsilence.Forms
                 var alpha = MathCompat.Clamp (channels[3] (), 0, 1);
 
                 if (rgbScale)
-                    return new SKColor (Byte (c0), Byte (c1), Byte (c2), Byte (alpha * 255));
+                    return System.Drawing.Color.FromArgb (Byte (alpha * 255), Byte (c0), Byte (c1), Byte (c2));
 
                 return ThemeCssColorSpaces.ToSKColor (Normalize (new CssColor (c0, c1, c2, alpha), target), target);
             };
@@ -326,7 +325,7 @@ namespace Majorsilence.Forms
 
         // ---- color-mix() -------------------------------------------------------------------------
 
-        private static bool TryParseMix (CssFunction fn, out Func<SKColor> color, out string? error)
+        private static bool TryParseMix (CssFunction fn, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
             const string Form = "The form is color-mix(in <space> [shorter | longer | increasing | decreasing hue], <color> [<percentage>], <color> [<percentage>]), e.g. color-mix(in oklch, var(--accent-color) 70%, white).";
@@ -395,7 +394,7 @@ namespace Majorsilence.Forms
 
                 var sum = w1.Value + w2!.Value;
                 if (sum <= 0)
-                    return SKColors.Transparent;
+                    return System.Drawing.Color.FromArgb (0, 255, 255, 255);
 
                 // Percentages that add up to less than 100% make the result that much more transparent.
                 var alphaMultiplier = sum < 100 ? sum / 100 : 1;
@@ -421,7 +420,7 @@ namespace Majorsilence.Forms
             return true;
         }
 
-        private static bool TryParseMixColor (CssFunction fn, List<CssComponent> group, out Func<SKColor> color, out CalcValue? percentage, out string? error)
+        private static bool TryParseMixColor (CssFunction fn, List<CssComponent> group, out Func<System.Drawing.Color> color, out CalcValue? percentage, out string? error)
         {
             color = null!;
             percentage = null;
@@ -536,7 +535,7 @@ namespace Majorsilence.Forms
 
         // ---- light-dark() ------------------------------------------------------------------------
 
-        private static bool TryParseLightDark (CssFunction fn, out Func<SKColor> color, out string? error)
+        private static bool TryParseLightDark (CssFunction fn, out Func<System.Drawing.Color> color, out string? error)
         {
             color = null!;
 

@@ -2,7 +2,6 @@ using System;
 using System.Drawing;
 using System.Threading.Tasks;
 using Majorsilence.Forms.Backends;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Terminal
 {
@@ -100,7 +99,7 @@ namespace Majorsilence.Forms.Terminal
 
         // A terminal has no pointer image to replace, so a cursor loaded from .cur/.ico data changes nothing,
         // as the standard cursors do not (SVC-38).
-        public void SetCustomCursor (SkiaSharp.SKBitmap image, System.Drawing.Point hotSpot) { }
+        public void SetCustomCursor (Majorsilence.Forms.Drawing.Bitmap image, System.Drawing.Point hotSpot) { }
         public void SetIcon (byte[]? iconPng) { }
         public Size MinimumSize { set { } }
         public Size MaximumSize { set { } }
@@ -129,7 +128,7 @@ namespace Majorsilence.Forms.Terminal
         public Task<string?> ShowOpenFolderDialog (FolderDialogRequest request) => Task.FromResult<string?> (null);
 
         /// <summary>Paints this window onto the shared screen canvas at its location.</summary>
-        public void RenderInto (SKCanvas screen)
+        public void RenderInto (Majorsilence.Forms.Drawing.Rendering.RenderCanvas screen)
         {
             var scaling = Scaling;
             var size = Size;
@@ -138,7 +137,7 @@ namespace Majorsilence.Forms.Terminal
 
             screen.Save ();
             screen.Translate (Location.X, Location.Y);
-            screen.ClipRect (new SKRect (0, 0, physW, physH));
+            screen.ClipRectLTRB (0, 0, physW, physH);
             _owner.RenderFrame (screen, physW, physH, scaling);
             screen.Restore ();
         }

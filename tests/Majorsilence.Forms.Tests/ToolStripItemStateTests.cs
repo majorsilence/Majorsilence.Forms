@@ -235,7 +235,7 @@ namespace Majorsilence.Forms.Tests
                 for (var y = Math.Max (0, row.Top); y < Math.Min (bitmap.Height, row.Bottom); y++) {
                     var p = bitmap.GetPixel (x, y);
 
-                    if (p.Red == glyph.Red && p.Green == glyph.Green && p.Blue == glyph.Blue)
+                    if (p.Red == glyph.R && p.Green == glyph.G && p.Blue == glyph.B)
                         count++;
                 }
 

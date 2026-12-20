@@ -150,8 +150,8 @@ namespace Majorsilence.Forms.Tests
 
                 case "NavigationPane": {
                     var pane = new NavigationPane { Width = 80, Height = 200 };
-                    pane.Items.Add (new NavigationPaneItem (new SkiaSharp.SKBitmap (16, 16), "One"));
-                    pane.Items.Add (new NavigationPaneItem (new SkiaSharp.SKBitmap (16, 16), "Two"));
+                    pane.Items.Add (new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SkiaSharp.SKBitmap (16, 16)), "One"));
+                    pane.Items.Add (new NavigationPaneItem (Majorsilence.Forms.Drawing.Bitmap.Own (new SkiaSharp.SKBitmap (16, 16)), "Two"));
                     form.Controls.Add (pane);
 
                     var item = pane.Items[1];

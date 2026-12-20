@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -31,7 +30,7 @@ namespace Majorsilence.Forms
         /// copies it as a cursor. An icon has no hotspot of its own: copied as a cursor it tracks the
         /// pointer at its centre, as <c>CreateIconIndirect</c> places an icon's hotspot.
         /// </remarks>
-        internal static (SKBitmap Image, Point HotSpot) Decode (byte[] data, string paramName)
+        internal static (Majorsilence.Forms.Drawing.Bitmap Image, Point HotSpot) Decode (byte[] data, string paramName)
         {
             var type = data.Length >= HeaderSize && data[0] == 0 && data[1] == 0 && data[3] == 0 ? data[2] : -1;
             var count = data.Length >= HeaderSize ? data[4] | (data[5] << 8) : 0;
@@ -58,9 +57,9 @@ namespace Majorsilence.Forms
             BitConverter.GetBytes (HeaderSize + EntrySize).CopyTo (single, HeaderSize + 12);
             Array.Copy (data, offset, single, HeaderSize + EntrySize, length);
 
-            SKBitmap? image;
+            Majorsilence.Forms.Drawing.Bitmap? image;
             try {
-                image = SKBitmap.Decode (single);
+                image = Majorsilence.Forms.Drawing.Bitmap.Decode (single);
             } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) {
                 image = null;
             }
@@ -106,7 +105,7 @@ namespace Majorsilence.Forms
         /// Writes <paramref name="image"/> as a one-frame <c>.cur</c>: a 32-bit DIB with an AND mask, the form
         /// every Windows cursor loader reads (WPF's and WinForms' <c>Cursor (Stream)</c> both take it).
         /// </summary>
-        internal static byte[] Encode (SKBitmap image, Point hotSpot)
+        internal static byte[] Encode (Majorsilence.Forms.Drawing.Bitmap image, Point hotSpot)
         {
             int width = Math.Min (image.Width, 256), height = Math.Min (image.Height, 256);
             var maskStride = ((width + 31) / 32) * 4;
@@ -142,7 +141,7 @@ namespace Majorsilence.Forms
             for (var y = 0; y < height; y++) {
                 var row = height - 1 - y;
                 for (var x = 0; x < width; x++) {
-                    var color = SkiaCalls.GetPixel (image, x, y);
+                    var color = SkiaCalls.GetPixel (image.GetSKBitmap ()!, x, y);
                     var p = pixels + (row * width + x) * 4;
                     bytes[p] = color.Blue;
                     bytes[p + 1] = color.Green;

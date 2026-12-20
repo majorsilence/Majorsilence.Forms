@@ -35,7 +35,7 @@ namespace Majorsilence.Forms.Tests
                 Draw (g, source, mode);
 
             using (var canvas = new SKCanvas (copied.GetSKBitmap ()!))
-            using (var g = new MSGraphics (canvas))
+            using (var g = new MSGraphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas)))
                 Draw (g, source, mode);
 
             Assert.True (shared.GetSKBitmap ()!.Bytes.AsSpan ().SequenceEqual (copied.GetSKBitmap ()!.Bytes));
@@ -110,7 +110,7 @@ namespace Majorsilence.Forms.Tests
 
             using var onCanvas = new MSBitmap (120, 90);
             using (var canvas = new SKCanvas (onCanvas.GetSKBitmap ()!))
-            using (var g = new MSGraphics (canvas)) {
+            using (var g = new MSGraphics (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas))) {
                 g.Clear (System.Drawing.Color.White);
                 g.DrawImage (source, new Rectangle (10, 30, 80, 50));
             }

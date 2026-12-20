@@ -1,5 +1,4 @@
 ﻿using Majorsilence.Forms.Layout;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -32,12 +31,12 @@ namespace Majorsilence.Forms.Renderers
             ControlPaint.DrawRadioButton (e, layout.GlyphBounds.GetCenter (), control.Checked ? CheckState.Checked : CheckState.Unchecked, !control.Enabled);
 
             // Draw the image
-            if ((control as IHaveTextAndImageAlign).GetImage () is SKBitmap image)
-                e.Canvas.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
+            if ((control as IHaveTextAndImageAlign).GetImage () is Majorsilence.Forms.Drawing.Bitmap image)
+                e.Render.DrawBitmap (image, layout.ImageBounds, !control.Enabled);
 
             // Draw the focus rectangle
             if (control.Selected && control.ShowFocusCues)
-                e.Canvas.DrawFocusRectangle (layout.Focus, 0);
+                e.Render.DrawFocusRectangle (layout.Focus, 0);
 
             // Draw the text (a RadioButton always interprets the '&' mnemonic prefix).
             if (control.Text.HasValue ())
@@ -46,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
                 {
                     // Upstream draws the button family with TextBoxControl: whole lines only (see WholeLineBox).
                     var (text_box, text_align) = SkiaTextExtensions.WholeLineBox (control, control.Text, layout.TextBounds, layout.TextAlign);
-                    e.Canvas.DrawMnemonicText (control.Text, text_box, control, text_align, maxLines: null, ellipsis: control.AutoEllipsis);
+                    e.Render.DrawMnemonicText (control.Text, text_box, control, text_align, maxLines: null, ellipsis: control.AutoEllipsis);
                 }
         }
     }

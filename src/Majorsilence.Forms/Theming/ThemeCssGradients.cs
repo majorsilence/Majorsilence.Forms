@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -90,7 +89,7 @@ namespace Majorsilence.Forms
                 return false;
             }
 
-            var stops = new List<(Func<SKColor> Color, double Position, ControlGradient.StopUnit Unit)> ();
+            var stops = new List<(Func<System.Drawing.Color> Color, double Position, ControlGradient.StopUnit Unit)> ();
 
             foreach (var group in stopGroups) {
                 if (!TryParseStop (fn, group, kind, stops, out error))
@@ -147,7 +146,7 @@ namespace Majorsilence.Forms
 
         // <color> [<position> [<position>]]: two positions are two stops of the same colour (a hard band).
         private static bool TryParseStop (CssFunction fn, List<CssComponent> group, ControlGradientKind kind,
-            List<(Func<SKColor>, double, ControlGradient.StopUnit)> stops, out string? error)
+            List<(Func<System.Drawing.Color>, double, ControlGradient.StopUnit)> stops, out string? error)
         {
             error = null;
 

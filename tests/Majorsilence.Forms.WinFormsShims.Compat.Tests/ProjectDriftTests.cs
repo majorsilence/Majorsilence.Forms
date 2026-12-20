@@ -12,6 +12,7 @@ namespace Majorsilence.Forms.WinFormsShims.Compat.Tests
             { "Majorsilence.Forms/Majorsilence.Forms.csproj", "Majorsilence.Forms.WinFormsShims.Compat/Majorsilence.Forms.WinFormsShims.Compat.csproj" },
             { "Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj", "Majorsilence.Forms.WinFormsShims.Compat.Drawing/Majorsilence.Forms.WinFormsShims.Compat.Drawing.csproj" },
             { "Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj", "Majorsilence.Forms.WinFormsShims.Compat.Avalonia/Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj" },
+            { "Majorsilence.Forms.Skia/Majorsilence.Forms.Skia.csproj", "Majorsilence.Forms.WinFormsShims.Compat.Skia/Majorsilence.Forms.WinFormsShims.Compat.Skia.csproj" },
         };
 
         [Theory]

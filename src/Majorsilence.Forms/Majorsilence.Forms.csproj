@@ -67,11 +67,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
-    <!-- Pin HarfBuzz to the SkiaSharp 3.x-aligned versions (overrides RichTextKit's 2.88 transitive). -->
+    <!-- No SkiaSharp, HarfBuzz or RichTextKit reference of its own (#686 stage 4): they come through
+         Majorsilence.Forms.Drawing.Common, the one project that draws with them. -->
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
-    <PackageReference Include="Topten.RichTextKit" />
     <PackageReference Include="System.Formats.Nrbf" />
     <PackageReference Include="System.Resources.Extensions" />
   </ItemGroup>
@@ -158,6 +156,13 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Theming.Avalonia.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Telerik" />
+    <!-- The two theming hosts read the theme's typeface, which is internal since #686, and Theming.WinForms renders
+         gradient layers through it. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Theming.Avalonia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Theming.WinForms" />
+    <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Media" />
   </ItemGroup>
 
   <ItemGroup>

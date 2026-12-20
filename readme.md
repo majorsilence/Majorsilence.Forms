@@ -105,6 +105,9 @@ See [Platform backends](docs/backends.md) for the details and how to add your ow
 
 `Majorsilence.Forms.Drawing` provides a Skia-backed, cross-platform replacement for the Windows-only
 `System.Drawing.Common` (GDI+) APIs, so drawing code migrates too.
+It is the only assembly that draws with SkiaSharp: the core and the backends expose no SkiaSharp types.
+An app that draws with SkiaSharp itself (`SKControl`, `Graphics.FromCanvas`, a print page's Skia canvas)
+references `Majorsilence.Forms.Skia`; see [the Skia isolation migration notes](docs/skia-isolation-migration.md).
 
 ## Migrating an existing app
 

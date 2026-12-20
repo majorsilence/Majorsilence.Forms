@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using Majorsilence.Forms.Telerik;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -23,7 +22,7 @@ namespace Majorsilence.Forms.Renderers
 
             // A cell that draws its fill covers the row's selection and pointer highlight, which the base leaves showing.
             if (state?.Fill is { } fill && paintParts.HasFlag (DataGridViewPaintParts.Background))
-                e.Canvas.FillRectangle (bounds, fill.ToSKColor ());
+                e.Render.FillRectangle (bounds, fill.ToPaintColor ());
 
             painting_border = state?.Border;
             try {
@@ -44,7 +43,7 @@ namespace Majorsilence.Forms.Renderers
             var left0 = content.Left + (control.RowHeadersVisible ? control.ScaledRowHeadersWidth : 0);
             var left_end = left0 + control.FrozenColumnsWidth;
             var right_start = content.Right - control.RightPinnedColumnsWidth;
-            var background = control.DefaultCellStyle.BackgroundColor ?? control.GetEffectiveBackgroundColor ();
+            var background = control.DefaultCellStyle.BackgroundPaintColor ?? control.GetEffectiveBackgroundColor ();
 
             for (var i = 0; i < row.Cells.Count && i < control.Columns.Count; i++) {
                 var cell = row.Cells[i];
@@ -58,11 +57,11 @@ namespace Majorsilence.Forms.Renderers
                     : column.PinnedRight ? new Rectangle (right_start, bounds.Top, control.RightPinnedColumnsWidth, bounds.Height)
                     : new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height);
 
-                e.Canvas.Save ();
-                e.Canvas.Clip (Rectangle.Intersect (band, edge));
-                e.Canvas.FillRectangle (edge, state.Fill is { } fill ? fill.ToSKColor () : background);
+                e.Render.Save ();
+                e.Render.Clip (Rectangle.Intersect (band, edge));
+                e.Render.FillRectangle (edge, state.Fill is { } fill ? fill.ToPaintColor () : background);
                 RenderFormattedBorder (control, border, bounds, e);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
 
@@ -77,7 +76,7 @@ namespace Majorsilence.Forms.Renderers
                 if (width <= 0)
                     return;
                 var device = Math.Max (1, control.LogicalToDeviceUnits ((int) Math.Round (width)));
-                e.Canvas.FillRectangle (rect (device), colour.IsEmpty ? line : colour.ToSKColor ());
+                e.Render.FillRectangle (rect (device), colour.IsEmpty ? line : colour.ToPaintColor ());
             }
 
             Side (border.Left, border.LeftColor, w => new Rectangle (bounds.Left, bounds.Top, w, bounds.Height));
@@ -93,15 +92,15 @@ namespace Majorsilence.Forms.Renderers
             grid.FormattedHeaders[columnIndex] = element;
 
             if (element.DrawFill && !element.BackColor.IsEmpty)
-                e.Canvas.FillRectangle (bounds, element.BackColor.ToSKColor ());
+                e.Render.FillRectangle (bounds, element.BackColor.ToPaintColor ());
 
             var fallback = grid.HeaderFallbackFont ();
             var own_font = element.FontChanged ? element.Font : null;
             var font = own_font is null ? grid.ColumnHeadersDefaultCellStyle.Font ?? fallback.Typeface : TypefaceCache.Resolve (own_font);
             var font_size = own_font is null ? grid.ColumnHeadersDefaultCellStyle.FontSize ?? fallback.Size
                 : (int) Math.Round (own_font.SizeInPoints * 96f / 72f);
-            var fg = !element.ForeColor.IsEmpty ? element.ForeColor.ToSKColor ()
-                : grid.ColumnHeadersDefaultCellStyle.ForegroundColor ?? DataGridView.DefaultColumnHeaderStyle.GetForegroundColor ();
+            var fg = !element.ForeColor.IsEmpty ? element.ForeColor.ToPaintColor ()
+                : grid.ColumnHeadersDefaultCellStyle.ForegroundPaintColor ?? DataGridView.DefaultColumnHeaderStyle.GetForegroundColor ();
 
             // The caption's box: the header less 6px a side, as an unformatted header's, moved in by however much the
             // element's border and padding exceed an unformatted header's 1px border; then the room the funnel or sort
@@ -116,7 +115,7 @@ namespace Majorsilence.Forms.Renderers
             var bottom = bounds.Bottom - Inset (bb, p.Bottom);
             var text_bounds = new Rectangle (left, top, Math.Max (0, right - left), Math.Max (0, bottom - top));
 
-            e.Canvas.DrawText (element.Text, font, grid.LogicalToDeviceUnits (font_size), text_bounds, fg, element.TextAlignment, maxLines: 1, ellipsis: true);
+            e.Render.DrawText (element.Text, font, grid.LogicalToDeviceUnits (font_size), text_bounds, fg, element.TextAlignment, maxLines: 1, ellipsis: true);
 
             if (column.SortOrder != SortOrder.None)
                 RenderSortGlyph (e, bounds, column.SortOrder, fg);
@@ -124,7 +123,7 @@ namespace Majorsilence.Forms.Renderers
             if (RadGridView.FormattedBorder.Of (element) is { } border)
                 RenderFormattedBorder (grid, border, bounds, e);
             else
-                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, Theme.BorderLowColor);
+                e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom, Theme.BorderLowColor);
         }
 
         /// <inheritdoc/>
@@ -157,17 +156,17 @@ namespace Majorsilence.Forms.Renderers
                     : column.PinnedRight ? new Rectangle (right_start, bounds.Top, control.RightPinnedColumnsWidth, bounds.Height)
                     : new Rectangle (left_end, bounds.Top, Math.Max (0, right_start - left_end), bounds.Height);
 
-                e.Canvas.Save ();
-                e.Canvas.Clip (Rectangle.Intersect (band, edge));
+                e.Render.Save ();
+                e.Render.Clip (Rectangle.Intersect (band, edge));
 
-                var fill = filled ? element.BackColor.ToSKColor ()
-                    : control.ColumnHeadersDefaultCellStyle.BackgroundColor ?? DataGridView.DefaultColumnHeaderStyle.GetBackgroundColor ();
-                e.Canvas.FillRectangle (edge, fill);
+                var fill = filled ? element.BackColor.ToPaintColor ()
+                    : control.ColumnHeadersDefaultCellStyle.BackgroundPaintColor ?? DataGridView.DefaultColumnHeaderStyle.GetBackgroundColor ();
+                e.Render.FillRectangle (edge, fill);
 
                 if (border is not null)
                     RenderFormattedBorder (control, border, bounds, e);
 
-                e.Canvas.Restore ();
+                e.Render.Restore ();
             }
         }
     }

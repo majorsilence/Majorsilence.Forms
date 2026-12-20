@@ -19,7 +19,7 @@ namespace ControlGallery.Panels
                 Height = 28,
                 Text = "Emulated MDI: child forms hosted inside the parent, with drag, resize, min/max and tile/cascade."
             });
-            info.Style.BackgroundColor = SKColors.Transparent;
+            info.Style.BackgroundColor = System.Drawing.Color.FromArgb (0, 255, 255, 255);
 
             var open = Controls.Add (new Button { Left = 20, Top = 120, Width = 200, Height = 32, Text = "Open MDI Window" });
             open.Click += (o, e) => {

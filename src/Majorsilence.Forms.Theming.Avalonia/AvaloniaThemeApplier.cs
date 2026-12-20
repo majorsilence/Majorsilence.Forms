@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Theming.Avalonia
 {
@@ -272,18 +271,20 @@ namespace Majorsilence.Forms.Theming.Avalonia
         private static void PublishTokens (ResourceDictionary resources, IReadOnlyList<ThemeStyleSheet> chain)
         {
             foreach (var token in ThemeCssReference.Tokens) {
-                var property = typeof (Theme).GetProperty (token.PropertyName);
+                // Non-public too: the typefaces are internal since the core stopped exposing SkiaSharp (#686).
+                var property = typeof (Theme).GetProperty (token.PropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
                 switch (property?.GetValue (null)) {
-                    case SKColor color:
+                    case System.Drawing.Color color:
                         PublishColor (resources, token.Name, ToColor (color));
                         break;
                     case int length:
                         resources[ResourceKeyFor (token.Name)] = (double) length;
                         break;
-                    case SKTypeface typeface:
-                        resources[ResourceKeyFor (token.Name)] = new FontFamily (typeface.FamilyName);
-                        break;
                 }
+
+                // A typeface token by its family: the engine's typeface type is not visible here.
+                if (Theme.TypefaceTokenFamily (token.PropertyName) is { } family)
+                    resources[ResourceKeyFor (token.Name)] = new FontFamily (family);
             }
 
             foreach (var sheet in chain)
@@ -352,7 +353,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
 
             var declared = chain.SelectMany (s => s.Tokens).ToList ();
 
-            if (declared.LastOrDefault (t => t.Token.PropertyName == nameof (Theme.UIFont)) is { } font)
+            if (declared.LastOrDefault (t => t.Token.PropertyName == "UIFont") is { } font)
                 resources["ContentControlThemeFontFamily"] = ToFontFamily (font.Value.FontFamilies);
 
             if (declared.Any (t => t.Token.PropertyName == nameof (Theme.FontSize)))
@@ -481,6 +482,8 @@ namespace Majorsilence.Forms.Theming.Avalonia
             return (stops, first, last);
         }
 
+        private static Color ToColor (System.Drawing.Color c) => Color.FromArgb (c.A, c.R, c.G, c.B);
+
         private static Color ToColor (uint argb) => Color.FromArgb ((byte) (argb >> 24), (byte) (argb >> 16), (byte) (argb >> 8), (byte) argb);
 
         // A gradient as an Avalonia brush. Brushes are in relative units, so a non-square box bends a diagonal a little and a circle
@@ -571,8 +574,6 @@ namespace Majorsilence.Forms.Theming.Avalonia
             "oblique" => FontStyle.Oblique,
             _ => FontStyle.Normal
         };
-
-        internal static Color ToColor (SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         internal static Color ToColor (ThemeCssValue v) => Color.FromArgb (v.Alpha, v.Red, v.Green, v.Blue);
 

@@ -215,7 +215,7 @@ namespace ControlGallery.Panels
 
             public SortCanvas ()
             {
-                Style.BackgroundColor = SkiaSharp.SKColors.White;
+                Style.BackgroundColor = System.Drawing.Color.White;
             }
 
             public void Shuffle ()

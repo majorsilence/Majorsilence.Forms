@@ -578,14 +578,15 @@ namespace Majorsilence.Forms.Backends
         }
 
         /// <inheritdoc/>
-        public bool TrySetImage (SkiaSharp.SKBitmap image)
+        public bool TrySetImage (Majorsilence.Forms.Drawing.Bitmap image)
         {
             try {
                 if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
                     return false;
 
-                using var data = image.Encode (SkiaSharp.SKEncodedImageFormat.Png, 100);
-                using var stream = new System.IO.MemoryStream (data.ToArray ());
+                using var png = new System.IO.MemoryStream ();
+                image.WritePng (png);
+                using var stream = new System.IO.MemoryStream (png.ToArray ());
 
                 // Not disposed: the clipboard may ask for the pixels later, when another application pastes.
                 var task = clipboard.SetBitmapAsync (new Avalonia.Media.Imaging.Bitmap (stream));
@@ -619,7 +620,7 @@ namespace Majorsilence.Forms.Backends
         }
 
         /// <inheritdoc/>
-        public bool TryGetImage (out SkiaSharp.SKBitmap? image)
+        public bool TryGetImage (out Majorsilence.Forms.Drawing.Bitmap? image)
         {
             image = null;
 
@@ -640,7 +641,7 @@ namespace Majorsilence.Forms.Backends
         }
 
         /// <inheritdoc/>
-        public async Task<(bool Read, SkiaSharp.SKBitmap? Image)> GetImageAsync ()
+        public async Task<(bool Read, Majorsilence.Forms.Drawing.Bitmap? Image)> GetImageAsync ()
         {
             try {
                 if (Clipboard is not { } clipboard)
@@ -652,14 +653,14 @@ namespace Majorsilence.Forms.Backends
             }
         }
 
-        private static SkiaSharp.SKBitmap? ToSkBitmap (Avalonia.Media.Imaging.Bitmap? bitmap)
+        private static Majorsilence.Forms.Drawing.Bitmap? ToSkBitmap (Avalonia.Media.Imaging.Bitmap? bitmap)
         {
             if (bitmap is null)
                 return null;
 
             using var stream = new System.IO.MemoryStream ();
             bitmap.Save (stream, new Avalonia.Media.Imaging.PngBitmapEncoderOptions ());
-            return SkiaSharp.SKBitmap.Decode (stream.ToArray ());
+            return Majorsilence.Forms.Drawing.Bitmap.Decode (stream.ToArray ());
         }
 
         // Clipboard access must happen on the UI thread. These are called synchronously (WinForms'

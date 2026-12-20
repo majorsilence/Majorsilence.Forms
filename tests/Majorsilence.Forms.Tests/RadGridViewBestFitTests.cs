@@ -1,3 +1,4 @@
+using Majorsilence.Forms.Drawing.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -87,8 +88,8 @@ namespace Majorsilence.Forms.Tests
             using var font = new SkiaSharp.SKFont (typeface, 16);
             var advance = font.MeasureText ("Vendor Name");
 
-            Assert.Equal ((int) Math.Ceiling (advance * 1.03f + 16 * 0.333f), RadGridView.GdiPlusTextWidth ("Vendor Name", typeface, 16));
-            Assert.Equal (0, RadGridView.GdiPlusTextWidth (string.Empty, typeface, 16));
+            Assert.Equal ((int) Math.Ceiling (advance * 1.03f + 16 * 0.333f), RadGridView.GdiPlusTextWidth ("Vendor Name", RenderTypeface.From (typeface), 16));
+            Assert.Equal (0, RadGridView.GdiPlusTextWidth (string.Empty, RenderTypeface.From (typeface), 16));
         }
 
         public class Po

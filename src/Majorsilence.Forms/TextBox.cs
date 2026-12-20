@@ -1,6 +1,5 @@
-﻿using System.Drawing;
+using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using Topten.RichTextKit;
 
 namespace Majorsilence.Forms
 {
@@ -341,7 +340,7 @@ namespace Majorsilence.Forms
             var laid_out = document.GetLayout ();
             var caret = laid_out.GetCaretInfo (laid_out.IndexMap.ToCodePoint (document.CursorIndex));
             var page = Math.Max (PaddedClientRectangle.Height, CurrentFontSize);
-            var y = caret.CaretRectangle.MidY + (up ? -page : page);
+            var y = caret.CaretMidY + (up ? -page : page);
             var index = y < 0 ? 0
                       : y > laid_out.MeasuredHeight ? document.Text.Length
                       : document.GetCharIndexFromPosition (caret.CaretXCoord, y);
@@ -982,9 +981,9 @@ namespace Majorsilence.Forms
 
                 text_align = value;
                 document.Alignment = value switch {
-                    HorizontalAlignment.Center => Topten.RichTextKit.TextAlignment.Center,
-                    HorizontalAlignment.Right => Topten.RichTextKit.TextAlignment.Right,
-                    _ => Topten.RichTextKit.TextAlignment.Left,
+                    HorizontalAlignment.Center => RenderTextAlignment.Center,
+                    HorizontalAlignment.Right => RenderTextAlignment.Right,
+                    _ => RenderTextAlignment.Left,
                 };
                 OnTextAlignChanged (EventArgs.Empty);
                 Invalidate ();
@@ -1158,7 +1157,7 @@ namespace Majorsilence.Forms
         /// <remarks>A read-only box with no colour of its own answers the theme's control background
         /// (upstream's <c>SystemColors.Control</c>) instead of the editable one (TXT-25).</remarks>
         public override Color BackColor {
-            get => PaintsReadOnlyBackground ? Theme.BackgroundColor.ToDrawingColor () : base.BackColor;
+            get => PaintsReadOnlyBackground ? Theme.BackgroundColor : base.BackColor;
             set => base.BackColor = value;
         }
 
@@ -1183,8 +1182,8 @@ namespace Majorsilence.Forms
 
             using var device = e.DeviceSpace ();
 
-            e.Canvas.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColor);
-            e.Canvas.DrawBorder (ScaledBounds, CurrentStyle);
+            e.Render.DrawBackground (ScaledBounds, CurrentStyle, Theme.BackgroundColor);
+            e.Render.DrawBorder (ScaledBounds, CurrentStyle);
         }
 
         /// <inheritdoc/>

@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using SkiaSharp;
 using DrawingBitmap = Majorsilence.Forms.Drawing.Bitmap;
 using Icon = Majorsilence.Forms.Drawing.Icon;
 using Image = Majorsilence.Forms.Drawing.Image;
@@ -31,24 +30,24 @@ namespace Majorsilence.Forms
     {
         private sealed class Entry
         {
-            internal Entry (string name, SKBitmap bitmap)
+            internal Entry (string name, Majorsilence.Forms.Drawing.Bitmap bitmap)
             {
                 Name = name;
                 Bitmap = bitmap;
             }
 
             internal string Name;
-            internal SKBitmap Bitmap;
+            internal Majorsilence.Forms.Drawing.Bitmap Bitmap;
         }
 
         private readonly List<Entry> images = [];
 
-        internal SKSize ImageSize { get; private set; }
+        internal System.Drawing.SizeF ImageSize { get; private set; }
 
         // Applied to every bitmap as it is added: the owning ImageList's colour key (W6 mechanisms).
-        internal Func<SKBitmap, SKBitmap>? Transform { get; set; }
+        internal Func<Majorsilence.Forms.Drawing.Bitmap, Majorsilence.Forms.Drawing.Bitmap>? Transform { get; set; }
 
-        internal ImageCollection (SKSize imageSize)
+        internal ImageCollection (System.Drawing.SizeF imageSize)
         {
             ImageSize = imageSize;
         }
@@ -91,12 +90,12 @@ namespace Majorsilence.Forms
         [Browsable (false)]
         [DesignerSerializationVisibility (DesignerSerializationVisibility.Hidden)]
         public Image this[int index] {
-            get => new DrawingBitmap (Majorsilence.Forms.Drawing.BitmapCopy.Of (GetBitmap (index)));
+            get => new DrawingBitmap (Majorsilence.Forms.Drawing.BitmapCopy.Of (GetBitmap (index)?.GetSKBitmap ()));
             set {
                 ThrowIfBadIndex (index);
                 Guard.ThrowIfNull (value);
 
-                if (value is not DrawingBitmap || value.GetSKBitmap () is not { } source)
+                if (value is not DrawingBitmap source || source.GetSKBitmap () is null)
                     throw new ArgumentException ("Image must be a Bitmap.", nameof (value));
 
                 var entry = images[index];
@@ -119,13 +118,13 @@ namespace Majorsilence.Forms
         /// <summary>Gets the image with the specified key, or <c>null</c> when no image has it.</summary>
         /// <remarks>Keys compare case-insensitively. As with the integer indexer, the result is a new
         /// <see cref="Image"/> the caller owns.</remarks>
-        public Image? this[string key] => GetBitmap (key) is { } bitmap ? new DrawingBitmap (Majorsilence.Forms.Drawing.BitmapCopy.Of (bitmap)) : null;
+        public Image? this[string key] => GetBitmap (key) is { } bitmap ? new DrawingBitmap (Majorsilence.Forms.Drawing.BitmapCopy.Of (bitmap?.GetSKBitmap ())) : null;
 
         /// <summary>Gets the stored Skia bitmap at the specified index, without copying it.</summary>
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. The bitmap belongs to the
         /// collection: do not dispose or modify it, and do not keep it past a change to the image list.</remarks>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not an image's index.</exception>
-        public SKBitmap GetBitmap (int index)
+        internal Majorsilence.Forms.Drawing.Bitmap GetBitmap (int index)
         {
             ThrowIfBadIndex (index);
             return images[index].Bitmap;
@@ -135,7 +134,7 @@ namespace Majorsilence.Forms
         /// when no image has the key.</summary>
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. The bitmap belongs to the
         /// collection: do not dispose or modify it, and do not keep it past a change to the image list.</remarks>
-        public SKBitmap? GetBitmap (string key)
+        internal Majorsilence.Forms.Drawing.Bitmap? GetBitmap (string key)
         {
             var index = IndexOfKey (key);
             return index >= 0 ? images[index].Bitmap : null;
@@ -184,12 +183,12 @@ namespace Majorsilence.Forms
         public int Add (Image value, System.Drawing.Color transparentColor)
         {
             Guard.ThrowIfNull (value);
-            var key = transparentColor.ToSKColor ();
+            var key = transparentColor.ToPaintColor ();
 
             // Upstream's OriginalOptions.CustomTransparentColor: this colour replaces the list's own key.
             Store (null, PixelsOf (value), bitmap => {
                 var keyed = ColorKeyedBitmaps.Apply (bitmap, key);
-                return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.BitmapCopy.Of (keyed)!;
+                return ReferenceEquals (keyed, bitmap) ? bitmap : Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (keyed?.GetSKBitmap ())!);
             });
 
             return Count - 1;
@@ -199,7 +198,7 @@ namespace Majorsilence.Forms
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. A resized copy is stored; the
         /// caller still owns <paramref name="value"/>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
-        public void Add (string key, SKBitmap value)
+        internal void Add (string key, Majorsilence.Forms.Drawing.Bitmap value)
         {
             Guard.ThrowIfNull (value);
             Store (key, value, Transform);
@@ -209,7 +208,7 @@ namespace Majorsilence.Forms
         /// <remarks>A Majorsilence.Forms extension, not part of WinForms. A resized copy is stored; the
         /// caller still owns <paramref name="value"/>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
-        public void Add (SKBitmap value)
+        internal void Add (Majorsilence.Forms.Drawing.Bitmap value)
         {
             Guard.ThrowIfNull (value);
             Store (null, value, Transform);
@@ -265,11 +264,7 @@ namespace Majorsilence.Forms
             var first = Count;
 
             for (var x = 0; x < strip.Width; x += frameWidth) {
-                using var frame = new SKBitmap (frameWidth, frameHeight);
-
-                using (var canvas = new SKCanvas (frame))
-                    canvas.DrawBitmap (strip, new SKRect (x, 0, x + frameWidth, frameHeight),
-                                       new SKRect (0, 0, frameWidth, frameHeight));
+                using var frame = Majorsilence.Forms.Drawing.Bitmap.FrameOf (strip, x, 0, frameWidth, frameHeight);
 
                 Store (null, frame, Transform);
             }
@@ -387,14 +382,14 @@ namespace Majorsilence.Forms
         // recreates its handle with every image re-rendered at the new size (Controls/ImageList/
         // ImageList.cs, ImageSize). Deviation: upstream re-renders from the originals; only the stored
         // copies exist here, so shrinking and growing again loses detail.
-        internal void SetImageSize (SKSize imageSize)
+        internal void SetImageSize (System.Drawing.SizeF imageSize)
         {
             if (imageSize == ImageSize)
                 return;
 
             ImageSize = imageSize;
 
-            var size = imageSize.ToSizeI ();
+            var size = checked (new System.Drawing.Size ((int) imageSize.Width, (int) imageSize.Height));
 
             foreach (var entry in images) {
                 var bitmap = entry.Bitmap;
@@ -402,7 +397,7 @@ namespace Majorsilence.Forms
                 if (bitmap.Width == size.Width && bitmap.Height == size.Height)
                     continue;
 
-                entry.Bitmap = bitmap.Resize (size, new SKSamplingOptions (SKCubicResampler.Mitchell));
+                entry.Bitmap = Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (bitmap, size.Width, size.Height)!;
                 bitmap.Dispose ();
             }
         }
@@ -421,26 +416,28 @@ namespace Majorsilence.Forms
 
         // Upstream accepts only a Bitmap or an Icon (SR.ImageListBitmap); an image without pixels -- a
         // disposed one -- has nothing to store.
-        private static SKBitmap PixelsOf (Image image)
-            => image.GetSKBitmap () ?? throw new ArgumentException ("Image must be a Bitmap.", nameof (image));
+        // The image's own pixels, wrapped only to be copied by Normalize: the wrapper is never disposed, so the image
+        // keeps them.
+        private static Majorsilence.Forms.Drawing.Bitmap PixelsOf (Image image)
+            => Majorsilence.Forms.Drawing.Bitmap.Own (image.GetSKBitmap () ?? throw new ArgumentException ("Image must be a Bitmap.", nameof (image)));
 
-        private void Store (string? key, SKBitmap source, Func<SKBitmap, SKBitmap>? transform)
+        private void Store (string? key, Majorsilence.Forms.Drawing.Bitmap source, Func<Majorsilence.Forms.Drawing.Bitmap, Majorsilence.Forms.Drawing.Bitmap>? transform)
             => images.Add (new Entry (key ?? string.Empty, Normalize (source, transform)));
 
         // A copy at ImageSize, run through the colour key. The source stays the caller's.
-        private SKBitmap Normalize (SKBitmap source, Func<SKBitmap, SKBitmap>? transform)
+        private Majorsilence.Forms.Drawing.Bitmap Normalize (Majorsilence.Forms.Drawing.Bitmap source, Func<Majorsilence.Forms.Drawing.Bitmap, Majorsilence.Forms.Drawing.Bitmap>? transform)
         {
-            var sized = source.GetSize ().ToSKSize () == ImageSize
-                ? Majorsilence.Forms.Drawing.BitmapCopy.Of (source)!
-                : source.Resize (ImageSize.ToSizeI (), new SKSamplingOptions (SKCubicResampler.Mitchell));
+            var owned = (System.Drawing.SizeF) source.GetSize () == ImageSize
+                ? Majorsilence.Forms.Drawing.Bitmap.Own (Majorsilence.Forms.Drawing.BitmapCopy.Of (source?.GetSKBitmap ()))!
+                : Majorsilence.Forms.Drawing.Bitmap.ResizedCopy (source, checked ((int) ImageSize.Width), checked ((int) ImageSize.Height))!;
 
             if (transform is null)
-                return sized;
+                return owned;
 
-            var keyed = transform (sized);
+            var keyed = transform (owned);
 
-            if (!ReferenceEquals (keyed, sized))
-                sized.Dispose ();
+            if (!ReferenceEquals (keyed, owned))
+                owned.Dispose ();
 
             return keyed;
         }

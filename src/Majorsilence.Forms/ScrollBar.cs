@@ -343,7 +343,7 @@ namespace Majorsilence.Forms
             // The strip is a transparent overlay on a touch host: the page behind it shows through. It is cleared rather than skipped,
             // because the control repaints into the surface it painted last time, and a thumb that moved would leave a trail behind it.
             if (TouchStyle)
-                e.Canvas.Clear ();
+                e.Render.Clear ();
             else
                 base.OnPaintBackground (e);
         }

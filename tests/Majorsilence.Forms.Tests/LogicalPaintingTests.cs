@@ -150,7 +150,7 @@ public sealed class LogicalPaintingTests : IDisposable
 
         using var bitmap = new SKBitmap (300 * Scale, 200 * Scale);
         using (var canvas = new SKCanvas (bitmap))
-            form.RenderFrame (canvas, bitmap.Width, bitmap.Height, Scale);
+            form.RenderFrame (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), bitmap.Width, bitmap.Height, Scale);
 
         Assert.True (IsRed (bitmap.GetPixel (20 * Scale - 2, 20 * Scale - 2)), "a 20-unit square is 40 device pixels wide at 2x");
         Assert.False (IsRed (bitmap.GetPixel (20 * Scale + 2, 20 * Scale + 2)));

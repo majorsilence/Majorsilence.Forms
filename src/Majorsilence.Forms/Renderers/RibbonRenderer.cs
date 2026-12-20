@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Renderers
         {
             LayoutTabPage (tabPage);
 
-            e.Canvas.FillRectangle (tabPage.Bounds, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (tabPage.Bounds, control.GetEffectiveBackgroundColor ());
 
             foreach (var group in tabPage.Groups)
                 RenderItemGroup (control, tabPage, group, e);
@@ -51,7 +51,7 @@ namespace Majorsilence.Forms.Renderers
                     RenderItem (control, tabPage, group, item, e);
 
             // Right border (group separator)
-            e.Canvas.DrawLine (group.Bounds.Right - 1, group.Bounds.Top + 4, group.Bounds.Right - 1, group.Bounds.Bottom - 4, Theme.BorderLowColor);
+            e.Render.DrawLine (group.Bounds.Right - 1, group.Bounds.Top + 4, group.Bounds.Right - 1, group.Bounds.Bottom - 4, Theme.BorderLowColor);
         }
 
         /// <summary>
@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Renderers
         /// </summary>
         protected virtual void RenderItem (Ribbon control, RibbonTabPage tabPage, RibbonItemGroup group, MenuItem item, PaintEventArgs e)
         {
-            var canvas = e.Canvas;
+            var canvas = e.Render;
             var padding = e.LogicalToDeviceUnits (item.Padding);
             var background_color = item.Selected ? Theme.ControlHighlightMidColor : item.Hovered ? Theme.ControlHighlightLowColor : control.GetEffectiveBackgroundColor ();
 
@@ -90,13 +90,13 @@ namespace Majorsilence.Forms.Renderers
         protected virtual void RenderMenuSeparatorItem (Ribbon control, RibbonTabPage tabPage, RibbonItemGroup group, MenuSeparatorItem item, PaintEventArgs e)
         {
             // Background
-            e.Canvas.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
+            e.Render.FillRectangle (item.DeviceBounds, control.GetEffectiveBackgroundColor ());
 
             var center = item.DeviceBounds.GetCenter ();
             var thickness = e.LogicalToDeviceUnits (1);
             var padding = e.LogicalToDeviceUnits (item.Padding);
 
-            e.Canvas.DrawLine (center.X, item.DeviceBounds.Y + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
+            e.Render.DrawLine (center.X, item.DeviceBounds.Y + padding.Top, center.X, item.DeviceBounds.Bottom - padding.Bottom, item.Enabled ? Theme.ControlHighlightLowColor : Theme.ForegroundDisabledColor, thickness);
         }
 
         /// <summary>

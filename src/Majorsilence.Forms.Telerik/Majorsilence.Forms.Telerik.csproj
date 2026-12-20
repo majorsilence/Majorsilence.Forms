@@ -18,6 +18,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <!-- RadGridExport and RadSchedulerPrinting draw print pages through SkiaGraphics. -->
+    <ProjectReference Include="..\Majorsilence.Forms.Skia\Majorsilence.Forms.Skia.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />

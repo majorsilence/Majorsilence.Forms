@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
@@ -852,8 +852,8 @@ namespace Majorsilence.Forms
         /// </summary>
         public static readonly ControlStyle DefaultSelectionStyle = new ControlStyle (null,
             (style) => {
-                style.BackgroundColor = SystemColors.Highlight.ToSKColor ();
-                style.ForegroundColor = SystemColors.HighlightText.ToSKColor ();
+                style.BackgroundPaintColor = SystemColors.Highlight.ToPaintColor ();
+                style.ForegroundPaintColor = SystemColors.HighlightText.ToPaintColor ();
                 style.Border.Color = Theme.AccentColor;
                 style.Border.Width = 2;
             });
@@ -2835,7 +2835,7 @@ namespace Majorsilence.Forms
         // The font cells draw with when neither the cell styles nor DefaultCellStyle name one. Upstream's
         // DefaultCellStyle.Font IS the grid's Font -- ambient, so a grid inside a container whose designer set
         // Font = Tahoma 8pt draws its cells in Tahoma 8pt. Every cell here drew the theme font regardless.
-        internal (SkiaSharp.SKTypeface Typeface, int Size) CellFallbackFont ()
+        internal (RenderTypeface Typeface, int Size) CellFallbackFont ()
         {
             if (UsesAmbientCellFont ())
                 return (GetEffectiveFont (), GetEffectiveFontSize ());
@@ -2846,7 +2846,7 @@ namespace Majorsilence.Forms
         // The font column headers draw with when ColumnHeadersDefaultCellStyle names none. Upstream's header
         // style inherits the grid's Font too, so a grid whose container chose Tahoma 8pt has Tahoma 8pt
         // (regular) headers; here they always drew in the theme's bold font.
-        internal (SkiaSharp.SKTypeface Typeface, int Size) HeaderFallbackFont ()
+        internal (RenderTypeface Typeface, int Size) HeaderFallbackFont ()
         {
             if (UsesAmbientCellFont ())
                 return (GetEffectiveFont (), GetEffectiveFontSize ());
@@ -3632,9 +3632,9 @@ namespace Majorsilence.Forms
         // while a Telerik-compatible grid's own default theme marks one differently (see RadGridView) -- so
         // which colour a bare grid uses belongs to the control rather than being a constant in the renderer.
         // A theme palette outranks both, and so does a selection colour the application set for itself.
-        internal virtual SkiaSharp.SKColor SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColor ();
+        internal virtual System.Drawing.Color SelectionBackgroundFallback => DefaultSelectionStyle.GetBackgroundColor ();
 
-        internal virtual SkiaSharp.SKColor? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundColor;
+        internal virtual System.Drawing.Color? SelectionForegroundFallback => DefaultSelectionStyle.ForegroundPaintColor;
 
         // A caption broken into lines the way upstream's word-breaking header text breaks it: between words
         // only, a word too wide for the line keeping a line to itself rather than being split. The layout splits
@@ -3645,7 +3645,7 @@ namespace Majorsilence.Forms
         // breakAll breaks the caption even when every word fits, for drawing: a header one line tall draws with
         // maxLines 1, which does not wrap, so "REMAIN QUANTITY" in a narrow column was cut mid-word ("REMAIN QUA")
         // where upstream wraps it and shows "REMAIN".
-        internal static string BreakBetweenWords (string text, SkiaSharp.SKTypeface font, int fontSize, int width, out int layoutWidth, bool breakAll = false)
+        internal static string BreakBetweenWords (string text, RenderTypeface font, int fontSize, int width, out int layoutWidth, bool breakAll = false)
         {
             layoutWidth = width;
             var words = text.Split ((char[]?) null, StringSplitOptions.RemoveEmptyEntries);
@@ -3709,7 +3709,7 @@ namespace Majorsilence.Forms
         private int auto_header_height;
 
         // The font headers draw with (see DataGridViewRenderer.RenderColumnHeaderAt), in logical units.
-        private (SkiaSharp.SKTypeface Typeface, int Size) HeaderFontForMeasure ()
+        private (RenderTypeface Typeface, int Size) HeaderFontForMeasure ()
         {
             var fallback = HeaderFallbackFont ();
             return (ColumnHeadersDefaultCellStyle.Font ?? fallback.Typeface, ColumnHeadersDefaultCellStyle.FontSize ?? fallback.Size);
@@ -3787,7 +3787,7 @@ namespace Majorsilence.Forms
             return Math.Max (1, width);
         }
 
-        private int UpstreamHeaderHeight (DataGridViewColumn column, string text, SkiaSharp.SKTypeface font, int size)
+        private int UpstreamHeaderHeight (DataGridViewColumn column, string text, RenderTypeface font, int size)
         {
             var lines = 1;
 
@@ -4357,8 +4357,8 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         // Upstream's FixedSingle grid has the window border style's frame, drawn black. It was WindowFrame, the
         // (grey) grid line colour.
-        internal override SkiaSharp.SKColor? UpstreamDefaultBorderColor
-            => border_style == BorderStyle.FixedSingle ? SkiaSharp.SKColors.Black : null;
+        internal override System.Drawing.Color? UpstreamDefaultBorderColor
+            => border_style == BorderStyle.FixedSingle ? System.Drawing.Color.FromArgb (0, 0, 0) : null;
 
         /// <summary>Raised after the grid scrolls, by the user or by code, in either direction.</summary>
         /// <remarks>

@@ -25,8 +25,8 @@ namespace Majorsilence.Forms.Tests
             var list = new ImageList ();
             using var red = Solid (SKColors.Red);
             using var blue = Solid (SKColors.Blue);
-            list.Images.Add ("red", red);
-            list.Images.Add ("blue", blue);
+            list.Images.Add ("red", Majorsilence.Forms.Drawing.Bitmap.Own (red));
+            list.Images.Add ("blue", Majorsilence.Forms.Drawing.Bitmap.Own (blue));
             return list;
         }
 
@@ -78,8 +78,8 @@ namespace Majorsilence.Forms.Tests
             ((Bitmap)list.Images[0]).SetPixel (4, 4, System.Drawing.Color.Lime);
             ((Bitmap)list.Images["red"]!).SetPixel (5, 5, System.Drawing.Color.Lime);
 
-            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetPixel (4, 4));
-            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetPixel (5, 5));
+            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (4, 4));
+            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (5, 5));
         }
 
         [Fact]
@@ -101,7 +101,7 @@ namespace Majorsilence.Forms.Tests
         {
             using var list = RedThenBlue ();
             using var unnamed = Solid (SKColors.Green);
-            list.Images.Add (unnamed);
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (unnamed));
 
             StringCollection keys = list.Images.Keys;
 
@@ -116,7 +116,7 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (1, list.Images.IndexOfKey ("BLUE"));
             Assert.True (list.Images.ContainsKey ("Red"));
             Assert.NotNull (list.Images["bLuE"]);
-            Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("BLUE")!.GetPixel (4, 4));
+            Assert.Equal (SKColors.Blue, list.Images.GetBitmap ("BLUE")!.GetSKBitmap ()!.GetPixel (4, 4));
         }
 
         [Fact]
@@ -150,7 +150,7 @@ namespace Majorsilence.Forms.Tests
             Assert.False (list.Images.IsReadOnly);
 
             using var red = Solid (SKColors.Red);
-            list.Images.Add (red);
+            list.Images.Add (Majorsilence.Forms.Drawing.Bitmap.Own (red));
             Assert.False (list.Images.Empty);
         }
 
@@ -179,8 +179,8 @@ namespace Majorsilence.Forms.Tests
             var index = list.Images.Add (image, System.Drawing.Color.Magenta);
 
             Assert.Equal (0, index);
-            Assert.Equal (0, list.Images.GetBitmap (0).GetPixel (12, 4).Alpha);
-            Assert.Equal (255, list.Images.GetBitmap (0).GetPixel (3, 4).Alpha);
+            Assert.Equal (0, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (12, 4).Alpha);
+            Assert.Equal (255, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (3, 4).Alpha);
         }
 
         [Fact]
@@ -250,6 +250,28 @@ namespace Majorsilence.Forms.Tests
             Assert.Throws<NotSupportedException> (() => list.Images.Contains (image));
             Assert.Throws<NotSupportedException> (() => list.Images.IndexOf (image));
             Assert.Throws<NotSupportedException> (() => list.Images.Remove (image));
+        }
+
+        // Each frame is its own slice of the strip, left to right: a frame cut from the wrong place, or from the strip's
+        // start every time, gives two images of one colour.
+        [Fact]
+        public void AddStrip_cuts_one_image_per_frame_from_left_to_right ()
+        {
+            using var list = new ImageList { ImageSize = new System.Drawing.Size (16, 16) };
+            using var pixels = new SKBitmap (32, 16);
+
+            using (var canvas = new SKCanvas (pixels)) {
+                canvas.Clear (SKColors.Red);
+                using var blue = new SKPaint { Color = SKColors.Blue };
+                canvas.DrawRect (new SKRect (16, 0, 32, 16), blue);
+            }
+
+            using var strip = DrawingBitmap.Own (pixels.Copy ());
+
+            Assert.Equal (0, list.Images.AddStrip (strip));
+            Assert.Equal (2, list.Images.Count);
+            Assert.Equal (SKColors.Red, list.Images.GetBitmap (0).GetSKBitmap ()!.GetPixel (8, 8));
+            Assert.Equal (SKColors.Blue, list.Images.GetBitmap (1).GetSKBitmap ()!.GetPixel (8, 8));
         }
 
         [Fact]

@@ -5,7 +5,6 @@ using System.ComponentModel.Design;
 using System.Drawing;
 using System.Linq;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -158,7 +157,7 @@ namespace Majorsilence.Forms
         // The colour properties default to theme tokens, read when painted, so the grid follows Theme (and
         // a ThemeScope) until one is set; setting Color.Empty returns to the theme. They used to default to
         // fixed SystemColors, which no theme reaches: a dark theme kept a white grid.
-        private static Color ThemeColor (SkiaSharp.SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
+        private static Color ThemeColor (System.Drawing.Color c) => Color.FromArgb (c.A, c.R, c.G, c.B);
 
         /// <summary>Gets or sets the background of the value view.</summary>
         public Color ViewBackColor { get => _viewBackColor ?? ThemeColor (Theme.ControlLowColor); set => _viewBackColor = value.IsEmpty ? null : value; }
@@ -681,7 +680,7 @@ namespace Majorsilence.Forms
         internal int RowHeight => UsesUpstreamRows ? Font.Height + 3 : ROW_HEIGHT;
 
         /// <summary>The typeface rows are drawn in.</summary>
-        internal SkiaSharp.SKTypeface RowTypeface => UsesUpstreamRows ? GetEffectiveFont () : Theme.UIFont;
+        internal RenderTypeface RowTypeface => UsesUpstreamRows ? GetEffectiveFont () : Theme.UIFont;
 
         /// <summary>The logical pixel size rows are drawn at.</summary>
         internal int RowFontSize => UsesUpstreamRows ? GetEffectiveFontSize () : 10;

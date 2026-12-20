@@ -1,6 +1,5 @@
 ﻿using System.Drawing;
 using Majorsilence.Forms.Renderers;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Layout;
 
@@ -314,10 +313,10 @@ internal static class TextImageLayoutEngine
     internal static TextImageRelation TextAlignToRelation (ContentAlignment alignment)
         => LayoutUtils.GetOppositeTextImageRelation (ImageAlignToRelation (alignment));
 
-    private static SKSize GetTextSize (Control control)
+    private static SizeF GetTextSize (Control control)
     {
         if (control.Text is null)
-            return SKSize.Empty;
+            return SizeF.Empty;
 
         // Mnemonic-bearing controls (Button/CheckBox/RadioButton, and Label unless UseMnemonic is off)
         // draw the display text with the '&' prefix removed, so it must not inflate the measured size.

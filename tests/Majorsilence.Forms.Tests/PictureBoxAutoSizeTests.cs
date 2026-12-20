@@ -29,7 +29,7 @@ public class PictureBoxAutoSizeTests
     {
         var box = new PictureBox { SizeMode = PictureBoxSizeMode.AutoSize };
 
-        box.SetSKImage (Image (108, 108));
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (108, 108)));
 
         Assert.Equal (new Size (108, 108), box.Size);
     }
@@ -38,7 +38,7 @@ public class PictureBoxAutoSizeTests
     public void Switching_to_AutoSize_resizes_an_image_already_set ()
     {
         var box = new PictureBox ();
-        box.SetSKImage (Image (64, 32));
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (64, 32)));
 
         Assert.Equal (new Size (100, 50), box.Size);   // the default, until the mode says otherwise
 
@@ -51,9 +51,9 @@ public class PictureBoxAutoSizeTests
     public void A_new_image_resizes_the_box_again ()
     {
         var box = new PictureBox { SizeMode = PictureBoxSizeMode.AutoSize };
-        box.SetSKImage (Image (40, 40));
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (40, 40)));
 
-        box.SetSKImage (Image (90, 20));
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (90, 20)));
 
         Assert.Equal (new Size (90, 20), box.Size);
     }
@@ -66,7 +66,7 @@ public class PictureBoxAutoSizeTests
                      PictureBoxSizeMode.CenterImage, PictureBoxSizeMode.Zoom }) {
             var box = new PictureBox { Width = 200, Height = 150, SizeMode = mode };
 
-            box.SetSKImage (Image (33, 44));
+            box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (33, 44)));
 
             Assert.Equal (new Size (200, 150), box.Size);
         }
@@ -77,7 +77,7 @@ public class PictureBoxAutoSizeTests
     {
         // What a layout engine asks, and the answer it needs to give the guides their designed size.
         var box = new PictureBox { SizeMode = PictureBoxSizeMode.AutoSize };
-        box.SetSKImage (Image (108, 108));
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (Image (108, 108)));
 
         Assert.Equal (new Size (108, 108), box.GetPreferredSize (Size.Empty));
     }
@@ -103,7 +103,7 @@ public class PictureBoxAutoSizeTests
         var bitmap = new SKBitmap (40, 40, SKColorType.Bgra8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas (bitmap))
             canvas.Clear (SKColors.Lime);
-        box.SetSKImage (bitmap);
+        box.SetDisplayImage (Majorsilence.Forms.Drawing.Bitmap.Own (bitmap));
 
         using var rendered = SKBitmap.Decode (HeadlessRenderer.CapturePng (form, 80, 80));
         var pixel = rendered.GetPixel (20, 20);

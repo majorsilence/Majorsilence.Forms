@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using Majorsilence.Forms.Drawing;
-using SkiaSharp;
+using Majorsilence.Forms.Drawing.Rendering;
 
 namespace Majorsilence.Forms
 {
@@ -127,7 +127,7 @@ namespace Majorsilence.Forms
 
         private readonly struct Row
         {
-            public Row (ListItemLine line, SKTypeface typeface, int fontSize, int height)
+            public Row (ListItemLine line, RenderTypeface typeface, int fontSize, int height)
             {
                 Line = line;
                 Typeface = typeface;
@@ -136,7 +136,7 @@ namespace Majorsilence.Forms
             }
 
             public ListItemLine Line { get; }
-            public SKTypeface Typeface { get; }
+            public RenderTypeface Typeface { get; }
             public int FontSize { get; }
             public int Height { get; }
         }
@@ -154,10 +154,10 @@ namespace Majorsilence.Forms
                 : new[] { new ListItemLine (GetItemText (item)) };
         }
 
-        private SKTypeface TypefaceFor (ListItemLine line)
+        private RenderTypeface TypefaceFor (ListItemLine line)
         {
             var style = (line.Bold ? Drawing.FontStyle.Bold : Drawing.FontStyle.Regular) | (line.Italic ? Drawing.FontStyle.Italic : Drawing.FontStyle.Regular);
-            return new Drawing.Font (Font.FontFamily, 10, style).GetSKTypeface ();
+            return new Drawing.Font (Font.FontFamily, 10, style).GetTypeface ();
         }
 
         // Lays the row's lines out at a logical text width: each line's typeface, size and wrapped height, in logical pixels.
@@ -204,7 +204,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnDrawItem (DrawItemEventArgs e)
         {
-            var canvas = e.Graphics.Canvas;
+            var canvas = e.Graphics.Render;
             if (canvas is null || e.Index < 0 || e.Index >= Items.Count) {
                 base.OnDrawItem (e);
                 return;
@@ -221,14 +221,11 @@ namespace Majorsilence.Forms
             var fill = selected ? Theme.ControlHighlightLowColor : hot ? Theme.ControlMidColor : Theme.ControlLowColor;
             var edge = selected ? Theme.AccentColor : Theme.ControlMidHighColor;
             var radius = LogicalToDeviceUnits (corner_radius);
-            var rect = new SKRect (card.Left, card.Top, card.Right, card.Bottom);
+            canvas.FillRoundRectangle (fill, card.Left, card.Top, card.Right, card.Bottom, radius, radius, antialias: true);
 
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = fill })
-                canvas.DrawRoundRect (rect, radius, radius, paint);
-            using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1)), Color = edge }) {
-                rect.Inflate (-0.5f, -0.5f);
-                canvas.DrawRoundRect (rect, radius, radius, paint);
-            }
+            // The edge half a pixel in, on pixel centres.
+            canvas.StrokeRoundRectangle (edge, new RenderStroke (Math.Max (1, LogicalToDeviceUnits (selected ? 2 : 1))),
+                card.Left + 0.5f, card.Top + 0.5f, card.Right - 0.5f, card.Bottom - 0.5f, radius, radius, antialias: true);
 
             // The text, laid out at the same logical width the height was measured at, then scaled to device pixels.
             var padding = LogicalToDeviceUnits (item_padding);
@@ -245,10 +242,11 @@ namespace Majorsilence.Forms
             }
         }
 
-        private static SKColor SoftForeground ()
+        private static Color SoftForeground ()
         {
             var c = Theme.ForegroundColor;
-            return c.WithAlpha ((byte) (c.Alpha * 0.62));
+            var argb = c.ToPaintColor ();
+            return System.Drawing.Color.FromArgb ((byte) (argb.A * 0.62), argb);
         }
     }
 }

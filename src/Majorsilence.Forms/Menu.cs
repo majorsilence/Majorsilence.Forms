@@ -107,7 +107,7 @@ namespace Majorsilence.Forms
              : null;
 
         /// <summary>The typeface items draw with.</summary>
-        internal SkiaSharp.SKTypeface ItemTypeface => UpstreamFont is { } font ? TypefaceCache.Resolve (font) : Theme.UIFont;
+        internal RenderTypeface ItemTypeface => UpstreamFont is { } font ? TypefaceCache.Resolve (font) : Theme.UIFont;
 
         /// <summary>The logical pixel size items draw at.</summary>
         internal int ItemFontSize => UpstreamFont is { } font ? (int) Math.Round (font.PixelSize) : Theme.FontSize;

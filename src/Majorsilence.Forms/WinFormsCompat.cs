@@ -1260,17 +1260,9 @@ namespace Majorsilence.Forms
                 if (_toolStripImage is { } assigned)
                     return assigned;
 
-                if (ImageListImage is not { } bitmap)
-                    return null;
-
-                // Wrapped once per underlying bitmap rather than per read: callers compare and dispose what
-                // this hands back, and a fresh wrapper each time would make `item.Image == item.Image` false.
-                if (!ReferenceEquals (bitmap, resolved_image_source)) {
-                    resolved_image_source = bitmap;
-                    resolved_image = bitmap;    // implicit SKBitmap -> Image
-                }
-
-                return resolved_image;
+                // The image list's own Bitmap, one instance per image, so `item.Image == item.Image` holds
+                // without the wrapper cache this needed while the list held SKBitmaps (#686).
+                return ImageListImage;
             }
             set {
                 _toolStripImage = value;
@@ -1393,16 +1385,13 @@ namespace Majorsilence.Forms
             }
         }
 
-        private Majorsilence.Forms.Drawing.Image? resolved_image;
-        private SkiaSharp.SKBitmap? resolved_image_source;
-
         /// <inheritdoc/>
-        internal override SkiaSharp.SKBitmap? ImageSK => base.ImageSK ?? ImageListImage;
+        internal override Majorsilence.Forms.Drawing.Bitmap? ImageSK => base.ImageSK ?? ImageListImage;
 
         // The image this item's index/key names, or null. Resolved on read rather than when ImageIndex is
         // assigned: designer code sets the index while the item is still unparented and before
         // ImageList.ImageStream has been filled in, so anything resolved eagerly would be null forever.
-        private SkiaSharp.SKBitmap? ImageListImage {
+        private Majorsilence.Forms.Drawing.Bitmap? ImageListImage {
             get {
                 // Read through ToolBar, the single storage both it and ToolStrip.ImageList share.
                 if ((OwnerControl as ToolBar)?.ImageList is not { } list)
@@ -1420,9 +1409,6 @@ namespace Majorsilence.Forms
         // An item's preferred size is measured from its image, so a changed image is a layout change.
         private void InvalidateImage ()
         {
-            resolved_image = null;
-            resolved_image_source = null;
-
             OwnerControl?.PerformLayout ();
             OwnerControl?.Invalidate ();
         }
@@ -1543,7 +1529,7 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Initializes a new instance of the ToolStripButton class with text, image, and click handler.</summary>
-        public ToolStripButton (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripButton (string text, Majorsilence.Forms.Drawing.Bitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);
@@ -1939,7 +1925,7 @@ namespace Majorsilence.Forms
         public ToolStripMenuItem (string text) { Text = text; }
 
         /// <summary>Initializes a new instance with text, image (SKBitmap), and click handler.</summary>
-        public ToolStripMenuItem (string text, SkiaSharp.SKBitmap? image, EventHandler? onClick = null)
+        internal ToolStripMenuItem (string text, Majorsilence.Forms.Drawing.Bitmap? image, EventHandler? onClick = null)
         {
             Text = text;
             ((MenuItem)this).SetImageSK (image);
@@ -3721,7 +3707,7 @@ namespace Majorsilence.Forms
         protected override void OnRenderToolStripBackground (ToolStripRenderEventArgs e)
         {
             if (e.ToolStrip is { IsUpstreamPlainStrip: true } strip && ToolStripUpstreamLook.ShouldPaintBackground (strip)
-                && e.Graphics.Canvas is { } canvas)
+                && e.Graphics.Render is { } canvas)
                 ToolStripUpstreamLook.Background (canvas, strip, e.AffectedBounds);
         }
 
@@ -3731,7 +3717,7 @@ namespace Majorsilence.Forms
         protected override void OnRenderToolStripPanelBackground (ToolStripPanelRenderEventArgs e)
         {
             if (!ControlPaint.UsesUpstreamGlyphs || e.ToolStripPanel is not { } panel || !ToolStripUpstreamLook.ShouldPaintBackground (panel)
-                || e.Graphics.Canvas is not { } canvas)
+                || e.Graphics.Render is not { } canvas)
                 return;
 
             ToolStripUpstreamLook.PanelBackground (canvas, panel);
@@ -3752,7 +3738,7 @@ namespace Majorsilence.Forms
             if (bounds.Width <= 0 || bounds.Height <= 0)
                 return;
 
-            if (e.ToolStrip.IsUpstreamPlainStrip && e.Graphics.Canvas is { } upstream_canvas) {
+            if (e.ToolStrip.IsUpstreamPlainStrip && e.Graphics.Render is { } upstream_canvas) {
                 ToolStripUpstreamLook.Border (upstream_canvas, e.ToolStrip, bounds, RoundedEdges);
                 return;
             }
@@ -4414,20 +4400,6 @@ namespace Majorsilence.Forms
     {
         private readonly Graphics _graphics;
 
-#pragma warning disable CA1416
-        /// <summary>Initializes a new instance using a Skia canvas.</summary>
-        public DrawItemEventArgs (SkiaSharp.SKCanvas canvas, System.Drawing.Rectangle bounds, int index, DrawItemState state)
-        {
-            _graphics = new Graphics (canvas);
-            Bounds = bounds;
-            Index = index;
-            State = state;
-            Font = Majorsilence.Forms.SystemFonts.DefaultFont ?? Majorsilence.Forms.SystemFonts.SmallCaptionFont ?? new Majorsilence.Forms.Drawing.Font ("Arial", 9);
-            ForeColor = Majorsilence.Forms.SystemColors.WindowText;
-            BackColor = (state & DrawItemState.Selected) != 0 ? Majorsilence.Forms.SystemColors.Highlight : Majorsilence.Forms.SystemColors.Window;
-        }
-#pragma warning restore CA1416
-
         /// <summary>Initializes a new instance from an existing Graphics.</summary>
         public DrawItemEventArgs (Graphics graphics, Majorsilence.Forms.Drawing.Font? font,
             System.Drawing.Rectangle rect, int index, DrawItemState state)
@@ -4525,15 +4497,33 @@ namespace Majorsilence.Forms
     /// <summary>Provides data for the MeasureItem event.</summary>
     public class MeasureItemEventArgs : EventArgs
     {
-        /// <summary>Initializes a new instance.</summary>
-        public MeasureItemEventArgs (SkiaSharp.SKCanvas graphics, int index)
+        // The owner-draw controls raise this from a measuring canvas, not from a Graphics a caller made; the Graphics a
+        // handler measures with is built over it on first use.
+        internal MeasureItemEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderCanvas canvas, int index)
         {
-            Graphics = graphics;
+            measure_canvas = canvas;
             Index = index;
         }
 
-        /// <summary>Gets the graphics canvas.</summary>
-        public SkiaSharp.SKCanvas Graphics { get; }
+        /// <summary>Initializes a new instance for the item at <paramref name="index"/>, measured with <paramref name="graphics"/>.</summary>
+        public MeasureItemEventArgs (Graphics graphics, int index)
+        {
+            Guard.ThrowIfNull (graphics);
+            graphics_ = graphics;
+            Index = index;
+        }
+
+        /// <summary>Initializes a new instance with an initial item height.</summary>
+        public MeasureItemEventArgs (Graphics graphics, int index, int itemHeight) : this (graphics, index)
+        {
+            ItemHeight = itemHeight;
+        }
+
+        private readonly Majorsilence.Forms.Drawing.Rendering.RenderCanvas? measure_canvas;
+        private Graphics? graphics_;
+
+        /// <summary>Gets the <see cref="Majorsilence.Forms.Drawing.Graphics"/> to measure the item with.</summary>
+        public Graphics Graphics => graphics_ ??= new Graphics (measure_canvas!);
 
         /// <summary>Gets the index of the item to measure.</summary>
         public int Index { get; }

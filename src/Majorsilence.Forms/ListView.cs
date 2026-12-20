@@ -159,22 +159,22 @@ namespace Majorsilence.Forms
         // theme rule's or the application default -- else the theme's. The renderer used the theme's outright,
         // while the rows and columns were sized for the list's own, so setting Font moved the text without
         // changing it.
-        internal SkiaSharp.SKTypeface ItemTypeface
+        internal RenderTypeface ItemTypeface
             => TryGetEffectiveFont () ?? (SystemFonts.HasDefaultFontOverride ? SystemFonts.DefaultTypeface : Theme.UIFont);
 
         // Group headers are drawn in the bold of that font, as upstream's are (ListView.cs, CustomDraw).
-        internal SkiaSharp.SKTypeface GroupHeaderTypeface {
+        internal RenderTypeface GroupHeaderTypeface {
             get {
                 var font = ItemTypeface;
 
                 if (ReferenceEquals (font, Theme.UIFont))
                     return Theme.UIFontBold;
 
-                if (font.FontWeight >= (int) SkiaSharp.SKFontStyleWeight.Bold)
+                if (font.Weight >= RenderFontWeight.Bold)
                     return font;
 
-                var bold = TypefaceCache.Get (font.FamilyName, SkiaSharp.SKFontStyleWeight.Bold,
-                    (SkiaSharp.SKFontStyleWidth) font.FontWidth, font.FontSlant);
+                var bold = TypefaceCache.Get (font.FamilyName, RenderFontWeight.Bold,
+                    font.Width, font.Slant);
 
                 // A family the font manager does not know (one loaded privately) comes back as another family.
                 return bold is not null && bold.FamilyName == font.FamilyName ? bold : font;
@@ -190,7 +190,7 @@ namespace Majorsilence.Forms
 
         // Measures in logical pixels with the font the renderer draws with. With no font chosen it measures at the
         // theme's general size, a little larger than the item size drawn, which is the spacing lists have always had.
-        private SkiaSharp.SKSize MeasureItemText (string text)
+        private SizeF MeasureItemText (string text)
             => TextMeasurer.MeasureText (text, ItemTypeface, ChosenFontSize ?? Theme.FontSize);
 
         private int RowHeight

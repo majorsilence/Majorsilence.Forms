@@ -80,6 +80,7 @@ namespace Majorsilence.Forms.Tests
             using var graphics = Graphics.FromImage (bitmap);
             using var skia = new SKBitmap (64, 64);
             using var canvas = new SKCanvas (skia);
+            var render = new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas);
             var path = new GraphicsPath ();
             var matrix = new Matrix ();
 
@@ -101,7 +102,7 @@ namespace Majorsilence.Forms.Tests
             Check ("GraphicsPath.AddLine", [MethodImpl (Optimized)] () => { byte at = 0; var before = Depth (ref at); for (var i = 0; i < Calls; i++) path.AddLine (0f, 0f, 1f, 1f); return before - Depth (ref at); });
             Check ("GraphicsPath.AddBezier", [MethodImpl (Optimized)] () => { byte at = 0; var before = Depth (ref at); for (var i = 0; i < Calls; i++) path.AddBezier (0f, 0f, 1f, 1f, 2f, 2f, 3f, 3f); return before - Depth (ref at); });
             Check ("Matrix.Translate", [MethodImpl (Optimized)] () => { byte at = 0; var before = Depth (ref at); for (var i = 0; i < Calls; i++) matrix.Translate (0f, 0f); return before - Depth (ref at); });
-            Check ("SKCanvas.DrawLine", [MethodImpl (Optimized)] () => { byte at = 0; var before = Depth (ref at); for (var i = 0; i < Calls; i++) canvas.DrawLine (1, 1, 9, 9, SKColors.Red); return before - Depth (ref at); });
+            Check ("SkiaExtensions.DrawLine", [MethodImpl (Optimized)] () => { byte at = 0; var before = Depth (ref at); for (var i = 0; i < Calls; i++) render.DrawLine (1, 1, 9, 9, System.Drawing.Color.FromArgb (255, 0, 0)); return before - Depth (ref at); });
 
             Assert.True (leaks.Count == 0, "Stack left behind in the caller's frame:\n" + string.Join ('\n', leaks));
         }

@@ -61,7 +61,7 @@ namespace Majorsilence.Forms.Tests
             var bitmap = new SKBitmap (info);
             using var canvas = new SKCanvas (bitmap);
             canvas.Clear (SKColors.White);
-            RenderManager.Render (grid, new PaintEventArgs (info, canvas, 1.0));
+            RenderManager.Render (grid, new PaintEventArgs (Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo.FromSkia (info), new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), 1.0));
             return bitmap;
         }
 

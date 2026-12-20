@@ -29,7 +29,7 @@ namespace Majorsilence.Forms
         /// <remarks>The workspace colour used to be written into each instance in its constructor, so an
         /// <c>MdiClient { ... }</c> theme rule could not reach it (#100).</remarks>
         public new static ControlStyle DefaultStyle = new ControlStyle (Control.DefaultStyle,
-            (style) => style.BackgroundColor = SystemColors.AppWorkspace.ToSKColor ());
+            (style) => style.BackgroundPaintColor = SystemColors.AppWorkspace.ToPaintColor ());
 
         /// <inheritdoc/>
         public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);

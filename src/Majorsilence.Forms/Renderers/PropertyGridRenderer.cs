@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Renderers
 {
@@ -26,14 +25,14 @@ namespace Majorsilence.Forms.Renderers
             if (view.Width <= 0 || view.Height <= 0)
                 return;
 
-            e.Canvas.Save ();
-            e.Canvas.Clip (view);
-            e.Canvas.FillRectangle (view, SK (control.ViewBackColor));
+            e.Render.Save ();
+            e.Render.Clip (view);
+            e.Render.FillRectangle (view, SK (control.ViewBackColor));
 
             if (control.SelectedObject is null || control.VisibleRows.Count == 0) {
-                e.Canvas.DrawText ("(no object selected)", Theme.UIFont, e.LogicalToDeviceUnits (11), view,
+                e.Render.DrawText ("(no object selected)", Theme.UIFont, e.LogicalToDeviceUnits (11), view,
                     Theme.ForegroundColor, ContentAlignment.MiddleCenter);
-                e.Canvas.Restore ();
+                e.Render.Restore ();
                 ViewBorder (control, view, e);
                 return;
             }
@@ -54,17 +53,17 @@ namespace Majorsilence.Forms.Renderers
                 var is_selected = ReferenceEquals (item, control.SelectedGridItem);
 
                 if (is_category) {
-                    e.Canvas.FillRectangle (row, Theme.ControlMidColor);
+                    e.Render.FillRectangle (row, Theme.ControlMidColor);
                     RenderExpander (control, i, item.Expanded, e);
 
                     var label = new Rectangle (row.Left + e.LogicalToDeviceUnits (16), row.Top,
                         row.Width - e.LogicalToDeviceUnits (16), row.Height);
 
-                    e.Canvas.DrawText (item.Label, typeface, font_size, label, SK (control.CategoryForeColor),
+                    e.Render.DrawText (item.Label, typeface, font_size, label, SK (control.CategoryForeColor),
                         ContentAlignment.MiddleLeft, maxLines: 1);
 
                     // CategorySplitterColor: the rule under a category header (W6 mechanisms).
-                    e.Canvas.DrawLine (row.Left, row.Bottom - 1, row.Right, row.Bottom - 1, SK (control.CategorySplitterColor));
+                    e.Render.DrawLine (row.Left, row.Bottom - 1, row.Right, row.Bottom - 1, SK (control.CategorySplitterColor));
                     continue;
                 }
 
@@ -84,7 +83,7 @@ namespace Majorsilence.Forms.Renderers
                         ? SK (control.DisabledItemForeColor)
                         : SK (control.ViewForeColor);
 
-                e.Canvas.FillRectangle (row, background);
+                e.Render.FillRectangle (row, background);
 
                 // A property with parts (an expandable value) carries an expander before its name.
                 if (item.GridItems.Count > 0)
@@ -96,42 +95,42 @@ namespace Majorsilence.Forms.Renderers
                 var value = new Rectangle (row.Left + name_width + e.LogicalToDeviceUnits (2), row.Top,
                     row.Width - name_width - e.LogicalToDeviceUnits (4), row.Height);
 
-                e.Canvas.DrawText (format.Label, typeface, font_size, name, foreground, ContentAlignment.MiddleLeft, maxLines: 1);
+                e.Render.DrawText (format.Label, typeface, font_size, name, foreground, ContentAlignment.MiddleLeft, maxLines: 1);
 
                 // The open editor draws the value itself.
                 if (!ReferenceEquals (item, control.EditingItem))
-                    e.Canvas.DrawText (format.Value, typeface, font_size, value, foreground,
+                    e.Render.DrawText (format.Value, typeface, font_size, value, foreground,
                         ContentAlignment.MiddleLeft, maxLines: 1);
 
-                e.Canvas.DrawLine (row.Left, row.Bottom - 1, row.Right, row.Bottom - 1, line);
+                e.Render.DrawLine (row.Left, row.Bottom - 1, row.Right, row.Bottom - 1, line);
             }
 
             // The column separator, down the rows that exist.
             var last = control.RowBounds (control.VisibleRows.Count - 1);
-            e.Canvas.DrawLine (view.Left + name_width, view.Top, view.Left + name_width, System.Math.Min (view.Bottom, last.Bottom), line);
+            e.Render.DrawLine (view.Left + name_width, view.Top, view.Left + name_width, System.Math.Min (view.Bottom, last.Bottom), line);
 
-            e.Canvas.Restore ();
+            e.Render.Restore ();
             ViewBorder (control, view, e);
         }
 
         // ViewBorderColor: the frame around the property view (W6 mechanisms).
         private static void ViewBorder (PropertyGrid control, Rectangle view, PaintEventArgs e)
-            => e.Canvas.DrawRectangle (view, SK (control.ViewBorderColor));
+            => e.Render.DrawRectangle (view, SK (control.ViewBorderColor));
 
         /// <summary>Renders a category's expand/collapse glyph.</summary>
         protected virtual void RenderExpander (PropertyGrid control, int index, bool expanded, PaintEventArgs e)
         {
             var box = control.ExpanderBounds (index);
 
-            e.Canvas.DrawRectangle (box, SK (control.CategoryForeColor));
+            e.Render.DrawRectangle (box, SK (control.CategoryForeColor));
 
             var mid_y = box.Top + (box.Height / 2);
             var mid_x = box.Left + (box.Width / 2);
 
-            e.Canvas.DrawLine (box.Left + 2, mid_y, box.Right - 2, mid_y, SK (control.CategoryForeColor));
+            e.Render.DrawLine (box.Left + 2, mid_y, box.Right - 2, mid_y, SK (control.CategoryForeColor));
 
             if (!expanded)
-                e.Canvas.DrawLine (mid_x, box.Top + 2, mid_x, box.Bottom - 2, SK (control.CategoryForeColor));
+                e.Render.DrawLine (mid_x, box.Top + 2, mid_x, box.Bottom - 2, SK (control.CategoryForeColor));
         }
 
         /// <summary>Renders the commands pane: the selected object's designer verbs as links.</summary>
@@ -142,8 +141,8 @@ namespace Majorsilence.Forms.Renderers
             if (pane.IsEmpty)
                 return;
 
-            e.Canvas.FillRectangle (pane, SK (control.CommandsBackColor));
-            e.Canvas.DrawRectangle (pane, SK (control.CommandsBorderColor));
+            e.Render.FillRectangle (pane, SK (control.CommandsBackColor));
+            e.Render.DrawRectangle (pane, SK (control.CommandsBorderColor));
 
             var verbs = control.Verbs;
             var font_size = e.LogicalToDeviceUnits (10);
@@ -157,7 +156,7 @@ namespace Majorsilence.Forms.Renderers
                     : bounds.Contains (control.LogicalToDeviceUnits (control.LastMousePosition)) ? SK (control.CommandsActiveLinkColor)
                     : SK (control.CommandsLinkColor);
 
-                e.Canvas.DrawText (verbs[i].Text ?? string.Empty, Theme.UIFont, font_size, bounds, colour,
+                e.Render.DrawText (verbs[i].Text ?? string.Empty, Theme.UIFont, font_size, bounds, colour,
                     ContentAlignment.MiddleLeft, maxLines: 1);
             }
         }
@@ -170,8 +169,8 @@ namespace Majorsilence.Forms.Renderers
             if (pane.IsEmpty)
                 return;
 
-            e.Canvas.FillRectangle (pane, SK (control.HelpBackColor));
-            e.Canvas.DrawRectangle (pane, SK (control.HelpBorderColor));
+            e.Render.FillRectangle (pane, SK (control.HelpBackColor));
+            e.Render.DrawRectangle (pane, SK (control.HelpBorderColor));
 
             var (title, description) = control.HelpText;
 
@@ -182,12 +181,12 @@ namespace Majorsilence.Forms.Renderers
             var line_height = e.LogicalToDeviceUnits (16);
             var fore = SK (control.HelpForeColor);
 
-            e.Canvas.DrawText (title, Theme.UIFontBold, e.LogicalToDeviceUnits (10),
+            e.Render.DrawText (title, Theme.UIFontBold, e.LogicalToDeviceUnits (10),
                 new Rectangle (pane.Left + inset, pane.Top + inset, pane.Width - (inset * 2), line_height),
                 fore, ContentAlignment.MiddleLeft, maxLines: 1);
 
             if (!string.IsNullOrEmpty (description))
-                e.Canvas.DrawText (description, Theme.UIFont, e.LogicalToDeviceUnits (10),
+                e.Render.DrawText (description, Theme.UIFont, e.LogicalToDeviceUnits (10),
                     new Rectangle (pane.Left + inset, pane.Top + inset + line_height, pane.Width - (inset * 2),
                         pane.Height - inset - line_height - inset),
                     fore, ContentAlignment.TopLeft, maxLines: 2);
@@ -195,12 +194,12 @@ namespace Majorsilence.Forms.Renderers
 
         // With focus the selection takes SelectedItemWithFocusBackColor/ForeColor, as upstream's does;
         // without it the theme's accent stays, since upstream's unfocused grey is not a property.
-        private static SKColor SelectionBack (PropertyGrid control)
+        private static Color SelectionBack (PropertyGrid control)
             => control.Focused ? SK (control.SelectedItemWithFocusBackColor) : Theme.AccentColor;
 
-        private static SKColor SelectionFore (PropertyGrid control)
+        private static Color SelectionFore (PropertyGrid control)
             => control.Focused ? SK (control.SelectedItemWithFocusForeColor) : Theme.ForegroundColorOnAccent;
 
-        private static SKColor SK (Color c) => c.ToSKColor ();
+        private static Color SK (Color c) => c.ToPaintColor ();
     }
 }

@@ -123,7 +123,8 @@ protected override void OnPaint (PaintEventArgs e)
 }
 ```
 
-The same holds for `e.ClipRectangle`, and for `e.Canvas` if you draw with SkiaSharp directly.
+The same holds for `e.ClipRectangle`, and for `e.Canvas` if you draw with SkiaSharp directly (that
+needs the `Majorsilence.Forms.Skia` package; see [skia-isolation-migration.md](skia-isolation-migration.md)).
 `PaintEventArgs.Scaling` is still there, for code that wants to place something on an exact device
 pixel. `samples/ControlGallery/Panels/GameOfLifePanel.cs` is a complete custom control.
 

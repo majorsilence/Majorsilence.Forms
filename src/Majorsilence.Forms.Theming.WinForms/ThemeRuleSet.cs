@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms.Theming.WinForms
 {
@@ -31,23 +30,21 @@ namespace Majorsilence.Forms.Theming.WinForms
         public bool IsDark => Luminance (Background) < 0.5;
 
         public static TokenSnapshot Read () => new () {
-            Accent = ToColor (Theme.AccentColor),
-            Accent2 = ToColor (Theme.AccentColor2),
-            Background = ToColor (Theme.BackgroundColor),
-            BorderLow = ToColor (Theme.BorderLowColor),
-            ControlLow = ToColor (Theme.ControlLowColor),
-            ControlMid = ToColor (Theme.ControlMidColor),
-            ControlMidHigh = ToColor (Theme.ControlMidHighColor),
-            HighlightLow = ToColor (Theme.ControlHighlightLowColor),
-            HighlightMid = ToColor (Theme.ControlHighlightMidColor),
-            Foreground = ToColor (Theme.ForegroundColor),
-            ForegroundOnAccent = ToColor (Theme.ForegroundColorOnAccent),
-            ForegroundDisabled = ToColor (Theme.ForegroundDisabledColor),
-            UIFontFamily = Theme.UIFont.FamilyName,
+            Accent = Theme.AccentColor,
+            Accent2 = Theme.AccentColor2,
+            Background = Theme.BackgroundColor,
+            BorderLow = Theme.BorderLowColor,
+            ControlLow = Theme.ControlLowColor,
+            ControlMid = Theme.ControlMidColor,
+            ControlMidHigh = Theme.ControlMidHighColor,
+            HighlightLow = Theme.ControlHighlightLowColor,
+            HighlightMid = Theme.ControlHighlightMidColor,
+            Foreground = Theme.ForegroundColor,
+            ForegroundOnAccent = Theme.ForegroundColorOnAccent,
+            ForegroundDisabled = Theme.ForegroundDisabledColor,
+            UIFontFamily = Theme.TypefaceTokenFamily (nameof (Theme.UIFont)) ?? "",
             FontSize = Theme.FontSize,
         };
-
-        public static Color ToColor (SKColor c) => Color.FromArgb (c.Alpha, c.Red, c.Green, c.Blue);
 
         public static double Luminance (Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
 

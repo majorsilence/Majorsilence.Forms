@@ -1,5 +1,4 @@
 using System.Drawing;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -23,7 +22,7 @@ namespace Majorsilence.Forms
         private Drag drag = Drag.None;
         private Point drag_start;            // logical px, MDI-client-relative (stable while the frame moves)
         private Rectangle drag_origin;       // logical bounds at drag start
-        private SKBitmap? content_buffer;
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? content_buffer;
 
         public MdiChildWindow (MdiClient client, Form child)
         {
@@ -97,11 +96,9 @@ namespace Majorsilence.Forms
             if (ChromeMerged) {
                 if (w > 0 && h > 0) {
                     EnsureContentBuffer (w, h);
-                    using (var buffer_canvas = BufferCanvas.Open (content_buffer!)) {
-                        ChildForm.RenderFrame (buffer_canvas.Canvas, w, h, scaling);
-                        buffer_canvas.Canvas.Flush ();
-                    }
-                    e.Canvas.DrawBitmap (content_buffer, 0, 0);
+                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
+                        ChildForm.RenderFrame (paint.Render, w, h, scaling);
+                    e.Render.DrawBuffer (content_buffer, 0, 0);
                 }
                 return;
             }
@@ -111,24 +108,24 @@ namespace Majorsilence.Forms
             var active = Client.ActiveChild == ChildForm;
 
             // Frame background + caption strip.
-            e.Canvas.Clear (Theme.BorderMidColor);
+            e.Render.Clear (Theme.BorderMidColor);
             var captionColor = MacStyleCaption
                 // Light, but a shade off the content beneath it: an exactly-matching fill made the
                 // boundary between caption and form invisible.
                 ? (active ? MacCaptionActive : MacCaptionInactive)
                 : (active ? Theme.AccentColor : Theme.AccentColor2);
-            e.Canvas.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
+            e.Render.FillRectangle (new Rectangle (0, 0, w, caption + border), captionColor);
 
             var buttonsWidth = D (CaptionButtonSlot) * VisibleButtonCount ();
             Rectangle textRect;
             ContentAlignment textAlign;
-            SKColor textColor;
+            Color textColor;
 
             if (MacStyleCaption) {
                 // Rule under the caption: macOS separates title chrome from content with a line rather
                 // than a colour change. Drawn in the frame outline colour so caption, separator and
                 // window edge all read as one border.
-                e.Canvas.FillRectangle (new Rectangle (0, caption + border - D (1), w, D (1)), FrameOutline);
+                e.Render.FillRectangle (new Rectangle (0, caption + border - D (1), w, D (1)), FrameOutline);
 
                 // Centred title, inset by the button run on BOTH sides so it stays optically centred
                 // in the window and can never collide with the traffic lights.
@@ -145,7 +142,7 @@ namespace Majorsilence.Forms
             }
 
             if (textRect.Width > 0)
-                e.Canvas.DrawText (ChildForm.Text ?? string.Empty, Theme.UIFont,
+                e.Render.DrawText (ChildForm.Text ?? string.Empty, Theme.UIFont,
                     e.LogicalToDeviceUnits (Theme.FontSize), textRect, textColor,
                     textAlign, ellipsis: true);
 
@@ -158,21 +155,19 @@ namespace Majorsilence.Forms
                 var ch = h - caption - 2 * border;
                 if (cw > 0 && ch > 0) {
                     EnsureContentBuffer (cw, ch);
-                    using (var buffer_canvas = BufferCanvas.Open (content_buffer!)) {
-                        ChildForm.RenderFrame (buffer_canvas.Canvas, cw, ch, scaling);
-                        buffer_canvas.Canvas.Flush ();
-                    }
-                    e.Canvas.DrawBitmap (content_buffer, border, caption + border);
+                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
+                        ChildForm.RenderFrame (paint.Render, cw, ch, scaling);
+                    e.Render.DrawBuffer (content_buffer, border, caption + border);
                 }
             }
 
             // Outline last, so it frames the composited content instead of being painted over: without
             // it a child window's edge is indistinguishable from the MDI background behind it.
             var edge = D (1);
-            e.Canvas.FillRectangle (new Rectangle (0, 0, w, edge), FrameOutline);                 // top
-            e.Canvas.FillRectangle (new Rectangle (0, h - edge, w, edge), FrameOutline);          // bottom
-            e.Canvas.FillRectangle (new Rectangle (0, 0, edge, h), FrameOutline);                 // left
-            e.Canvas.FillRectangle (new Rectangle (w - edge, 0, edge, h), FrameOutline);          // right
+            e.Render.FillRectangle (new Rectangle (0, 0, w, edge), FrameOutline);                 // top
+            e.Render.FillRectangle (new Rectangle (0, h - edge, w, edge), FrameOutline);          // bottom
+            e.Render.FillRectangle (new Rectangle (0, 0, edge, h), FrameOutline);                 // left
+            e.Render.FillRectangle (new Rectangle (w - edge, 0, edge, h), FrameOutline);          // right
         }
 
         private int VisibleButtonCount () => CaptionButtonOrder ().Length;
@@ -197,18 +192,18 @@ namespace Majorsilence.Forms
 
         // Caption chrome for the macOS look: light, but distinct from the form content beneath so the
         // title bar reads as its own band. The active bar is the darker of the two, as on macOS.
-        private static readonly SKColor MacCaptionActive = new SKColor (0xDE, 0xDE, 0xDE);
-        private static readonly SKColor MacCaptionInactive = new SKColor (0xF0, 0xF0, 0xF0);
+        private static readonly Color MacCaptionActive = Color.FromArgb (0xDE, 0xDE, 0xDE);
+        private static readonly Color MacCaptionInactive = Color.FromArgb (0xF0, 0xF0, 0xF0);
 
         // Frame outline: a single crisp line around the whole window and under the caption, so the
         // child's edges are unambiguous against a same-coloured MDI background.
-        private static readonly SKColor FrameOutline = new SKColor (0x8A, 0x8A, 0x8A);
+        private static readonly Color FrameOutline = Color.FromArgb (0x8A, 0x8A, 0x8A);
 
         // Traffic-light fills. An unfocused macOS window greys all three out.
-        private static readonly SKColor MacClose = new SKColor (0xFF, 0x5F, 0x57);
-        private static readonly SKColor MacMinimize = new SKColor (0xFE, 0xBC, 0x2E);
-        private static readonly SKColor MacZoom = new SKColor (0x28, 0xC8, 0x40);
-        private static readonly SKColor MacInactive = new SKColor (0xD6, 0xD6, 0xD6);
+        private static readonly Color MacClose = Color.FromArgb (0xFF, 0x5F, 0x57);
+        private static readonly Color MacMinimize = Color.FromArgb (0xFE, 0xBC, 0x2E);
+        private static readonly Color MacZoom = Color.FromArgb (0x28, 0xC8, 0x40);
+        private static readonly Color MacInactive = Color.FromArgb (0xD6, 0xD6, 0xD6);
 
         /// <summary>
         /// The visible caption buttons in the order they appear along the caption, leading edge
@@ -272,10 +267,10 @@ namespace Majorsilence.Forms
 
                 var box = CenterGlyph (cell, e);
 
-                using var dim = IsCaptionButtonEnabled (order[i]) ? null : new SKPaint { Color = SKColors.White.WithAlpha (0x60) };
+                var dim = !IsCaptionButtonEnabled (order[i]);
 
-                if (dim is not null)
-                    e.Canvas.SaveLayer (dim);
+                if (dim)
+                    e.Render.SaveLayer (0x60);
 
                 switch (order[i]) {
                     case CaptionHit.Close:
@@ -291,13 +286,13 @@ namespace Majorsilence.Forms
                         ControlPaint.DrawMinimizeGlyph (e, box);
                         break;
                     case CaptionHit.Help:
-                        e.Canvas.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
+                        e.Render.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), cell,
                             Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
                         break;
                 }
 
-                if (dim is not null)
-                    e.Canvas.Restore ();
+                if (dim)
+                    e.Render.Restore ();
             }
         }
 
@@ -321,18 +316,14 @@ namespace Majorsilence.Forms
                 }
                 : MacInactive;
 
-            e.Canvas.FillCircle (cx, cy, radius, fill);
+            e.Render.FillCircle (cx, cy, radius, fill);
 
             // Rim: keeps a light disc from disappearing into light chrome.
-            e.Canvas.DrawCircle (cx, cy, radius, Darken (fill), e.LogicalToDeviceUnits (1));
+            e.Render.DrawCircle (cx, cy, radius, Darken (fill), e.LogicalToDeviceUnits (1));
         }
 
-        private static SKColor Darken (SKColor color)
-            => new SKColor (
-                (byte) (color.Red * 0.82),
-                (byte) (color.Green * 0.82),
-                (byte) (color.Blue * 0.82),
-                color.Alpha);
+        private static Color Darken (Color color)
+            => Color.FromArgb (color.A, (byte) (color.R * 0.82), (byte) (color.G * 0.82), (byte) (color.B * 0.82));
 
         private static Rectangle CenterGlyph (Rectangle button, PaintEventArgs e)
         {
@@ -361,7 +352,7 @@ namespace Majorsilence.Forms
         {
             if (content_buffer is null || content_buffer.Width != w || content_buffer.Height != h) {
                 content_buffer?.Dispose ();
-                content_buffer = new SKBitmap (new SKImageInfo (w, h, SKImageInfo.PlatformColorType, SKAlphaType.Premul));
+                content_buffer = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (w, h);
             }
         }
 

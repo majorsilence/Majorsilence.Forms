@@ -50,23 +50,23 @@ namespace Majorsilence.Forms.Tests
             var whole = document.GetTextBlock ();
             var map = laid_out.IndexMap;
 
-            Assert.Equal (whole.Lines.Count, laid_out.LineCount);
+            Assert.Equal (whole.SkiaBlock.Lines.Count, laid_out.LineCount);
             Assert.Equal (whole.MeasuredHeight, laid_out.MeasuredHeight, 0.05);
             Assert.Equal (whole.MeasuredWidth, laid_out.MeasuredWidth, 0.05);
 
             var stops = whole.CaretIndicies;
 
             // Every line starts where it did.
-            for (var line = 0; line < whole.Lines.Count; line++)
-                Assert.Equal (whole.Lines[line].Start, laid_out.GetLineStart (line));
+            for (var line = 0; line < whole.SkiaBlock.Lines.Count; line++)
+                Assert.Equal (whole.SkiaBlock.Lines[line].Start, laid_out.GetLineStart (line));
 
-            Assert.Equal (-1, laid_out.GetLineStart (whole.Lines.Count));
+            Assert.Equal (-1, laid_out.GetLineStart (whole.SkiaBlock.Lines.Count));
 
             // Every code point: its caret, its line, and the step from it either way.
             var total = map.ToCodePoint (document.Text.Length);
 
             for (var code_point = 0; code_point <= total; code_point++) {
-                var expected = whole.GetCaretInfo (new CaretPosition (code_point));
+                var expected = whole.GetCaretInfo (code_point);
                 var actual = laid_out.GetCaretInfo (code_point);
 
                 Assert.True (Math.Abs (expected.CaretRectangle.Left - actual.CaretRectangle.Left) < 0.05
@@ -83,7 +83,7 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (stops[stops.Count - 1], laid_out.LastStop);
 
             // Hit tests down each line, past the ends and above and below the text.
-            var ys = whole.Lines.SelectMany (l => new[] { l.YCoord + 1, l.YCoord + l.Height / 2, l.YCoord + l.Height - 1 }).Concat (new[] { -20f, whole.MeasuredHeight + 20 });
+            var ys = whole.SkiaBlock.Lines.SelectMany (l => new[] { l.YCoord + 1, l.YCoord + l.Height / 2, l.YCoord + l.Height - 1 }).Concat (new[] { -20f, whole.MeasuredHeight + 20 });
 
             foreach (var y in ys)
                 foreach (var x in new[] { -5f, 0f, 3f, 17f, 60f, 200f, 5000f })
@@ -130,9 +130,9 @@ namespace Majorsilence.Forms.Tests
 
             // A span that crosses paragraphs, one that is bold (so it is wider) and one at the very end.
             box.Colorizer = text => new[] {
-                new TextSpanStyle (3, 80, SKColors.Red),
-                new TextSpanStyle (120, 30, SKColors.Blue, Bold: true),
-                new TextSpanStyle (text.Length - 4, 4, SKColors.Green, Bold: true),
+                new TextSpanStyle (3, 80, SKColors.Red.ToDrawingColor ()),
+                new TextSpanStyle (120, 30, SKColors.Blue.ToDrawingColor (), Bold: true),
+                new TextSpanStyle (text.Length - 4, 4, SKColors.Green.ToDrawingColor (), Bold: true),
             };
 
             AssertSameAsOneBlock (box);
@@ -217,7 +217,7 @@ namespace Majorsilence.Forms.Tests
             box.Colorizer = text => {
                 var start = text.IndexOf ("/*", StringComparison.Ordinal);
 
-                return start < 0 ? Array.Empty<TextSpanStyle> () : new[] { new TextSpanStyle (start, text.Length - start, SKColors.Green) };
+                return start < 0 ? Array.Empty<TextSpanStyle> () : new[] { new TextSpanStyle (start, text.Length - start, SKColors.Green.ToDrawingColor ()) };
             };
             box.GetPositionFromCharIndex (0);
 
@@ -242,7 +242,7 @@ namespace Majorsilence.Forms.Tests
                 var spans = new System.Collections.Generic.List<TextSpanStyle> ();
 
                 for (var at = text.IndexOf ("some", StringComparison.Ordinal); at >= 0; at = text.IndexOf ("some", at + 4, StringComparison.Ordinal))
-                    spans.Add (new TextSpanStyle (at, 4, SKColors.Red));
+                    spans.Add (new TextSpanStyle (at, 4, SKColors.Red.ToDrawingColor ()));
 
                 return spans;
             };
@@ -283,7 +283,7 @@ namespace Majorsilence.Forms.Tests
             box.AppendText ("\r\nmore");
 
             Assert.NotSame (before, document.GetTextBlock ());
-            Assert.Equal (51, document.GetTextBlock ().Lines.Count);
+            Assert.Equal (51, document.GetTextBlock ().SkiaBlock.Lines.Count);
         }
 
         // The paint: the paragraphs in view, each with the part of the selection that falls in it, drawn as the one block was.
@@ -298,7 +298,7 @@ namespace Majorsilence.Forms.Tests
             using var box = Box (Lines (12), 250, 160);
 
             if (colorized)
-                box.Colorizer = text => new[] { new TextSpanStyle (5, 60, SKColors.Red, Bold: true), new TextSpanStyle (100, 20, SKColors.Blue) };
+                box.Colorizer = text => new[] { new TextSpanStyle (5, 60, SKColors.Red.ToDrawingColor (), Bold: true), new TextSpanStyle (100, 20, SKColors.Blue.ToDrawingColor ()) };
 
             if (from != to)
                 box.document.Select (Math.Min (from, to), Math.Abs (to - from));
@@ -311,12 +311,12 @@ namespace Majorsilence.Forms.Tests
 
             using (var canvas = new SKCanvas (one)) {
                 canvas.Clear (SKColors.White);
-                canvas.DrawTextBlock (document.GetTextBlock (), new Point (4, 3), selection);
+                new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas).DrawTextBlock (document.GetTextBlock (), new Point (4, 3), selection);
             }
 
             using (var canvas = new SKCanvas (many)) {
                 canvas.Clear (SKColors.White);
-                document.GetLayout ().Paint (canvas, new Point (4, 3), selection);
+                document.GetLayout ().Paint (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), new Point (4, 3), selection);
             }
 
             var different = 0;

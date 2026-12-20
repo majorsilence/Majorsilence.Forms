@@ -116,7 +116,7 @@ namespace Majorsilence.Forms
         internal static ThemeCssValue ListOf (IReadOnlyList<ThemeCssValue> items) => new (ThemeCssValueKind.List) { Items = items };
 
         internal static ThemeCssValue Shadow (ControlBoxShadow shadow) => new (ThemeCssValueKind.BoxShadow) {
-            Pixels = shadow.OffsetX, OffsetY = shadow.OffsetY, Blur = shadow.Blur, Spread = shadow.Spread, Inset = shadow.Inset, Argb = (uint) shadow.Color
+            Pixels = shadow.OffsetX, OffsetY = shadow.OffsetY, Blur = shadow.Blur, Spread = shadow.Spread, Inset = shadow.Inset, Argb = (uint) shadow.Color.ToArgb ()
         };
 
         // One shadow is a BoxShadow value, as it always was; several (or 'none') are a list of them.

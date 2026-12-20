@@ -36,14 +36,14 @@ namespace Majorsilence.Forms.Renderers
 
                     if (range > 0) {
                         var fill_width = (int)((float)(pb.Value - pb.Minimum) / range * item_bounds.Width);
-                        e.Canvas.FillRectangle (item_bounds.X, item_bounds.Y, fill_width, item_bounds.Height, Theme.AccentColor2);
+                        e.Render.FillRectangle (item_bounds.X, item_bounds.Y, fill_width, item_bounds.Height, Theme.AccentColor2);
                     }
 
-                    e.Canvas.DrawRectangle (item_bounds.X, item_bounds.Y, item_bounds.Width, item_bounds.Height, Theme.BorderLowColor);
+                    e.Render.DrawRectangle (item_bounds.X, item_bounds.Y, item_bounds.Width, item_bounds.Height, Theme.BorderLowColor);
                 } else if (!string.IsNullOrEmpty (item.Text) && item is not ToolStripItem { DisplaysText: false }) {
                     // DisplayStyle Image or None hides the caption here as on any strip (TSM-07).
                     var text_bounds = new Rectangle (item_bounds.X + 4, item_bounds.Y, item_bounds.Width, item_bounds.Height);
-                    e.Canvas.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Render.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
                 }
 
                 // A status label's border: BorderStyle turns it on, BorderSides picks the edges. Every
@@ -75,10 +75,10 @@ namespace Majorsilence.Forms.Renderers
 
                     if (range > 0) {
                         var fill_width = (int)((float)(pb.Value - pb.Minimum) / range * bounds.Width);
-                        e.Canvas.FillRectangle (bounds.X, bounds.Y, fill_width, bounds.Height, Theme.AccentColor2);
+                        e.Render.FillRectangle (bounds.X, bounds.Y, fill_width, bounds.Height, Theme.AccentColor2);
                     }
 
-                    e.Canvas.DrawRectangle (bounds.X, bounds.Y, bounds.Width, bounds.Height, Theme.BorderLowColor);
+                    e.Render.DrawRectangle (bounds.X, bounds.Y, bounds.Width, bounds.Height, Theme.BorderLowColor);
                 } else if (item is not ToolStripSeparator) {
                     RenderUpstreamContent (control, e, item, bounds);
                 }
@@ -120,7 +120,7 @@ namespace Majorsilence.Forms.Renderers
 
             if (image is not null) {
                 var image_rect = new Rectangle (left, content.Y + (content.Height - image_size.Height) / 2, image_size.Width, image_size.Height);
-                e.Canvas.DrawBitmap (image, image_rect, !item.Enabled);
+                e.Render.DrawBitmap (image, image_rect, !item.Enabled);
                 left += image_size.Width;
             }
 
@@ -137,7 +137,7 @@ namespace Majorsilence.Forms.Renderers
             };
             var colour = item.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
 
-            e.Canvas.DrawText (text!, TypefaceCache.Resolve (font), control.LogicalToDeviceUnits ((int) System.Math.Round (font.PixelSize)), text_rect, colour, vertical, maxLines: 1);
+            e.Render.DrawText (text!, TypefaceCache.Resolve (font), control.LogicalToDeviceUnits ((int) System.Math.Round (font.PixelSize)), text_rect, colour, vertical, maxLines: 1);
         }
 
         private static void RenderLabelBorder (PaintEventArgs e, Rectangle bounds, ToolStripStatusLabelBorderSides sides)
@@ -145,13 +145,13 @@ namespace Majorsilence.Forms.Renderers
             var colour = Theme.BorderLowColor;
 
             if (sides.HasFlag (ToolStripStatusLabelBorderSides.Left))
-                e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, colour);
+                e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Left, bounds.Bottom - 1, colour);
             if (sides.HasFlag (ToolStripStatusLabelBorderSides.Top))
-                e.Canvas.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, colour);
+                e.Render.DrawLine (bounds.Left, bounds.Top, bounds.Right - 1, bounds.Top, colour);
             if (sides.HasFlag (ToolStripStatusLabelBorderSides.Right))
-                e.Canvas.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, colour);
+                e.Render.DrawLine (bounds.Right - 1, bounds.Top, bounds.Right - 1, bounds.Bottom - 1, colour);
             if (sides.HasFlag (ToolStripStatusLabelBorderSides.Bottom))
-                e.Canvas.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, colour);
+                e.Render.DrawLine (bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1, colour);
         }
     }
 }

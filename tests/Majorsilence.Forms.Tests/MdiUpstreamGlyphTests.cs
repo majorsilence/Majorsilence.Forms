@@ -39,7 +39,7 @@ namespace Majorsilence.Forms.Tests
 
                 for (var x = (int) (item.Bounds.Left * scale); x < (int) (item.Bounds.Right * scale); x++)
                     for (var y = (int) (item.Bounds.Top * scale); y < (int) (item.Bounds.Bottom * scale); y++)
-                        if (bitmap.GetPixel (x, y) == colour)
+                        if (bitmap.GetPixel (x, y) == colour.ToSKColor ())
                             count++;
 
                 return (int) System.Math.Round (count / (scale * scale));

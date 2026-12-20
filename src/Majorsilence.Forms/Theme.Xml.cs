@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
-using SkiaSharp;
 
 namespace Majorsilence.Forms
 {
@@ -317,7 +316,7 @@ namespace Majorsilence.Forms
         }
 
         // Accepts "#AARRGGBB"/"#RRGGBB" (with or without '#') and comma-separated "r,g,b" / "r,g,b,a".
-        private static SKColor ParseColor (string property, string raw)
+        private static System.Drawing.Color ParseColor (string property, string raw)
         {
             var text = raw?.Trim () ?? string.Empty;
 
@@ -334,13 +333,13 @@ namespace Majorsilence.Forms
                     var a = (byte) 255;
                     if (parts.Length == 4 && !byte.TryParse (parts[3].Trim (), out a))
                         throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
-                    return new SKColor (r, g, b, a);
+                    return System.Drawing.Color.FromArgb (a, r, g, b);
                 }
 
                 throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
             }
 
-            if (SKColor.TryParse (text, out var parsed))
+            if (Majorsilence.Forms.Drawing.SystemColorPalette.TryParseHex (text, out var parsed))
                 return parsed;
 
             throw new ThemeXmlException ($"'{text}' is not a valid color for '<{property}>'.");
@@ -356,7 +355,7 @@ namespace Majorsilence.Forms
 
         // A font is described by a family name (element text or a 'family' attribute) plus optional
         // weight/width/slant attributes. UIFontBold defaults to a bold weight when none is given.
-        private static SKTypeface ParseFont (string property, XElement element)
+        private static RenderTypeface ParseFont (string property, XElement element)
         {
             var family = ((string?) element.Attribute ("family"))?.Trim ();
 
@@ -367,16 +366,16 @@ namespace Majorsilence.Forms
                 throw new ThemeXmlException ($"Theme property '<{property}>' must specify a font family.");
 
             var defaultWeight = string.Equals (property, nameof (UIFontBold), StringComparison.Ordinal)
-                ? SKFontStyleWeight.Bold
-                : SKFontStyleWeight.Normal;
+                ? RenderFontWeight.Bold
+                : RenderFontWeight.Normal;
 
             var weight = ParseEnumAttribute (element, "weight", defaultWeight, property);
-            var width = ParseEnumAttribute (element, "width", SKFontStyleWidth.Normal, property);
-            var slant = ParseEnumAttribute (element, "slant", SKFontStyleSlant.Upright, property);
+            var width = ParseEnumAttribute (element, "width", RenderFontWidth.Normal, property);
+            var slant = ParseEnumAttribute (element, "slant", RenderFontSlant.Upright, property);
 
             return string.IsNullOrEmpty (family)
-                ? SKTypeface.FromFamilyName (family, weight, width, slant)
-                : Majorsilence.Forms.Drawing.FontSubstitution.ResolveWhereNoSystemFonts (family, new SKFontStyle (weight, width, slant));
+                ? RenderTypeface.FromFamilyName (family, weight, width, slant)!
+                : RenderTypeface.Substitute (family, weight, width, slant);
         }
 
         private static T ParseEnumAttribute<T> (XElement element, string attribute, T fallback, string property)

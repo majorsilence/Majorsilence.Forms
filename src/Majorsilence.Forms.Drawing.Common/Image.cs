@@ -571,6 +571,58 @@ namespace Majorsilence.Forms.Drawing
             backing = bitmap ?? new SKBitmap (1, 1);
         }
 
+        // Takes ownership of an engine bitmap the core made (a copy, a decode, a resize), keeping null as null where the
+        // constructor above would make a 1x1 bitmap (#686 stage 4).
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull (nameof (bitmap))]
+        internal static Bitmap? Own (SKBitmap? bitmap) => bitmap is null ? null : new Bitmap (bitmap);
+
+        // A bitmap with no pixels (0x0), which the public constructors refuse.
+        internal static Bitmap Empty () => new (new SKBitmap ());
+
+        // The image file in data or stream, decoded as SKBitmap.Decode decodes it; null when it is not one it reads.
+        internal static Bitmap? Decode (byte[] data) => Own (SKBitmap.Decode (data));
+
+        internal static Bitmap? Decode (Stream stream) => Own (SKBitmap.Decode (stream));
+
+        // Writes the pixels to stream as a PNG file at quality 100.
+        internal void WritePng (Stream stream) => GetSKBitmap ()!.Encode (stream, SKEncodedImageFormat.Png, 100);
+
+        // A copy of source in which every pixel of key's RGB (whatever its alpha) is transparent, unpremultiplied RGBA:
+        // an image list's or a cursor's colour key. Read pixel by pixel through SkiaCalls, which keeps a 32-bit
+        // process's stack flat.
+        internal static Bitmap ColorKeyed (Image source, System.Drawing.Color key)
+        {
+            int width = source.Width, height = source.Height;
+            var result = new SKBitmap (width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+
+            for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++) {
+                    var pixel = SkiaCalls.GetPixel (source.GetSKBitmap ()!, x, y);
+                    SkiaCalls.SetPixel (result, x, y, pixel.Red == key.R && pixel.Green == key.G && pixel.Blue == key.B ? SKColors.Transparent : pixel);
+                }
+
+            return new Bitmap (result);
+        }
+
+        // A copy of source at width x height in source's own pixel format, Mitchell-resampled; null when it has no
+        // pixels or the resize fails (#686 stage 4: the core's resizes, moved here unchanged).
+        internal static Bitmap? ResizedCopy (Image source, int width, int height)
+            => Own (source.GetSKBitmap ()?.Resize (new SKSizeI (width, height), new SKSamplingOptions (SKCubicResampler.Mitchell)));
+
+        // The section of source at (x, y) as a new width x height bitmap in the platform's format, drawn unscaled:
+        // one frame of an image strip.
+        internal static Bitmap FrameOf (Image source, int x, int y, int width, int height)
+        {
+            var frame = new SKBitmap (width, height);
+
+            if (source.GetSKBitmap () is { } pixels) {
+                using var canvas = new SKCanvas (frame);
+                canvas.DrawBitmap (pixels, new SKRect (x, y, x + width, y + height), new SKRect (0, 0, width, height));
+            }
+
+            return new Bitmap (frame);
+        }
+
         /// <summary>Creates a copy of the section of this bitmap defined by the rectangle.</summary>
         /// <remarks>
         /// The pixels stay 32bpp; <paramref name="format"/> is what the copy reports as its
