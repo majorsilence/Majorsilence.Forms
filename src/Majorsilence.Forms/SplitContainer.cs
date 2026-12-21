@@ -153,7 +153,7 @@ namespace Majorsilence.Forms
                     SuspendLayout ();
 
                     splitter.Orientation = orientation;
-                    Panel1.Dock = orientation == Orientation.Vertical ? DockStyle.Left : DockStyle.Top;
+                    Panel1.Dock = !Panel2.Visible ? DockStyle.Fill : orientation == Orientation.Vertical ? DockStyle.Left : DockStyle.Top;
                     Panel1.Size = new Size (Panel1.Height, Panel1.Width);
 
                     // The extent recorded for FixedPanel was measured along the OTHER axis, so it is
@@ -292,7 +292,7 @@ namespace Majorsilence.Forms
             get => !Panel1.Visible;
             set {
                 Panel1.Visible = !value;
-                splitter.Visible = Panel1.Visible && Panel2.Visible;
+                ApplyCollapse ();
             }
         }
 
@@ -301,9 +301,28 @@ namespace Majorsilence.Forms
         public bool Panel2Collapsed {
             get => !Panel2.Visible;
             set {
+                if (value && Panel2.Visible)
+                    distance_before_collapse = SplitterDistance;
+
                 Panel2.Visible = !value;
-                splitter.Visible = Panel1.Visible && Panel2.Visible;
+                ApplyCollapse ();
+
+                // Back from collapsed: Panel1 gets its old extent again, not the whole container's.
+                if (!value && distance_before_collapse >= 0) {
+                    ResizePanels (distance_before_collapse);
+                    distance_before_collapse = -1;
+                }
             }
+        }
+
+        private int distance_before_collapse = -1;
+
+        // Panel1 is docked with a fixed extent along the split axis, so with Panel2 hidden it would stay that size and leave the
+        // rest of the container empty: it fills the container instead. With Panel1 hidden Panel2 (docked Fill) already does.
+        private void ApplyCollapse ()
+        {
+            splitter.Visible = Panel1.Visible && Panel2.Visible;
+            Panel1.Dock = !Panel2.Visible ? DockStyle.Fill : orientation == Orientation.Vertical ? DockStyle.Left : DockStyle.Top;
         }
 
         /// <summary>Gets or sets whether the splitter can be moved by the user.</summary>
