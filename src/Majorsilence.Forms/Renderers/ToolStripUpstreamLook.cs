@@ -11,15 +11,15 @@ namespace Majorsilence.Forms
     // the DPI, as upstream's ICON_WELL_GRADIENT_WIDTH does.
     internal static class ToolStripUpstreamLook
     {
-        internal static readonly Color GradientBegin = Color.FromArgb (0xFC, 0xFC, 0xFC);         // ToolStripGradientBegin
-        internal static readonly Color GradientMiddle = Color.FromArgb (0xF8, 0xF8, 0xF8);        // ToolStripGradientMiddle
-        internal static readonly Color GradientEnd = Color.FromArgb (0xF0, 0xF0, 0xF0);           // ToolStripGradientEnd
-        internal static readonly Color BorderColour = Color.FromArgb (0xF2, 0xF2, 0xF2);                // ToolStripBorder
-        internal static readonly Color OverflowBegin = Color.FromArgb (0xF5, 0xF5, 0xF5);         // OverflowButtonGradientBegin
-        internal static readonly Color OverflowMiddle = Color.FromArgb (0xF2, 0xF2, 0xF2);        // OverflowButtonGradientMiddle
-        internal static readonly Color OverflowEnd = Color.FromArgb (0xA0, 0xA0, 0xA0);           // OverflowButtonGradientEnd
-        internal static readonly Color PanelBegin = Color.FromArgb (0xF0, 0xF0, 0xF0);            // ToolStripPanelGradientBegin
-        internal static readonly Color PanelEnd = Color.FromArgb (0xFC, 0xFC, 0xFC);              // ToolStripPanelGradientEnd
+        internal static Color GradientBegin => UpstreamPalette.Pick (Color.FromArgb (0xFC, 0xFC, 0xFC), UpstreamPalette.Role.Face);         // ToolStripGradientBegin
+        internal static Color GradientMiddle => UpstreamPalette.Pick (Color.FromArgb (0xF8, 0xF8, 0xF8), UpstreamPalette.Role.Face);        // ToolStripGradientMiddle
+        internal static Color GradientEnd => UpstreamPalette.Pick (Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Face);           // ToolStripGradientEnd
+        internal static Color BorderColour => UpstreamPalette.Pick (Color.FromArgb (0xF2, 0xF2, 0xF2), UpstreamPalette.Role.Outline);                // ToolStripBorder
+        internal static Color OverflowBegin => UpstreamPalette.Pick (Color.FromArgb (0xF5, 0xF5, 0xF5), UpstreamPalette.Role.Raised);         // OverflowButtonGradientBegin
+        internal static Color OverflowMiddle => UpstreamPalette.Pick (Color.FromArgb (0xF2, 0xF2, 0xF2), UpstreamPalette.Role.Raised);        // OverflowButtonGradientMiddle
+        internal static Color OverflowEnd => UpstreamPalette.Pick (Color.FromArgb (0xA0, 0xA0, 0xA0), UpstreamPalette.Role.Edge);           // OverflowButtonGradientEnd
+        internal static Color PanelBegin => UpstreamPalette.Pick (Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Face);            // ToolStripPanelGradientBegin
+        internal static Color PanelEnd => UpstreamPalette.Pick (Color.FromArgb (0xFC, 0xFC, 0xFC), UpstreamPalette.Role.Face);              // ToolStripPanelGradientEnd
 
         private const int IconWellGradientWidth = 12;
 
@@ -130,8 +130,8 @@ namespace Majorsilence.Forms
                 return;
 
             var x = grip.Left + grip.Width / 2;
-            var light = Color.FromArgb (255, 255, 255);                                                                         // GripLight
-            var dark = SystemColors.ControlText;
+            var light = UpstreamPalette.Pick (Color.FromArgb (255, 255, 255), UpstreamPalette.Role.Face);                       // GripLight
+            var dark = UpstreamPalette.Pick (SystemColors.ControlText, UpstreamPalette.Role.Edge);
 
             for (var i = 0; i < count; i++) {
                 var y = grip.Top + padding + 1 + 4 * i;

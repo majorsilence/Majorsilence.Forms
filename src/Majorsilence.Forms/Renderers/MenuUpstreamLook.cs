@@ -10,17 +10,17 @@ namespace Majorsilence.Forms.Renderers
     // stood for all of these. Apps that have not chosen a font keep the theme's menus.
     internal static class MenuUpstreamLook
     {
-        internal static readonly Color BarBegin = Color.FromArgb (0xF0, 0xF0, 0xF0);          // MenuStripGradientBegin
-        internal static readonly Color BarEnd = Color.FromArgb (0xFC, 0xFC, 0xFC);            // MenuStripGradientEnd
-        internal static readonly Color PressedBegin = Color.FromArgb (0xFC, 0xFC, 0xFC);      // MenuItemPressedGradientBegin
-        internal static readonly Color PressedEnd = Color.FromArgb (0xF8, 0xF8, 0xF8);        // MenuItemPressedGradientEnd
-        internal static readonly Color Border = Color.FromArgb (0x80, 0x80, 0x80);            // MenuBorder
-        internal static readonly Color DropDownBackground = Color.FromArgb (0xFD, 0xFD, 0xFD); // ToolStripDropDownBackground
-        internal static readonly Color MarginBegin = Color.FromArgb (0xFC, 0xFC, 0xFC);       // ImageMarginGradientBegin
-        internal static readonly Color MarginMiddle = Color.FromArgb (0xF8, 0xF8, 0xF8);      // ImageMarginGradientMiddle
-        internal static readonly Color MarginEnd = Color.FromArgb (0xF0, 0xF0, 0xF0);         // ImageMarginGradientEnd
-        internal static readonly Color Separator = Color.FromArgb (0xBD, 0xBD, 0xBD);         // SeparatorDark
-        internal static readonly Color SelectedFill = Color.FromArgb (0xB3, 0xD7, 0xF3);      // MenuItemSelectedGradient
+        internal static Color BarBegin => UpstreamPalette.Pick (Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Face);          // MenuStripGradientBegin
+        internal static Color BarEnd => UpstreamPalette.Pick (Color.FromArgb (0xFC, 0xFC, 0xFC), UpstreamPalette.Role.Face);            // MenuStripGradientEnd
+        internal static Color PressedBegin => UpstreamPalette.Pick (Color.FromArgb (0xFC, 0xFC, 0xFC), UpstreamPalette.Role.Raised);      // MenuItemPressedGradientBegin
+        internal static Color PressedEnd => UpstreamPalette.Pick (Color.FromArgb (0xF8, 0xF8, 0xF8), UpstreamPalette.Role.Raised);        // MenuItemPressedGradientEnd
+        internal static Color Border => UpstreamPalette.Pick (Color.FromArgb (0x80, 0x80, 0x80), UpstreamPalette.Role.Edge);            // MenuBorder
+        internal static Color DropDownBackground => UpstreamPalette.Pick (Color.FromArgb (0xFD, 0xFD, 0xFD), UpstreamPalette.Role.Raised); // ToolStripDropDownBackground
+        internal static Color MarginBegin => UpstreamPalette.Pick (Color.FromArgb (0xFC, 0xFC, 0xFC), UpstreamPalette.Role.Raised);       // ImageMarginGradientBegin
+        internal static Color MarginMiddle => UpstreamPalette.Pick (Color.FromArgb (0xF8, 0xF8, 0xF8), UpstreamPalette.Role.Raised);      // ImageMarginGradientMiddle
+        internal static Color MarginEnd => UpstreamPalette.Pick (Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Raised);         // ImageMarginGradientEnd
+        internal static Color Separator => UpstreamPalette.Pick (Color.FromArgb (0xBD, 0xBD, 0xBD), UpstreamPalette.Role.Edge);         // SeparatorDark
+        internal static Color SelectedFill => UpstreamPalette.Pick (Color.FromArgb (0xB3, 0xD7, 0xF3), UpstreamPalette.Role.Selection);      // MenuItemSelectedGradient
         internal static readonly Color SelectedBorder = Color.FromArgb (0x00, 0x78, 0xD7);    // MenuItemBorder
 
         internal static bool Applies => ControlPaint.UsesUpstreamGlyphs;

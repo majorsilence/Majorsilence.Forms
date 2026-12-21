@@ -8,7 +8,7 @@ namespace Majorsilence.Forms.Renderers
     public class GroupBoxRenderer : Renderer<GroupBox>
     {
         // The Windows 11 theme's group box frame, as measured from upstream.
-        internal static readonly System.Drawing.Color UpstreamFrameColor = System.Drawing.Color.FromArgb (0xDC, 0xDC, 0xDC);
+        internal static System.Drawing.Color UpstreamFrameColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xDC, 0xDC, 0xDC), UpstreamPalette.Role.Outline);
 
         /// <inheritdoc/>
         protected override void Render (GroupBox control, PaintEventArgs e)

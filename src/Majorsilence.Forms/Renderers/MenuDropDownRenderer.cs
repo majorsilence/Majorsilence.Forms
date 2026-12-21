@@ -29,7 +29,7 @@ namespace Majorsilence.Forms.Renderers
         private static bool UpstreamMetrics => ControlPaint.UsesUpstreamGlyphs;
 
         // Upstream's selected drop-down item fill under Windows 11 (ProfessionalColorTable.MenuItemSelected), as measured.
-        internal static readonly System.Drawing.Color UpstreamSelectionFill = System.Drawing.Color.FromArgb (0xB3, 0xD7, 0xF3);
+        internal static System.Drawing.Color UpstreamSelectionFill => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xB3, 0xD7, 0xF3), UpstreamPalette.Role.Selection);
 
         private static int ImageMarginWidth => UpstreamMetrics ? UpstreamImageMarginWidth : ThemeImageMarginWidth;
 

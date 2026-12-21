@@ -11,18 +11,18 @@ namespace Majorsilence.Forms
     // Apps that have not chosen a font keep the theme's button.
     public partial class Button
     {
-        private static readonly System.Drawing.Color FaceColor = System.Drawing.Color.FromArgb (0xFD, 0xFD, 0xFD);
-        private static readonly System.Drawing.Color OutlineColor = System.Drawing.Color.FromArgb (0xD0, 0xD0, 0xD0);
-        private static readonly System.Drawing.Color OutlineBottomColor = System.Drawing.Color.FromArgb (0xBA, 0xBA, 0xBA);
+        private static System.Drawing.Color FaceColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFD, 0xFD, 0xFD), UpstreamPalette.Role.Raised);
+        private static System.Drawing.Color OutlineColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xD0, 0xD0, 0xD0), UpstreamPalette.Role.Outline);
+        private static System.Drawing.Color OutlineBottomColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xBA, 0xBA, 0xBA), UpstreamPalette.Role.Edge);
         private static readonly System.Drawing.Color AccentOutlineColor = System.Drawing.Color.FromArgb (0x00, 0x78, 0xD4);
         private static readonly System.Drawing.Color AccentBottomColor = System.Drawing.Color.FromArgb (0x00, 0x6B, 0xBE);
-        private static readonly System.Drawing.Color HoverFaceColor = System.Drawing.Color.FromArgb (0xE0, 0xEE, 0xF9);
-        private static readonly System.Drawing.Color PressedFaceColor = System.Drawing.Color.FromArgb (0xCC, 0xE4, 0xF7);
+        private static System.Drawing.Color HoverFaceColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xE0, 0xEE, 0xF9), UpstreamPalette.Role.Hover);
+        private static System.Drawing.Color PressedFaceColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xCC, 0xE4, 0xF7), UpstreamPalette.Role.Hover);
         private static readonly System.Drawing.Color PressedOutlineColor = System.Drawing.Color.FromArgb (0x00, 0x54, 0x99);
         // A disabled button, Standard or System alike: a #F9F9F9 face in a #E9E9E9 outline all round, with no
         // darker bottom edge (measured from WinForms, .NET 10, Windows 11).
-        private static readonly System.Drawing.Color DisabledFaceColor = System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9);
-        private static readonly System.Drawing.Color DisabledOutlineColor = System.Drawing.Color.FromArgb (0xE9, 0xE9, 0xE9);
+        private static System.Drawing.Color DisabledFaceColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9), UpstreamPalette.Role.Face);
+        private static System.Drawing.Color DisabledOutlineColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xE9, 0xE9, 0xE9), UpstreamPalette.Role.Outline);
 
         /// <summary>Whether this button paints upstream's themed face rather than the theme's.</summary>
         internal bool PaintsUpstreamLook
