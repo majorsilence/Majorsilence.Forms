@@ -465,7 +465,7 @@ namespace Majorsilence.Forms
                     dropdown_location = OwnerControl.PointToScreen (DropDownAnchor (direction, dropdown.PreferredPopupSize));
                 else if (OwnerControl is MenuDropDown)
                     dropdown_location = OwnerControl.PointToScreen (new Point (Bounds.Right - 1, Bounds.Top));
-                else if (OwnerControl is Menu || OwnerControl is ToolBar)
+                else if (OwnerControl is Menu || OwnerControl is ToolBar || OwnerControl is Ribbon)
                     dropdown_location = OwnerControl.PointToScreen (new Point (Bounds.Left + 1, Bounds.Bottom));
 
                 dropdown.Show (OwnerControl, dropdown_location);

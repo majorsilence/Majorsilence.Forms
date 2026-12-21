@@ -616,7 +616,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `ProgressBar` | no | no | no | no | no | `RadWaitingBar` | Progress bars: background-color is the track and border its frame; the fill is --accent-color-2. |
 | `PropertyGrid` | no | no | no | no | no | `RadPropertyGrid` | Property editors. |
 | `RadioButton` | no | no | no | no | no | `RadRadioButton` | Radio buttons. |
-| `Ribbon` | no | no | no | no | no |  | The ribbon; items paint on its background and highlight with --control-highlight-low-color / --control-highlight-mid-color. |
+| `Ribbon` | no | no | no | no | no |  | The ribbon: background-color is the band its tabs and commands sit on, border-bottom its seam with the window below. Commands are the ::item part (with :hover) and a latched one the ::checked part; ::group is a group's caption and divider, ::application-button the File button. |
 | `ScrollBar` | no | no | no | no | no | `HScrollBar`, `HorizontalScrollBar`, `VScrollBar`, `VerticalScrollBar` | Scroll bars: background-color is the track; the grip and the arrow buttons are the ::thumb and ::arrow parts. |
 | `SplitContainer` | no | no | no | no | no |  | Split containers (the splitter bar between the two panels). |
 | `Splitter` | no | no | no | no | no |  | Stand-alone splitter bars. |
@@ -745,6 +745,10 @@ A rule for the selector these follow styles their background and border; the con
 | `ListView::selection` | no | `background-color`, `color` | The selected item's background and, when set, its text colour. |
 | `Menu::item` | yes | `background-color`, `color` | A menu bar item: text colour and optional background; :hover is the hovered or open item. |
 | `MenuDropDown::item` | yes | `background-color`, `color` | A drop-down item: background and text colour; :hover is the hovered or open item. |
+| `Ribbon::item` | yes | `background-color`, `color` | A command, large or small: text colour and optional background; :hover is the command under the pointer (default --control-highlight-low-color). |
+| `Ribbon::checked` | no | `background-color`, `color`, `border-color`, `border-width` | A checked (latched) command, and one whose drop-down is open: fill (default --control-highlight-mid-color), text colour, and the outline a checked command gets (border-color, border-width; default --accent-color, 1px). |
+| `Ribbon::group` | no | `color`, `border-right-color`, `border-right-width` | A group of commands: color is the caption under it (default: the text colour toned down), border-right-color and border-right-width the divider after it (default --border-low-color, 1px). |
+| `Ribbon::application-button` | yes | `background-color`, `color` | The File button at the left of the tabs: fill (default --accent-color) and text colour; :hover is the button under the pointer or with its menu open. |
 | `ScrollBar::thumb` | no | `background-color`, `border-color`, `border-width`, `border-radius` | The draggable grip: fill, outline (border-color, border-width) and corner radius. |
 | `ScrollBar::arrow` | no | `background-color`, `border-color`, `color` | The two arrow buttons: fill, outline and the arrow glyph colour (color). |
 | `TabStrip::item` | yes | `background-color`, `color` | A tab: optional background and the caption colour; :hover is the hovered tab, painted only when TabControl.HotTrack is set (default --control-highlight-low-color). |

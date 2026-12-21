@@ -136,6 +136,13 @@ namespace Majorsilence.Forms
                 foreach (var item in Flatten (menu.RootItems))
                     yield return item;
             }
+
+            // A ribbon is not a menu, but the entries of its application menu and of its items'
+            // drop-downs carry shortcut keys the same way.
+            foreach (var ribbon in Descendants (form.Controls).OfType<Ribbon> ()) {
+                foreach (var item in ribbon.ShortcutItems)
+                    yield return item;
+            }
         }
 
         private static IEnumerable<MenuBase> MenusOf (Form form)

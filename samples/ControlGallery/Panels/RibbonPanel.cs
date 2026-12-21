@@ -6,9 +6,46 @@ namespace ControlGallery.Panels
     {
         public RibbonPanel ()
         {
-            var ribbon = Controls.Add (new Ribbon ());
+            // Tall enough for three rows of small items above the group captions.
+            var ribbon = Controls.Add (new Ribbon { Height = 124 });
+
+            // The application button: the File menu at the left of the tabs.
+            ribbon.ApplicationButton.Visible = true;
+            ribbon.ApplicationButton.DropDownItems.Add (new ToolStripMenuItem ("New") { ShortcutKeys = Keys.Control | Keys.N });
+            ribbon.ApplicationButton.DropDownItems.Add (new ToolStripMenuItem ("Open...") { ShortcutKeys = Keys.Control | Keys.O });
+            ribbon.ApplicationButton.DropDownItems.Add (new ToolStripSeparator ());
+            ribbon.ApplicationButton.DropDownItems.Add (new ToolStripMenuItem ("Exit"));
 
             var home_tab = ribbon.TabPages.Add ("Home");
+
+            // A large split button beside a stack of small items.
+            var clipboard = home_tab.Groups.Add ("Clipboard");
+            var paste = new ToolStripSplitButton ("Paste", ImageLoader.Get ("paste.png"));
+            paste.DropDownItems.Add (new ToolStripMenuItem ("Paste Special..."));
+            clipboard.Items.Add (paste);
+
+            var clipboard_stack = clipboard.Items.Add (new RibbonItemStack ());
+            clipboard_stack.AddRow (new ToolStripButton ("Cut", ImageLoader.Get ("cut.png")));
+            clipboard_stack.AddRow (new ToolStripButton ("Copy", ImageLoader.Get ("copy.png")));
+            clipboard_stack.AddRow (new ToolStripButton ("Delete", ImageLoader.Get ("delete-red.png")) { Enabled = false });
+
+            // A hosted control, latching buttons and a small drop-down.
+            var view = home_tab.Groups.Add ("View");
+            var view_stack = view.Items.Add (new RibbonItemStack ());
+
+            var zoom = new ToolStripComboBox { Size = new System.Drawing.Size (90, 22), ToolTipText = "Zoom" };
+            zoom.Items.AddRange (new object[] { "50%", "100%", "200%" });
+            zoom.Text = "100%";
+            view_stack.AddRow (zoom);
+
+            view_stack.AddRow (
+                new ToolStripButton ("Folders", ImageLoader.Get ("layout-folder-pane.png")) { CheckOnClick = true, Checked = true },
+                new ToolStripButton ("Drives", ImageLoader.Get ("drive.png")) { CheckOnClick = true, DisplayStyle = ToolStripItemDisplayStyle.Image, ToolTipText = "Show drives" });
+
+            var sort = new ToolStripDropDownButton ("Sort by");
+            sort.DropDownItems.Add (new ToolStripMenuItem ("Name"));
+            sort.DropDownItems.Add (new ToolStripMenuItem ("Date"));
+            view_stack.AddRow (sort);
 
             var group1 = home_tab.Groups.Add ("Home");
             group1.Items.Add ("Parent Folder", ImageLoader.Get ("folder-up.png"));

@@ -411,7 +411,16 @@ namespace Majorsilence.Forms
             new ThemeCssSelector ("ProgressBar", "Progress bars: background-color is the track and border its frame; the fill is --accent-color-2.", () => ProgressBar.DefaultStyle),
             new ThemeCssSelector ("PropertyGrid", "Property editors.", () => PropertyGrid.DefaultStyle),
             new ThemeCssSelector ("RadioButton", "Radio buttons.", () => RadioButton.DefaultStyle),
-            new ThemeCssSelector ("Ribbon", "The ribbon; items paint on its background and highlight with --control-highlight-low-color / --control-highlight-mid-color.", () => Ribbon.DefaultStyle),
+            new ThemeCssSelector ("Ribbon", "The ribbon: background-color is the band its tabs and commands sit on, border-bottom its seam with the window below. Commands are the ::item part (with :hover) and a latched one the ::checked part; ::group is a group's caption and divider, ::application-button the File button.", () => Ribbon.DefaultStyle)
+                .WithParts (
+                    new ThemeCssPart ("item", "A command, large or small: text colour and optional background; :hover is the command under the pointer (default --control-highlight-low-color).",
+                        () => Ribbon.DefaultItemStyle, () => Ribbon.DefaultItemHoverStyle, "background-color", "color"),
+                    new ThemeCssPart ("checked", "A checked (latched) command, and one whose drop-down is open: fill (default --control-highlight-mid-color), text colour, and the outline a checked command gets (border-color, border-width; default --accent-color, 1px).",
+                        () => Ribbon.DefaultCheckedItemStyle, null, "background-color", "color", "border-color", "border-width"),
+                    new ThemeCssPart ("group", "A group of commands: color is the caption under it (default: the text colour toned down), border-right-color and border-right-width the divider after it (default --border-low-color, 1px).",
+                        () => Ribbon.DefaultGroupStyle, null, "color", "border-right-color", "border-right-width"),
+                    new ThemeCssPart ("application-button", "The File button at the left of the tabs: fill (default --accent-color) and text colour; :hover is the button under the pointer or with its menu open.",
+                        () => Ribbon.DefaultApplicationButtonStyle, () => Ribbon.DefaultApplicationButtonHoverStyle, "background-color", "color")),
             new ThemeCssSelector ("ScrollBar", "Scroll bars: background-color is the track; the grip and the arrow buttons are the ::thumb and ::arrow parts.", () => ScrollBar.DefaultStyle)
                 .WithParts (
                     new ThemeCssPart ("thumb", "The draggable grip: fill, outline (border-color, border-width) and corner radius.",

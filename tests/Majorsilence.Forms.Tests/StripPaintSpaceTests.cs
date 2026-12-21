@@ -31,7 +31,7 @@ namespace Majorsilence.Forms.Tests
     public class StripPaintSpaceTests
     {
         public static TheoryData<string> Hosts => new () {
-            "ToolStrip", "MenuStrip", "StatusStrip", "TabStrip", "NavigationPane",
+            "ToolStrip", "MenuStrip", "StatusStrip", "TabStrip", "NavigationPane", "Ribbon",
         };
 
         [Theory]
@@ -170,6 +170,16 @@ namespace Majorsilence.Forms.Tests
                             return Diff (cold, hot);
                         },
                     };
+                }
+
+                case "Ribbon": {
+                    var ribbon = new Ribbon { Width = 400, Height = 140 };
+                    var group = ribbon.TabPages.Add ("Home").Groups.Add ("Actions");
+                    group.Items.Add ("New");
+                    var item = group.Items.Add ("Open");
+                    form.Controls.Add (ribbon);
+
+                    return Hovered (ribbon, item);
                 }
 
                 default: {

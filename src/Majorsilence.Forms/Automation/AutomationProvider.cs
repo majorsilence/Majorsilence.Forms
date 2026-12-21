@@ -79,6 +79,11 @@ namespace Majorsilence.Forms.Automation
             if (c is MenuBase strip)
                 children.AddRange (BuildItems (strip.RootItems, origin));
 
+            // A ribbon's items are not Controls either, and not all in one collection: the ones on
+            // screen are its application button and the selected tab's commands, large and small.
+            if (c is Ribbon ribbon)
+                children.AddRange (BuildItems (ribbon.ShownItems, origin));
+
             // A ListBox paints its Items rather than hosting them, so they are not Controls either and the
             // same walk stopped at the list: a caller could find the list and read nothing inside it, which
             // is why apps had to mirror list contents into a label to make them assertable.
@@ -93,7 +98,7 @@ namespace Majorsilence.Forms.Automation
 
             // Any other control that paints its own content describes it the way a WinForms one does: an accessible
             // object with children. The branches above are the controls whose items have richer nodes than that.
-            if (c is not (MenuBase or ListBox or DataGridView))
+            if (c is not (MenuBase or ListBox or DataGridView or Ribbon))
                 children.AddRange (BuildAccessibleChildren (c.AccessibilityObject, c, origin));
 
             // An MDI child's frame and a panel-hosted form paint a whole form inside them, but that form's
@@ -135,7 +140,7 @@ namespace Majorsilence.Forms.Automation
         // Items carry their own Bounds, relative to the strip that lays them out, so the running origin
         // is the same accumulation used for controls. Sub-menus nest through Items in turn, which is what
         // lets a test walk File -> Open without opening anything first.
-        private static List<AutomationElement> BuildItems (MenuItemCollection items, Point parentOrigin)
+        private static List<AutomationElement> BuildItems (IEnumerable<MenuItem> items, Point parentOrigin)
         {
             var list = new List<AutomationElement> ();
 

@@ -25,10 +25,44 @@ namespace Majorsilence.Forms
         /// </summary>
         public RibbonItemGroupCollection Groups { get; }
 
-        // Lays out each group.
+        // True when any group on this page has a caption. Every group then leaves room for one, so
+        // the items of a captioned group and an uncaptioned one beside it still line up.
+        internal bool HasGroupCaptions => Groups.Any (g => !string.IsNullOrWhiteSpace (g.Text));
+
+        // The width of the overflow button at the right-hand end of a page whose groups do not all
+        // fit, in logical units.
+        internal const int OverflowButtonWidth = 20;
+
+        // True when some of this page's groups did not fit at the last layout.
+        internal bool HasOverflow { get; private set; }
+
+        // Lays out each group. The groups that do not fit in the page's width are left out, from the
+        // right-hand end, and marked overflowed; the ribbon then offers their commands from a menu.
         internal void LayoutItems ()
         {
-            StackLayoutEngine.HorizontalExpand.Layout (Bounds, Groups.Cast<ILayoutable> ());
+            var groups = Groups.ToList ();
+            var widths = groups.Select (g => g.GetPreferredSize (Size.Empty).Width).ToList ();
+            var available = Bounds.Width;
+            var shown = groups.Count;
+
+            if (widths.Sum () > available) {
+                // Room for the button comes out of what the groups have.
+                available = Math.Max (available - OverflowButtonWidth, 0);
+
+                var used = 0;
+
+                for (shown = 0; shown < groups.Count && used + widths[shown] <= available; shown++)
+                    used += widths[shown];
+            }
+
+            for (var i = 0; i < groups.Count; i++)
+                groups[i].IsOverflowed = i >= shown;
+
+            HasOverflow = shown < groups.Count;
+
+            StackLayoutEngine.HorizontalExpand.Layout (
+                new Rectangle (Bounds.Left, Bounds.Top, available, Bounds.Height),
+                groups.Take (shown).Cast<ILayoutable> ());
         }
 
         // The ribbon that contains this page.
