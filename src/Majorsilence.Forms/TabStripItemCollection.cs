@@ -80,17 +80,55 @@ namespace Majorsilence.Forms
 
             base.RemoveItem (index);
 
-            if (selected_tab == item && Count > 0) {
+            // The tabs after the removed one have each moved down a place, so an index that pointed
+            // past it has to follow its tab. The hover is simply dropped: the next mouse move finds it.
+            if (index < focused_index)
+                focused_index--;
+
+            focused_index = Math.Clamp (focused_index, 0, Math.Max (Count - 1, 0));
+
+            if (index <= hovered_index)
+                hovered_index = -1;
+
+            if (Count == 0) {
+                // The last tab went: nothing is selected any more, and the owner is told so.
+                owner.SelectedIndex = -1;
+                owner.Invalidate ();
+                return;
+            }
+
+            if (selected_tab == item) {
                 // Need to temporarily set this to nothing in case the index doesn't change,
                 // we still want to force it to be treated like a new selection.
                 selected_index = -1;
                 owner.SelectedIndex = Math.Max (index - 1, 0);
+            } else if (index < selected_index) {
+                // The same tab is still selected, one place earlier: not a selection change, so the
+                // index moves without an event. Left where it was it named the NEXT tab -- or, when
+                // the last tab was selected, no tab at all, and SelectedTab threw.
+                selected_index--;
             }
 
-            if (selected_tab is null && Count > 0)
+            if (selected_tab is null)
                 owner.SelectedIndex = 0;
             else
                 owner.Invalidate ();
+        }
+
+        /// <inheritdoc/>
+        protected override void ClearItems ()
+        {
+            foreach (var item in this)
+                item.Parent = null;
+
+            base.ClearItems ();
+
+            focused_index = 0;
+            hovered_index = -1;
+
+            // Nothing is left to be selected; without this the old index outlived its tab.
+            owner.SelectedIndex = -1;
+            owner.Invalidate ();
         }
 
         /// <summary>
