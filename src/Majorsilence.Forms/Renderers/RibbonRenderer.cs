@@ -271,7 +271,13 @@ namespace Majorsilence.Forms.Renderers
             var shows_arrow = Ribbon.ShowsDropDownArrow (item);
             var arrow_area_width = shows_arrow ? e.LogicalToDeviceUnits (Ribbon.SmallArrowAreaWidth) : 0;
             var left = bounds.Left + padding;
-            var right = bounds.Right - (shows_arrow ? arrow_area_width : padding);
+
+            // The label's box runs on over the padding after it, up to the arrow area or the item's
+            // end: GetPreferredSmallItemSize measured it with that padding as room to spare. A box
+            // exactly as wide as the measured text wrapped its last word, or clipped its last pixel,
+            // whenever the laid-out line came out a fraction wider than the measurement was rounded
+            // to -- as it does on the whole-pixel grid of an app with a default font.
+            var right = bounds.Right - (shows_arrow ? arrow_area_width : 0);
 
             if (item.ImageSK != null && Ribbon.ShowsImage (item)) {
                 var image_size = e.LogicalToDeviceUnits (SMALL_IMAGE_SIZE);
@@ -284,7 +290,8 @@ namespace Majorsilence.Forms.Renderers
             if (Ribbon.ShowsText (item) && !string.IsNullOrWhiteSpace (item.Text) && right > left) {
                 canvas.Save ();
                 canvas.Clip (bounds);
-                canvas.DrawText (item.Text, Theme.UIFont, e.LogicalToDeviceUnits (Theme.ItemFontSize), Rectangle.FromLTRB (left, bounds.Top, right, bounds.Bottom), font_color, ContentAlignment.MiddleLeft);
+                // One line, as it was measured.
+                canvas.DrawText (item.Text, Theme.UIFont, e.LogicalToDeviceUnits (Theme.ItemFontSize), Rectangle.FromLTRB (left, bounds.Top, right, bounds.Bottom), font_color, ContentAlignment.MiddleLeft, maxLines: 1);
                 canvas.Restore ();
             }
 
@@ -308,20 +315,20 @@ namespace Majorsilence.Forms.Renderers
             var padding = control.LogicalToDeviceUnits (SMALL_ITEM_PADDING);
             var has_image = item.ImageSK != null && Ribbon.ShowsImage (item);
             var text = Ribbon.ShowsText (item) ? item.Text ?? string.Empty : string.Empty;
+            var has_text = !string.IsNullOrWhiteSpace (text);
             var width = padding;
 
             if (has_image)
                 width += control.LogicalToDeviceUnits (SMALL_IMAGE_SIZE) + padding;
 
-            if (!string.IsNullOrWhiteSpace (text)) {
-                var font_size = control.LogicalToDeviceUnits (Theme.ItemFontSize);
-
-                width += (int)Math.Ceiling (TextMeasurer.MeasureText (text, Theme.UIFont, font_size).Width) + padding;
-            }
+            // On one line, as RenderSmallItem draws it; the padding after it is the room the drawn
+            // line may need beyond the measurement, so it is kept even when the arrow area follows.
+            if (has_text)
+                width += MeasureTextWidth (text, control.LogicalToDeviceUnits (Theme.ItemFontSize)) + padding;
 
             // The arrow area carries its own room at the right-hand end.
             if (Ribbon.ShowsDropDownArrow (item))
-                width += control.LogicalToDeviceUnits (Ribbon.SmallArrowAreaWidth) - padding;
+                width += control.LogicalToDeviceUnits (Ribbon.SmallArrowAreaWidth) - (has_text ? 0 : padding);
 
             // Never narrower than it is tall-ish, so an item with neither image nor label can still be hit.
             return new Size (Math.Max (width, control.LogicalToDeviceUnits (SMALL_IMAGE_SIZE) + padding * 2), 0);
@@ -366,8 +373,9 @@ namespace Majorsilence.Forms.Renderers
                 canvas.Clip (bounds);
 
                 // The arrow follows the label, so the label is centred in what is left beside it.
+                // Broken between words into at most two lines, as GetPreferredItemSize measured it.
                 var text_bounds = new Rectangle (label_bounds.Left, label_bounds.Top, label_bounds.Width - arrow_width, label_bounds.Height);
-                canvas.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, font_color, ContentAlignment.MiddleCenter);
+                canvas.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, font_color, ContentAlignment.MiddleCenter, maxLines: LARGE_LABEL_MAX_LINES);
 
                 canvas.Restore ();
             }
@@ -409,17 +417,59 @@ namespace Majorsilence.Forms.Renderers
                 return GetPreferredSmallItemSize (control, item, proposedSize);
 
             var padding = control.LogicalToDeviceUnits (6);
-            var font_size = control.LogicalToDeviceUnits (Theme.ItemFontSize);
-            var proposed_size = control.LogicalToDeviceUnits (new Size (40, 30));
             var text = Ribbon.ShowsText (item) ? item.Text ?? string.Empty : string.Empty;
-            var text_size = (int)Math.Round (TextMeasurer.MeasureText (text, Theme.UIFont, font_size, proposed_size).Width);
+            var text_size = 0;
 
-            // Room for the arrow beside the label of an item that opens a drop-down.
-            if (Ribbon.ShowsDropDownArrow (item) && text.Length > 0)
-                text_size += control.LogicalToDeviceUnits (ARROW_SIZE);
+            if (!string.IsNullOrWhiteSpace (text)) {
+                text_size = MeasureLargeLabelWidth (text, control.LogicalToDeviceUnits (Theme.ItemFontSize));
 
+                // Room for the arrow beside the label of an item that opens a drop-down.
+                if (Ribbon.ShowsDropDownArrow (item))
+                    text_size += control.LogicalToDeviceUnits (ARROW_SIZE);
+            }
+
+            // Never narrower than the picture's column.
             return new Size (Math.Max (text_size + padding, control.LogicalToDeviceUnits (MINIMUM_ITEM_SIZE)), 0);
         }
+
+        // The most lines a large item's label is broken into.
+        private const int LARGE_LABEL_MAX_LINES = 2;
+
+        // Where a large item's label may be broken.
+        private static readonly char[] word_separators = [' '];
+
+        // The width, in device pixels, a large item's label needs at the given font size: the narrowest
+        // that holds it in at most LARGE_LABEL_MAX_LINES lines broken only between words. A single word
+        // is never broken, so one wider than the picture widens the item. The label used to be measured
+        // against a fixed 40 pixel column, which the text engine filled by breaking any longer word part
+        // way through, and the item was then only as wide as that column.
+        private static int MeasureLargeLabelWidth (string text, int fontSize)
+        {
+            var words = text.Split (word_separators, StringSplitOptions.RemoveEmptyEntries);
+            var one_line = MeasureTextWidth (text, fontSize);
+            var width = one_line;
+
+            // Each place the label could break between two words gives two lines; the narrowest pair
+            // decides. Every word sits whole on one of the lines, so no word is wider than the result.
+            for (var i = 1; i < words.Length; i++)
+                width = Math.Min (width, Math.Max (
+                    MeasureTextWidth (string.Join (" ", words, 0, i), fontSize),
+                    MeasureTextWidth (string.Join (" ", words, i, words.Length - i), fontSize)));
+
+            // The text engine breaks greedily at the width it is given, and the lines measured on their
+            // own can round differently from the same lines laid out together, so make sure it really
+            // fits in two lines at this width -- giving way a pixel at a time up to the one-line width.
+            var line_height = TextMeasurer.MeasureText ("X", Theme.UIFont, fontSize).Height;
+
+            while (width < one_line && TextMeasurer.MeasureText (text, Theme.UIFont, fontSize, new Size (width, int.MaxValue)).Height > line_height * (LARGE_LABEL_MAX_LINES + 0.5f))
+                width++;
+
+            return width;
+        }
+
+        // The width of text laid out on a single line, rounded up to whole device pixels.
+        private static int MeasureTextWidth (string text, int fontSize)
+            => (int)Math.Ceiling (TextMeasurer.MeasureText (text, Theme.UIFont, fontSize, TextMeasurer.MaxSize).Width);
 
         /// <summary>
         /// Gets the preferred size of a MenuSeparatorItem.

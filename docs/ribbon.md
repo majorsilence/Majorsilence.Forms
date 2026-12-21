@@ -37,6 +37,12 @@ stack.AddRow (bold, italic, underline);             // several items share a row
 On every item: `Enabled`, `Visible`, `ToolTipText` (with `Ribbon.ShowItemToolTips`), `AutoToolTip`,
 and `DisplayStyle` — `Image` for an icon-only button, `Text` for a label with no picture.
 
+Items size themselves to their labels, so there is no need to give one a fixed size. A large item's
+label goes under its picture on at most two lines, broken only between words ("Properties" /
+"Panel"), and the item is as wide as the longer line, never narrower than the picture; a single word
+that is wider widens the item rather than being split. A small item's label stays on one line beside
+its picture. A drop-down's arrow gets its own room after the label in both.
+
 ## The application button
 
 `ribbon.ApplicationButton` is the button at the left-hand end of the tab row. It is hidden until
