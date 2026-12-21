@@ -59,9 +59,12 @@ namespace Majorsilence.Forms
         /// </summary>
         public DataGridViewColumn? this[string name] {
             get {
+                // Every Name before any HeaderText: one column's display name may be another column's name.
                 foreach (var col in this)
-                    if (string.Equals (col.Name, name, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals (col.HeaderText, name, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals (col.Name, name, StringComparison.OrdinalIgnoreCase))
+                        return col;
+                foreach (var col in this)
+                    if (string.Equals (col.HeaderText, name, StringComparison.OrdinalIgnoreCase))
                         return col;
                 return null;
             }

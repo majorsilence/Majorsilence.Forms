@@ -10,8 +10,10 @@ namespace Majorsilence.Forms.Renderers
         /// <inheritdoc/>
         protected override void Render (Menu control, PaintEventArgs e)
         {
-            // Under the upstream look the bar is shaded left to right, from Control to near-white.
-            if (MenuUpstreamLook.Applies)
+            // Under the upstream look the bar is shaded left to right, from Control to near-white -- unless it has a
+            // BackColor or BackgroundImage of its own, which the shading would cover (#824). Upstream's
+            // ToolStripProfessionalRenderer.OnRenderToolStripBackground makes the same check.
+            if (MenuUpstreamLook.Applies && ToolStripUpstreamLook.ShouldPaintBackground (control))
                 MenuUpstreamLook.FillGradient (e, new Rectangle (0, 0, control.ScaledWidth, control.ScaledHeight), horizontal: true,
                     MenuUpstreamLook.BarBegin, MenuUpstreamLook.BarEnd);
 
@@ -32,6 +34,12 @@ namespace Majorsilence.Forms.Renderers
                     RenderItem (control, item, e);
             }
         }
+
+        // The text colour of an enabled item: its own ForeColor, else the strip's, else the item style's. An explicit
+        // colour holds while the item is hovered or open too, as upstream's ToolStripMenuItem.OnPaint has it (#824).
+        private static Color TextColor (Menu control, MenuItem item, ControlStyle item_style)
+            => item is ToolStripItem { ForeColor.IsEmpty: false } colored ? colored.ForeColor.ToPaintColor ()
+                : control.Style.ForegroundPaintColor ?? item_style.GetForegroundColor ();
 
         // A maximized MDI child's icon or caption button, merged into the menu bar. The glyphs are drawn
         // in the menu's text colour: ControlPaint's are white, for an accent-coloured caption.
@@ -60,13 +68,13 @@ namespace Majorsilence.Forms.Renderers
             }
 
             if (control.UpstreamFont is not null) {
-                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, item_style.GetForegroundColor ());
+                DrawUpstreamCaptionGlyph (e, item.ControlKind, bounds, TextColor (control, item, item_style));
                 return;
             }
 
             var glyph = e.LogicalToDeviceUnits (10);
             var box = new Rectangle (bounds.X + (bounds.Width - glyph) / 2, bounds.Y + (bounds.Height - glyph) / 2, glyph, glyph);
-            var color = item_style.GetForegroundColor ();
+            var color = TextColor (control, item, item_style);
 
             switch (item.ControlKind) {
                 case MdiControlItem.Kind.Minimize:
@@ -138,6 +146,10 @@ namespace Majorsilence.Forms.Renderers
             // Background
             var item_style = item.Hovered || item.IsDropDownOpened ? Menu.DefaultItemHoverStyle : Menu.DefaultItemStyle;
 
+            // The item's own BackColor shows while it is idle; the hovered and open looks replace it, as upstream's do.
+            var own_background = !item.Hovered && !item.IsDropDownOpened && item is ToolStripItem { BackColor.IsEmpty: false } colored
+                ? colored.BackColor.ToPaintColor () : (Color?) null;
+
             if (MenuUpstreamLook.Applies) {
                 // Upstream's open item is a near-white box, shaded down, in the grey line its drop-down carries on; a
                 // hovered one the selection blue inside the accent; any other shows the bar.
@@ -146,16 +158,18 @@ namespace Majorsilence.Forms.Renderers
                     MenuUpstreamLook.Frame (e, item.DeviceBounds, MenuUpstreamLook.Border);
                 } else if (item.Hovered && item.Enabled) {
                     MenuUpstreamLook.Selection (e, item.DeviceBounds);
+                } else if (own_background is { } own) {
+                    e.Render.FillRectangle (item.DeviceBounds, own);
                 }
 
                 item_style = Menu.DefaultItemStyle;
             } else {
-                var background_color = item_style.TryGetBackgroundColor () ?? control.GetEffectiveBackgroundColor ();
+                var background_color = own_background ?? item_style.TryGetBackgroundColor () ?? control.GetEffectiveBackgroundColor ();
                 e.Render.FillRectangle (item.DeviceBounds, background_color);
             }
 
             // Text
-            var font_color = item.Enabled ? item_style.GetForegroundColor ()
+            var font_color = item.Enabled ? TextColor (control, item, item_style)
                 : MenuUpstreamLook.Applies ? MenuUpstreamLook.DisabledText : Theme.ForegroundDisabledColor;
             var font_size = e.LogicalToDeviceUnits (control.ItemFontSize);
 
