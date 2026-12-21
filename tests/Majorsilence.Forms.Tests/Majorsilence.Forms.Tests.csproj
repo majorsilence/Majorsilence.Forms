@@ -7,8 +7,8 @@
          whose SDK does not bundle one. -->
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- CA1304: these tests intentionally exercise the culture-agnostic GetObject/GetString(string)
-         designer path (the compat manager reads binary resources the same way regardless of locale). -->
+    <!-- CA1304: the ComponentResourceManager tests call GetObject/GetString(string) the way designer
+         code does, which resolves against CultureInfo.CurrentUICulture. -->
     <NoWarn>$(NoWarn);xUnit2013;CA1304</NoWarn>
     <!-- Matches every migrated .Forms project: compiles CompiledResourceFixture.resx the same way
          a real ported WinForms designer .resx is compiled, so ComponentResourceManagerTests can
