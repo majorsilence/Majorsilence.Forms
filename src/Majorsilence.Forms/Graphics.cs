@@ -483,6 +483,41 @@ namespace Majorsilence.Forms.Drawing
         }
 
         /// <summary>
+        /// Draws one unwrapped run of text with its baseline at <paramref name="baselineY"/> and its left edge at
+        /// <paramref name="x"/>, both exact: no leading padding, no rounding of the position to whole units and no rounding
+        /// of the font size to a whole number, as <see cref="DrawString(string, Majorsilence.Forms.Drawing.Font, Majorsilence.Forms.Drawing.Brush, float, float)"/> does.
+        /// </summary>
+        /// <remarks>
+        /// This is the drawing that goes with <see cref="MeasureRunWidth"/> and <see cref="MeasureRunSpans"/>: it uses the
+        /// same font at the same size, so a run drawn at x ends where <c>x + MeasureRunWidth</c> says, and a caret placed from a
+        /// measured prefix lands on the glyph edge. A word processor draws each word with it. Unlike <c>DrawString</c> it does not
+        /// fall back to another font for characters the font lacks. Text must not contain line breaks.
+        /// </remarks>
+        public void DrawRun (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, float x, float baselineY)
+        {
+            if (_render is null || string.IsNullOrEmpty (text) || font is null || brush is null)
+                return;
+
+            var scale = FontScale (font);
+            // DrawTextRun takes the top of the text and puts the baseline one ascent below it (Skia's ascent is negative).
+            var top = baselineY + font.GetRunFont (scale).Font.Metrics.Ascent;
+            _render.DrawTextRun (text, font, scale, brush, x, top, Glyphs);
+        }
+
+        /// <summary>
+        /// Gets how far a line of <paramref name="font"/> reaches above its baseline (<c>Ascent</c>) and below it (<c>Descent</c>),
+        /// both positive, in the units of this surface: the metrics <see cref="DrawRun"/> positions text by.
+        /// </summary>
+        public (float Ascent, float Descent) MeasureRunMetrics (Majorsilence.Forms.Drawing.Font font)
+        {
+            if (font is null)
+                return (0f, 0f);
+
+            var run = font.GetRunFont (FontScale (font));
+            return (-run.Ascent, run.Descent);
+        }
+
+        /// <summary>
         /// Measures where character ranges of an unwrapped, single-line <paramref name="text"/> start and end, as
         /// <see cref="MeasureCharacterRanges"/> would report them for a layout rectangle at x = 0 that is wide
         /// enough not to wrap, but without creating a region per range.
