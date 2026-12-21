@@ -12,7 +12,7 @@ namespace Majorsilence.Forms.Backends
     /// The default <see cref="IPlatformBackend"/>: hosts Majorsilence.Forms on Avalonia 12. Application
     /// bootstrap and the message loop are delegated to Avalonia's <see cref="Dispatcher"/>.
     /// </summary>
-    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend
+    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend
 #if BROWSER
         , IAsyncPlatformBackend
 #endif
@@ -575,6 +575,101 @@ namespace Majorsilence.Forms.Backends
             }
 #endif
             return task.Status == TaskStatus.RanToCompletion;
+        }
+
+        // The system's name for each text format: a registered format name on Windows, a uniform type identifier on macOS, a mime type elsewhere.
+        private static string? SystemFormatName (TextDataFormat format)
+        {
+            if (OperatingSystem.IsWindows ())
+                return format switch { TextDataFormat.Rtf => "Rich Text Format", TextDataFormat.Html => "HTML Format", TextDataFormat.CommaSeparatedValue => "CSV", _ => null };
+
+            if (OperatingSystem.IsMacOS () || OperatingSystem.IsIOS ())
+                return format switch { TextDataFormat.Rtf => "public.rtf", TextDataFormat.Html => "public.html", TextDataFormat.CommaSeparatedValue => "public.comma-separated-values-text", _ => null };
+
+            return format switch { TextDataFormat.Rtf => "text/rtf", TextDataFormat.Html => "text/html", TextDataFormat.CommaSeparatedValue => "text/csv", _ => null };
+        }
+
+        // Windows wants HTML wrapped in the CF_HTML envelope, whose header counts bytes.
+        internal static string WrapHtmlForWindows (string html)
+        {
+            const string Header = "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
+            var headerLength = string.Format (System.Globalization.CultureInfo.InvariantCulture, Header, 0, 0, 0, 0).Length;
+            const string Before = "<html><body>\r\n<!--StartFragment-->";
+            const string After = "<!--EndFragment-->\r\n</body></html>";
+            var utf8 = System.Text.Encoding.UTF8;
+            var startHtml = headerLength;
+            var startFragment = startHtml + utf8.GetByteCount (Before);
+            var endFragment = startFragment + utf8.GetByteCount (html);
+            var endHtml = endFragment + utf8.GetByteCount (After);
+            return string.Format (System.Globalization.CultureInfo.InvariantCulture, Header, startHtml, endHtml, startFragment, endFragment) + Before + html + After;
+        }
+
+        internal static string UnwrapHtmlFromWindows (string clipboardHtml)
+        {
+            static int Read (string text, string key)
+            {
+                var at = text.IndexOf (key, StringComparison.Ordinal);
+                return at < 0 || !int.TryParse (text.AsSpan (at + key.Length, Math.Min (10, text.Length - at - key.Length)), out var value) ? -1 : value;
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes (clipboardHtml);
+            var start = Read (clipboardHtml, "StartFragment:");
+            var end = Read (clipboardHtml, "EndFragment:");
+            return start >= 0 && end > start && end <= bytes.Length ? System.Text.Encoding.UTF8.GetString (bytes, start, end - start) : clipboardHtml;
+        }
+
+        /// <inheritdoc/>
+        public bool TrySetTextFormats (System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<TextDataFormat, string>> formats)
+        {
+            try {
+                if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard)
+                    return false;
+
+                var item = new Avalonia.Input.DataTransferItem ();
+
+                foreach (var pair in formats) {
+                    if (pair.Key is TextDataFormat.Text or TextDataFormat.UnicodeText)
+                        item.SetText (pair.Value);
+                    else if (SystemFormatName (pair.Key) is { } name) {
+                        var text = pair.Key == TextDataFormat.Html && OperatingSystem.IsWindows () ? WrapHtmlForWindows (pair.Value) : pair.Value;
+                        item.Set (Avalonia.Input.DataFormat.CreateStringPlatformFormat (name), text);
+                    }
+                }
+
+                var transfer = new Avalonia.Input.DataTransfer ();
+                transfer.Add (item);
+
+                // Not disposed: the system asks for the data later, when another application pastes.
+                var task = clipboard.SetDataAsync (transfer);
+                return Wait (task) || !task.IsFaulted;
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetTextFormat (TextDataFormat format, out string? text)
+        {
+            text = null;
+
+            try {
+                if (!Dispatcher.UIThread.CheckAccess () || Clipboard is not { } clipboard || SystemFormatName (format) is not { } name)
+                    return false;
+
+                var task = clipboard.TryGetValueAsync (Avalonia.Input.DataFormat.CreateStringPlatformFormat (name));
+
+                if (!Wait (task))
+                    return false;
+
+                text = task.Result;
+
+                if (text is not null && format == TextDataFormat.Html && OperatingSystem.IsWindows ())
+                    text = UnwrapHtmlFromWindows (text);
+
+                return true;
+            } catch {
+                return false;
+            }
         }
 
         /// <inheritdoc/>

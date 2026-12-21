@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Headless
     /// (2) a reference second backend proving the <see cref="IPlatformBackend"/>/<see cref="IWindowBackend"/>
     /// seam is genuinely toolkit-agnostic — the same shape a real Uno backend follows.
     /// </summary>
-    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IImageClipboardBackend, IDisposable
+    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend, IDisposable
     {
         /// <summary>Gets the animation frames, which run only when stepped by hand.</summary>
         public HeadlessAnimationClock AnimationClock { get; } = new ();
@@ -390,6 +390,7 @@ namespace Majorsilence.Forms.Headless
         public void SetClipboardText (string text)
         {
             DropClipboardImage ();
+            _clipboardFormats.Clear ();
             _clipboard = text ?? string.Empty;
         }
 
@@ -397,7 +398,37 @@ namespace Majorsilence.Forms.Headless
         public void ClearClipboard ()
         {
             DropClipboardImage ();
+            _clipboardFormats.Clear ();
             _clipboard = string.Empty;
+        }
+
+        // Text in formats other than plain text, set together with the plain text as a system clipboard holds them.
+        private readonly System.Collections.Generic.Dictionary<TextDataFormat, string> _clipboardFormats = new ();
+
+        /// <inheritdoc/>
+        public bool TrySetTextFormats (System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<TextDataFormat, string>> formats)
+        {
+            DropClipboardImage ();
+            _clipboardFormats.Clear ();
+            _clipboard = string.Empty;
+
+            foreach (var pair in formats) {
+                if (pair.Key is TextDataFormat.Text or TextDataFormat.UnicodeText)
+                    _clipboard = pair.Value;
+                else
+                    _clipboardFormats[pair.Key] = pair.Value;
+            }
+
+            return true;
+        }
+
+        /// <inheritdoc/>
+        public bool TryGetTextFormat (TextDataFormat format, out string? text)
+        {
+            text = format is TextDataFormat.Text or TextDataFormat.UnicodeText
+                ? (_clipboard.Length == 0 ? null : _clipboard)
+                : _clipboardFormats.TryGetValue (format, out var held) ? held : null;
+            return true;
         }
 
         // As a system clipboard does, this one holds either text or a picture: setting one drops the other.
