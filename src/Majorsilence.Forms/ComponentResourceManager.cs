@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Resources;
+using System.Runtime.CompilerServices;
 #if !NETSTANDARD2_0
 using System.Runtime.Loader;   // AssemblyLoadContext; absent on .NET Framework / netstandard2.0
 #endif
@@ -28,6 +31,12 @@ namespace Majorsilence.Forms
     /// Resources stored as <c>BinaryFormatter</c>/SOAP blobs (<c>binary.base64</c> / <c>soap.base64</c>)
     /// cannot be read on modern .NET; <see cref="GetObject(string)"/> returns <see langword="null"/> for those
     /// (the migrator flags them for manual re-export).
+    ///
+    /// Like the framework type, lookups honour the UI culture: a manager built from a type or an assembly
+    /// also reads the compiled resources in that assembly's satellite assemblies (<c>fr/</c>, <c>fr-CA/</c>,
+    /// ...), walking from the requested culture through its parents to the neutral resources, so the most
+    /// specific translation wins and anything untranslated falls back. A culture with no satellite simply
+    /// gets the neutral resources. Managers built from <c>.resx</c> XML or a file have no satellites.
     /// </summary>
     public class ComponentResourceManager
     {
@@ -41,6 +50,30 @@ namespace Majorsilence.Forms
         // case of a hand-embedded raw .resx file (FromFile/FromStream/FromXml, or one copied loose to
         // the output directory).
         private readonly Dictionary<string, object?> _binaryEntries = new (StringComparer.Ordinal);
+
+        // Where the satellite assemblies for other UI cultures are looked up, and the names that find the
+        // compiled resources inside one. Null for a manager built from XML or a file, which has no
+        // satellites -- every lookup on one of those skips the culture walk entirely.
+        private readonly Assembly? _satelliteSource;
+        private readonly string? _baseName;
+        private readonly string? _shortName;
+
+        // The culture the main assembly's resources are written in ([assembly: NeutralResourcesLanguage]).
+        // The parent walk stops there, as upstream's does: the main assembly already *is* that culture.
+        private readonly string? _neutralCultureName;
+
+        // culture name -> the merged satellite entries for that culture and its parents (most specific
+        // wins), or null when no satellite on the chain had any. Built once per culture and shared by
+        // every control the form applies -- System.ComponentModel.ComponentResourceManager caches its
+        // merged per-culture dictionaries (_resourceSets) the same way, rather than reloading per call.
+        private Dictionary<string, Dictionary<string, object?>?>? _cultureOverlays;
+        private readonly object _cultureLock = new ();
+
+        // Assembly -> culture name -> its satellite assembly, or null for none. Static because finding out
+        // that a satellite is missing costs a FileNotFoundException, and designer code builds a new manager
+        // for every form it constructs. A ConditionalWeakTable so a collectible AssemblyLoadContext still
+        // unloads.
+        private static readonly ConditionalWeakTable<Assembly, ConcurrentDictionary<string, Assembly?>> satellite_cache = new ();
 
         static ComponentResourceManager ()
         {
@@ -63,6 +96,11 @@ namespace Majorsilence.Forms
         {
             Guard.ThrowIfNull (resourceSource);
 
+            _satelliteSource = resourceSource.Assembly;
+            _baseName = resourceSource.FullName;
+            _shortName = resourceSource.Name;
+            _neutralCultureName = NeutralCultureName (_satelliteSource);
+
             LoadCompiledResources (resourceSource);
 
             var resx = LocateResx (resourceSource);
@@ -83,6 +121,10 @@ namespace Majorsilence.Forms
         {
             Guard.ThrowIfNull (baseName);
             Guard.ThrowIfNull (assembly);
+
+            _satelliteSource = assembly;
+            _baseName = baseName;
+            _neutralCultureName = NeutralCultureName (assembly);
 
             LoadCompiledResources (assembly, baseName);
         }
@@ -119,50 +161,73 @@ namespace Majorsilence.Forms
             return mgr;
         }
 
-        /// <summary>Returns the resource named <paramref name="name"/> as a string, or null if absent.</summary>
-        public string? GetString (string name)
+        /// <summary>
+        /// Returns the resource named <paramref name="name"/> as a string for
+        /// <see cref="CultureInfo.CurrentUICulture"/>, or null if absent.
+        /// </summary>
+        public string? GetString (string name) => GetString (name, null);
+
+        /// <summary>
+        /// Returns the resource named <paramref name="name"/> as a string for <paramref name="culture"/>
+        /// (<see cref="CultureInfo.CurrentUICulture"/> when null), falling back through the culture's
+        /// parents to the neutral resources the way <c>ResourceManager.GetString(name, culture)</c> does.
+        /// Returns null if no culture on the chain has it.
+        /// </summary>
+        public string? GetString (string name, CultureInfo? culture)
         {
+            var overlay = OverlayFor (culture);
+            if (overlay is not null && overlay.TryGetValue (name, out var localized))
+                return localized as string;
+
             if (_binaryEntries.TryGetValue (name, out var bv))
                 return bv as string;
             return _entries.TryGetValue (name, out var e) ? e.RawValue : null;
         }
 
         /// <summary>
-        /// Returns the resource named <paramref name="name"/>: a string, a framework primitive
-        /// (<c>Point</c>/<c>Size</c>/<c>Color</c>/<c>bool</c>/<c>int</c>/…), or a
-        /// <see cref="Majorsilence.Forms.Drawing"/> image/icon. Returns null for absent or unreadable entries.
+        /// Returns the resource named <paramref name="name"/> for <see cref="CultureInfo.CurrentUICulture"/>:
+        /// a string, a framework primitive (<c>Point</c>/<c>Size</c>/<c>Color</c>/<c>bool</c>/<c>int</c>/…),
+        /// or a <see cref="Majorsilence.Forms.Drawing"/> image/icon. Returns null for absent or unreadable entries.
         /// </summary>
-        public object? GetObject (string name)
+        public object? GetObject (string name) => GetObject (name, null);
+
+        /// <summary>
+        /// Culture-aware overload matching <c>System.Resources.ResourceManager.GetObject(name, culture)</c>
+        /// (the signature VB's My.Resources designer code calls): looks <paramref name="name"/> up for
+        /// <paramref name="culture"/> (<see cref="CultureInfo.CurrentUICulture"/> when null), falling back
+        /// through the culture's parents to the neutral resources.
+        /// </summary>
+        public object? GetObject (string name, CultureInfo? culture)
         {
+            var overlay = OverlayFor (culture);
+            if (overlay is not null && overlay.TryGetValue (name, out var localized))
+                return localized;
+
             if (_binaryEntries.TryGetValue (name, out var bv))
                 return bv;
             return _entries.TryGetValue (name, out var e) ? Materialize (e) : null;
         }
 
         /// <summary>
-        /// Culture-aware overload matching <c>System.Resources.ResourceManager.GetObject(name, culture)</c>
-        /// (the signature VB's My.Resources designer code calls). The compat manager is culture-agnostic
-        /// (invariant/neutral resources only), so <paramref name="culture"/> is ignored.
+        /// Applies every resource named <c>"<paramref name="objectName"/>.&lt;Property&gt;"</c> for
+        /// <see cref="CultureInfo.CurrentUICulture"/> to the matching public property of
+        /// <paramref name="value"/> by reflection — the cross-platform equivalent of the framework's
+        /// culture-aware property application.
         /// </summary>
-        [System.Diagnostics.CodeAnalysis.SuppressMessage ("Globalization", "CA1304:Specify CultureInfo",
-            Justification = "This compat manager is culture-agnostic (invariant/neutral resources only); the culture-aware overload intentionally ignores culture and forwards to the single-arg accessor.")]
-        public object? GetObject (string name, System.Globalization.CultureInfo? culture) => GetObject (name);
-
-        /// <summary>Culture-aware overload matching <c>ResourceManager.GetString(name, culture)</c>. Culture is ignored.</summary>
-        [System.Diagnostics.CodeAnalysis.SuppressMessage ("Globalization", "CA1304:Specify CultureInfo",
-            Justification = "This compat manager is culture-agnostic (invariant/neutral resources only); the culture-aware overload intentionally ignores culture and forwards to the single-arg accessor.")]
-        public string? GetString (string name, System.Globalization.CultureInfo? culture) => GetString (name);
+        public void ApplyResources (object value, string objectName) => ApplyResources (value, objectName, null);
 
         /// <summary>
-        /// Applies every resx entry named <c>"<paramref name="objectName"/>.&lt;Property&gt;"</c> to the
-        /// matching public property of <paramref name="value"/> by reflection — the cross-platform
-        /// equivalent of the framework's culture-aware property application.
+        /// Applies every resource named <c>"<paramref name="objectName"/>.&lt;Property&gt;"</c> for
+        /// <paramref name="culture"/> (<see cref="CultureInfo.CurrentUICulture"/> when null) to the matching
+        /// public property of <paramref name="value"/>. As in <c>System.ComponentModel.ComponentResourceManager</c>,
+        /// the neutral resources are applied first and each more specific culture on the chain
+        /// (e.g. <c>fr</c>, then <c>fr-CA</c>) overrides them, so an untranslated property keeps its neutral value.
         /// </summary>
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("ReflectionAnalysis", "IL2072",
             Justification = "value.GetType() is a live designer/runtime object (a Control subclass constructed by " +
                 "InitializeComponent) whose settable public properties are never trimmed in a WinForms-shaped app; " +
                 "there is no static annotation surface for GetType()'s return type to propagate through.")]
-        public void ApplyResources (object value, string objectName)
+        public void ApplyResources (object value, string objectName, CultureInfo? culture)
         {
             Guard.ThrowIfNull (value);
             Guard.ThrowIfNull (objectName);
@@ -170,7 +235,7 @@ namespace Majorsilence.Forms
             var prefix = objectName + ".";
             var type = value.GetType ();
 
-            foreach (var (name, raw) in EnumerateWithPrefix (prefix))
+            foreach (var (name, raw) in EnumerateWithPrefix (prefix, OverlayFor (culture)))
             {
                 var propertyName = name[prefix.Length..];
                 // Skip designer bookkeeping keys that aren't simple settable properties.
@@ -215,16 +280,125 @@ namespace Majorsilence.Forms
         // Yields (name, materialized value) for every entry starting with prefix, across both the
         // compiled-.resources and raw-XML-.resx data sources. _binaryEntries wins on a name that
         // (unusually) exists in both, since it holds real deserialized objects rather than strings
-        // still needing type-directed parsing.
-        private IEnumerable<(string Name, object? Value)> EnumerateWithPrefix (string prefix)
+        // still needing type-directed parsing. A name the culture overlay translates yields the
+        // translation in the neutral entry's place (so properties keep their neutral order), and a name
+        // only a satellite has comes last.
+        private IEnumerable<(string Name, object? Value)> EnumerateWithPrefix (string prefix, Dictionary<string, object?>? overlay)
         {
             foreach (var (name, v) in _binaryEntries)
                 if (name.StartsWith (prefix, StringComparison.Ordinal))
-                    yield return (name, v);
+                    yield return (name, overlay is not null && overlay.TryGetValue (name, out var localized) ? localized : v);
 
             foreach (var (name, entry) in _entries)
                 if (name.StartsWith (prefix, StringComparison.Ordinal) && !_binaryEntries.ContainsKey (name))
-                    yield return (name, Materialize (entry));
+                    yield return (name, overlay is not null && overlay.TryGetValue (name, out var localized) ? localized : Materialize (entry));
+
+            if (overlay is null)
+                yield break;
+
+            foreach (var (name, v) in overlay)
+                if (name.StartsWith (prefix, StringComparison.Ordinal) && !_binaryEntries.ContainsKey (name) && !_entries.ContainsKey (name))
+                    yield return (name, v);
+        }
+
+        // ── satellite assemblies (UI culture) ────────────────────────────────────────────────
+
+        // The merged satellite entries for culture (CurrentUICulture when null), or null when there is
+        // nothing but the neutral resources to read -- always the case for the invariant culture and for
+        // a manager with no assembly behind it.
+        private Dictionary<string, object?>? OverlayFor (CultureInfo? culture)
+        {
+            if (_satelliteSource is null)
+                return null;
+
+            culture ??= CultureInfo.CurrentUICulture;
+            if (culture.Name.Length == 0)
+                return null;
+
+            lock (_cultureLock)
+                return OverlayForLocked (culture);
+        }
+
+        // Parent first, then this culture's own satellite on top -- the merge order of upstream's
+        // ComponentResourceManager.FillResources. Stops at the invariant culture or the assembly's
+        // neutral resources language, whose resources are the main assembly's own.
+        private Dictionary<string, object?>? OverlayForLocked (CultureInfo culture)
+        {
+            if (culture.Name.Length == 0 || string.Equals (culture.Name, _neutralCultureName, StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            _cultureOverlays ??= new Dictionary<string, Dictionary<string, object?>?> (StringComparer.OrdinalIgnoreCase);
+            if (_cultureOverlays.TryGetValue (culture.Name, out var cached))
+                return cached;
+
+            var merged = OverlayForLocked (culture.Parent);
+            var own = LoadSatellite (culture);
+            if (own is not null)
+            {
+                if (merged is null)
+                    merged = own;
+                else
+                {
+                    // Copied rather than written into: the parent's dictionary is the cached answer for the parent.
+                    merged = new Dictionary<string, object?> (merged, StringComparer.Ordinal);
+                    foreach (var (name, v) in own)
+                        merged[name] = v;
+                }
+            }
+
+            _cultureOverlays[culture.Name] = merged;
+            return merged;
+        }
+
+        // Reads "<baseName>.<culture>.resources" out of culture's satellite assembly with the same reader
+        // (and the same BinaryFormatter/converter recovery) as the neutral resources. Any failure -- no
+        // satellite, no matching resource, an unreadable file -- is null, which falls back to the parent.
+        private Dictionary<string, object?>? LoadSatellite (CultureInfo culture)
+        {
+            try
+            {
+                var satellite = SatelliteAssembly (_satelliteSource!, culture);
+                if (satellite is null)
+                    return null;
+
+                var resourceName = FindCompiledResource (satellite, _baseName!, _shortName, "." + culture.Name + ".resources");
+                if (resourceName is null)
+                    return null;
+
+                var entries = new Dictionary<string, object?> (StringComparer.Ordinal);
+                ReadCompiledResources (satellite, resourceName, entries);
+
+                // An entry that would not deserialize must not hide the neutral value behind a null.
+                foreach (var name in entries.Where (e => e.Value is null).Select (e => e.Key).ToList ())
+                    entries.Remove (name);
+
+                return entries.Count > 0 ? entries : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Assembly.GetSatelliteAssembly is what ResourceManager's own lookup uses, and it is neither
+        // trim- nor AOT-annotated: the satellite is found by culture name, not by reflecting over types.
+        private static Assembly? SatelliteAssembly (Assembly main, CultureInfo culture)
+        {
+            var perCulture = satellite_cache.GetValue (main,
+                _ => new ConcurrentDictionary<string, Assembly?> (StringComparer.OrdinalIgnoreCase));
+
+            return perCulture.GetOrAdd (culture.Name, _ => {
+                // FileNotFoundException for a culture nobody translated; NotSupportedException for a
+                // dynamic assembly. Either way there is no satellite.
+                try { return main.GetSatelliteAssembly (culture); }
+                catch { return null; }
+            });
+        }
+
+        private static string? NeutralCultureName (Assembly assembly)
+        {
+            try { return assembly.GetCustomAttribute<NeutralResourcesLanguageAttribute> ()?.CultureName; }
+            catch { return null; }
         }
 
         // ── compiled .resources binary parsing ───────────────────────────────────────────────
@@ -246,13 +420,21 @@ namespace Majorsilence.Forms
         // "libUtilities.Resources") -- the compiled manifest resource is "<baseName>.resources".
         private void LoadCompiledResources (Assembly assembly, string baseName, string? shortName = null)
         {
-            var resourceName = assembly.GetManifestResourceNames ()
-                .FirstOrDefault (n => n.EndsWith ("." + baseName + ".resources", StringComparison.Ordinal)
-                                   || n.EndsWith (baseName + ".resources", StringComparison.Ordinal)
-                                   || (shortName is not null && n.EndsWith ("." + shortName + ".resources", StringComparison.Ordinal)));
-            if (resourceName is null)
-                return;
+            var resourceName = FindCompiledResource (assembly, baseName, shortName, ".resources");
+            if (resourceName is not null)
+                ReadCompiledResources (assembly, resourceName, _binaryEntries);
+        }
 
+        // suffix is ".resources" for the main assembly and ".<culture>.resources" for a satellite, which
+        // MSBuild names after the neutral resource with the culture inserted.
+        private static string? FindCompiledResource (Assembly assembly, string baseName, string? shortName, string suffix)
+            => assembly.GetManifestResourceNames ()
+                .FirstOrDefault (n => n.EndsWith ("." + baseName + suffix, StringComparison.Ordinal)
+                                   || n.EndsWith (baseName + suffix, StringComparison.Ordinal)
+                                   || (shortName is not null && n.EndsWith ("." + shortName + suffix, StringComparison.Ordinal)));
+
+        private static void ReadCompiledResources (Assembly assembly, string resourceName, Dictionary<string, object?> target)
+        {
             byte[] bytes;
             using (var manifest = assembly.GetManifestResourceStream (resourceName))
             {
@@ -270,7 +452,7 @@ namespace Majorsilence.Forms
             {
                 // Not the preserialized format this reader expects -- try to lift the payloads out of the
                 // container directly rather than giving up on the whole resource set.
-                RecoverRawEntries (bytes, _ => true);
+                RecoverRawEntries (bytes, _ => true, target);
                 return;
             }
 
@@ -297,7 +479,7 @@ namespace Majorsilence.Forms
                     try
                     {
                         var value = NormalizeDeserialized (enumerator.Value);
-                        _binaryEntries[name] = value;
+                        target[name] = value;
 
                         if (value is null)
                             unreadable.Add (name);   // deserialized, but into nothing we could use.
@@ -307,7 +489,7 @@ namespace Majorsilence.Forms
             }
 
             if (unreadable.Count > 0)
-                RecoverRawEntries (bytes, unreadable.Contains);
+                RecoverRawEntries (bytes, unreadable.Contains, target);
         }
 
         // Second pass over the entries the reader above could not turn into a value: takes their payload
@@ -317,7 +499,7 @@ namespace Majorsilence.Forms
         // outright (BinaryFormatter was removed in .NET 9) even though the bytes are ordinary NRBF that
         // NrbfResourceReader reads. Left unrecovered, an ImageList stays empty and every toolbar button
         // that indexes into it draws with no image at all.
-        private void RecoverRawEntries (byte[] file, Func<string, bool> wanted)
+        private static void RecoverRawEntries (byte[] file, Func<string, bool> wanted, Dictionary<string, object?> target)
         {
             foreach (var (name, entry) in RawResourcesReader.Read (file, wanted))
             {
@@ -342,7 +524,7 @@ namespace Majorsilence.Forms
                 };
 
                 if (value is not null)
-                    _binaryEntries[name] = value;
+                    target[name] = value;
             }
         }
 
