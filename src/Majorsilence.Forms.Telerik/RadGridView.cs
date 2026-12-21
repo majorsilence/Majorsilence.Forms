@@ -435,7 +435,7 @@ namespace Majorsilence.Forms.Telerik
 
             foreach (var member in members)
                 if (!present.Contains (member.Key))
-                    base.Columns.Add (CreateBoundColumn (member.Key, member.Value));
+                    base.Columns.Add (GenerateBoundColumn (member.Key, member.Value));
         }
 
         /// <inheritdoc/>
@@ -1900,8 +1900,12 @@ namespace Majorsilence.Forms.Telerik
 
         internal int ColumnIndexByName (string name)
         {
+            // Every name before any header: one column's display name may be another column's name.
             for (var i = 0; i < base.Columns.Count; i++)
-                if (NameMatches (name, base.Columns[i]))
+                if (NameMatches (name, base.Columns[i].Name) || NameMatches (name, base.Columns[i].DataPropertyName))
+                    return i;
+            for (var i = 0; i < base.Columns.Count; i++)
+                if (NameMatches (name, base.Columns[i].HeaderText))
                     return i;
             return -1;
         }
@@ -1918,10 +1922,12 @@ namespace Majorsilence.Forms.Telerik
             return col is null ? name : (string.IsNullOrEmpty (col.HeaderText) ? col.Name : col.HeaderText);
         }
 
-        private static bool NameMatches (string name, DataGridViewColumn column)
-            => string.Equals (column.Name, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals (column.DataPropertyName, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals (column.HeaderText, name, StringComparison.OrdinalIgnoreCase);
+        // Whether a descriptor's PropertyName names this column: by its name, or by its header when no column has that
+        // name -- the rule ColumnIndexByName finds columns by, so a filter on "Name" is not also taken for one on a
+        // column headed "Name".
+        private bool NameMatches (string name, DataGridViewColumn column)
+            => NameMatches (name, column.Name) || NameMatches (name, column.DataPropertyName)
+            || (NameMatches (name, column.HeaderText) && ReferenceEquals (ColumnByName (name), column));
 
         private static bool NameMatches (string a, string b) => string.Equals (a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -4947,15 +4953,17 @@ namespace Majorsilence.Forms.Telerik
                 var dgv = _row.DataGridView;
                 var colIndex = -1;
                 if (dgv is not null) {
-                    for (var i = 0; i < dgv.Columns.Count; i++) {
+                    // Every name before any header, as ColumnIndexByName.
+                    for (var i = 0; i < dgv.Columns.Count && colIndex < 0; i++) {
                         var col = dgv.Columns[i];
                         if (string.Equals (col.Name, columnName, StringComparison.OrdinalIgnoreCase)
-                            || string.Equals (col.DataPropertyName, columnName, StringComparison.OrdinalIgnoreCase)
-                            || string.Equals (col.HeaderText, columnName, StringComparison.OrdinalIgnoreCase)) {
+                            || string.Equals (col.DataPropertyName, columnName, StringComparison.OrdinalIgnoreCase))
                             colIndex = i;
-                            break;
-                        }
                     }
+
+                    for (var i = 0; i < dgv.Columns.Count && colIndex < 0; i++)
+                        if (string.Equals (dgv.Columns[i].HeaderText, columnName, StringComparison.OrdinalIgnoreCase))
+                            colIndex = i;
                 }
 
                 if (colIndex < 0)

@@ -2532,11 +2532,16 @@ namespace Majorsilence.Forms
             SelectCurrentCellSilently ();
         }
 
+        [UnconditionalSuppressMessage ("Trimming", "IL2026", Justification = "Data binding requires runtime reflection over user-provided types.")]
+        [UnconditionalSuppressMessage ("Trimming", "IL2072", Justification = "Data binding requires runtime reflection over user-provided types.")]
         [UnconditionalSuppressMessage ("Trimming", "IL2075", Justification = "Data binding requires runtime reflection over user-provided types.")]
         private void BindDataSource (bool forceColumnRegeneration)
         {
             bound_descriptors = null;
             bound_properties = null;
+            generated_descriptors = null;
+            generated_properties = null;
+            member_display_names = null;
 
             var previous_members = bound_member_names;
             bound_member_names = null;
@@ -2563,16 +2568,18 @@ namespace Majorsilence.Forms
             // original field name -- without Name set, that second lookup returns null and the caller NREs.
             if (data_source is System.ComponentModel.ITypedList typed_list) {
                 bound_descriptors = typed_list.GetItemProperties (null);
+                generated_descriptors = bound_descriptors.Cast<System.ComponentModel.PropertyDescriptor> ().Where (d => d.IsBrowsable).ToArray ();
+                member_display_names = DisplayNames (generated_descriptors);
 
                 // Columns are regenerated only when the schema changed. A Reset over the SAME schema --
                 // BindingList<T>.ResetBindings, a re-sort, a filter -- keeps the app's header renames,
                 // widths and hidden columns, which a rebuild used to silently put back (DGV-31).
                 var members = new List<KeyValuePair<string, Type?>> ();
 
-                foreach (System.ComponentModel.PropertyDescriptor descriptor in bound_descriptors)
+                foreach (System.ComponentModel.PropertyDescriptor descriptor in generated_descriptors)
                     members.Add (new (descriptor.Name, descriptor.PropertyType));
 
-                if (AutoGenerateColumns && (forceColumnRegeneration || !ColumnsMatchSchema (bound_descriptors)))
+                if (AutoGenerateColumns && (forceColumnRegeneration || !ColumnsMatchSchema (generated_descriptors)))
                     RegenerateBoundColumns (members, previous_members);
 
                 bound_member_names = members.Select (m => m.Key).ToArray ();
@@ -2595,10 +2602,15 @@ namespace Majorsilence.Forms
                     .Where (p => p.CanRead && p.GetIndexParameters ().Length == 0)
                     .ToArray ();
 
-                if (forceColumnRegeneration || !ColumnsMatchSchema (bound_properties))
-                    RegenerateBoundColumns (bound_properties.Select (p => new KeyValuePair<string, Type?> (p.Name, p.PropertyType)).ToList (), previous_members);
+                // Upstream reads a plain list's members through TypeDescriptor, so its attributes count as they do there.
+                var descriptors = System.ComponentModel.TypeDescriptor.GetProperties (element_type);
+                generated_properties = bound_properties.Where (p => descriptors[p.Name]?.IsBrowsable != false).ToArray ();
+                member_display_names = DisplayNames (descriptors.Cast<System.ComponentModel.PropertyDescriptor> ());
 
-                bound_member_names = bound_properties.Select (p => p.Name).ToArray ();
+                if (forceColumnRegeneration || !ColumnsMatchSchema (generated_properties))
+                    RegenerateBoundColumns (generated_properties.Select (p => new KeyValuePair<string, Type?> (p.Name, p.PropertyType)).ToList (), previous_members);
+
+                bound_member_names = generated_properties.Select (p => p.Name).ToArray ();
             }
 
             ReplaceBoundRows ();
@@ -2615,6 +2627,33 @@ namespace Majorsilence.Forms
         // The member names of the schema last bound, or null when nothing was: what a derived grid's
         // RegenerateBoundColumns compares the new schema with.
         private string[]? bound_member_names;
+
+        // The members of the bound schema whose [DisplayName] differs from their name, or null when nothing is bound.
+        private Dictionary<string, string>? member_display_names;
+
+        private static Dictionary<string, string> DisplayNames (IEnumerable<System.ComponentModel.PropertyDescriptor> descriptors)
+        {
+            var names = new Dictionary<string, string> (StringComparer.Ordinal);
+
+            foreach (var descriptor in descriptors)
+                if (!string.IsNullOrEmpty (descriptor.DisplayName) && descriptor.DisplayName != descriptor.Name)
+                    names[descriptor.Name] = descriptor.DisplayName;
+
+            return names;
+        }
+
+        // A generated column, headed by its member's display name as upstream's
+        // GetCollectionOfBoundDataGridViewColumns heads it (DataGridView.DataConnection.cs). Name and DataPropertyName
+        // stay the member name. A header an override of CreateBoundColumn chose is left alone.
+        internal DataGridViewColumn GenerateBoundColumn (string member, Type? memberType)
+        {
+            var column = CreateBoundColumn (member, memberType);
+
+            if (column.HeaderText == member && member_display_names?.TryGetValue (member, out var display_name) == true)
+                column.HeaderText = display_name;
+
+            return column;
+        }
 
         // Rebuilds the bound columns for a new schema, as upstream's AutoGenerateDataBoundColumns does
         // (DataGridView.Methods.cs). Called when a bind finds columns that were not generated from the new
@@ -2688,7 +2727,7 @@ namespace Majorsilence.Forms
                 var match = pending.FindIndex (c => string.Equals (c.DataPropertyName, member.Key, StringComparison.OrdinalIgnoreCase));
 
                 if (match < 0) {
-                    Place (CreateBoundColumn (member.Key, member.Value), -1);
+                    Place (GenerateBoundColumn (member.Key, member.Value), -1);
                     continue;
                 }
 
