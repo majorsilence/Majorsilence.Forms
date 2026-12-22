@@ -243,6 +243,20 @@ namespace Majorsilence.Forms.Tests
             return hits;
         }
 
+        // Pixels that are mostly the marker colour. Small glyphs are antialiased all the way through on
+        // some platforms' fonts, so text drawn in the marker may have no pixel of exactly that colour.
+        private static int CountMostlyMarkerPixels (SKBitmap bitmap)
+        {
+            var hits = 0;
+            for (var x = 0; x < bitmap.Width; x++)
+                for (var y = 0; y < bitmap.Height; y++) {
+                    var p = bitmap.GetPixel (x, y);
+                    if (p.Red > 200 && p.Green < 120 && p.Blue > p.Green && p.Blue < p.Red)
+                        hits++;
+                }
+            return hits;
+        }
+
         private static readonly SKColor Marker = new (0xfe, 0x01, 0x7f);   // a colour no theme uses
 
         [Fact]
@@ -411,7 +425,7 @@ namespace Majorsilence.Forms.Tests
 
             Theme.LoadFromCss ("Ribbon::group { color: #fe017f; border-right-width: 0; }");
 
-            var caption_only = CountPixels (RenderBackBuffer (ribbon, form), Marker);
+            var caption_only = CountMostlyMarkerPixels (RenderBackBuffer (ribbon, form));
 
             // Measured against the divider rather than a fixed count: both grow with the display scale.
             Assert.True (caption_only > 10, "the group caption should be drawn in the part colour");
