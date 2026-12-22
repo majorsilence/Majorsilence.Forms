@@ -85,7 +85,7 @@ namespace Majorsilence.Forms
             if (index < focused_index)
                 focused_index--;
 
-            focused_index = Math.Clamp (focused_index, 0, Math.Max (Count - 1, 0));
+            focused_index = Math.Max (0, Math.Min (focused_index, Count - 1));
 
             if (index <= hovered_index)
                 hovered_index = -1;
