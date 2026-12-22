@@ -11,9 +11,9 @@ namespace Majorsilence.Forms
     // the theme's tabs.
     public partial class TabControl
     {
-        internal static readonly System.Drawing.Color UpstreamTabBorder = System.Drawing.Color.FromArgb (0xE5, 0xE5, 0xE5);
-        internal static readonly System.Drawing.Color UpstreamTabFill = System.Drawing.Color.FromArgb (0xF3, 0xF3, 0xF3);
-        internal static readonly System.Drawing.Color UpstreamSelectedTabFill = System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9);
+        internal static System.Drawing.Color UpstreamTabBorder => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xE5, 0xE5, 0xE5), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color UpstreamTabFill => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF3, 0xF3, 0xF3), UpstreamPalette.Role.Tab);
+        internal static System.Drawing.Color UpstreamSelectedTabFill => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9), UpstreamPalette.Role.SelectedTab);
 
         // Where the tabs start, and how far the page is inset from the frame's edges.
         internal const int UpstreamTabOrigin = 2;

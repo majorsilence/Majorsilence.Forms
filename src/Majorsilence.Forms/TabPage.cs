@@ -98,7 +98,7 @@ namespace Majorsilence.Forms
         private bool use_visual_style_back_color;
 
         // The Windows 11 theme's tab body, as measured from upstream.
-        internal static readonly System.Drawing.Color ThemedBodyColor = System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9);
+        internal static System.Drawing.Color ThemedBodyColor => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF9, 0xF9, 0xF9), UpstreamPalette.Role.SelectedTab);
 
         private bool PaintsThemedBody
             => use_visual_style_back_color && ControlPaint.UsesUpstreamGlyphs && BackgroundImage is null

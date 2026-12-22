@@ -36,8 +36,11 @@ namespace Majorsilence.Forms.Renderers
                 else if (control.PaintsUpstreamField && control.Enabled)
                     // The themed drop-down list draws its text in WindowText whatever its ForeColor, as measured on
                     // WinForms: a DropDownList set to GrayText or Red shows black, where a DropDown shows its ForeColor.
+                    // Under a dark theme the field is the theme's (UpstreamPalette), and black on it is unreadable, so the
+                    // text is the combo's own colour there.
                     SkiaTextExtensions.DrawText (e.Render, control.GetItemText (control.Items.SelectedItem), control.GetEffectiveFont (),
-                        control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area, SystemColors.WindowText.ToPaintColor (),
+                        control.LogicalToDeviceUnits (control.GetEffectiveFontSize ()), text_area,
+                        UpstreamPalette.IsDark ? control.GetEffectiveForegroundColor () : SystemColors.WindowText.ToPaintColor (),
                         ContentAlignment.MiddleLeft, -1, -1, null, 1, false, glyphs: null, TextMeasurer.DecorationOf (control.Font));
                 else
                     e.Render.DrawText (control.GetItemText (control.Items.SelectedItem), text_area, control, ContentAlignment.MiddleLeft, maxLines: 1);

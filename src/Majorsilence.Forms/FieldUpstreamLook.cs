@@ -7,22 +7,23 @@ namespace Majorsilence.Forms
     // and a single-line text box as tall as its font makes it (upstream's AutoSize: Font.Height + 7, 23px
     // for Segoe UI 9pt). The theme's off-white field and grey frame, 20px tall where the designer left
     // it, read as a different control. Fixed3D (the default) borders only; apps that have not chosen a
-    // font keep the theme's fields.
+    // font keep the theme's fields. The colours are the light theme's; under a dark theme each is the theme's token in
+    // its role instead (UpstreamPalette), or the white field stood under the dark theme's light text.
     internal static class FieldUpstreamLook
     {
-        internal static readonly System.Drawing.Color Window = System.Drawing.Color.FromArgb (255, 255, 255);
-        internal static readonly System.Drawing.Color Control = System.Drawing.Color.FromArgb (0xF0, 0xF0, 0xF0);
-        internal static readonly System.Drawing.Color TextBoxOutline = System.Drawing.Color.FromArgb (0xEC, 0xEC, 0xEC);
-        internal static readonly System.Drawing.Color TextBoxBottom = System.Drawing.Color.FromArgb (0x83, 0x83, 0x83);
+        internal static System.Drawing.Color Window => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (255, 255, 255), UpstreamPalette.Role.Field);
+        internal static System.Drawing.Color Control => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Face);
+        internal static System.Drawing.Color TextBoxOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xEC, 0xEC, 0xEC), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color TextBoxBottom => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x83, 0x83, 0x83), UpstreamPalette.Role.Edge);
 
         // A disabled text box: the light outline all round (its bottom a shade lighter) with a near-white line inside
         // it, round the Control face. It kept the enabled box's dark bottom line, and on a Control background showed
         // nothing else.
-        internal static readonly System.Drawing.Color TextBoxDisabledBottom = System.Drawing.Color.FromArgb (0xED, 0xED, 0xED);
-        internal static readonly System.Drawing.Color TextBoxDisabledInner = System.Drawing.Color.FromArgb (0xFB, 0xFB, 0xFB);
+        internal static System.Drawing.Color TextBoxDisabledBottom => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xED, 0xED, 0xED), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color TextBoxDisabledInner => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFB, 0xFB, 0xFB), UpstreamPalette.Role.Face);
 
         // A read-only box on the Control face keeps the enabled box's frame with a near-white line just inside it.
-        internal static readonly System.Drawing.Color TextBoxReadOnlyInner = System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE);
+        internal static System.Drawing.Color TextBoxReadOnlyInner => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE), UpstreamPalette.Role.Face);
 
         // A line one device unit wide just inside a field's 1px outline.
         internal static void InnerLine (PaintEventArgs e, int width, int height, System.Drawing.Color colour)
@@ -33,42 +34,42 @@ namespace Majorsilence.Forms
 
         // A focused text box's bottom edge: two pixels of the accent, in place of the grey line.
         internal static readonly System.Drawing.Color TextBoxFocusBottom = System.Drawing.Color.FromArgb (0x00, 0x67, 0xC0);
-        internal static readonly System.Drawing.Color ListBoxOutline = System.Drawing.Color.FromArgb (0x82, 0x87, 0x90);
+        internal static System.Drawing.Color ListBoxOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x82, 0x87, 0x90), UpstreamPalette.Role.Edge);
 
         // A FixedSingle tree's outline: the native control's WS_BORDER line.
-        internal static readonly System.Drawing.Color SingleOutline = System.Drawing.Color.FromArgb (0x64, 0x64, 0x64);
+        internal static System.Drawing.Color SingleOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x64, 0x64, 0x64), UpstreamPalette.Role.Edge);
 
         // A FixedSingle list box's outline, lighter when the list box is disabled.
-        internal static readonly System.Drawing.Color ListBoxSingleOutline = System.Drawing.Color.FromArgb (0x7A, 0x7A, 0x7A);
-        internal static readonly System.Drawing.Color ListBoxSingleDisabledOutline = System.Drawing.Color.FromArgb (0xCC, 0xCC, 0xCC);
+        internal static System.Drawing.Color ListBoxSingleOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x7A, 0x7A, 0x7A), UpstreamPalette.Role.Edge);
+        internal static System.Drawing.Color ListBoxSingleDisabledOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xCC, 0xCC, 0xCC), UpstreamPalette.Role.Outline);
 
         // A drop-down list is drawn like a push button: near-white face, light outline, darker bottom.
-        internal static readonly System.Drawing.Color ComboListFace = System.Drawing.Color.FromArgb (0xFD, 0xFD, 0xFD);
-        internal static readonly System.Drawing.Color ComboListOutline = System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2);
-        internal static readonly System.Drawing.Color ComboListBottom = System.Drawing.Color.FromArgb (0xBC, 0xBC, 0xBC);
-        internal static readonly System.Drawing.Color Chevron = System.Drawing.Color.FromArgb (0x6E, 0x6E, 0x6E);
+        internal static System.Drawing.Color ComboListFace => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFD, 0xFD, 0xFD), UpstreamPalette.Role.Raised);
+        internal static System.Drawing.Color ComboListOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color ComboListBottom => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xBC, 0xBC, 0xBC), UpstreamPalette.Role.Edge);
+        internal static System.Drawing.Color Chevron => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x6E, 0x6E, 0x6E), UpstreamPalette.Role.Glyph);
         // A grid's combo box cell draws the same field, a separator before its button, and a slightly lighter chevron.
-        internal static readonly System.Drawing.Color ComboCellChevron = System.Drawing.Color.FromArgb (0x6F, 0x6F, 0x6F);
+        internal static System.Drawing.Color ComboCellChevron => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x6F, 0x6F, 0x6F), UpstreamPalette.Role.Glyph);
 
         // Disabled, a drop-down list keeps a near-white face inside one light outline all round, and an editable
         // drop-down a white one inside a mid-grey outline; the chevron of either is pale grey.
-        internal static readonly System.Drawing.Color ComboListDisabledFace = System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA);
-        internal static readonly System.Drawing.Color ComboListDisabledOutline = System.Drawing.Color.FromArgb (0xEA, 0xEA, 0xEA);
-        internal static readonly System.Drawing.Color ComboEditDisabledOutline = System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8);
-        internal static readonly System.Drawing.Color ChevronDisabled = System.Drawing.Color.FromArgb (0xBD, 0xBD, 0xBD);
+        internal static System.Drawing.Color ComboListDisabledFace => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA), UpstreamPalette.Role.Face);
+        internal static System.Drawing.Color ComboListDisabledOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xEA, 0xEA, 0xEA), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color ComboEditDisabledOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color ChevronDisabled => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xBD, 0xBD, 0xBD), UpstreamPalette.Role.DisabledGlyph);
 
         // A date picker is the native control's: one darker line all round, and (ShowUpDown) spin buttons with a
         // near-white face in a pale outline.
-        internal static readonly System.Drawing.Color PickerFrame = System.Drawing.Color.FromArgb (0x8D, 0x8D, 0x8D);
+        internal static System.Drawing.Color PickerFrame => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x8D, 0x8D, 0x8D), UpstreamPalette.Role.Edge);
 
         // The native picker's chevron is darker than a combo box's; disabled, the picker is a near-white field in a pale
         // frame with a pale chevron, where it kept the enabled frame on the Control face.
-        internal static readonly System.Drawing.Color PickerChevron = System.Drawing.Color.FromArgb (0x4D, 0x4D, 0x4D);
-        internal static readonly System.Drawing.Color PickerDisabledFrame = System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8);
-        internal static readonly System.Drawing.Color PickerDisabledFace = System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE);
-        internal static readonly System.Drawing.Color PickerDisabledChevron = System.Drawing.Color.FromArgb (0xC9, 0xC9, 0xC9);
-        internal static readonly System.Drawing.Color SpinFace = System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA);
-        internal static readonly System.Drawing.Color SpinOutline = System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2);
+        internal static System.Drawing.Color PickerChevron => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x4D, 0x4D, 0x4D), UpstreamPalette.Role.Glyph);
+        internal static System.Drawing.Color PickerDisabledFrame => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xC8, 0xC8, 0xC8), UpstreamPalette.Role.Outline);
+        internal static System.Drawing.Color PickerDisabledFace => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFE, 0xFE, 0xFE), UpstreamPalette.Role.Face);
+        internal static System.Drawing.Color PickerDisabledChevron => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xC9, 0xC9, 0xC9), UpstreamPalette.Role.DisabledGlyph);
+        internal static System.Drawing.Color SpinFace => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xFA, 0xFA, 0xFA), UpstreamPalette.Role.Raised);
+        internal static System.Drawing.Color SpinOutline => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xD2, 0xD2, 0xD2), UpstreamPalette.Role.Outline);
 
         internal static bool Applies => ControlPaint.UsesUpstreamGlyphs;
 

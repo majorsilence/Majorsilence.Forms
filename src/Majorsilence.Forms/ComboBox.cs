@@ -163,6 +163,26 @@ namespace Majorsilence.Forms
             }
         }
 
+        /// <inheritdoc/>
+        /// <remarks>The edit region takes the combo's own BackColor, as upstream's edit control does (the combo answers
+        /// its WM_CTLCOLOREDIT with it), and the default again when the combo's is cleared. It kept a text box's face, white
+        /// under the upstream look, so the typed-in part of a coloured combo stood out in a box of its own.</remarks>
+        protected override void OnBackColorChanged (EventArgs e)
+        {
+            edit.Style.BackgroundPaintColor = Style.BackgroundPaintColor;
+            edit.Invalidate ();
+            base.OnBackColorChanged (e);
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>The edit region's text takes the combo's own ForeColor, ahead of any colour a theme gives text boxes.</remarks>
+        protected override void OnForeColorChanged (EventArgs e)
+        {
+            edit.Style.ForegroundPaintColor = Style.ForegroundPaintColor;
+            edit.Invalidate ();
+            base.OnForeColorChanged (e);
+        }
+
         /// <summary>Whether the combo has an editable text region: every style except DropDownList.</summary>
         internal bool IsEditable => drop_down_style != ComboBoxStyle.DropDownList;
 
