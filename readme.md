@@ -54,6 +54,7 @@ it is deliberately conservative, so nothing is claimed that is not tested.
 | theme / dark mode / restyle a Majorsilence.Forms app, CSS themes | [Theming with CSS](docs/theming.md) |
 | apply the same CSS theme to real WinForms or native Avalonia controls | [WinForms](docs/theming-winforms.md), [Avalonia](docs/theming-avalonia.md) |
 | how does this compare to MAUI / Avalonia / Uno? | [Alternatives compared](https://forms.majorsilence.com/winforms-alternatives/) |
+| LibreWinForms, WinForms-NT, other cross-platform WinForms projects | [Similar projects](#similar-projects) |
 | charts for WinForms on Linux/macOS, column, line and pie charts | [Charting](docs/charting.md) |
 | `System.Drawing.Common` / GDI+ replacement | [`Majorsilence.Forms.Drawing.Common`](https://www.nuget.org/packages/Majorsilence.Forms.Drawing.Common) |
 
@@ -83,6 +84,19 @@ churn — then runs everywhere on top of best-in-class hosts:
 
 If you're moving a WinForms codebase off the Windows-only desktop and want to keep momentum
 instead of starting over, this framework is for you.
+
+### Similar projects
+
+Two other open source (MIT) projects also bring the WinForms API to more platforms. Unlike
+Majorsilence.Forms, which descends from Modern.Forms, both are forks of
+[dotnet/winforms](https://github.com/dotnet/winforms). Both were in preview as of December 2026.
+
+- [LibreWinForms](https://github.com/wieslawsoltes/LibreWinForms) reuses as much of the managed WinForms
+  code as possible and replaces the User32/GDI+ dependencies with ProGPU and Silk.NET. Apps keep
+  `System.Windows.Forms` and switch their project SDK.
+- [WinForms-NT](https://github.com/iceteagroup/WinForms-NT) rewrites the controls without native calls and
+  draws with its own managed `System.Drawing`. It has backends for Windows, macOS, Linux, Android, iOS and
+  the browser, and also keeps `System.Windows.Forms`.
 
 ## How it works
 
