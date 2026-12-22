@@ -63,6 +63,30 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (unbounded.Width, empty.Width, 1);
         }
 
+        // The largest int is a common "no limit". This suite's runtime casts it safely, and .NET 8 on x64 does not,
+        // so the conversion is checked as well as the measurement.
+        [Fact]
+        public void The_largest_int_width_measures_one_line ()
+        {
+            var g = Measurer ();
+            using var font = new Font ("Arial", 12);
+
+            var unbounded = g.MeasureString (Sentence, font);
+            var largest = g.MeasureString (Sentence, font, int.MaxValue, (Majorsilence.Forms.Drawing.StringFormat?)null);
+
+            Assert.Equal (unbounded.Width, largest.Width, 1);
+            Assert.Equal (unbounded.Height, largest.Height, 1);
+        }
+
+        [Theory]
+        [InlineData ((float)int.MaxValue, int.MaxValue)]
+        [InlineData (float.MaxValue, int.MaxValue)]
+        [InlineData (float.PositiveInfinity, int.MaxValue)]
+        [InlineData (0.5f, int.MaxValue)]
+        [InlineData (40.7f, 40)]
+        public void A_layout_width_becomes_a_whole_width_that_is_never_negative_or_zero (float width, int expected)
+            => Assert.Equal (expected, Graphics.WholeWidth (width));
+
         [Fact]
         public void A_real_width_still_constrains_and_wraps ()
         {

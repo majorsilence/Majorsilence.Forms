@@ -123,10 +123,16 @@ namespace Majorsilence.Forms.Drawing
 
             // A width of zero or less is unbounded, as in GDI+.
             var sz = layoutWidth > 0
-                ? TextMeasurer.MeasureText (text, face, size, new System.Drawing.Size ((int)layoutWidth, int.MaxValue))
+                ? TextMeasurer.MeasureText (text, face, size, new System.Drawing.Size (WholeWidth (layoutWidth), int.MaxValue))
                 : TextMeasurer.MeasureText (text, face, size);
             return new SizeF (sz.Width, sz.Height);
         }
+
+        // int.MaxValue is "no limit" to many callers. As a float it is 2147483648, one more than an int holds, and
+        // before .NET 9 an x64 cast turns that into int.MinValue: every character went on a line of its own.
+        // A width under one unit is no limit either, as it has always been.
+        internal static int WholeWidth (float layoutWidth)
+            => layoutWidth >= 1f && layoutWidth < int.MaxValue ? (int)layoutWidth : int.MaxValue;
 
         /// <summary>Measures the string with a Majorsilence.Forms.Drawing.Font and StringFormat.</summary>
         /// <remarks>
