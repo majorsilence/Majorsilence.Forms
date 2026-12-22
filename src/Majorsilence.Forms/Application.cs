@@ -90,6 +90,24 @@ namespace Majorsilence.Forms
         internal static void ClosePopups (bool closeMenus = true, bool closePopups = true,
             ToolStripDropDownCloseReason reason = ToolStripDropDownCloseReason.AppClicked)
         {
+            // Published for the length of the call, for an owner that is not a menu (a Ribbon) and so
+            // is not told why through ActiveMenu: it learns that its drop-down closed from the popup
+            // hiding, and reads the reason here.
+            var outer_reason = ClosePopupsReason;
+            ClosePopupsReason = reason;
+
+            try {
+                ClosePopupsCore (closeMenus, closePopups, reason);
+            } finally {
+                ClosePopupsReason = outer_reason;
+            }
+        }
+
+        /// <summary>Why <see cref="ClosePopups"/> is closing the popups, while it is doing so; otherwise null.</summary>
+        internal static ToolStripDropDownCloseReason? ClosePopupsReason { get; private set; }
+
+        private static void ClosePopupsCore (bool closeMenus, bool closePopups, ToolStripDropDownCloseReason reason)
+        {
             if (closeMenus) {
                 (ActiveMenu as ContextMenu)?.SetCloseReason (reason);
 

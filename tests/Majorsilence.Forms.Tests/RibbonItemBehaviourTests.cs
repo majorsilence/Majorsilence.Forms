@@ -1,0 +1,339 @@
+using System;
+using System.Drawing;
+using Majorsilence.Forms.Headless;
+using SkiaSharp;
+using Xunit;
+
+namespace Majorsilence.Forms.Tests
+{
+    // What a Ribbon item does beyond being clicked: latching, opening a drop-down, the two halves of a
+    // split button, tooltips and DisplayStyle. The toolbar has had all of these for a long time; the
+    // Ribbon drew every item as the same plain button and acted on none of them.
+    [Collection ("Headless")]
+    public sealed class RibbonItemBehaviourTests : IDisposable
+    {
+        private readonly double original = Application.UiScale;
+
+        public RibbonItemBehaviourTests () => HeadlessRenderer.Use ();
+
+        public void Dispose ()
+        {
+            Application.ClosePopups ();
+            Application.UiScale = original;
+        }
+
+        private static Ribbon Build (out Form form, params MenuItem[] items)
+        {
+            var ribbon = new Ribbon { Width = 600, Height = 140 };
+            var group = ribbon.TabPages.Add ("Home").Groups.Add ("Actions");
+            ribbon.TabPages.Add ("Insert").Groups.Add ("Shapes").Items.Add ("Line");
+
+            foreach (var item in items)
+                group.Items.Add (item);
+
+            form = new Form { Width = 700, Height = 300 };
+            form.Controls.Add (ribbon);
+            form.Show ();
+
+            PaintSurface.Render (ribbon).Dispose ();
+
+            return ribbon;
+        }
+
+        private static Point Centre (Rectangle r) => new Point (r.Left + r.Width / 2, r.Top + r.Height / 2);
+
+        private static ToolStripDropDownButton DropDown (string text)
+        {
+            var button = new ToolStripDropDownButton { Text = text };
+            button.DropDownItems.Add (new ToolStripMenuItem ("First"));
+            button.DropDownItems.Add (new ToolStripMenuItem ("Second"));
+
+            return button;
+        }
+
+        [Fact]
+        public void A_checked_item_is_painted_differently ()
+        {
+            var bold = new ToolStripButton { Text = "Bold" };
+            var ribbon = Build (out var form, bold, new ToolStripButton { Text = "Italic" });
+
+            try {
+                using var plain = PaintSurface.Render (ribbon);
+                bold.Checked = true;
+                using var latched = PaintSurface.Render (ribbon);
+
+                var painted = Diff (plain, latched);
+
+                Assert.True (bold.Bounds.Contains (painted), $"the checked look at {painted} is outside the item at {bold.Bounds}");
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void A_CheckOnClick_item_latches_when_clicked ()
+        {
+            var bold = new ToolStripButton { Text = "Bold", CheckOnClick = true };
+            var ribbon = Build (out var form, bold);
+
+            try {
+                var seen_by_handler = false;
+                bold.Click += (_, _) => seen_by_handler = bold.Checked;
+
+                ribbon.DriveClick (Centre (bold.Bounds));
+
+                Assert.True (bold.Checked);
+                Assert.True (seen_by_handler, "Checked must already be set when Click is raised");
+
+                ribbon.DriveClick (Centre (bold.Bounds));
+
+                Assert.False (bold.Checked);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void Clicking_an_item_with_a_drop_down_opens_it_under_the_item ()
+        {
+            var more = DropDown ("More");
+            var ribbon = Build (out var form, new ToolStripButton { Text = "Paste" }, more);
+
+            try {
+                ribbon.DriveClick (Centre (more.Bounds));
+
+                Assert.True (more.IsDropDownOpened, "the drop-down did not open");
+                Assert.True (more.OpenDropDown!.Visible);
+
+                // Under the item, at its left edge -- where a toolbar's drop-down opens. Shown at
+                // Point.Empty, which is what an owner MenuItem.ShowDropDown does not know gets, it
+                // appeared at the top-left corner of the screen.
+                var expected = ribbon.PointToScreen (new Point (more.Bounds.Left + 1, more.Bounds.Bottom));
+
+                Assert.Equal (expected, more.OpenDropDown.LastShowLocation);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void Clicking_an_open_item_again_closes_its_drop_down ()
+        {
+            var more = DropDown ("More");
+            var ribbon = Build (out var form, more);
+
+            try {
+                ribbon.DriveClick (Centre (more.Bounds));
+                Assert.True (more.IsDropDownOpened);
+
+                ribbon.DriveClick (Centre (more.Bounds));
+
+                Assert.False (more.IsDropDownOpened);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void Opening_a_second_drop_down_closes_the_first ()
+        {
+            var one = DropDown ("One");
+            var two = DropDown ("Two");
+            var ribbon = Build (out var form, one, two);
+
+            try {
+                ribbon.DriveClick (Centre (one.Bounds));
+                ribbon.DriveClick (Centre (two.Bounds));
+
+                Assert.False (one.IsDropDownOpened);
+                Assert.True (two.IsDropDownOpened);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void A_drop_down_closed_from_outside_can_be_opened_again ()
+        {
+            var more = DropDown ("More");
+            var ribbon = Build (out var form, more);
+
+            try {
+                ribbon.DriveClick (Centre (more.Bounds));
+                Assert.True (more.IsDropDownOpened);
+
+                // What choosing an entry does: the popup is closed by the application, not by the
+                // ribbon. The item has to notice, or it stays "open" for ever and the next click
+                // closes a drop-down that is not there instead of opening one.
+                Application.ClosePopups (reason: ToolStripDropDownCloseReason.ItemClicked);
+
+                Assert.False (more.IsDropDownOpened);
+
+                ribbon.DriveClick (Centre (more.Bounds));
+
+                Assert.True (more.IsDropDownOpened);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void Changing_tab_closes_an_open_drop_down ()
+        {
+            var more = DropDown ("More");
+            var ribbon = Build (out var form, more);
+
+            try {
+                ribbon.DriveClick (Centre (more.Bounds));
+                Assert.True (more.IsDropDownOpened);
+
+                ribbon.SelectedTabPageIndex = 1;
+
+                Assert.False (more.IsDropDownOpened);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void An_item_with_a_drop_down_shows_an_arrow ()
+        {
+            var more = DropDown ("More");
+            var ribbon = Build (out var form, more);
+
+            try {
+                // The group, not the item: without its arrow the item is narrower, so the group's own
+                // edge moves too.
+                var group = ribbon.TabPages[0].Groups[0].Bounds;
+
+                using var with_arrow = PaintSurface.Render (ribbon);
+                more.ShowDropDownArrow = false;
+                using var without = PaintSurface.Render (ribbon);
+
+                var painted = Diff (with_arrow, without);
+
+                Assert.True (group.Contains (painted), $"the arrow at {painted} is outside its group at {group}");
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void A_split_buttons_two_halves_do_different_things ()
+        {
+            var paste = new ToolStripSplitButton { Text = "Paste" };
+            paste.DropDownItems.Add (new ToolStripMenuItem ("Paste special"));
+
+            var ribbon = Build (out var form, paste);
+
+            try {
+                var button_clicks = 0;
+                paste.ButtonClick += (_, _) => button_clicks++;
+
+                // The top of a large item is its picture: the button half.
+                ribbon.DriveClick (new Point (Centre (paste.Bounds).X, paste.Bounds.Top + 12));
+
+                Assert.Equal (1, button_clicks);
+                Assert.False (paste.IsDropDownOpened, "the button half must not open the drop-down");
+
+                // The bottom is its label and arrow: the drop-down half.
+                ribbon.DriveClick (new Point (Centre (paste.Bounds).X, paste.Bounds.Bottom - 6));
+
+                Assert.Equal (1, button_clicks);
+                Assert.True (paste.IsDropDownOpened, "the arrow half must open the drop-down");
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void An_items_ToolTipText_is_the_ribbons_tip_over_that_item ()
+        {
+            var bold = new ToolStripButton { Text = "Bold", ToolTipText = "Bold (Ctrl+B)" };
+            var italic = new ToolStripButton { Text = "Italic" };
+            var ribbon = Build (out var form, bold, italic);
+
+            try {
+                Assert.Equal ("Bold (Ctrl+B)", ribbon.GetToolTipText (Centre (bold.Bounds)));
+
+                // An item whose label is already on screen has nothing more to say.
+                Assert.Null (ribbon.GetToolTipText (Centre (italic.Bounds)));
+
+                ribbon.ShowItemToolTips = false;
+
+                Assert.Null (ribbon.GetToolTipText (Centre (bold.Bounds)));
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void DisplayStyle_decides_whether_the_image_and_the_text_are_drawn ()
+        {
+            var picture = new SKBitmap (32, 32);
+            picture.Erase (SKColors.Red);
+
+            var bold = new ToolStripButton { Text = "Bold" };
+            bold.SetImageSK (Majorsilence.Forms.Drawing.Bitmap.Own (picture));
+
+            var ribbon = Build (out var form, bold);
+
+            try {
+                Assert.True (CountRed (ribbon) > 0, "the fixture's image must be visible to begin with");
+
+                bold.DisplayStyle = ToolStripItemDisplayStyle.Text;
+
+                Assert.Equal (0, CountRed (ribbon));
+
+                // And the other way: with the image only, hiding the text changes the frame.
+                bold.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+                using var both = PaintSurface.Render (ribbon);
+                bold.DisplayStyle = ToolStripItemDisplayStyle.Image;
+                using var image_only = PaintSurface.Render (ribbon);
+
+                Assert.True (CountRed (ribbon) > 0);
+                Diff (both, image_only);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        private static int CountRed (Ribbon ribbon)
+        {
+            using var frame = PaintSurface.Render (ribbon);
+            var count = 0;
+
+            for (var y = 0; y < frame.Height; y++)
+                for (var x = 0; x < frame.Width; x++) {
+                    var p = frame.GetPixel (x, y);
+
+                    if (p.Red > 200 && p.Green < 60 && p.Blue < 60)
+                        count++;
+                }
+
+            return count;
+        }
+
+        // The changed region, converted back to LOGICAL units so it can be compared with item bounds.
+        private static Rectangle Diff (SKBitmap before, SKBitmap after)
+        {
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+
+            for (var y = 0; y < after.Height; y++)
+                for (var x = 0; x < after.Width; x++)
+                    if (after.GetPixel (x, y) != before.GetPixel (x, y)) {
+                        if (x < x0) x0 = x;
+                        if (y < y0) y0 = y;
+                        if (x > x1) x1 = x;
+                        if (y > y1) y1 = y;
+                    }
+
+            Assert.True (x1 >= 0, "The two frames are identical, so there is nothing to measure.");
+
+            // 600 logical units wide, whatever the gate's scale.
+            var scale = after.Width / 600;
+
+            return Rectangle.FromLTRB (x0 / scale, y0 / scale, (x1 + scale) / scale, (y1 + scale) / scale);
+        }
+    }
+}

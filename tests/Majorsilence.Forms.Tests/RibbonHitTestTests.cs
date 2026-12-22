@@ -12,9 +12,9 @@ namespace Majorsilence.Forms.Tests
     // Review and CI both passed it: the MF_HEADLESS_SCALE=2 gate only catches what a test exercises,
     // and nothing drove a ListView click.
     //
-    // Ribbon.GetItemAtLocation has the same shape -- a logical e.Location tested against item.Bounds,
-    // which RibbonRenderer treats as device (it adds device-scaled padding to them) -- and Ribbon had
-    // no tests at all. MenuBase reads the same way and turned out to be CORRECT, so the only way to
+    // Ribbon.GetItemAtLocation had the same shape -- a logical e.Location tested against item.Bounds,
+    // which were then laid out in device pixels -- and Ribbon had no tests at all. (Its bounds are
+    // logical now, like every other item host's; see RibbonItemTests.) MenuBase reads the same way and turned out to be CORRECT, so the only way to
     // know is to drive a real click at a scale other than 1 and watch.
     //
     // Application.UiScale multiplies into the window's scale factor, so these assert in every gate
@@ -90,11 +90,11 @@ namespace Majorsilence.Forms.Tests
 
             try {
                 // The SECOND item, and asserting WHICH item fires. Two earlier versions of this test
-                // passed without proving anything: one built the click from item.Bounds directly (those
-                // bounds are device, so the point matched them whatever the hit-test did), and one used
-                // the first item, whose logical centre happens to fall inside its own device rectangle
-                // because that rectangle is tall and near the origin. Only a point whose logical and
-                // device readings land on DIFFERENT items can tell a correct hit-test from a broken one.
+                // passed without proving anything: one built the click from the item's device box
+                // directly (so the point matched it whatever the hit-test did), and one used the first
+                // item, whose logical centre happens to fall inside its own device rectangle because
+                // that rectangle is tall and near the origin. Only a point whose logical and device
+                // readings land on DIFFERENT things can tell a correct hit-test from a broken one.
                 Assert.True (ribbon.DeviceDpi > 96, "the fixture must actually be scaled");
 
                 var first = FirstItem (ribbon);
@@ -104,11 +104,17 @@ namespace Majorsilence.Forms.Tests
                 first.Click += (_, _) => firstClicks++;
                 second.Click += (_, _) => secondClicks++;
 
-                var logical = ribbon.DeviceToLogicalUnits (second.Bounds);
-                var point = new Point (logical.Left + logical.Width / 2, logical.Top + logical.Height / 2);
+                // Item bounds are LOGICAL -- the space a mouse point arrives in -- so the centre of
+                // the item's own box is where a user aiming at it clicks.
+                var bounds = second.Bounds;
+                var point = new Point (bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
 
-                Assert.True (first.Bounds.Contains (point),
-                    "the fixture must be one where the logical point reads as the WRONG item in device space");
+                Assert.True (bounds.Bottom <= ribbon.Height, "the item must be laid out inside the ribbon, in logical units");
+
+                var device = new Point (ribbon.LogicalToDeviceUnits (point.X), ribbon.LogicalToDeviceUnits (point.Y));
+
+                Assert.False (bounds.Contains (device),
+                    "the fixture must be one where the device reading of the point misses the item");
 
                 ribbon.DriveClick (point);
 

@@ -99,11 +99,11 @@ namespace Majorsilence.Forms.Tests
 
         [Theory]
         [InlineData ("Button::icon { color: red; }", "Button has no separately styleable parts")]
-        [InlineData ("Button::icon { color: red; }", "Controls with parts: DataGridView, ListBox, ListView, Menu, MenuDropDown, ScrollBar, TabStrip, ToolBar, TreeView")]
+        [InlineData ("Button::icon { color: red; }", "Controls with parts: DataGridView, ListBox, ListView, Menu, MenuDropDown, Ribbon, ScrollBar, TabStrip, ToolBar, TreeView")]
         [InlineData ("DataGridView::heading { color: red; }", "'DataGridView::heading' is not a part of DataGridView. Did you mean 'header'?")]
         [InlineData ("DataGridView::heading { color: red; }", "DataGridView parts: ::header, ::row-header, ::selection, ::alternating-row")]
         [InlineData ("DataGridView::header:hover { color: red; }", "'DataGridView::header:hover' is not supported: the header does not change when hovered")]
-        [InlineData ("DataGridView::header:hover { color: red; }", "Parts with ':hover': Menu::item, MenuDropDown::item, TabStrip::item, ToolBar::item")]
+        [InlineData ("DataGridView::header:hover { color: red; }", "Parts with ':hover': Menu::item, MenuDropDown::item, Ribbon::item, Ribbon::application-button, TabStrip::item, ToolBar::item")]
         [InlineData ("ScrollBar::thumb { font-size: 12px; }", "'font-size' does not apply to ScrollBar::thumb; it accepts: background-color, border-color, border-width, border-radius")]
         [InlineData ("DataGridView::header::text { color: red; }", "parts do not nest")]
         [InlineData ("Menu:hover::item { color: red; }", "put the part before the pseudo-class -- 'Menu::item:hover'")]
@@ -243,6 +243,20 @@ namespace Majorsilence.Forms.Tests
             return hits;
         }
 
+        // Pixels that are mostly the marker colour. Small glyphs are antialiased all the way through on
+        // some platforms' fonts, so text drawn in the marker may have no pixel of exactly that colour.
+        private static int CountMostlyMarkerPixels (SKBitmap bitmap)
+        {
+            var hits = 0;
+            for (var x = 0; x < bitmap.Width; x++)
+                for (var y = 0; y < bitmap.Height; y++) {
+                    var p = bitmap.GetPixel (x, y);
+                    if (p.Red > 200 && p.Green < 120 && p.Blue > p.Green && p.Blue < p.Red)
+                        hits++;
+                }
+            return hits;
+        }
+
         private static readonly SKColor Marker = new (0xfe, 0x01, 0x7f);   // a colour no theme uses
 
         [Fact]
@@ -334,6 +348,105 @@ namespace Majorsilence.Forms.Tests
             var bitmap = RenderBackBuffer (strip, form);
 
             Assert.True (CountPixels (bitmap, Marker) > 20 * 2, "the selected tab's underline should use the part colour");
+        }
+
+        // The Ribbon's parts. One ribbon, one rule each; the marker colour appears only if the part
+        // the rule names is the thing that painted it.
+        private static Ribbon BuildRibbon (Form form, out ToolStripButton plain, out ToolStripButton latched)
+        {
+            var ribbon = new Ribbon { Dock = DockStyle.None, Left = 0, Top = 0, Width = 380, Height = 140 };
+            var group = ribbon.TabPages.Add ("Home").Groups.Add ("Clipboard");
+
+            plain = new ToolStripButton { Text = "Paste" };
+            latched = new ToolStripButton { Text = "Bold" };
+            group.Items.Add (plain);
+            group.Items.Add (new RibbonItemStack ()).AddRow (latched);
+            ribbon.ApplicationButton.Visible = true;
+            form.Controls.Add (ribbon);
+
+            return ribbon;
+        }
+
+        [Fact]
+        public void RibbonItemHover_IsPaintedWithThePartColour ()
+        {
+            HeadlessRenderer.Use ();
+            Theme.LoadFromCss ("Ribbon::item:hover { background-color: #fe017f; }");
+
+            using var form = new Form { Size = new System.Drawing.Size (400, 200) };
+            var ribbon = BuildRibbon (form, out var plain, out var latched);
+
+            Assert.Equal (0, CountPixels (RenderBackBuffer (ribbon, form), Marker));
+
+            // Large and small alike. Hovered is set directly, which (unlike the pointer) does not
+            // ask for a repaint.
+            plain.Hovered = true;
+            ribbon.Invalidate ();
+            var large = CountPixels (RenderBackBuffer (ribbon, form), Marker);
+            plain.Hovered = false;
+            latched.Hovered = true;
+            ribbon.Invalidate ();
+            var small = CountPixels (RenderBackBuffer (ribbon, form), Marker);
+
+            Assert.True (large > 30 * 30, "a hovered large item should be filled with the part colour");
+            Assert.True (small > 10 * 10, "a hovered small item should be filled with the part colour");
+        }
+
+        [Fact]
+        public void RibbonCheckedItem_IsPaintedWithThePartColours ()
+        {
+            HeadlessRenderer.Use ();
+            Theme.LoadFromCss ("Ribbon::checked { background-color: #fe017f; border-color: #01fe7f; border-width: 2px; }");
+
+            using var form = new Form { Size = new System.Drawing.Size (400, 200) };
+            var ribbon = BuildRibbon (form, out _, out var latched);
+
+            Assert.Equal (0, CountPixels (RenderBackBuffer (ribbon, form), Marker));
+
+            latched.Checked = true;
+            var bitmap = RenderBackBuffer (ribbon, form);
+
+            Assert.True (CountPixels (bitmap, Marker) > 10 * 10, "a checked item should be filled with the part colour");
+            Assert.True (CountPixels (bitmap, new SKColor (0x01, 0xfe, 0x7f)) > 20, "a checked item's outline should use the part's border colour");
+        }
+
+        [Fact]
+        public void RibbonGroup_CaptionAndDividerUseThePartColours ()
+        {
+            HeadlessRenderer.Use ();
+            Theme.LoadFromCss ("Ribbon::group { border-right-color: #fe017f; border-right-width: 3px; }");
+
+            using var form = new Form { Size = new System.Drawing.Size (400, 200) };
+            var ribbon = BuildRibbon (form, out _, out _);
+
+            var divider = CountPixels (RenderBackBuffer (ribbon, form), Marker);
+
+            Assert.True (divider > 3 * 40, "the divider after a group should use the part's border colour and width");
+
+            Theme.LoadFromCss ("Ribbon::group { color: #fe017f; border-right-width: 0; }");
+
+            var caption_only = CountMostlyMarkerPixels (RenderBackBuffer (ribbon, form));
+
+            // Measured against the divider rather than a fixed count: both grow with the display scale.
+            Assert.True (caption_only > 10, "the group caption should be drawn in the part colour");
+            Assert.True (caption_only < divider, "with no divider width, only the caption's glyphs should carry the colour");
+        }
+
+        [Fact]
+        public void RibbonApplicationButton_IsPaintedWithThePartColours ()
+        {
+            HeadlessRenderer.Use ();
+            Theme.LoadFromCss ("Ribbon::application-button { background-color: #fe017f; } Ribbon::application-button:hover { background-color: #01fe7f; }");
+
+            using var form = new Form { Size = new System.Drawing.Size (400, 200) };
+            var ribbon = BuildRibbon (form, out _, out _);
+
+            Assert.True (CountPixels (RenderBackBuffer (ribbon, form), Marker) > 30 * 20, "the application button should be filled with the part colour");
+
+            ribbon.ApplicationButton.Hovered = true;
+            ribbon.Invalidate ();
+
+            Assert.True (CountPixels (RenderBackBuffer (ribbon, form), new SKColor (0x01, 0xfe, 0x7f)) > 30 * 20, "the hovered application button should be filled with the :hover colour");
         }
 
         [Fact]

@@ -575,6 +575,10 @@ namespace Majorsilence.Forms
         /// <summary>Raises the <see cref="DropDownOpening"/> event.</summary>
         protected virtual void OnDropDownShow (EventArgs e) => DropDownOpening?.Invoke (this, e);
 
+        // For a host that shows this item's entries somewhere other than its own drop-down (a
+        // Ribbon's overflow menu): the item still gets its chance to fill or refresh them first.
+        internal void RaiseDropDownOpeningForHost () => OnDropDownShow (EventArgs.Empty);
+
         /// <summary>Raises the <see cref="DropDownOpened"/> event.</summary>
         protected virtual void OnDropDownOpened (EventArgs e) => DropDownOpened?.Invoke (this, e);
 
