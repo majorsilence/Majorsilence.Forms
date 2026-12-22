@@ -78,7 +78,7 @@ namespace Majorsilence.Forms
         /// or <c>CommaSeparatedValue</c> (SVC-18). <c>Text</c> and <c>UnicodeText</c> are one piece of
         /// data and both read the platform clipboard.</remarks>
         public static bool ContainsText (TextDataFormat format)
-            => IsPlainText (format) ? ContainsText () : clipboard_data.TryGetValue (DataObject.FormatName (format), out var data) && data is string text && text.Length > 0;
+            => IsPlainText (format) ? ContainsText () : !string.IsNullOrEmpty (GetText (format));
 
         private static bool IsPlainText (TextDataFormat format)
             => format is TextDataFormat.Text or TextDataFormat.UnicodeText;
@@ -199,9 +199,52 @@ namespace Majorsilence.Forms
         /// <remarks>See <see cref="ContainsText(TextDataFormat)"/>: <c>GetText (TextDataFormat.Rtf)</c> used
         /// to return the plain text, which an RTF consumer then parsed as markup (SVC-18).</remarks>
         public static string GetText (TextDataFormat format)
-            => IsPlainText (format)
-                ? GetText ()
-                : clipboard_data.TryGetValue (DataObject.FormatName (format), out var data) && data is string text ? text : string.Empty;
+        {
+            if (IsPlainText (format))
+                return GetText ();
+
+            // The system clipboard first, where the backend has one: another application may have copied since.
+            if (Platform.Backend is IFormatClipboardBackend system && system.TryGetTextFormat (format, out var fromSystem))
+                return fromSystem ?? string.Empty;
+
+            return clipboard_data.TryGetValue (DataObject.FormatName (format), out var data) && data is string text ? text : string.Empty;
+        }
+
+        private static readonly TextDataFormat[] SystemTextFormats = [TextDataFormat.Rtf, TextDataFormat.Html, TextDataFormat.CommaSeparatedValue];
+
+        private static bool TryTextFormatOf (string name, out TextDataFormat format)
+        {
+            foreach (var candidate in SystemTextFormats) {
+                if (string.Equals (DataObject.FormatName (candidate), name, StringComparison.OrdinalIgnoreCase)) {
+                    format = candidate;
+                    return true;
+                }
+            }
+
+            format = default;
+            return false;
+        }
+
+        // Puts the plain text and every RTF, HTML and CSV text the application holds on the system clipboard together, so an
+        // application that pastes the rich form gets it and one that wants plain text still gets that.
+        private static void PushTextFormats ()
+        {
+            if (Platform.Backend is not IFormatClipboardBackend system)
+                return;
+
+            var formats = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<TextDataFormat, string>> ();
+            var plain = GetText ();
+
+            if (!string.IsNullOrEmpty (plain))
+                formats.Add (new (TextDataFormat.UnicodeText, plain));
+
+            foreach (var format in SystemTextFormats) {
+                if (clipboard_data.TryGetValue (DataObject.FormatName (format), out var data) && data is string text && text.Length > 0)
+                    formats.Add (new (format, text));
+            }
+
+            system.TrySetTextFormats (formats);
+        }
 
         /// <summary>Clears the clipboard and then puts text on it in the specified format.</summary>
         /// <remarks>Plain text reaches the platform clipboard; RTF, HTML and CSV are in-process, as
@@ -217,6 +260,7 @@ namespace Majorsilence.Forms
             ClearInProcess ();
             Platform.Backend.ClearClipboard ();
             clipboard_data[DataObject.FormatName (format)] = text;
+            PushTextFormats ();
         }
 
         /// <summary>Sets an IDataObject on the clipboard. Stub — stores text if the object supports it.</summary>
@@ -280,6 +324,9 @@ namespace Majorsilence.Forms
             if (IsImageFormat (format))
                 return ContainsImage ();
 
+            if (TryTextFormatOf (format, out var textFormat) && Platform.Backend is IFormatClipboardBackend)
+                return ContainsText (textFormat);
+
             return clipboard_data.ContainsKey (format);
         }
 
@@ -297,6 +344,11 @@ namespace Majorsilence.Forms
             if (IsTextFormat (format) && data is string text) {
                 image_on_system = false;
                 Platform.Backend.SetClipboardText (text);
+
+                // A system clipboard holds one set of formats: text set after the rich forms must not drop them.
+                if (clipboard_data.Count > 0)
+                    PushTextFormats ();
+
                 return;
             }
 
@@ -312,6 +364,9 @@ namespace Majorsilence.Forms
             }
 
             clipboard_data[format] = data;
+
+            if (data is string && TryTextFormatOf (format, out _))
+                PushTextFormats ();
         }
 
         /// <summary>Gets the data on the clipboard in the given format, or null.</summary>
@@ -322,6 +377,9 @@ namespace Majorsilence.Forms
 
             if (IsImageFormat (format))
                 return GetImage ();
+
+            if (TryTextFormatOf (format, out var textFormat) && Platform.Backend is IFormatClipboardBackend system && system.TryGetTextFormat (textFormat, out var fromSystem))
+                return fromSystem;
 
             return clipboard_data.TryGetValue (format, out var data) ? data : null;
         }
