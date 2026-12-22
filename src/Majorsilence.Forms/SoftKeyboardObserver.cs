@@ -10,8 +10,8 @@ namespace Majorsilence.Forms
     /// the framework's single choke-point, <see cref="ControlAdapter.SelectedControlChanged"/> (the same
     /// hook <see cref="Automation.AutomationObserver"/> uses).
     ///
-    /// Inert on desktop: <see cref="IWindowBackend.SetTextInputActive"/> is a default no-op there, so
-    /// this costs one event handler and nothing else. Created and disposed by <see cref="WindowBase"/>.
+    /// On desktop the Avalonia backend uses it to switch the input method on for the focused control; other
+    /// backends leave <see cref="IWindowBackend.SetTextInputActive"/> as a no-op. Created and disposed by <see cref="WindowBase"/>.
     /// </summary>
     internal sealed class SoftKeyboardObserver : IDisposable
     {
@@ -28,14 +28,14 @@ namespace Majorsilence.Forms
         private void OnSelectedControlChanged (object? sender, Control? control)
         {
             var editable = control as TextBoxBase;
-            var active = editable is { ReadOnly: false, Enabled: true };
+            var active = editable is { ReadOnly: false, Enabled: true } || control is { Enabled: true } and ITextInputControl { AcceptsTextInput: true };
 
             if (active == _active && !active)
                 return;
 
             _active = active;
             try {
-                _window.Backend.SetTextInputActive (active, active ? KindOf (editable!) : TextInputKind.Normal);
+                _window.Backend.SetTextInputActive (active, !active ? TextInputKind.Normal : editable is null ? TextInputKind.Multiline : KindOf (editable));
             } catch (Exception) {
                 // A backend that can't drive its IME is not a framework error; never let it break focus.
             }

@@ -1236,6 +1236,13 @@ namespace Majorsilence.Forms
             // The control holding focus, not Form.ActiveControl: that names a nested container rather
             // than the field inside it.
             var focused = adapter.SelectedControl;
+            if (focused is ITextInputControl custom && focused is not TextBoxBase) {
+                var caret = custom.CaretBounds;
+                for (Control? c = focused; c is not null and not ControlAdapter; c = c.Parent)
+                    caret.Offset (c.Bounds.Location);
+                return caret;
+            }
+
             if (focused is not TextBox tb)
                 return null;
 
