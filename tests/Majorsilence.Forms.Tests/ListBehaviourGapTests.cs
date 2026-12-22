@@ -294,6 +294,34 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (0, commits);
         }
 
+        // ── #795: Text during DropDownClosed ─────────────────────────────────────────────────────────
+
+        [Theory]
+        [InlineData (ComboBoxStyle.DropDown)]
+        [InlineData (ComboBoxStyle.DropDownList)]
+        public void Text_is_the_picked_item_when_the_drop_down_closes (ComboBoxStyle style)
+        {
+            HeadlessRenderer.Use ();
+            using var form = new Form { Width = 400, Height = 300 };
+            var combo = new ComboBox { DropDownStyle = style, Width = 200 };
+            combo.Items.AddRange ("a", "b", "c");
+            combo.SelectedIndex = 0;
+            form.Controls.Add (combo);
+            form.Show ();
+            var order = new List<string> ();
+            combo.SelectionChangeCommitted += (_, _) => order.Add ("Committed");
+            combo.DropDownClosed += (_, _) => order.Add ($"Closed {combo.Text} {combo.SelectedIndex} {combo.DroppedDown}");
+            combo.SelectedIndexChanged += (_, _) => order.Add ("Index");
+
+            combo.DroppedDown = true;
+            var row = combo.PopupListBox.GetItemRectangle (1);
+            var press = new MouseEventArgs (MouseButtons.Left, 1, row.Left + 10, row.Top + row.Height / 2, 0);
+            combo.PopupListBox.RaiseMouseDown (press);
+            combo.PopupListBox.RaiseMouseUp (press);
+
+            Assert.Equal (["Committed", "Closed b 1 False", "Index"], order);
+        }
+
         // ── LST-33: the drop-down's height, and ItemHeight ───────────────────────────────────────────
 
         [Fact]
