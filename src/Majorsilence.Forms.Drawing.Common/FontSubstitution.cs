@@ -348,6 +348,62 @@ namespace Majorsilence.Forms.Drawing
             return runs;
         }
 
+        // Whether some character of the run has no glyph in primary. ASCII is taken as covered, so plain text costs a scan
+        // and nothing else.
+        private static bool NeedsFallback (ReadOnlySpan<char> text, SKTypeface primary)
+        {
+            for (var i = 0; i < text.Length; i++) {
+                if (text[i] < 0x80)
+                    continue;
+
+                var isPair = char.IsHighSurrogate (text[i]) && i + 1 < text.Length && char.IsLowSurrogate (text[i + 1]);
+                var codepoint = isPair ? char.ConvertToUtf32 (text[i], text[i + 1]) : text[i];
+                if (isPair)
+                    i++;
+
+                // Spaces, joiners and variation selectors draw nothing, so a face without them loses nothing.
+                if (!char.IsWhiteSpace (text[i]) && codepoint is not (>= 0x200B and <= 0x200F or >= 0xFE00 and <= 0xFE0F)
+                    && !primary.ContainsGlyph (codepoint))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The advance of a run in <paramref name="font"/>, taking characters it lacks from the faces
+        /// <see cref="DrawRun"/> draws them with.
+        /// </summary>
+        public static float MeasureRun (ReadOnlySpan<char> text, Text.RunFont font)
+            => NeedsFallback (text, font.Font.Typeface) ? Runs (text.ToString (), font.Font, null) : font.Measure (text);
+
+        /// <summary>
+        /// Draws a run from its left edge on <paramref name="baseline"/>, each character in the font's own face or, where
+        /// that has no glyph for it, in one that does.
+        /// </summary>
+        public static void DrawRun (SKCanvas canvas, string text, float x, float baseline, SKFont font, SKPaint paint)
+        {
+            if (NeedsFallback (text.AsSpan (), font.Typeface))
+                Runs (text, font, (run, face, at) => canvas.DrawText (run, x + at, baseline, SKTextAlign.Left, face, paint));
+            else
+                canvas.DrawText (text, x, baseline, SKTextAlign.Left, font, paint);
+        }
+
+        private static float Runs (string text, SKFont font, Action<string, SKFont, float>? draw)
+        {
+            var width = 0f;
+
+            foreach (var (runText, runFace) in SplitByCoverage (text, font.Typeface)) {
+                using var fallback = ReferenceEquals (runFace, font.Typeface)
+                    ? null
+                    : new SKFont (runFace, font.Size) { Subpixel = font.Subpixel, Edging = font.Edging, Hinting = font.Hinting };
+                draw?.Invoke (runText, fallback ?? font, width);
+                width += (fallback ?? font).MeasureText (runText);
+            }
+
+            return width;
+        }
+
         // VARIATION SELECTOR-16 asks for the emoji presentation explicitly, so this looks for one even when
         // primary already has some (typically plain-text) glyph for the bare codepoint -- unlike Covering,
         // which only looks elsewhere once primary has nothing at all.

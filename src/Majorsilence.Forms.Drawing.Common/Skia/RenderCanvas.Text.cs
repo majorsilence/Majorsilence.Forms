@@ -91,8 +91,8 @@ namespace Majorsilence.Forms.Drawing.Rendering
 
         /// <summary>
         /// Draws one unwrapped run of <paramref name="text"/> with its top-left at (<paramref name="x"/>, <paramref name="y"/>)
-        /// in a shader brush, at <paramref name="scale"/> times the font's pixel size. No font fallback: a gradient or texture
-        /// brush has no single colour to hand the layout engine.
+        /// in the brush, at <paramref name="scale"/> times the font's pixel size. Characters the font lacks are drawn in one
+        /// that has them.
         /// </summary>
         public void DrawTextRun (string text, Font font, float scale, Brush brush, float x, float y, RenderGlyphs? glyphs)
         {
@@ -113,7 +113,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             // ascent below the top, not one em. The two are close enough that the em was not obviously wrong, but it
             // disagreed with the line height MeasureString reports, so text asked to centre vertically landed a few pixels
             // low. Skia's ascent is negative (up from the baseline), hence the negation.
-            canvas.DrawText (text, x, y - skFont.Metrics.Ascent, SKTextAlign.Left, skFont, paint);
+            FontSubstitution.DrawRun (canvas, text, x, y - skFont.Metrics.Ascent, skFont, paint);
         }
 
         /// <summary>Fills <paramref name="rect"/> with <paramref name="brush"/>'s own paint, clipped to <paramref name="clip"/>: a mnemonic's underline.</summary>

@@ -35,6 +35,33 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void A_character_the_font_lacks_is_drawn_and_measured_from_one_that_has_it ()
+        {
+            // Ballot boxes, which text faces such as Arial and its substitutes leave out.
+            const string text = "\u2610\u2612";
+            using var bitmap = Blank ();
+            using var font = new Font ("Arial", 30f);
+            float width;
+            using (var g = Graphics.FromImage (bitmap)) {
+                width = g.MeasureRunWidth (text, font);
+                g.DrawRun (text, font, Brushes.Black, 50f, 80f);
+            }
+
+            var ink = Ink (bitmap);
+            if (ink.Right < 0)
+                Assert.Skip ("no font on this machine has the ballot boxes");
+
+            Assert.InRange (ink.Right, 50 + width / 2, 50 + width + 2);
+            // The cross of the second box inks its middle; two copies of a missing-glyph box would leave it blank.
+            var middle = (int)(50 + width * 0.75f);
+            var row = (ink.Top + ink.Bottom) / 2;
+            var crossed = false;
+            for (var x = middle - 3; x <= middle + 3; x++)
+                crossed |= bitmap.GetPixel (x, row).R < 160;
+            Assert.True (crossed);
+        }
+
+        [Fact]
         public void The_baseline_is_where_it_was_asked_for ()
         {
             using var bitmap = Blank ();

@@ -485,7 +485,7 @@ namespace Majorsilence.Forms.Drawing
             if (string.IsNullOrEmpty (text) || font is null)
                 return 0f;
 
-            return font.GetRunFont (FontScale (font)).Measure (text.AsSpan ());
+            return Majorsilence.Forms.Drawing.FontSubstitution.MeasureRun (text.AsSpan (), font.GetRunFont (FontScale (font)));
         }
 
         /// <summary>
@@ -496,8 +496,8 @@ namespace Majorsilence.Forms.Drawing
         /// <remarks>
         /// This is the drawing that goes with <see cref="MeasureRunWidth"/> and <see cref="MeasureRunSpans"/>: it uses the
         /// same font at the same size, so a run drawn at x ends where <c>x + MeasureRunWidth</c> says, and a caret placed from a
-        /// measured prefix lands on the glyph edge. A word processor draws each word with it. Unlike <c>DrawString</c> it does not
-        /// fall back to another font for characters the font lacks. Text must not contain line breaks.
+        /// measured prefix lands on the glyph edge. A word processor draws each word with it. Characters the font lacks are
+        /// taken from a font that has them, as <c>DrawString</c> does, and measured the same way. Text must not contain line breaks.
         /// </remarks>
         public void DrawRun (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, float x, float baselineY)
         {
@@ -561,8 +561,8 @@ namespace Majorsilence.Forms.Drawing
                     continue;
                 }
 
-                var left = runFont.Measure (text.AsSpan (0, segStart));
-                var width = runFont.Measure (text.AsSpan (segStart, segEnd - segStart));
+                var left = Majorsilence.Forms.Drawing.FontSubstitution.MeasureRun (text.AsSpan (0, segStart), runFont);
+                var width = Majorsilence.Forms.Drawing.FontSubstitution.MeasureRun (text.AsSpan (segStart, segEnd - segStart), runFont);
                 result[i] = (left, left + width);
             }
         }
