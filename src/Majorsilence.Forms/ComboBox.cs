@@ -875,8 +875,12 @@ namespace Majorsilence.Forms
             if (userDriven)
                 OnSelectionChangeCommitted (e);
 
-            if (index > -1 && !suppress_popup_close)
-                DroppedDown = false;
+            // The popup goes now, but DropDownClosed waits until Text holds the choice: a handler that
+            // reads Text there gets the picked item on WinForms, and got the previous one here (#795).
+            var closing = index > -1 && !suppress_popup_close && !IsSimple && popup?.Visible == true;
+
+            if (closing)
+                popup!.Hide ();
 
             Invalidate ();
 
@@ -887,6 +891,9 @@ namespace Majorsilence.Forms
             // selected item too, and not through this class's own Text setter, which would resolve the
             // string back to an index and recurse.
             SetTextCore (index >= 0 ? GetItemText (SelectedItem) : string.Empty);
+
+            if (closing)
+                OnDropDownClosed (EventArgs.Empty);
 
             OnSelectedIndexChanged (e);
 
