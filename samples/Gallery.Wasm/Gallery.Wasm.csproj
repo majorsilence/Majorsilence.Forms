@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Avalonia\Majorsilence.Forms.Avalonia.csproj" />
+    <!-- For the launcher check in ModalCheckForm. -->
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Essentials\Majorsilence.Forms.Essentials.csproj" />
     <!-- Reuse the full ControlGallery MainForm/panels to render the whole gallery on Avalonia-in-browser. -->
     <ProjectReference Include="..\ControlGallery\ControlGallery.csproj" />
   </ItemGroup>

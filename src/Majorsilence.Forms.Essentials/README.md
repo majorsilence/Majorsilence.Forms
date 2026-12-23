@@ -40,7 +40,7 @@ if (Speech.IsSupported)
 
 ## Launcher
 
-Hands a URI to another app from one call on Android, iOS and desktop. `Process.Start` does not work on mobile or in the browser.
+Hands a URI to another app from one call on Android, iOS, desktop and in the browser. `Process.Start` does not work on mobile or in the browser.
 
 ```csharp
 using Majorsilence.Forms.Essentials;
@@ -53,7 +53,9 @@ if (!await Launcher.OpenAsync ("https://example.com/post"))
   return false, because the URI is often content from a document or a feed.
 - Returns false, never throws, when the URI is refused, the platform cannot launch it, or no app handles it.
 - Android starts an `ACTION_VIEW` intent, iOS calls `UIApplication.OpenUrl`, and desktop uses the shell (`open`, `xdg-open`, or
-  `UseShellExecute`). The browser (WebAssembly) reports `IsSupported` false.
+  `UseShellExecute`). The browser (WebAssembly) opens a web address in a new tab, and hands the other schemes to
+  whatever the browser has registered for them. Call it from a click or a key press, or the popup blocker may stop it (it then
+  returns false). A page with a Content-Security-Policy must allow `data:` in `script-src`.
 
 ## FileSystem
 

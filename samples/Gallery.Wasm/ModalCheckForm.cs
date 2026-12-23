@@ -80,6 +80,7 @@ namespace Gallery.Checks
             "showdialog", "messagebox", "commondialog", "taskdialog",
             "showdialogasync", "messageboxasync", "taskdialogasync", "a11y",
             "timeradd", "dialogvisual", "messageboxvisual", "owneddialogvisual",
+            "clipboard", "launcher",
         ];
 
         // The rendering checks' colours, which tools/modal-check.mjs looks for in the screenshot.
@@ -183,6 +184,19 @@ namespace Gallery.Checks
                     owner.Close ();
                     break;
                 }
+                case "clipboard":
+                    await MeasureAsync (ClipboardAsync);
+                    break;
+#if BROWSER
+                case "launcher":
+                    // The harness stands in for window.open: it logs the address as OPENED, and refuses the second tab as
+                    // a popup blocker would.
+                    await MeasureAsync (async () =>
+                        "web=" + await Majorsilence.Forms.Essentials.Launcher.OpenAsync ("https://example.com/a?b=c")
+                        + " blocked=" + await Majorsilence.Forms.Essentials.Launcher.OpenAsync ("https://example.com/second")
+                        + " script=" + await Majorsilence.Forms.Essentials.Launcher.OpenAsync ("javascript:alert(1)"));
+                    break;
+#endif
                 default:
                     Log ("UNKNOWN", check + " (known: " + string.Join (", ", Checks) + ")");
                     break;
@@ -190,6 +204,27 @@ namespace Gallery.Checks
             } finally {
                 Log ("END", check);
             }
+        }
+
+        // Text is put on the clipboard, read back both ways, and pasted into a text box with the keyboard: the harness
+        // presses Ctrl+V when it sees the PRESS line. Browser only, since the mobile scripts press no keys.
+        private async Task<string> ClipboardAsync ()
+        {
+            var box = new TextBox { Name = "pasteBox", Text = "[]", Left = 12, Top = 80, Width = 300 };
+            Controls.Add (box);
+            box.Focus ();
+            box.Select (1, 0);     // focusing it selected everything
+
+            Clipboard.SetText ("copied");
+            await Task.Delay (300);
+            var read = "sync='" + Clipboard.GetText () + "' async='" + await Clipboard.GetTextAsync () + "'";
+
+            Log ("PRESS", "ctrl+v");
+
+            for (var i = 0; i < 30 && box.Text == "[]"; i++)
+                await Task.Delay (100);
+
+            return read + " pasted='" + box.Text + "'";
         }
 
         // THREW, then where it came from: the innermost frames say whether the framework's own check or

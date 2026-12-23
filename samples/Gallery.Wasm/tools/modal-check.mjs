@@ -72,6 +72,13 @@ const expected = {
     // Closing a message box without clicking a button is Cancel, as on Windows.
     messageboxasync: awaited("Cancel"),
     taskdialogasync: awaited("OK"),
+    // The browser gives the clipboard only to the asynchronous read, which is what Ctrl+V in a text box has to use.
+    clipboard: { ...awaited("OK"), detail: /^sync='' async='copied' pasted='\[copied\]'$/ },
+    launcher: {
+        ...awaited("OK"),
+        detail: /^web=True blocked=False script=False$/,
+        logs: [/^MFCHECK OPENED https:\/\/example\.com\/a\?b=c opener=null$/],
+    },
     a11y: {
         outcome: "READY",
         logs: [/^MFCHECK A11Y-MESSAGEBOX Cancel$/],
@@ -532,6 +539,16 @@ async function readStep(sessionId, step, lines) {
 
 const results = [];
 
+// The launcher check's window.open: the first tab opens and logs the address it is sent to, any further one is refused.
+const fakeTabs = `{
+    let opened = 0;
+    window.open = () => {
+        if (opened++) return null;
+        const tab = { opener: window, location: { set href(uri) { console.log("MFCHECK OPENED " + uri + " opener=" + tab.opener); } } };
+        return tab;
+    };
+}`;
+
 for (const check of checks) {
     const { result: { targetId } } = await send("Target.createTarget", { url: "about:blank" });
     const { result: { sessionId } } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -555,6 +572,11 @@ for (const check of checks) {
                 // READY itself) is read once the mirror and the polite region's debounce have settled.
                 const step = check === "a11y" && /MFCHECK (?:STEP (\S+)|(READY) a11y)/.exec(text);
                 if (step) reads.push(readStep(sessionId, step[1] ?? "ready", lines));
+                if (/MFCHECK PRESS ctrl\+v/.test(text)) {
+                    const key = { key: "v", code: "KeyV", windowsVirtualKeyCode: 86, modifiers: 2 };
+                    send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key }, sessionId);
+                    send("Input.dispatchKeyEvent", { type: "keyUp", ...key }, sessionId);
+                }
                 if (/MFCHECK END/.test(text) || (check !== "a11y" && /MFCHECK READY/.test(text))) done();
             }
         } else if (msg.method === "Runtime.exceptionThrown") {
@@ -570,6 +592,10 @@ for (const check of checks) {
     await send("Page.bringToFront", {}, sessionId);
     await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
     await send("Page.addScriptToEvaluateOnNewDocument", { source: liveObserver }, sessionId);
+    if (check === "clipboard")
+        await send("Browser.grantPermissions", { origin: new URL(base).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+    if (check === "launcher")
+        await send("Page.addScriptToEvaluateOnNewDocument", { source: fakeTabs }, sessionId);
     await send("Page.navigate", { url: `${base}index.html?check=${encodeURIComponent(check)}` }, sessionId);
 
     // The a11y check runs through all its steps, so it gets twice as long.
