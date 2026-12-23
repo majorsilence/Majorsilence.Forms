@@ -128,8 +128,9 @@ namespace Majorsilence.Forms
             if (ReadOnly && Style.BackgroundColor is null)
                 FieldUpstreamLook.InnerLine (e, ScaledWidth, ScaledHeight, FieldUpstreamLook.TextBoxReadOnlyInner);
 
-            // With the keyboard focus, upstream's box underlines itself in the accent, two pixels deep.
-            if (Selected && Enabled) {
+            // With the keyboard focus, upstream's box underlines itself in the accent, two pixels deep. Not the in-place
+            // label editor, which opts out of focus decoration: comctl32's label edit control has none (#760).
+            if (Selected && Enabled && UsesFocusStyle) {
                 var line = 2 * (float) e.Scaling;
                 e.Render.FillRectangleLTRB (FieldUpstreamLook.TextBoxFocusBottom, 0, ScaledHeight - line, ScaledWidth, ScaledHeight);
             }
