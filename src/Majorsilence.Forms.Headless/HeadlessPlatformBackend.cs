@@ -22,7 +22,7 @@ namespace Majorsilence.Forms.Headless
     /// (2) a reference second backend proving the <see cref="IPlatformBackend"/>/<see cref="IWindowBackend"/>
     /// seam is genuinely toolkit-agnostic — the same shape a real Uno backend follows.
     /// </summary>
-    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend, IDisposable
+    public sealed partial class HeadlessPlatformBackend : IPlatformBackend, IAsyncClipboardBackend, IAnimationFrameSource, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IKeepScreenAwakeBackend, IItemPickerBackend, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend, IDisposable
     {
         /// <summary>Gets the animation frames, which run only when stepped by hand.</summary>
         public HeadlessAnimationClock AnimationClock { get; } = new ();
@@ -384,7 +384,22 @@ namespace Majorsilence.Forms.Headless
         public IPlatformTimer CreateTimer () => new HeadlessTimer (this);
 
         /// <inheritdoc/>
-        public string GetClipboardText () => _clipboard;
+        public string GetClipboardText () => DefersClipboardReads is null ? _clipboard : string.Empty;
+
+        /// <inheritdoc/>
+        public bool CanReadClipboardSynchronously => DefersClipboardReads is null;
+
+        /// <inheritdoc/>
+        public async System.Threading.Tasks.Task<string> GetClipboardTextAsync ()
+        {
+            if (DefersClipboardReads is { } answered)
+                await answered.ConfigureAwait (true);
+
+            return _clipboard;
+        }
+
+        /// <summary>Test seam: read as a browser does, not synchronously, and asynchronously once this has completed.</summary>
+        internal System.Threading.Tasks.Task? DefersClipboardReads { get; set; }
 
         /// <inheritdoc/>
         public void SetClipboardText (string text)

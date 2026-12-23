@@ -278,9 +278,28 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Replaces the selection with the clipboard's text.</summary>
+        /// <remarks>In a browser the text arrives shortly after this returns, since the clipboard can only be read
+        /// asynchronously there.</remarks>
         public virtual void Paste ()
         {
-            var text = Clipboard.GetText ();
+            if (Clipboard.CanReadSynchronously)
+                InsertPastedText (Clipboard.GetText ());
+            else
+                PasteWhenRead ();
+        }
+
+        // async void, as an event handler is: what a TextChanged handler throws surfaces the same way after either read.
+        private async void PasteWhenRead ()
+        {
+            var text = await Clipboard.GetTextAsync ().ConfigureAwait (true);
+
+            if (!IsDisposed)
+                InsertPastedText (text);
+        }
+
+        // Puts the clipboard's text in the control. The control may have changed since the paste was asked for.
+        private protected virtual void InsertPastedText (string? text)
+        {
             if (!string.IsNullOrEmpty (text))
                 SelectedText = text;
         }

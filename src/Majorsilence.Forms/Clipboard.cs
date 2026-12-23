@@ -7,9 +7,18 @@ namespace Majorsilence.Forms
     /// </summary>
     public static partial class Clipboard
     {
-        /// <summary>Gets the contents of the clipboard as text.</summary>
-        public static Task<string?> GetTextAsync ()
-            => Task.FromResult<string?> (Platform.Backend.GetClipboardText ());
+        /// <summary>Gets the contents of the clipboard as text, without blocking.</summary>
+        /// <remarks>Not in System.Windows.Forms. The way to read text copied in another application when running in a
+        /// browser, where <see cref="GetText()"/> comes back empty. The browser may ask the user first, and allows it only
+        /// shortly after a click or a key press; a refusal gives an empty string.</remarks>
+        public static async Task<string?> GetTextAsync ()
+            => Platform.Backend is IAsyncClipboardBackend system
+                ? await system.GetClipboardTextAsync ().ConfigureAwait (true)
+                : Platform.Backend.GetClipboardText ();
+
+        // Whether GetText can be believed when it says there is nothing.
+        internal static bool CanReadSynchronously
+            => Platform.Backend is not IAsyncClipboardBackend { CanReadClipboardSynchronously: false };
 
         /// <summary>Sets the text contents of the clipboard.</summary>
         public static Task SetTextAsync (string text)
@@ -28,6 +37,8 @@ namespace Majorsilence.Forms
         // --- WinForms sync compatibility wrappers ---
 
         /// <summary>Gets the text contents of the clipboard synchronously.</summary>
+        /// <remarks>Empty in a browser, which hands the clipboard over only asynchronously; use
+        /// <see cref="GetTextAsync"/> there.</remarks>
         public static string GetText () => Platform.Backend.GetClipboardText ();
 
         /// <summary>Clears the clipboard and then puts text on it.</summary>

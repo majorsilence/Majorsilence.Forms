@@ -493,6 +493,13 @@ The same rule covers everything else that blocks: `task.Result`, `task.Wait ()` 
 freezes the page for its duration -- use `await` and `await Task.Delay`. Synchronous HTTP
 (`HttpClient.Send`) is marked unsupported on the browser by .NET itself; use the `…Async` methods.
 
+**Clipboard.** A browser hands the clipboard's text over only asynchronously, so `Clipboard.GetText ()` is always
+empty there. Use `await Clipboard.GetTextAsync ()`. `Paste ()` and Ctrl+V in the text boxes do so by themselves, and
+the text arrives just after the call. The browser may ask the user first; a refusal reads as an empty clipboard.
+Another backend with this limit implements `IAsyncClipboardBackend`.
+
+**Links.** `Process.Start` cannot open one; `Launcher.OpenAsync` in `Majorsilence.Forms.Essentials` can.
+
 **The analyzer.** The `Majorsilence.Forms` package carries a Roslyn analyzer that flags these in browser
 code, with a code fix to the awaited form:
 

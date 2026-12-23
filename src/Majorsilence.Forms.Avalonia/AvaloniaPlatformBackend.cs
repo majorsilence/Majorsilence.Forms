@@ -12,7 +12,7 @@ namespace Majorsilence.Forms.Backends
     /// The default <see cref="IPlatformBackend"/>: hosts Majorsilence.Forms on Avalonia 12. Application
     /// bootstrap and the message loop are delegated to Avalonia's <see cref="Dispatcher"/>.
     /// </summary>
-    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend
+    public sealed class AvaloniaPlatformBackend : IPlatformBackend, IAsyncClipboardBackend, IWebViewFactory, IReducedMotionSource, IColorSchemeSource, IAudioBackend, IAudioTrackSupport, IModalLoopSupport, IImageClipboardBackend, IFormatClipboardBackend
 #if BROWSER
         , IAsyncPlatformBackend
 #endif
@@ -792,6 +792,27 @@ namespace Majorsilence.Forms.Backends
                 }).GetAwaiter ().GetResult ();
             } catch {
                 return string.Empty;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool CanReadClipboardSynchronously
+#if SINGLEVIEW
+            => false;
+#else
+            => true;
+#endif
+
+        /// <inheritdoc/>
+        public async Task<string> GetClipboardTextAsync ()
+        {
+            try {
+                if (!Dispatcher.UIThread.CheckAccess ())
+                    return await Dispatcher.UIThread.InvokeAsync (GetClipboardTextAsync).ConfigureAwait (false);
+
+                return Clipboard is { } clipboard ? await clipboard.TryGetTextAsync () ?? string.Empty : string.Empty;
+            } catch {
+                return string.Empty;     // a browser throws when the user does not allow the read
             }
         }
 

@@ -630,12 +630,13 @@ namespace Majorsilence.Forms
         /// </summary>
         public override void Paste ()
         {
-            if (document.ReadOnly)
-                return;
+            if (!document.ReadOnly)
+                base.Paste ();
+        }
 
-            var text = Majorsilence.Forms.Clipboard.GetText ();   // sync + UI-thread-safe; see Copy()
-
-            if (!string.IsNullOrEmpty (text) && document.InsertText (text))
+        private protected override void InsertPastedText (string? text)
+        {
+            if (!document.ReadOnly && !string.IsNullOrEmpty (text) && document.InsertText (text))
                 ScrollToCaret ();
         }
 

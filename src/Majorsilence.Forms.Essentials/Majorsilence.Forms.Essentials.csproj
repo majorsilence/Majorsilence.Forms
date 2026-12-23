@@ -12,6 +12,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Trim + AOT + single-file analyzers; see docs/backends.md "Trimming and NativeAOT". No reflection, no expression trees. -->
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The marshalling code [JSImport] generates (PlatformLauncher.Browser.cs) is unsafe. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -40,11 +42,13 @@
        error. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <Compile Remove="Platform*.Desktop.cs" />
+    <Compile Remove="Platform*.Browser.cs" />
     <Compile Remove="Platform*.iOS.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-ios'">
     <Compile Remove="Platform*.Desktop.cs" />
+    <Compile Remove="Platform*.Browser.cs" />
     <Compile Remove="Platform*.Android.cs" />
   </ItemGroup>
 

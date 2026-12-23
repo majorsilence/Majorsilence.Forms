@@ -5,7 +5,7 @@ namespace Majorsilence.Forms.Essentials
 {
     /// <summary>
     /// What a platform actually does to hand a URI to another app: an Android view <c>Intent</c>, iOS
-    /// <c>UIApplication.OpenUrl</c>, or the desktop shell. Internal so <see cref="Launcher"/> is the only public surface; a test
+    /// <c>UIApplication.OpenUrl</c>, the desktop shell, or the web page in a browser. Internal so <see cref="Launcher"/> is the only public surface; a test
     /// injects its own via <see cref="Launcher.Backend"/>.
     /// </summary>
     internal interface ILauncherBackend
@@ -18,8 +18,8 @@ namespace Majorsilence.Forms.Essentials
     }
 
     /// <summary>
-    /// Opens a web page, mail composer or dialer in whatever app the platform picks, from one call that works on Android, iOS and
-    /// desktop. <c>Process.Start</c> is not a substitute: it throws or does nothing on Android, iOS and the browser. Like the other
+    /// Opens a web page, mail composer or dialer in whatever app the platform picks, from one call that works on Android, iOS,
+    /// desktop and in the browser (WebAssembly). <c>Process.Start</c> is not a substitute: it throws or does nothing on Android, iOS and the browser. Like the other
     /// Essentials capabilities, every member degrades to returning false rather than throwing when the platform cannot help.
     /// </summary>
     public static class Launcher
@@ -44,6 +44,8 @@ namespace Majorsilence.Forms.Essentials
         /// Opens <paramref name="uri"/> in the app the platform chooses. Returns false, without throwing, if the URI is not one
         /// <see cref="CanOpen"/> accepts, the platform cannot launch it, or no app handles it.
         /// </summary>
+        /// <remarks>In a browser a web address opens in a new tab. Call it from a click or a key press: otherwise the popup blocker
+        /// may stop it, and this returns false.</remarks>
         public static async Task<bool> OpenAsync (Uri uri)
         {
             ArgumentNullException.ThrowIfNull (uri);

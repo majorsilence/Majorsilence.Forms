@@ -361,7 +361,9 @@ namespace Majorsilence.Forms
         public bool CanPaste (DataFormats.Format clipFormat)
         {
             Guard.ThrowIfNull (clipFormat);
-            return !string.IsNullOrEmpty (Clipboard.GetText ());
+
+            // Where the clipboard cannot be read synchronously (a browser) there is no telling: a Paste command must stay usable.
+            return !Clipboard.CanReadSynchronously || !string.IsNullOrEmpty (Clipboard.GetText ());
         }
 
         /// <summary>Gets whether there is an edit <see cref="Redo"/> would reapply.</summary>
