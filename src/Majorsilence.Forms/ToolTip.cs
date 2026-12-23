@@ -13,6 +13,7 @@ namespace Majorsilence.Forms
         private readonly Dictionary<Control, string> tips = new ();
         private PopupWindow? popup;
         private TipLabel? popup_label;
+        private bool popup_is_click_through;
         private Control? associated_control;
         private IWin32Window? associated_window;
 
@@ -313,8 +314,8 @@ namespace Majorsilence.Forms
             // Before #736 every such tip sat in the middle of the control, never timed out and outlived
             // the pointer -- the NodeMouseHover idiom left one stale tip over the whole tree.
             if (at is null && control.IsPointerWithin) {
-                ShowPopup (control, text, BelowCursor (control.LastMousePosition), beside_cursor: false,
-                    hide_after: duration > 0 ? duration : AutoPopDelay);
+                ShowPopup (control, text, control.LastMousePosition, beside_cursor: false,
+                    hide_after: duration > 0 ? duration : AutoPopDelay, at_cursor: true);
 
                 if (IsTipShown)
                     WatchPointer (control);
@@ -329,11 +330,12 @@ namespace Majorsilence.Forms
             ShowPopup (control, text, location, beside_cursor: false, hide_after: duration);
         }
 
-        // Upstream puts the tip's corner exactly on the cursor: a native tip is transparent to the
-        // mouse. This tip is a window of its own, so under the pointer it would take the pointer from
-        // the control -- which then sees MouseLeave and hides it. It goes at the cursor's x, just below
-        // the cursor image, which is where upstream places a semi-absolute tip with no recorded position
-        // (ToolTip.cs, WmWindowPosChanging: cursorPos.Y + Cursor.Size.Height - Cursor.HotSpot.Y).
+        // Upstream records the cursor as the tip's position and puts the tip's corner exactly there
+        // (ToolTip.cs, ShowTooltip, then WmWindowPosChanging's recorded-position branch); a native tip
+        // is transparent to the mouse, and so is this one where the host can make its window so (#838).
+        // Where it cannot, a tip under the pointer would take the pointer from the control -- which
+        // then sees MouseLeave and hides it -- so it goes just below the cursor image instead, which is
+        // where upstream places such a tip when it has no position recorded.
         internal static System.Drawing.Point BelowCursor (System.Drawing.Point cursor)
         {
             var image = Cursor.Current ?? Cursors.Default;
@@ -522,7 +524,8 @@ namespace Majorsilence.Forms
 
         // beside_cursor: a hover tip is offset below-right of the pointer; an explicit Show puts the
         // tip's corner at the point it was given. hide_after: milliseconds until it hides, 0 for never.
-        private void ShowPopup (Control control, string text, System.Drawing.Point at, bool beside_cursor, int hide_after)
+        // at_cursor: the point is the cursor's, so a host without click-through moves the tip clear of it.
+        private void ShowPopup (Control control, string text, System.Drawing.Point at, bool beside_cursor, int hide_after, bool at_cursor = false)
         {
             // A tip shown for something else is not tied to the last explicit Show's control.
             UnwatchPointer ();
@@ -541,7 +544,11 @@ namespace Majorsilence.Forms
                     popup = new PopupWindow (window, activates: false) { IsToolTip = true };
                     popup_label = popup.Controls.Add (new TipLabel { Dock = DockStyle.Fill, Owner = this });
                     popup_label.Style.Border.Width = 1;
+                    popup_is_click_through = popup.Backend.TrySetPointerTransparent ();
                 }
+
+                if (at_cursor && !popup_is_click_through)
+                    at = BelowCursor (at);
 
                 associated_control = control;
                 associated_window = window as IWin32Window;

@@ -55,13 +55,52 @@ public class ToolTipShowAtCursorTests
             var cursor_on_screen = tree.PointToScreen (cursor);
             var middle_on_screen = tree.PointToScreen (new Point (tree.Width / 2, tree.Height / 2));
 
-            // The tip's left edge is the cursor's; its top is just below the cursor image -- never the
-            // middle of the control, which is far from this cursor near the tree's top-left. Screen points
-            // are device pixels, so the cursor image's (logical) height is scaled to compare with them.
-            Assert.Equal (cursor_on_screen.X, location.X);
-            Assert.InRange (location.Y - cursor_on_screen.Y, 1, tree.LogicalToDeviceUnits (SystemInformation.CursorSize.Height));
+            // The tip's corner is the cursor itself, as upstream's is (#838: it sat a cursor image's height
+            // lower, against the next node or the one after) -- never the middle of the control.
+            Assert.Equal (cursor_on_screen, location);
             Assert.NotEqual (middle_on_screen, location);
         } finally {
+            form.Close ();
+        }
+    }
+
+    [Fact]
+    public void A_tip_lets_the_pointer_through_so_it_can_sit_under_the_cursor ()
+    {
+        var (form, tree) = ShownTree ();
+        using var tip = new ToolTip { ShowAlways = true, UseAnimation = false };
+
+        try {
+            tree.RaiseMouseMove (At (On (tree, 0)));
+            tip.Show ("alpha", tree);
+
+            // Otherwise the tip takes the pointer from the tree, which sees MouseLeave and hides it.
+            var popup = Assert.Single (PopupWindow.ShownPopups, p => p.IsToolTip && ReferenceEquals (p.OwnerWindow, form));
+            Assert.True (((HeadlessWindowHost) popup.Backend).IsPointerTransparent);
+        } finally {
+            form.Close ();
+        }
+    }
+
+    [Fact]
+    public void A_host_that_cannot_let_the_pointer_through_keeps_the_tip_below_the_cursor ()
+    {
+        var (form, tree) = ShownTree ();
+        using var tip = new ToolTip { ShowAlways = true, UseAnimation = false };
+        var backend = (HeadlessPlatformBackend) Majorsilence.Forms.Backends.Platform.Backend;
+
+        try {
+            backend.ConfigureWindow = host => host.SupportsPointerTransparency = false;
+
+            var cursor = On (tree, 0);
+            tree.RaiseMouseMove (At (cursor));
+            tip.Show ("alpha", tree);
+
+            var expected = tree.PointToScreen (ToolTip.BelowCursor (cursor));
+            Assert.Equal (expected, tip.PopupLocation);
+            Assert.True (expected.Y > tree.PointToScreen (cursor).Y);
+        } finally {
+            backend.ConfigureWindow = null;
             form.Close ();
         }
     }
@@ -200,8 +239,7 @@ public class ToolTipShowAtCursorTests
             tree.RaiseMouseMove (At (gamma));
             tree.RaiseHoverAfterRest ();
             Assert.Equal ("Hovering over node gamma", tip.PopupText);
-            Assert.Equal (tree.PointToScreen (gamma).X, tip.PopupLocation!.Value.X);
-            Assert.True (tip.PopupLocation!.Value.Y > tree.PointToScreen (gamma).Y);
+            Assert.Equal (tree.PointToScreen (gamma), tip.PopupLocation);
 
             tree.RaiseMouseLeave (EventArgs.Empty);
             Assert.False (tip.IsTipShown);

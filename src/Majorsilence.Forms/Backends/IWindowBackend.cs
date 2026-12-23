@@ -97,6 +97,17 @@ namespace Majorsilence.Forms.Backends
         System.IntPtr TryGetPlatformHandle () => System.IntPtr.Zero;
 #endif
 
+        /// <summary>
+        /// Lets the pointer through this window to whatever is beneath it, as a native tool tip does
+        /// (upstream's TTF_TRANSPARENT). Returns whether the host can; false leaves the window taking
+        /// the pointer, and the caller keeps it out from under the cursor.
+        /// </summary>
+#if NETSTANDARD2_0
+        bool TrySetPointerTransparent ();
+#else
+        bool TrySetPointerTransparent () => false;
+#endif
+
         // ── Coordinate conversion ────────────────────────────────────────────────
         /// <summary>Converts a screen point to client coordinates.</summary>
         Point PointToClient (Point screen);

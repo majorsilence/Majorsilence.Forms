@@ -195,6 +195,7 @@ namespace Majorsilence.Forms.Wpf
         void IWindowBackend.BeginResizeDrag (WindowEdge edge) { }
         void IWindowBackend.SetCaptionRegions (IReadOnlyList<Rectangle> captionRects) { }
         void IWindowBackend.SetShaped (bool shaped) { }
+        bool IWindowBackend.TrySetPointerTransparent () => false;
         void IWindowBackend.SetTextInputActive (bool active, TextInputKind kind) { }
         void IWindowBackend.SetExtendClientIntoTitleBar (bool extend, int titleBarHeight) { }
         bool IWindowBackend.IsSingleView => false;

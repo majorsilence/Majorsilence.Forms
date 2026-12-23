@@ -361,7 +361,7 @@ namespace Majorsilence.Forms.Terminal
         private TerminalWindowHost? PointerTarget (int x, int y)
         {
             lock (_shown) {
-                var hit = _shown.FindLast (w => w.IsPopup && w.ScreenBounds.Contains (x, y));
+                var hit = _shown.FindLast (w => w.IsPopup && !w.IsPointerTransparent && w.ScreenBounds.Contains (x, y));
                 return hit ?? _shown.FindLast (w => !w.IsPopup);
             }
         }

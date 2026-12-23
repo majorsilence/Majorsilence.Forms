@@ -25,6 +25,17 @@ namespace Majorsilence.Forms.Terminal
         }
 
         public bool IsPopup { get; }
+
+        /// <summary>Whether pointer input passes over this window to the one beneath.</summary>
+        internal bool IsPointerTransparent { get; private set; }
+
+        /// <inheritdoc/>
+        public bool TrySetPointerTransparent ()
+        {
+            // Only a popup is routed by hit test; the main window has nothing beneath it.
+            IsPointerTransparent = IsPopup;
+            return IsPopup;
+        }
         public WindowBase Owner => _owner;
 
         /// <summary>The window's footprint on the screen in device pixels, for deciding which window a pointer event lands on.</summary>

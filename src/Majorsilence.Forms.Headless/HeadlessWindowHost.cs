@@ -94,6 +94,14 @@ namespace Majorsilence.Forms.Headless
         /// <summary>Whether Show() also activates. Recorded so tests can assert on it.</summary>
         public bool ShowActivated { get; set; } = true;
 
+        /// <summary>Whether this window stands in for a host that can let the pointer through (tests).</summary>
+        internal bool SupportsPointerTransparency { get; set; } = true;
+
+        /// <summary>Whether the pointer was asked to pass through this window (tests).</summary>
+        internal bool IsPointerTransparent { get; private set; }
+
+        public bool TrySetPointerTransparent () => IsPointerTransparent = SupportsPointerTransparency;
+
         // ── Appearance / behaviour ──
         public string Title { set { } }
         public bool Topmost { get; set; }

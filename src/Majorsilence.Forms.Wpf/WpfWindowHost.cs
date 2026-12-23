@@ -178,6 +178,27 @@ namespace Majorsilence.Forms.Wpf
 
         public void Hide () => _window.Hide ();
 
+        public bool TrySetPointerTransparent ()
+        {
+            // Only a popup: it has AllowsTransparency, so it is already the layered window that
+            // WS_EX_TRANSPARENT needs to pass the pointer through.
+            if (!_isPopup)
+                return false;
+
+            var handle = new WindowInteropHelper (_window).EnsureHandle ();
+
+            const int GWL_EXSTYLE = -20;
+            const int WS_EX_TRANSPARENT = 0x0000_0020;
+            _ = SetWindowLong (handle, GWL_EXSTYLE, GetWindowLong (handle, GWL_EXSTYLE) | WS_EX_TRANSPARENT);
+            return true;
+        }
+
+        [DllImport ("user32.dll")]
+        private static extern int GetWindowLong (IntPtr hWnd, int index);
+
+        [DllImport ("user32.dll")]
+        private static extern int SetWindowLong (IntPtr hWnd, int index, int value);
+
         public void Close ()
         {
             if (_window.IsLoaded || _window.IsVisible)
