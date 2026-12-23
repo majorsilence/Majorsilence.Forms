@@ -49,9 +49,19 @@ namespace Majorsilence.Forms
 
         internal bool IsDirty = true;
 
+        // The input method: Avalonia asks the focused element for a client, and without one a desktop input method has
+        // nothing to compose into. This window answers while a control that takes text has the focus.
+        private readonly MajorsilenceFormsTextInputClient _imClient;
+        private bool _textInputActive;
+
         internal MajorsilenceFormsWindowHost (WindowBase owner)
         {
             _owner = owner;
+            _imClient = new MajorsilenceFormsTextInputClient (this, owner);
+            TextInputMethodClientRequested += (_, args) => {
+                if (_textInputActive)
+                    args.Client = _imClient;
+            };
 
             // Default to custom chrome (Windows/Linux). On macOS the Form constructor switches to the
             // NATIVE title bar and extends our content up into it (SetSystemDecorations(true) +
@@ -276,6 +286,7 @@ namespace Majorsilence.Forms
                 _owner.HandlePointerReleased (button, x, y, keys);
 
             base.OnPointerReleased (e);
+            CaretMayHaveMoved ();
         }
 
         protected override void OnPointerMoved (AvPointerEventArgs e)
@@ -332,11 +343,29 @@ namespace Majorsilence.Forms
             base.OnKeyDown (e);
         }
 
+        void Majorsilence.Forms.Backends.IWindowBackend.SetTextInputActive (bool active, Majorsilence.Forms.Backends.TextInputKind kind)
+        {
+            _textInputActive = active;
+            global::Avalonia.Input.TextInput.TextInputOptions.SetIsSensitive (this,
+                kind is Majorsilence.Forms.Backends.TextInputKind.Password or Majorsilence.Forms.Backends.TextInputKind.Pin);
+            // Asks Avalonia to query for the client again.
+            RaiseEvent (new global::Avalonia.Input.TextInput.TextInputMethodClientRequeryRequestedEventArgs {
+                RoutedEvent = global::Avalonia.Input.InputMethod.TextInputMethodClientRequeryRequestedEvent
+            });
+        }
+
+        private void CaretMayHaveMoved ()
+        {
+            if (_textInputActive)
+                _imClient.NotifyCursorMoved ();
+        }
+
         protected override void OnKeyUp (AvKeyEventArgs e)
         {
             if (_owner.HandleKeyUp (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
                 e.Handled = true;
             base.OnKeyUp (e);
+            CaretMayHaveMoved ();
         }
 
         protected override void OnTextInput (AvTextInputEventArgs e)
@@ -344,6 +373,7 @@ namespace Majorsilence.Forms
             if (_owner.HandleTextInput (e.Text ?? string.Empty))
                 e.Handled = true;
             base.OnTextInput (e);
+            CaretMayHaveMoved ();
         }
 
         // ── Helpers for Form to trigger OS-level drag ─────────────────────────

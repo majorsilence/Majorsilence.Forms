@@ -1,23 +1,21 @@
-#if SINGLEVIEW
 using Avalonia;
 using Avalonia.Input.TextInput;
 
 namespace Majorsilence.Forms
 {
     /// <summary>
-    /// The <see cref="TextInputMethodClient"/> the single-view host hands Avalonia while a
-    /// Majorsilence.Forms text control is focused, so Avalonia's Android / iOS / browser platform raises
-    /// the on-screen keyboard and positions its candidate strip. Majorsilence.Forms owns text editing and
+    /// The <see cref="TextInputMethodClient"/> a host hands Avalonia while a control that takes text is focused,
+    /// so the platform's input method (or on-screen keyboard) works with it and puts its candidates by the caret. Majorsilence.Forms owns text editing and
     /// caret movement itself, so this client only reports where the caret is — it does not do preedit
     /// composition or surrounding-text queries (the platform IME still delivers committed text through
     /// the normal <c>OnTextInput</c> path the host already forwards to <c>WindowBase.HandleTextInput</c>).
     /// </summary>
     internal sealed class MajorsilenceFormsTextInputClient : TextInputMethodClient
     {
-        private readonly MajorsilenceFormsSingleViewHost _host;
+        private readonly Visual _host;
         private readonly WindowBase _owner;
 
-        internal MajorsilenceFormsTextInputClient (MajorsilenceFormsSingleViewHost host, WindowBase owner)
+        internal MajorsilenceFormsTextInputClient (Visual host, WindowBase owner)
         {
             _host = host;
             _owner = owner;
@@ -52,4 +50,3 @@ namespace Majorsilence.Forms
         internal void NotifyCursorMoved () => RaiseCursorRectangleChanged ();
     }
 }
-#endif
