@@ -268,19 +268,54 @@ namespace Majorsilence.Forms.Drawing
         public delegate bool GetThumbnailImageAbort ();
 
         /// <summary>Loads an image from the specified file.</summary>
-        public static Image FromFile (string filename) => new Bitmap (filename);
+        /// <remarks>An EMF or placeable WMF file gives a <see cref="Imaging.Metafile"/>, anything else a <see cref="Bitmap"/>.</remarks>
+        public static Image FromFile (string filename)
+            => File.Exists (filename) && IsMetafile (ReadStart (filename)) ? new Imaging.Metafile (filename) : new Bitmap (filename);
 
         /// <summary>Loads an image from the specified file.</summary>
-        public static Image FromFile (string filename, bool useEmbeddedColorManagement) => new Bitmap (filename);
+        public static Image FromFile (string filename, bool useEmbeddedColorManagement) => FromFile (filename);
 
         /// <summary>Loads an image from the specified data stream.</summary>
-        public static Image FromStream (Stream stream) => new Bitmap (stream);
+        /// <remarks>EMF or placeable WMF data gives a <see cref="Imaging.Metafile"/>, anything else a <see cref="Bitmap"/>.</remarks>
+        public static Image FromStream (Stream stream)
+        {
+            if (stream is null)
+                return new Bitmap (stream!);
+
+            // The stream may not seek, so look at a copy.
+            var buffer = new MemoryStream ();
+            stream.CopyTo (buffer);
+            var metafile = IsMetafile (buffer.GetBuffer ().AsSpan (0, (int) buffer.Length));
+            buffer.Position = 0;
+
+            return metafile ? new Imaging.Metafile (buffer) : new Bitmap (buffer);
+        }
 
         /// <summary>Loads an image from the specified data stream.</summary>
-        public static Image FromStream (Stream stream, bool useEmbeddedColorManagement) => new Bitmap (stream);
+        public static Image FromStream (Stream stream, bool useEmbeddedColorManagement) => FromStream (stream);
 
         /// <summary>Loads an image from the specified data stream.</summary>
-        public static Image FromStream (Stream stream, bool useEmbeddedColorManagement, bool validateImageData) => new Bitmap (stream);
+        public static Image FromStream (Stream stream, bool useEmbeddedColorManagement, bool validateImageData) => FromStream (stream);
+
+        // The placeable-WMF magic number, or an EMF header record with its " EMF" signature.
+        private static bool IsMetafile (ReadOnlySpan<byte> data)
+            => data.Length >= 22 && data[0] == 0xD7 && data[1] == 0xCD && data[2] == 0xC6 && data[3] == 0x9A
+                || data.Length >= 88 && data[0] == 1 && data[1] == 0 && data[2] == 0 && data[3] == 0
+                    && data[40] == 0x20 && data[41] == 0x45 && data[42] == 0x4D && data[43] == 0x46;
+
+        private static byte[] ReadStart (string filename)
+        {
+            using var file = File.OpenRead (filename);
+            var start = new byte[88];
+            var read = 0;
+            int n;
+
+            while (read < start.Length && (n = file.Read (start, read, start.Length - read)) > 0)
+                read += n;
+
+            Array.Resize (ref start, read);
+            return start;
+        }
 
         /// <summary>Creates an Image from a byte array of encoded image data.</summary>
         public static Image FromBytes (byte[] data) => new Bitmap (new MemoryStream (data ?? []));
