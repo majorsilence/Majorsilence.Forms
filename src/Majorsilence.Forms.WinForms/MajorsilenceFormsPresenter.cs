@@ -193,6 +193,7 @@ namespace Majorsilence.Forms.WinForms
         // net48 build consumes, so they are implemented explicitly here for all TFMs.
         void IWindowBackend.SetCaptionRegions (System.Collections.Generic.IReadOnlyList<Rectangle> captionRects) { }
         void IWindowBackend.SetShaped (bool shaped) { }
+        bool IWindowBackend.TrySetPointerTransparent () => false;
         void IWindowBackend.SetTextInputActive (bool active, TextInputKind kind) { }
         void IWindowBackend.SetExtendClientIntoTitleBar (bool extend, int titleBarHeight) { }
         bool IWindowBackend.IsSingleView => false;

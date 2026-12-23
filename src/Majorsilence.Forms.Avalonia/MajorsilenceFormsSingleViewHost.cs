@@ -1090,6 +1090,16 @@ namespace Majorsilence.Forms
 
         void IWindowBackend.Activate () => Focus ();
 
+        // An overlay on the root's Canvas: taken out of hit testing, the pointer reaches what is under it.
+        bool IWindowBackend.TrySetPointerTransparent ()
+        {
+            if (_isRoot)
+                return false;
+
+            IsHitTestVisible = false;
+            return true;
+        }
+
         // Single-view (browser/mobile): one surface, nothing to activate. Stored only.
         bool IWindowBackend.ShowActivated { get; set; } = true;
 

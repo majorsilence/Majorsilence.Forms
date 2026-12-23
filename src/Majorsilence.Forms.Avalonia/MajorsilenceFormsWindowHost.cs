@@ -433,7 +433,19 @@ namespace Majorsilence.Forms
         System.IntPtr Backends.IWindowBackend.TryGetPlatformHandle ()
             => TryGetPlatformHandle ()?.Handle ?? System.IntPtr.Zero;
 
-        void Backends.IWindowBackend.Show () => ShowWindow ();
+        private bool _pointerTransparent;
+
+        bool Backends.IWindowBackend.TrySetPointerTransparent ()
+            => _pointerTransparent = AvaloniaPointerTransparency.TryApply (this);
+
+        void Backends.IWindowBackend.Show ()
+        {
+            ShowWindow ();
+
+            // Again once mapped: a platform may rebuild a window's styles or input region as it shows it.
+            if (_pointerTransparent)
+                AvaloniaPointerTransparency.TryApply (this);
+        }
 
         // A popup shows owned by the window it was opened for; see MajorsilenceFormsPopupWindowHost.
         private protected virtual void ShowWindow () => Show ();

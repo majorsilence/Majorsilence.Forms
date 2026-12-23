@@ -704,6 +704,16 @@ namespace Majorsilence.Forms.Uno
 
         public void ShowDialog (IWindowBackend? owner) => Show ();
 
+        public bool TrySetPointerTransparent ()
+        {
+            // The in-window overlay only: WinUI offers no click-through for a window of its own.
+            if (!PopupMode)
+                return false;
+
+            _root.IsHitTestVisible = false;
+            return true;
+        }
+
         public void Hide ()
         {
             if (PopupMode) {

@@ -143,6 +143,22 @@ namespace Majorsilence.Forms.WinForms
 
         public void Hide () => _form.Hide ();
 
+        public bool TrySetPointerTransparent ()
+        {
+            // Only a popup: WS_EX_TRANSPARENT passes the pointer through a layered window, and
+            // AllowTransparency is what makes a Form one (and sets its alpha, so it still paints).
+            if (!_isPopup)
+                return false;
+
+            _form.ClickThrough = true;
+            _form.AllowTransparency = true;
+
+            if (_form.IsHandleCreated)
+                _form.RefreshStyles ();
+
+            return true;
+        }
+
         public void Close ()
         {
             if (_form.IsHandleCreated || _form.Visible) {
@@ -415,6 +431,12 @@ namespace Majorsilence.Forms.WinForms
 
             protected override bool ShowWithoutActivation => ShowWithoutActivationFlag;
 
+            [System.ComponentModel.Browsable (false)]
+            [System.ComponentModel.DesignerSerializationVisibility (System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+            internal bool ClickThrough { get; set; }
+
+            internal void RefreshStyles () => UpdateStyles ();
+
             // WF.Form.MaximizedBounds is protected; this is the host's way in.
             internal void SetMaximizedBounds (Rectangle bounds) => MaximizedBounds = bounds;
 
@@ -425,6 +447,10 @@ namespace Majorsilence.Forms.WinForms
                         const int WS_EX_TOOLWINDOW = 0x0000_0080;
                         const int WS_EX_NOACTIVATE = 0x0800_0000;
                         cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+                    }
+                    if (ClickThrough) {
+                        const int WS_EX_TRANSPARENT = 0x0000_0020;
+                        cp.ExStyle |= WS_EX_TRANSPARENT;
                     }
                     return cp;
                 }

@@ -35,11 +35,11 @@ cross-platform; only *running* needs Windows), so it is a compile gate on all CI
 Windows, while the WPF one compiles them for real everywhere through `EnableWindowsTargeting`. The
 other backends (Avalonia, Uno, Gtk4, Headless) target `net8.0`+ only — there is no `netstandard2.0`
 `IPlatformBackend` implementation, so on a non-Windows .NET Framework runtime an app can reference
-the controls but not host a window. On the `netstandard2.0` row the five optional no-op members of `IWindowBackend`
-(`SetShaped`, `SetTextInputActive`, …) are plain interface members rather than default
+the controls but not host a window. On the `netstandard2.0` row the optional members of `IWindowBackend`
+(`SetShaped`, `TrySetPointerTransparent`, …) are plain interface members rather than default
 implementations, and `Control` carries an explicit no-op `ISupportInitialize`; both differences are
 compiled out on `net8.0`/`net10.0`. The `net48` WinForms and WPF backends therefore implement those
-five members explicitly.
+members explicitly.
 
 ## The seam
 
