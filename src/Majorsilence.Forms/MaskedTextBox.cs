@@ -390,6 +390,51 @@ namespace Majorsilence.Forms
             return false;
         }
 
+        // Pasted text goes through the mask as typed text does, or the box would show it while Text still reported what the
+        // provider held. A character the mask refuses is announced, and ends the paste under RejectInputOnFirstFailure or is
+        // skipped otherwise.
+        private protected override void InsertPastedText (string? text)
+        {
+            if (provider is null) {
+                base.InsertPastedText (text);
+                return;
+            }
+
+            if (ReadOnly || string.IsNullOrEmpty (text))
+                return;
+
+            var start = SelectionStart;
+            var pasted = (System.ComponentModel.MaskedTextProvider)provider.Clone ();
+
+            // The selection is replaced: its characters go back to their prompts, since a mask's length is fixed.
+            for (var i = start; i < Math.Min (start + SelectionLength, pasted.Length); i++) {
+                if (pasted.IsEditPosition (i))
+                    pasted.Replace (pasted.PromptChar, i, out _, out _);
+            }
+
+            var position = start;
+
+            foreach (var c in text!) {
+                if (pasted.Replace (c, position, out var result_position, out var hint)) {
+                    position = result_position + 1;
+                    continue;
+                }
+
+                OnMaskInputRejected (new MaskInputRejectedEventArgs (position, Translate (hint)));
+
+                if (RejectInputOnFirstFailure || position >= pasted.Length)
+                    break;
+            }
+
+            // Nothing fitted: what was selected stays.
+            if (position == start)
+                return;
+
+            provider = pasted;
+            ApplyProviderToDocument (caret: position);
+            OnTextChanged (EventArgs.Empty);
+        }
+
         /// <inheritdoc/>
         protected override bool DeleteAtCaret (bool forward, bool wholeWord)
         {

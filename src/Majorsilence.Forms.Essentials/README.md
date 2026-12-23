@@ -55,7 +55,8 @@ if (!await Launcher.OpenAsync ("https://example.com/post"))
 - Android starts an `ACTION_VIEW` intent, iOS calls `UIApplication.OpenUrl`, and desktop uses the shell (`open`, `xdg-open`, or
   `UseShellExecute`). The browser (WebAssembly) opens a web address in a new tab, and hands the other schemes to
   whatever the browser has registered for them. Call it from a click or a key press, or the popup blocker may stop it (it then
-  returns false). A page with a Content-Security-Policy must allow `data:` in `script-src`.
+  returns false). For `mailto`, `tel` and `sms`, true only says that the browser was asked: it does not tell a page whether
+  an app handled the link, so show the address or number as well. A page with a Content-Security-Policy must allow `data:` in `script-src`.
 
 ## FileSystem
 

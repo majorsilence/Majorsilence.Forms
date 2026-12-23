@@ -137,8 +137,10 @@ reading the [accessibility DOM](backends.md#accessibility-dom-browser), and four
 `timeradd` (controls added from a `Timer.Tick` after the form is up reach the canvas and the
 accessibility DOM) and `dialogvisual`, `messageboxvisual`, `owneddialogvisual` (while an awaited dialog is
 open its owner -- the root form, or a second top-level form -- is still drawn behind it, its frame is
-drawn whole, and a click on its OK button answers it). `clipboard` pastes with Ctrl+V and `launcher` opens a
-link. `tools/modal-check.mjs` runs them all in headless
+drawn whole, and a click on its OK button answers it). `clipboard` pastes with Ctrl+V; it
+replaces what is on the clipboard, so it runs only when `tools/modal-check.mjs` opens the page. `launcher` asks for a
+link to be opened: the script puts a stand-in for `window.open` in the page, so no tab opens, and checks the address asked
+for and the answers when a tab opens and when the popup blocker refuses one. `tools/modal-check.mjs` runs them all in headless
 Chrome -- Node 22+ and a local Chrome/Chromium, nothing installed, nothing fetched -- and reports each as
 RETURNED, THREW or HUNG (one page load per check, since a hang would stop the rest). A rendering check
 logs a `SNAP` line saying what the screen should show; the script screenshots the page then, reads the

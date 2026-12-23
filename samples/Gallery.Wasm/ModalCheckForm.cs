@@ -43,9 +43,14 @@ namespace Gallery.Checks
     {
         private readonly string check;
 
-        public ModalCheckForm (string check)
+        private readonly bool harness;
+
+        /// <param name="check">The check to run.</param>
+        /// <param name="harness">Whether <c>tools/modal-check.mjs</c> opened the page, rather than a visitor with a link.</param>
+        public ModalCheckForm (string check, bool harness = false)
         {
             this.check = check;
+            this.harness = harness;
             Text = "Modal check: " + check;
             Width = 640;
             Height = 400;
@@ -185,6 +190,11 @@ namespace Gallery.Checks
                     break;
                 }
                 case "clipboard":
+                    // It replaces what is on the clipboard, so a link to the page must not be enough to run it.
+                    if (!harness) {
+                        Log ("SKIPPED", "clipboard: only tools/modal-check.mjs runs it");
+                        break;
+                    }
                     await MeasureAsync (ClipboardAsync);
                     break;
 #if BROWSER
@@ -207,7 +217,8 @@ namespace Gallery.Checks
         }
 
         // Text is put on the clipboard, read back both ways, and pasted into a text box with the keyboard: the harness
-        // presses Ctrl+V when it sees the PRESS line. Browser only, since the mobile scripts press no keys.
+        // presses Ctrl+V when it sees the PRESS line. Browser only, since the mobile scripts press no keys. Says whether the
+        // text matched and never what it was: another application may have put something of its own on the clipboard.
         private async Task<string> ClipboardAsync ()
         {
             var box = new TextBox { Name = "pasteBox", Text = "[]", Left = 12, Top = 80, Width = 300 };
@@ -215,16 +226,26 @@ namespace Gallery.Checks
             box.Focus ();
             box.Select (1, 0);     // focusing it selected everything
 
-            Clipboard.SetText ("copied");
-            await Task.Delay (300);
-            var read = "sync='" + Clipboard.GetText () + "' async='" + await Clipboard.GetTextAsync () + "'";
+            const string fixture = "copied";
+            Clipboard.SetText (fixture);
+
+            // The write says nothing when it is done, so wait until it can be read back.
+            var async_match = false;
+            for (var i = 0; i < 30 && !async_match; i++) {
+                await Task.Delay (100);
+                async_match = await Clipboard.GetTextAsync () == fixture;
+            }
+
+            var read = "sync-empty=" + (Clipboard.GetText ().Length == 0) + " async-match=" + async_match;
+            if (!async_match)
+                return read;
 
             Log ("PRESS", "ctrl+v");
 
             for (var i = 0; i < 30 && box.Text == "[]"; i++)
                 await Task.Delay (100);
 
-            return read + " pasted='" + box.Text + "'";
+            return read + " paste-match=" + (box.Text == "[" + fixture + "]");
         }
 
         // THREW, then where it came from: the innermost frames say whether the framework's own check or

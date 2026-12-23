@@ -45,7 +45,8 @@ namespace Majorsilence.Forms.Essentials
         /// <see cref="CanOpen"/> accepts, the platform cannot launch it, or no app handles it.
         /// </summary>
         /// <remarks>In a browser a web address opens in a new tab. Call it from a click or a key press: otherwise the popup blocker
-        /// may stop it, and this returns false.</remarks>
+        /// may stop it, and this returns false. For <c>mailto</c>, <c>tel</c> and <c>sms</c> true only says that the browser was
+        /// asked: it does not tell a page whether any app handles them.</remarks>
         public static async Task<bool> OpenAsync (Uri uri)
         {
             ArgumentNullException.ThrowIfNull (uri);

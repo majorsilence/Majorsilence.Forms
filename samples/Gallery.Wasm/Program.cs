@@ -13,15 +13,16 @@ namespace Gallery.Wasm
         // (attaching to the "out" div in wwwroot/index.html) and, once started, is driven entirely by
         // the browser's own JS event loop rather than a blocking main loop on this thread.
         //
-        // wwwroot/main.js passes the page URL as the only argument. "?check=<name>" swaps the gallery
-        // for ModalCheckForm, the browser-head check of the blocking modal patterns (issue #406).
+        // wwwroot/main.js passes the page URL as the first argument. "?check=<name>" swaps the gallery
+        // for ModalCheckForm, the browser-head check of the blocking modal patterns (issue #406). The second is
+        // "harness" when tools/modal-check.mjs opened the page, which no URL can claim.
         private static Task Main (string[] args)
         {
             var check = CheckName (args.FirstOrDefault ());
 
             return check is null
                 ? Application.RunBrowserAsync (() => new MainForm ())
-                : Application.RunBrowserAsync (() => new ModalCheckForm (check));
+                : Application.RunBrowserAsync (() => new ModalCheckForm (check, args.Skip (1).FirstOrDefault () == "harness"));
         }
 
         private static string? CheckName (string? url)

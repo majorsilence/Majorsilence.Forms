@@ -73,7 +73,7 @@ const expected = {
     messageboxasync: awaited("Cancel"),
     taskdialogasync: awaited("OK"),
     // The browser gives the clipboard only to the asynchronous read, which is what Ctrl+V in a text box has to use.
-    clipboard: { ...awaited("OK"), detail: /^sync='' async='copied' pasted='\[copied\]'$/ },
+    clipboard: { ...awaited("OK"), detail: /^sync-empty=True async-match=True paste-match=True$/ },
     launcher: {
         ...awaited("OK"),
         detail: /^web=True blocked=False script=False$/,
@@ -594,6 +594,8 @@ for (const check of checks) {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: liveObserver }, sessionId);
     if (check === "clipboard")
         await send("Browser.grantPermissions", { origin: new URL(base).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+    // Tells the page that it is not a visitor's: main.js passes it on.
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: "globalThis.mfCheckHarness = true;" }, sessionId);
     if (check === "launcher")
         await send("Page.addScriptToEvaluateOnNewDocument", { source: fakeTabs }, sessionId);
     await send("Page.navigate", { url: `${base}index.html?check=${encodeURIComponent(check)}` }, sessionId);

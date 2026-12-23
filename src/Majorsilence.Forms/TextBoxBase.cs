@@ -279,25 +279,63 @@ namespace Majorsilence.Forms
 
         /// <summary>Replaces the selection with the clipboard's text.</summary>
         /// <remarks>In a browser the text arrives shortly after this returns, since the clipboard can only be read
-        /// asynchronously there.</remarks>
+        /// asynchronously there. If the text or the selection changes before it does, nothing is pasted: the paste was meant for
+        /// what was there.</remarks>
         public virtual void Paste ()
         {
-            if (Clipboard.CanReadSynchronously)
+            if (Clipboard.CanReadSynchronously) {
                 InsertPastedText (Clipboard.GetText ());
-            else
-                PasteWhenRead ();
+                return;
+            }
+
+            // Ctrl+V again before the first has arrived: one read answers both, and both are pasted.
+            if (pending_paste is { } pending && pending.IsFor (this)) {
+                pending.Times++;
+                return;
+            }
+
+            PasteWhenRead (pending_paste = new PendingPaste (this));
+        }
+
+        private PendingPaste? pending_paste;
+
+        // A paste waiting for the clipboard, and what it is to replace.
+        private sealed class PendingPaste
+        {
+            private readonly string text;
+            private readonly int start;
+            private readonly int length;
+
+            public PendingPaste (TextBoxBase box) => (text, start, length) = (box.Text, box.SelectionStart, box.SelectionLength);
+
+            public int Times { get; set; } = 1;
+
+            public bool IsFor (TextBoxBase box) => box.SelectionStart == start && box.SelectionLength == length && box.Text == text;
         }
 
         // async void, as an event handler is: what a TextChanged handler throws surfaces the same way after either read.
-        private async void PasteWhenRead ()
+        private async void PasteWhenRead (PendingPaste paste)
         {
-            var text = await Clipboard.GetTextAsync ().ConfigureAwait (true);
+            string? text;
+            bool current;
 
-            if (!IsDisposed)
+            try {
+                text = await Clipboard.GetTextAsync ().ConfigureAwait (true);
+            } finally {
+                // A later paste, asked for somewhere else in the text, takes the place of this one.
+                current = ReferenceEquals (pending_paste, paste);
+                if (current)
+                    pending_paste = null;
+            }
+
+            if (!current || IsDisposed || !paste.IsFor (this))
+                return;
+
+            for (var i = 0; i < paste.Times; i++)
                 InsertPastedText (text);
         }
 
-        // Puts the clipboard's text in the control. The control may have changed since the paste was asked for.
+        // Puts the clipboard's text in the control, which may have become read-only since the paste was asked for.
         private protected virtual void InsertPastedText (string? text)
         {
             if (!string.IsNullOrEmpty (text))

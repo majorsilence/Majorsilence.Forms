@@ -495,7 +495,8 @@ freezes the page for its duration -- use `await` and `await Task.Delay`. Synchro
 
 **Clipboard.** A browser hands the clipboard's text over only asynchronously, so `Clipboard.GetText ()` is always
 empty there. Use `await Clipboard.GetTextAsync ()`. `Paste ()` and Ctrl+V in the text boxes do so by themselves, and
-the text arrives just after the call. The browser may ask the user first; a refusal reads as an empty clipboard.
+the text arrives just after the call. If the box's text or selection has changed by then, nothing is pasted. The browser
+may ask the user first; a refusal reads as an empty clipboard.
 Another backend with this limit implements `IAsyncClipboardBackend`.
 
 **Links.** `Process.Start` cannot open one; `Launcher.OpenAsync` in `Majorsilence.Forms.Essentials` can.

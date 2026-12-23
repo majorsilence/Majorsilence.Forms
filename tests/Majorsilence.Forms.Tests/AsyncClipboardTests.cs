@@ -90,6 +90,114 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal ("a", changed.Text);
         }
 
+        // What "the text or the selection has changed" may mean by the time the clipboard answers.
+        public static TheoryData<string> Changes => new () { "selection", "text" };
+
+        [Theory]
+        [MemberData (nameof (Changes))]
+        public void Paste_does_not_replace_what_it_was_not_asked_for (string change)
+        {
+            backend.DefersClipboardReads = answer.Task;
+            using var box = new TextBox { Text = "one two" };
+            using var other = new TextBox ();
+            box.Select (0, 3);
+            box.Paste ();
+            other.Paste ();
+
+            if (change == "selection")
+                box.Select (4, 3);
+            else
+                box.Text = "another record";
+            var expected = box.Text;
+            answer.SetResult ();
+
+            Pump (() => other.Text == "copied");     // asked after the first, so the first has been answered too
+            Assert.Equal (expected, box.Text);
+        }
+
+        [Fact]
+        public void Pasting_twice_before_the_text_arrives_pastes_twice ()
+        {
+            backend.DefersClipboardReads = answer.Task;
+            using var box = new TextBox { Text = "[]" };
+            box.Select (1, 0);
+
+            box.Paste ();
+            box.Paste ();
+            answer.SetResult ();
+
+            Pump (() => box.Text != "[]");
+            Assert.Equal ("[copiedcopied]", box.Text);
+        }
+
+        [Fact]
+        public void A_paste_somewhere_else_takes_the_place_of_the_one_still_waiting ()
+        {
+            backend.DefersClipboardReads = answer.Task;
+            using var box = new TextBox { Text = "ab" };
+            box.Select (0, 0);
+            box.Paste ();
+            box.Select (2, 0);
+            box.Paste ();
+            answer.SetResult ();
+
+            Pump (() => box.Text != "ab");
+            Assert.Equal ("abcopied", box.Text);
+
+            // and the next one is not taken for a repeat of either
+            box.Paste ();
+            Pump (() => box.Text != "abcopied");
+            Assert.Equal ("abcopiedcopied", box.Text);
+        }
+
+        [Theory]
+        [InlineData (true)]
+        [InlineData (false)]
+        public void Paste_into_a_masked_box_shows_what_Text_reports (bool deferred)
+        {
+            Clipboard.SetText ("12");
+            if (deferred)
+                backend.DefersClipboardReads = answer.Task;
+            using var box = new MaskedTextBox { Mask = "00", Text = "34" };
+            box.SelectAll ();
+
+            box.Paste ();
+            answer.SetResult ();
+
+            Pump (() => box.DisplayedMaskText != "34");
+            Assert.Equal ("12", box.DisplayedMaskText);
+            Assert.Equal ("12", box.Text);
+        }
+
+        [Fact]
+        public void Paste_into_a_masked_box_fits_the_text_to_the_mask ()
+        {
+            using var box = new MaskedTextBox { Mask = "(000) 000-0000" };
+            box.Select (0, 0);
+            Clipboard.SetText ("(555) 123-4567");
+            box.Paste ();
+            Assert.Equal ("(555) 123-4567", box.Text);
+
+            // digits alone skip the literals, and only what is selected is replaced
+            box.Select (6, 8);
+            Clipboard.SetText ("98x7");
+            var rejected = 0;
+            box.MaskInputRejected += (_, _) => rejected++;
+            box.Paste ();
+            Assert.Equal ("(555) 987-____", box.DisplayedMaskText);
+            Assert.Equal (1, rejected);
+
+            box.Select (1, 3);
+            Clipboard.SetText ("no");
+            box.Paste ();
+            Assert.Equal ("(555) 987-____", box.DisplayedMaskText);
+
+            box.ReadOnly = true;
+            Clipboard.SetText ("111");
+            box.Paste ();
+            Assert.Equal ("(555) 987-____", box.DisplayedMaskText);
+        }
+
         [Fact]
         public void CanPaste_is_true_when_there_is_no_telling ()
         {

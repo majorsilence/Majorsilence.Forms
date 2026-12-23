@@ -10,4 +10,6 @@ const dotnetRuntime = await dotnet
 
 const config = dotnetRuntime.getConfig();
 
-await dotnetRuntime.runMain(config.mainAssemblyName, [globalThis.location.href]);
+await dotnetRuntime.runMain(config.mainAssemblyName, globalThis.mfCheckHarness === true
+    ? [globalThis.location.href, "harness"]    // set by tools/modal-check.mjs
+    : [globalThis.location.href]);
