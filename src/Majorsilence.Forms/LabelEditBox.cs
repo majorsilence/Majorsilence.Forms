@@ -19,7 +19,8 @@ namespace Majorsilence.Forms
 
         // The native edit control comctl32 puts over a label has no focus decoration: it is focused the whole
         // time it exists, so a theme's TextBox:focus border or ring would be drawn on it permanently -- and
-        // clipped to the row, show as a stray coloured line along one edge (#760).
+        // clipped to the row, show as a stray coloured line along one edge (#760). The same switch keeps the
+        // upstream look's two-pixel accent underline off it (FieldUpstreamLook.cs, TextBox.PaintUpstreamField).
         internal override bool UsesFocusStyle => false;
 
         protected override void OnPreviewKeyDown (PreviewKeyDownEventArgs e)
