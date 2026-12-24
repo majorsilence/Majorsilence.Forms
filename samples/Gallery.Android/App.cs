@@ -383,13 +383,19 @@ namespace Gallery.Android
             // AvaloniaMainActivity once the Activity itself is created, so the Majorsilence.Forms side
             // (which owns the Control it needs to return) is only constructed then, not here.
             if (ApplicationLifetime is IActivityApplicationLifetime activityLifetime) {
+                // Android's lifetime is both interfaces; the single view is where Show() left the control.
+                Avalonia.Controls.Control MainView ()
+                    => activityLifetime is ISingleViewApplicationLifetime { MainView: { } view }
+                        ? view
+                        : throw new System.InvalidOperationException ("Showing the form set no single view.");
+
                 activityLifetime.MainViewFactory = () => {
                     // MainForm.Show() constructs MajorsilenceFormsSingleViewHost, whose constructor
                     // registers itself as ISingleViewApplicationLifetime.MainView -- read it back rather
                     // than reaching into the (internal, cross-assembly-inaccessible) host type directly.
                     if (Check is { } check) {
                         MSForms.Application.RunAndroid (() => new Gallery.Checks.ModalCheckForm (check));
-                        return ((ISingleViewApplicationLifetime) ApplicationLifetime!).MainView!;
+                        return MainView ();
                     }
 
                     MSForms.Application.RunAndroid (() => {
@@ -424,7 +430,7 @@ namespace Gallery.Android
                         };
                         return form;
                     });
-                    return ((ISingleViewApplicationLifetime) ApplicationLifetime!).MainView!;
+                    return MainView ();
                 };
             }
 
