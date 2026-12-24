@@ -254,6 +254,28 @@ public class GestureTests
     }
 
     [Fact]
+    public void ScrollGesture_ListView_LeavesAColumnBeingResizedAlone ()
+    {
+        var (form, list, _) = ShowListView ();
+        try {
+            var origin = WindowPoint.DeviceIn (list, 0, 0);
+            var edge = new Point (
+                origin.X + list.ItemArea.Left + list.ScaledCheckWidth + list.LogicalToDeviceUnits (100) - 1,
+                origin.Y + list.ItemArea.Top - list.ScaledHeaderHeight / 2);
+
+            form.HandlePointerPressed (MouseButtons.Left, edge.X, edge.Y, Keys.None);
+            form.HandleScrollGesture (edge.X, edge.Y, 0, -list.LogicalToDeviceUnits (80));
+            form.HandlePointerMoved (MouseButtons.Left, edge.X + list.LogicalToDeviceUnits (30), edge.Y, Keys.None);
+            form.HandlePointerReleased (MouseButtons.Left, edge.X + list.LogicalToDeviceUnits (30), edge.Y, Keys.None);
+
+            Assert.Equal (0, list.TopIndex);
+            Assert.Equal (130, list.Columns[0].Width);
+        } finally {
+            form.Close ();
+        }
+    }
+
+    [Fact]
     public void ScrollGesture_ListView_StopsWithTheLastItemInView ()
     {
         var (form, list, at) = ShowListView ();

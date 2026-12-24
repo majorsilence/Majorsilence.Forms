@@ -137,7 +137,8 @@ namespace Majorsilence.Forms
         {
             base.OnScrollGesture (e);
 
-            if (!vscrollbar.Visible)
+            // A header being resized or moved keeps its drag.
+            if (!vscrollbar.Visible || resize_column >= 0 || reorder_column >= 0)
                 return;
 
             // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
