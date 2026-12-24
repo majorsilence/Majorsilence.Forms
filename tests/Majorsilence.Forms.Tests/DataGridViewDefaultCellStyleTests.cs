@@ -253,6 +253,83 @@ namespace Majorsilence.Forms.Tests
                 style.ToString ());
         }
 
+        // One style object can be two of a grid's styles. What the default cell style reads as while unset is for
+        // an application to read; the header must go on seeing its own unset WrapMode, which wraps.
+        [Fact]
+        public void A_header_style_that_is_also_the_default_cell_style_still_wraps ()
+        {
+            using var grid = new DataGridView ();
+            Assert.True (grid.HeaderWraps);
+
+            grid.DefaultCellStyle = grid.ColumnHeadersDefaultCellStyle;
+
+            Assert.Equal (DataGridViewTriState.False, grid.DefaultCellStyle.WrapMode);
+            Assert.True (grid.HeaderWraps);
+
+            grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            Assert.False (grid.HeaderWraps);
+        }
+
+        // One style object can be two grids' default cell style. It has one answer to give, and gives the grid's it
+        // was given to first for as long as that grid keeps it; a grid letting go of it takes only its own answer away.
+        [Fact]
+        public void A_style_two_grids_share_goes_on_reading_as_set_when_one_of_them_lets_go_of_it ()
+        {
+            var navy = Color.FromArgb (255, 0, 0, 128);
+            var maroon = Color.FromArgb (255, 128, 0, 0);
+            using var first = new DataGridView { ForeColor = navy };
+            using var second = new DataGridView { ForeColor = maroon };
+            var shared = first.DefaultCellStyle;
+
+            second.DefaultCellStyle = shared;
+            Assert.Equal (navy.ToArgb (), shared.ForeColor.ToArgb ());
+
+            second.DefaultCellStyle = null;
+            Assert.Equal (navy.ToArgb (), shared.ForeColor.ToArgb ());
+            Assert.Equal (DataGridViewContentAlignment.MiddleLeft, shared.Alignment);
+            Assert.Equal (maroon.ToArgb (), second.DefaultCellStyle.ForeColor.ToArgb ());
+
+            // The other way round: the first grid lets go, and the style answers for the grid that still has it.
+            second.DefaultCellStyle = shared;
+            first.DefaultCellStyle = null;
+            Assert.Equal (maroon.ToArgb (), shared.ForeColor.ToArgb ());
+
+            second.DefaultCellStyle = null;
+            Assert.True (shared.ForeColor.IsEmpty);
+        }
+
+        [Fact]
+        public void A_disposed_grid_no_longer_answers_for_its_style ()
+        {
+            var grid = new DataGridView ();
+            var style = grid.DefaultCellStyle;
+            Assert.False (style.BackColor.IsEmpty);
+
+            grid.Dispose ();
+
+            Assert.True (style.BackColor.IsEmpty);
+        }
+
+        private sealed class GridWithNoSelectionTextColour : DataGridView
+        {
+            internal override Color? SelectionForegroundFallback => null;
+        }
+
+        // A selection with no text colour of its own leaves the cell's text colour on the highlight, and that is the
+        // one assigned to this style before it is the grid's.
+        [Fact]
+        public void With_no_selection_text_colour_it_reads_as_the_cell_s_text_colour ()
+        {
+            var navy = Color.FromArgb (255, 0, 0, 128);
+            using var grid = new GridWithNoSelectionTextColour { ForeColor = navy };
+
+            Assert.Equal (navy.ToArgb (), grid.DefaultCellStyle.SelectionForeColor.ToArgb ());
+
+            grid.DefaultCellStyle.ForeColor = Color.Red;
+
+            Assert.Equal (Color.Red.ToArgb (), grid.DefaultCellStyle.SelectionForeColor.ToArgb ());
+        }
+
         // A Telerik-compatible grid chooses its own selection colours unless the application set one on this style. It
         // asked the style whether one was set, which the style now always answers with a colour.
         [Fact]

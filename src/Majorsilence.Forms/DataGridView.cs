@@ -121,7 +121,7 @@ namespace Majorsilence.Forms
             advanced_row_headers_border_style.Changed += (o, e) => Invalidate ();
 
             default_cell_values = DefaultCellValues;
-            default_cell_style.CellStyleDefaults = default_cell_values;
+            default_cell_style.AddCellStyleDefaults (default_cell_values);
         }
 
         /// <summary>
@@ -1175,11 +1175,10 @@ namespace Majorsilence.Forms
                     return;
 
                 // The style being replaced stops answering for this grid; one shared with another grid keeps that grid's.
-                if (default_cell_style.CellStyleDefaults == default_cell_values)
-                    default_cell_style.CellStyleDefaults = null;
+                default_cell_style.RemoveCellStyleDefaults (default_cell_values);
 
                 default_cell_style = value;
-                value.CellStyleDefaults = default_cell_values;
+                value.AddCellStyleDefaults (default_cell_values);
                 OnDefaultCellStyleChanged (EventArgs.Empty);
                 Invalidate ();
             }
@@ -1187,6 +1186,17 @@ namespace Majorsilence.Forms
 
         private ControlStyle default_cell_style = new ControlStyle (DataGridViewCell.DefaultCellStyleInternal);
         private readonly Func<bool, DataGridViewCellStyle> default_cell_values;
+
+        /// <inheritdoc/>
+        protected override void Dispose (bool disposing)
+        {
+            // The style can outlive the grid (an application may hold it, or share it with another grid), and must not
+            // go on answering for a grid that is gone, nor keep it reachable.
+            if (disposing)
+                default_cell_style.RemoveCellStyleDefaults (default_cell_values);
+
+            base.Dispose (disposing);
+        }
 
         // What DefaultCellStyle reads as where nothing was assigned (ControlStyle.CellStyleDefaults): the values the
         // renderer falls back to for a cell no style reaches, resolved now rather than kept, so they follow the theme,
@@ -1202,8 +1212,9 @@ namespace Majorsilence.Forms
                 BackColor = palette?.Background ?? GetEffectiveBackgroundColor (),
                 ForeColor = fore,
                 SelectionBackColor = palette?.SelectionBackground ?? SelectionBackgroundFallback,
-                // A selection with no text colour of its own leaves the cell's on the highlight.
-                SelectionForeColor = palette?.SelectionForeground ?? SelectionForegroundFallback ?? fore,
+                // A selection with no text colour of its own leaves the cell's on the highlight, and the cell's is
+                // the one assigned to this style before it is the grid's (DataGridViewRenderer.RenderCell).
+                SelectionForeColor = palette?.SelectionForeground ?? SelectionForegroundFallback ?? default_cell_style.ForegroundPaintColor ?? fore,
                 Alignment = DataGridViewContentAlignment.MiddleLeft,
                 WrapMode = DataGridViewTriState.False,
             };
@@ -3733,7 +3744,9 @@ namespace Majorsilence.Forms
 
         // Whether header captions wrap. Upstream's column header style wraps by default (WrapMode True), so a
         // long caption takes a second line; only an explicit False keeps it on one.
-        internal virtual bool HeaderWraps => ColumnHeadersDefaultCellStyle.WrapMode != DataGridViewTriState.False;
+        // The assigned value, not what the style reads as: the same style can be the grid's DefaultCellStyle, whose
+        // unset WrapMode reads as False.
+        internal virtual bool HeaderWraps => ColumnHeadersDefaultCellStyle.OwnWrapMode != DataGridViewTriState.False;
 
         // Whether the column headers take upstream's look, as a ported app's do (see ControlPaint.UsesUpstreamGlyphs): the
         // caption laid out as DataGridViewColumnHeaderCell lays it out, its auto-sized height, and with
