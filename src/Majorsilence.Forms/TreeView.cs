@@ -1497,6 +1497,7 @@ namespace Majorsilence.Forms
         // top of what we just shifted. _skipNextRepaint tells OnPaint/OnPaintBackground to no-op for
         // exactly the one repaint that our own fast-blit Invalidate() triggers; _invalidatingForFastScroll
         // is how OnInvalidated tells an unrelated Invalidate() (a real content change) apart from that.
+        private TouchPan _panX;
         private bool _skipNextRepaint;
         private bool _invalidatingForFastScroll;
 
@@ -1510,13 +1511,14 @@ namespace Majorsilence.Forms
         {
             base.OnScrollGesture (e);
 
-            if (!vscrollbar.Visible)
+            // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
+            if (!e.Claim (hscrollbar.Visible, vscrollbar.Visible))
                 return;
 
-            // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
-            e.Handled = true;
+            if (e.Delta.X != 0)
+                ScrollHorizontallyTo (h_offset - _panX.Take (e.Delta.X * ScaleFactor.Width));
 
-            if (e.Delta.Y == 0)
+            if (!vscrollbar.Visible || e.Delta.Y == 0)
                 return;
 
             // e.Delta.Y is logical pixels (converted at the WindowBase boundary); scroll in device

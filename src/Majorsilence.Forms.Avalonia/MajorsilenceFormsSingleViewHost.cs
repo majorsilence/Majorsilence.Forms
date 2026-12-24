@@ -103,6 +103,7 @@ namespace Majorsilence.Forms
         private bool _recognizerLive =>
             _recognizerScrollTs != 0 &&
             System.Diagnostics.Stopwatch.GetTimestamp () - _recognizerScrollTs < System.Diagnostics.Stopwatch.Frequency * 3 / 10;
+        private bool _recognizerPanned;    // the real recognizer has scrolled since the last press
         private AvPoint? _touchAnchor;     // press position; null once released / capture lost
         private AvPoint _touchLast;
         private bool _touchOnScrollBar;    // the press landed on a scroll bar: it is a thumb drag, not a swipe
@@ -214,7 +215,12 @@ namespace Majorsilence.Forms
             // The onRecognizerScroll callback timestamps the last real recognizer event; while those keep
             // arriving the raw-pointer synthesis in OnPointerMoved stands down (see _recognizerLive).
             AvaloniaGestureWiring.Attach (this, _owner, () => Scale,
-                onRecognizerScroll: () => _recognizerScrollTs = System.Diagnostics.Stopwatch.GetTimestamp ());
+                onRecognizerScroll: () => {
+                    _recognizerScrollTs = System.Diagnostics.Stopwatch.GetTimestamp ();
+                    // A swipe the recognizer took is no more a tap than a synthesised one.
+                    _recognizerPanned = true;
+                    _keyboardGate.Drag ();
+                });
 
             // Background, not Render: Avalonia's Render priority sits ABOVE Input, so a fling/paint tick
             // posted there preempts the touch-event queue -- Android then sees input going un-ACKed and
@@ -584,6 +590,7 @@ namespace Majorsilence.Forms
                 _bridgeTimer.Stop ();
             }
 
+            _recognizerPanned = false;
             _textInputActiveAtPress = _textInputActive;
             // Set before the press is forwarded: that is what focuses a text box, and focus asks for the keyboard.
             _touchContact = isTouch;
@@ -638,7 +645,7 @@ namespace Majorsilence.Forms
 
                 // A bridging press, or one that just caught a fling, must not also select.
                 if (bridging || _flingCaughtByPress)
-                    _owner.HandlePointerReleased (MouseButtons.Left, -1_000_000, -1_000_000, Keys.None);
+                    _owner.CancelPress ();
             }
 
             base.OnPointerPressed (e);
@@ -670,7 +677,7 @@ namespace Majorsilence.Forms
 
             // A tap on a text box that already has focus raises no focus change, so nothing asks for the
             // keyboard again -- and it is gone if Done or Back dismissed it. Ask once more.
-            var wasTap = !_touchScrolling;
+            var wasTap = !_touchScrolling && !_recognizerPanned;
             _touchAnchor = null;
             _touchScrolling = false;   // restored by a bridging press, if one comes
             _touchContact = false;
@@ -818,7 +825,7 @@ namespace Majorsilence.Forms
                 // Cancel the tap this drag started as: a MouseUp/Click far outside every control (no
                 // real screen is a million pixels wide) drops the leaf's mouse capture without
                 // hit-testing onto -- and selecting -- anything.
-                _owner.HandlePointerReleased (MouseButtons.Left, -1_000_000, -1_000_000, Keys.None);
+                _owner.CancelPress ();
             }
 
             // delta measured in device pixels; leave _touchLast where it is until a whole pixel has

@@ -952,7 +952,10 @@ scrolling implementation, no deceleration physics written here). None of them fi
 `ScrollableControl` applies `ScrollGesture` to `AutoScrollPosition` automatically (content follows the
 finger), so `Panel` and its other subclasses pan with no app code. `ListBox`, `ListView` and `TreeView` are *not*
 `ScrollableControl` subclasses — they drive their own scrollbar — so each has an explicit
-`OnScrollGesture` that pans that scrollbar the same way. Routing gives the hit-tested leaf first
+`OnScrollGesture` that pans that scrollbar the same way, as do multi-line `TextBox` and `RichTextBox`,
+`DataGridView` (a row at a time vertically), `PrintPreviewControl` and Telerik's `RadPageView` explorer
+bar. Once a control has panned, `WindowBase` cancels the press the drag began as, so it does not also
+select or click. Routing gives the hit-tested leaf first
 refusal and only bubbles the gesture to a scrollable ancestor when the leaf leaves
 `ScrollGestureEventArgs.Handled` clear, so a drag that starts over a non-scrolling child still pans
 the list. `LongPress`'s default handler opens `ContextMenu` if one is set, mirroring the existing
