@@ -11,7 +11,7 @@ That host is abstracted behind a small seam so Majorsilence.Forms can run on mor
 |----------|---------|-------|
 | `Majorsilence.Forms.Avalonia` | Avalonia 12 (`AvaloniaPlatformBackend`) | Default desktop backend (Windows/macOS/Linux). Also multi-targets Browser/WASM, Android, and iOS through Avalonia's own platform packages, so it is a second path to mobile and web alongside Uno — see [The Avalonia backend](#the-avalonia-backend). |
 | `Majorsilence.Forms.Headless` | No toolkit (`HeadlessPlatformBackend`) | Offscreen rendering for tests/servers; the reference second backend. |
-| `Majorsilence.Forms.Uno` | Uno Platform / Skia (`UnoPlatformBackend`) | Builds against `Uno.WinUI 6.5.237` + `SkiaSharp.Views.Uno.WinUI`; presents via `SKXamlCanvas`. Runs through a Uno app head (`samples/Gallery.Uno`) — verified bootstrapping + rendering Majorsilence.Forms on macOS. |
+| `Majorsilence.Forms.Uno` | Uno Platform / Skia (`UnoPlatformBackend`) | Builds against `Uno.WinUI 7.0.65` + `SkiaSharp.Views.Uno.WinUI`; presents via `SKXamlCanvas`. Runs through a Uno app head (`samples/Gallery.Uno`) — verified bootstrapping + rendering Majorsilence.Forms on macOS. |
 | `Majorsilence.Forms.Gtk4` | GTK 4 via gir.core (`Gtk4PlatformBackend`) | Builds against `GirCore.Gtk-4.0 0.8.1`; a real `Gtk.Window` per Form, Skia rendered into a Cairo image surface behind a `Gtk.DrawingArea`, GLib main loop. Runs through `samples/Gallery.Gtk4` — verified rendering + timers on Wayland. See [The GTK 4 backend](#the-gtk-4-backend). |
 | `Majorsilence.Forms.Terminal` | Console / ANSI (`TerminalPlatformBackend`) | Runs a Form in a terminal as a single-view host (like a phone: the form fills the screen, no title bar): Skia renders offscreen and is shown as Kitty graphics or Sixel at the terminal's real pixel resolution, else as Unicode block elements (2×4 pixels per cell, truecolor/256/16; classic `▄` half-blocks, 1×2, when pinned). The mode comes from asking the terminal (graphics and keyboard-protocol queries plus device attributes), with environment variables as the first guess and fallback. Only changed cells/regions/tiles are rewritten. Mouse and keyboard input via raw mode + SGR mouse reporting (pixel-exact with Kitty) and, where offered, the Kitty keyboard protocol (real releases, exact modifiers); Ctrl+C exits. Run `samples/Gallery.Terminal`. |
 | `Majorsilence.Forms.WinForms` | System.Windows.Forms (`WinFormsPlatformBackend`) | Windows-only migration backend: real WinForms windows on the classic Win32 pump, presenting Skia through a GDI-backed control. Exists for incremental migration — embed MF controls in a WinForms app via `ToWinFormsControl()`, then swap to Avalonia/Uno when fully ported. See [The WinForms backend](#the-winforms-backend). |
@@ -765,14 +765,31 @@ dotnet run --project samples/Gallery.Avalonia -- --render-headless out.png 1100 
   events are translated (via `UnoKeyInterop`) into the neutral `owner.Handle*` calls.
 
 The backend **library** depends only on `Uno.WinUI` + `SkiaSharp.Views.Uno.WinUI` (restored from
-nuget.org via `src/Majorsilence.Forms.Uno/nuget.config`, since the corporate feeds 403 on Uno). It pins
-`SkiaSharp.Views.Uno.WinUI` to `3.119.4`, while the core is on `SkiaSharp` `4.159.0`: the 4.x views need
-Uno 7, and Uno 7 builds an application only from an `Uno.Sdk` project, which the Uno samples are not yet.
-Every SkiaSharp member the 3.119.4 views and Uno `6.5.237` reference is still in `4.159.0`.
+nuget.org via `src/Majorsilence.Forms.Uno/nuget.config`, since the corporate feeds 403 on Uno), at Uno
+`7.0.65` and the views at the core's `SkiaSharp` version, `4.159.0`.
 
-**Running it** needs a Uno *app head* — a sample is provided at `samples/Gallery.Uno`. It references
-the platform Skia runtimes (`Uno.WinUI.Runtime.Skia.X11`/`.Win32`/`.MacOS`, all at Uno `6.5.237`),
-builds the host, installs the backend, and shows a Majorsilence.Forms window:
+**Running it** needs a Uno *app head* — a sample is provided at `samples/Gallery.Uno`. Since Uno 7 an
+application is built only from an `Uno.Sdk` project (a `Microsoft.NET.Sdk` project that references
+`Uno.WinUI` fails with UNOB0029), so the head is one:
+
+```xml
+<Project Sdk="Uno.Sdk">   <!-- the version is in global.json: "msbuild-sdks": { "Uno.Sdk": "7.0.22" } -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-desktop</TargetFramework>
+    <UnoSingleProject>true</UnoSingleProject>
+    <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
+  </PropertyGroup>
+</Project>
+```
+
+The SDK brings `Uno.WinUI`, the desktop runtimes (`Uno.WinUI.Runtime.X11`/`.Win32`/`.MacOS`; before
+Uno 7 these were `Uno.WinUI.Runtime.Skia.*` and the head named them) and Uno's Skia renderer, each at the
+Uno version that SDK version stands for (`7.0.22` is Uno `7.0.65`). `SkiaSharpVersion` is the version of
+the native SkiaSharp libraries the SDK adds; it has to be the managed `SkiaSharp`'s, which the core sets,
+or the restore reports a downgrade. With `ImplicitUsings` on, the SDK adds `Microsoft.UI.Xaml.Controls` to
+every file, where `Button`, `TextBox` and `Label` are then ambiguous with Majorsilence.Forms'; the sample
+turns it off. The head builds the host, installs the backend, and shows a Majorsilence.Forms window:
 
 ```csharp
 var host = UnoPlatformHostBuilder.Create ()
@@ -791,8 +808,8 @@ it is not part of the headless CI build, and its Uno packages come from nuget.or
 dotnet run --project samples/Gallery.Uno
 ```
 
-Verified on macOS: the Uno host launches, `UnoPlatformBackend` creates the window, and the gallery's
-`MainForm` renders into the `SKXamlCanvas` (RenderFrame 1080×720).
+Verified on macOS (Uno 7.0.65): the Uno host launches, `UnoPlatformBackend` creates the window, and the
+gallery's `MainForm` renders into the `SKXamlCanvas`.
 
 ### Window drag & resize with self-drawn chrome
 

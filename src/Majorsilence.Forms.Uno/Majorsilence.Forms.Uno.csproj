@@ -26,9 +26,6 @@
   <ItemGroup>
     <PackageReference Include="Uno.WinUI" />
     <PackageReference Include="SkiaSharp.Views.Uno.WinUI" />
-    <!-- The 3.119.4 views bring the 3.119.4 WebAssembly native library; it has to be the version of the managed
-         SkiaSharp (see Directory.Packages.props). -->
-    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" />
   </ItemGroup>
 
 </Project>

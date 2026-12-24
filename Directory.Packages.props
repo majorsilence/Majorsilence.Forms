@@ -33,8 +33,7 @@
          Avalonia.Skia asks for 3.119.4 or later and is built against it; every SkiaSharp type and member it
          references is still in 4.159.0. It brings the 3.119.4 Linux and WebAssembly native libraries with it,
          though, and the native library has to be the managed one's version: hence the two NativeAssets pins
-         (Linux referenced by Drawing.Common, WebAssembly by Majorsilence.Forms.Avalonia's browser row and by
-         Majorsilence.Forms.Uno, whose views bring the same 3.119.4 one). -->
+         (Linux referenced by Drawing.Common, WebAssembly by Majorsilence.Forms.Avalonia's browser row). -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
@@ -112,14 +111,12 @@
     <PackageVersion Include="GirCore.Gtk-4.0" Version="0.8.1" />
     <PackageVersion Include="GirCore.WebKit-6.0" Version="0.8.1" />
     <!-- Uno backend (restored from nuget.org via src/Majorsilence.Forms.Uno/nuget.config). -->
-    <PackageVersion Include="Uno.WinUI" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.X11" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.Win32" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.MacOS" Version="6.5.237" />
-    <!-- Stays on 3.119.4 while the core is on SkiaSharp 4: the 4.x views need Uno.WinUI 7, and Uno 7 builds an
-         application only from an Uno.Sdk project (UNOB0029), which the Uno samples and hosts here are not yet.
-         Every SkiaSharp member these views and Uno 6.5.237 reference is still in 4.159.0. -->
-    <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="3.119.4" />
+    <!-- The version the Uno.Sdk in global.json (msbuild-sdks) gives an application: the two move together.
+         The desktop runtime packages have no entry here because no project names one. Uno 7 builds an
+         application only from an Uno.Sdk project (UNOB0029), and the SDK brings them. -->
+    <PackageVersion Include="Uno.WinUI" Version="7.0.65" />
+    <!-- The managed SkiaSharp's version: the views are SkiaSharp's own package for Uno. 4.x needs Uno.WinUI 7. -->
+    <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="4.159.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <!-- samples/PointOfSale: first EF Core / ASP.NET Core backend sample in the repo. -->
