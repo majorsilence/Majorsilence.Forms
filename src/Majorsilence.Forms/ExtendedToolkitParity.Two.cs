@@ -150,39 +150,6 @@ namespace Majorsilence.Forms.VisualStyles
 
 namespace Majorsilence.Forms.Design
 {
-    /// <summary>
-    /// WinForms compatibility: provides data for a UI type editor's <c>PaintValue</c> callback.
-    /// </summary>
-    /// <remarks>
-    /// Design-time only. A property editor overrides PaintValue to draw a swatch beside the value in the
-    /// property grid -- an image-index editor draws the image, a colour editor a colour chip. Nothing
-    /// invokes it at runtime, but the override has to compile for the control to build.
-    /// </remarks>
-    public class PaintValueEventArgs : EventArgs
-    {
-        /// <summary>Initializes a new instance.</summary>
-        public PaintValueEventArgs (System.ComponentModel.ITypeDescriptorContext? context, object? value,
-            Graphics graphics, Rectangle bounds)
-        {
-            Guard.ThrowIfNull (graphics);
-            Context = context;
-            Value = value;
-            Graphics = graphics;
-            Bounds = bounds;
-        }
-
-        /// <summary>Gets the descriptor context the value was reached through.</summary>
-        public System.ComponentModel.ITypeDescriptorContext? Context { get; }
-
-        /// <summary>Gets the value being painted.</summary>
-        public object? Value { get; }
-
-        /// <summary>Gets the surface to paint on.</summary>
-        public Graphics Graphics { get; }
-
-        /// <summary>Gets the rectangle to paint within.</summary>
-        public Rectangle Bounds { get; }
-    }
 
     /// <summary>
     /// WinForms compatibility: represents an item on the designer toolbox.

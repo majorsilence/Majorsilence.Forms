@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Compiles a System.Resources.ResourceManager and a System.ComponentModel.ComponentResourceManager into each
+       project that references the package, so .resx images come back as this package's System.Drawing types. See
+       ShimResources.cs for why. A type in the project's own source is used before a referenced one of the same name;
+       CS0436 is the compiler remarking on that. Set MajorsilenceFormsShimResources to false to do without. -->
+
+  <PropertyGroup Condition=" '$(MajorsilenceFormsShimResources)' != 'false' And '$(MSBuildProjectExtension)' != '.vbproj' ">
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(MajorsilenceFormsShimResources)' != 'false' And ('$(Language)' == 'C#' Or '$(Language)' == 'VB') ">
+    <Compile Include="$(MSBuildThisFileDirectory)ShimResourceManagers.cs" Visible="false" Condition=" '$(Language)' == 'C#' " />
+    <Compile Include="$(MSBuildThisFileDirectory)ShimResourceManagers.vb" Visible="false" Condition=" '$(Language)' == 'VB' " />
+  </ItemGroup>
+
+</Project>

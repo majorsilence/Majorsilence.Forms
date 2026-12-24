@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>$(_TargetFramework)</TargetFramework>
     <IsPackable>false</IsPackable>
+    <!-- For the image in PictureForm.resx, as any application with one needs. -->
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,11 +15,15 @@
     </PackageReference>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="System.Resources.Extensions" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Majorsilence.Forms.WinFormsShims.Compat\Majorsilence.Forms.WinFormsShims.Compat.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.WinFormsShims.Compat.Avalonia\Majorsilence.Forms.WinFormsShims.Compat.Avalonia.csproj" />
   </ItemGroup>
+
+  <!-- What NuGet imports for a project that references the package; a ProjectReference does not. -->
+  <Import Project="..\..\src\Majorsilence.Forms.WinFormsShims.Compat\buildTransitive\Majorsilence.Forms.WinFormsShims.Compat.targets" />
 
 </Project>

@@ -30,10 +30,10 @@ public class TextMeasurementParityTests
         const string Text = "Hello world";
 
         // NoPadding, because the GDI slack TextRenderer adds is the one intended difference between
-        // the two (GFX-26) and it is asserted separately.
+        // the two (GFX-26) and it is asserted separately. GenericTypographic for the same reason: GDI+ has padding too.
         var renderer = TextRenderer.MeasureText (
             Text, font, new Size (int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
-        var graphicsSize = graphics.MeasureString (Text, font);
+        var graphicsSize = graphics.MeasureString (Text, font, PointF.Empty, Majorsilence.Forms.Drawing.StringFormat.GenericTypographic);
 
         // Ceiling on one side and float on the other, so allow a pixel of rounding either way.
         Assert.True (Math.Abs (renderer.Width - graphicsSize.Width) <= 1.5f,

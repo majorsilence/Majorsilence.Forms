@@ -98,7 +98,8 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Measures the string with a Majorsilence.Forms.Drawing.Font (maps to SKTypeface at the font's size).</summary>
         /// <remarks>
-        /// As in GDI+, spaces at the end of a line are not part of the measurement; see
+        /// As in GDI+, the width includes the sixth of an em <c>DrawString</c> leaves on each side of the text (none for
+        /// <c>StringFormat.GenericTypographic</c>), and spaces at the end of a line are not part of it; see
         /// <see cref="MeasureString(string, Majorsilence.Forms.Drawing.Font, SizeF, Majorsilence.Forms.Drawing.StringFormat)"/>.
         /// </remarks>
         public SizeF MeasureString (string text, Majorsilence.Forms.Drawing.Font font)
@@ -197,6 +198,29 @@ namespace Majorsilence.Forms.Drawing
             if (string.IsNullOrEmpty (text) || font is null)
                 return SizeF.Empty;
 
+            // GDI+ counts the padding DrawString lays text out with (LeadingPadding): the text breaks and is cut in
+            // what the padding leaves of the layout width, and the size reported has the padding back on. Without
+            // it a box of the measured size was narrower than its own text needed, and "Form1" drew as two lines.
+            var padding = 2 * LeadingPadding (font, format);
+            var size = MeasureInPaddedLayout (text, font, PaddedLayoutWidth (layoutWidth, font, format), format);
+            return new SizeF (size.Width + padding, size.Height);
+        }
+
+        // The width text has in a layout of this width; zero or less is unbounded, and stays so.
+        private float PaddedLayoutWidth (float layoutWidth, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.StringFormat? format)
+            => layoutWidth <= 0 ? layoutWidth : Math.Max (Math.Min (1, layoutWidth), layoutWidth - 2 * LeadingPadding (font, format));
+
+        // The whole width text breaks in, for measuring and drawing alike. Rounded up, not down or to the nearest: a box of
+        // exactly the measured size is rarely a whole number wide, and losing its fraction broke the text it was made for.
+        private static float WrapWidth (float layoutWidth)
+            => layoutWidth <= 0 ? layoutWidth : (float)Math.Ceiling (layoutWidth - 0.01f);
+
+        private static Rectangle WrapBox (RectangleF layout)
+            => Rectangle.Round (layout) with { Width = (int)WrapWidth (layout.Width) };
+
+        private SizeF MeasureInPaddedLayout (string text, Majorsilence.Forms.Drawing.Font font, float layoutWidth,
+            Majorsilence.Forms.Drawing.StringFormat? format)
+        {
             var size = MeasureUntrimmed (text, font, layoutWidth, format);
 
             // A NoWrap line that runs past the layout width is cut by the format's trimming, and GDI+ reports
@@ -220,7 +244,7 @@ namespace Majorsilence.Forms.Drawing
             Majorsilence.Forms.Drawing.StringFormat? format)
         {
             var flags = format?.FormatFlags ?? 0;
-            var wrapWidth = (flags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) != 0 ? 0 : layoutWidth;
+            var wrapWidth = (flags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) != 0 ? 0 : WrapWidth (layoutWidth);
 
             var trimmed = WithoutTrailingSpaces (text);
             if (trimmed.Length == text.Length)
@@ -328,14 +352,12 @@ namespace Majorsilence.Forms.Drawing
         }
 
         // The text DrawString draws for a NoWrap format that asks for an ellipsis or a cut at a word. The other modes
-        // are left to the clip. It is cut only when it is wider than the caller's whole box, as a box of the size
-        // MeasureString gives (which does not count the padding) has to show all of it, but then to the padded
-        // width, or the clip would take the dots.
+        // are left to the clip. It is cut to the padded width, or the clip would take the dots.
         private string TrimmedToBounds (string text, Majorsilence.Forms.Drawing.Font font, RectangleF bounds, Majorsilence.Forms.Drawing.StringFormat format)
         {
             if ((format.FormatFlags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) == 0 || bounds.Width <= 0 || string.IsNullOrEmpty (text)
                 || format.Trimming is Majorsilence.Forms.Drawing.StringTrimming.None or Majorsilence.Forms.Drawing.StringTrimming.Character
-                || MeasureRun (TextToAlign (text, format), font).Width <= bounds.Width + 0.5f)
+                || MeasureRun (TextToAlign (text, format), font).Width <= PaddedLayout (bounds, font, format).Width + 0.5f)
                 return text;
 
             var width = PaddedLayout (bounds, font, format).Width;
@@ -1960,7 +1982,7 @@ namespace Majorsilence.Forms.Drawing
 
             var runFont = font.GetRunFont (FontScale (font));
             var lineHeight = runFont.Descent - runFont.Ascent;
-            var lines = LayoutLines (text, runFont, noWrap ? 0 : layoutArea.Width);
+            var lines = LayoutLines (text, runFont, noWrap ? 0 : WrapWidth (PaddedLayoutWidth (layoutArea.Width, font, stringFormat)));
 
             var fit = lines.Count;
             if (!unboundedHeight && lineHeight > 0) {
@@ -2643,7 +2665,7 @@ namespace Majorsilence.Forms.Drawing
             // brush has no single colour to hand RichTextKit and keeps the direct path below.
             if (brush is Majorsilence.Forms.Drawing.SolidBrush solid) {
                 var shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
-                _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)), Rectangle.Round (layout), solid.Color,
+                _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)), WrapBox (layout), solid.Color,
                     Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, Majorsilence.Forms.Drawing.Rendering.RenderTextAlign.Left, null, false, Glyphs);
                 EndTextShift (shift);
 
@@ -2664,6 +2686,9 @@ namespace Majorsilence.Forms.Drawing
         /// </summary>
         public void DrawString (string text, Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.Brush brush, RectangleF bounds, Majorsilence.Forms.Drawing.StringFormat? format)
         {
+            // GDI+ draws nothing for null text. A ribbon that leaves a caption null passes it straight here.
+            if (_render is null || string.IsNullOrEmpty (text)) return;
+
             if (format is null) {
                 DrawString (text, font, brush, bounds);
                 return;
@@ -2709,7 +2734,7 @@ namespace Majorsilence.Forms.Drawing
 
             if (WrapsInBounds (display, font, brush, layout, format, mnemonic) is { } solid) {
                 shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
-                DrawTextBlock (display, font, solid.Color, Rectangle.Round (layout),
+                DrawTextBlock (display, font, solid.Color, WrapBox (layout),
                     ToContentAlignment (format.Alignment, format.LineAlignment), maxLines: null, ellipsis: false);
                 EndTextShift (shift);
                 return;
@@ -2831,7 +2856,7 @@ namespace Majorsilence.Forms.Drawing
                 || (format.FormatFlags & Majorsilence.Forms.Drawing.StringFormatFlags.NoWrap) != 0)
                 return null;
 
-            return MeasureRun (TextToAlign (text, format), font).Width > bounds.Width ? solid : null;
+            return MeasureRun (TextToAlign (text, format), font).Width > WrapWidth (bounds.Width) ? solid : null;
         }
 
         // What centred and far text is placed by. As in measuring, the spaces at the end do not count unless

@@ -24,6 +24,9 @@ namespace Majorsilence.Forms
 
             tab_strip.SelectedTabChanged += TabStrip_SelectedTabChanged;
 
+            // As upstream (TabControl.cs): the tabs are drawn for the control unless a subclass takes that over.
+            SetStyle (ControlStyles.UserPaint, false);
+
             // Deselecting/Deselected have to run while the strip is still on the outgoing tab, so they
             // are raised from a veto the strip asks for before it commits (LAY-13).
             tab_strip.SelectionChanging = OnStripSelectionChanging;
@@ -322,6 +325,9 @@ namespace Majorsilence.Forms
         /// <remarks>
         /// The height applies always; the width only under <see cref="TabSizeMode.Fixed"/>, which is how
         /// upstream reads the same two values. Both were stored and ignored (LAY-15).
+        /// As upstream, they turn with the tabs: on a <c>Left</c> or <c>Right</c> <see cref="Alignment"/> the width is
+        /// a tab's extent down the edge and the height how far it stands out from it. Captions are not turned here,
+        /// so a tab the control draws itself stays wide enough for its text.
         /// </remarks>
         public System.Drawing.Size ItemSize {
             get => item_size;
@@ -486,6 +492,15 @@ namespace Majorsilence.Forms
         /// True when tabs are painted by <see cref="OnDrawItem"/> rather than the built-in renderer.
         /// </summary>
         internal bool IsOwnerDrawn => DrawMode != TabDrawMode.Normal;
+
+        /// <summary>
+        /// True when a subclass set <see cref="ControlStyles.UserPaint"/> and so draws its tabs in <c>OnPaint</c>.
+        /// </summary>
+        /// <remarks>
+        /// The strip is a child here, over whatever <c>OnPaint</c> drew, so it has to draw nothing. Upstream sends such
+        /// a control no <see cref="DrawItem"/> either.
+        /// </remarks>
+        internal bool PaintsOwnTabs => GetStyle (ControlStyles.UserPaint);
 
         /// <summary>
         /// Lets the tab strip's renderer hand a tab over to the owner-draw event. Kept internal so the

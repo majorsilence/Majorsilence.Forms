@@ -273,10 +273,17 @@ namespace Majorsilence.Forms.Charting
                 layout_size = Size;
                 layout_background = BackColor;
                 theme_palette = null;
-                layout = ChartLayout.Create (this, Size, font, TitleFont (), (text, f) => g.MeasureString (text, f));
+                layout = ChartLayout.Create (this, Size, font, TitleFont (), (text, f) => MeasureBare (g, text, f));
             }
 
             return layout;
+        }
+
+        // Without the padding text is drawn with: the painter makes room for that itself (Roomy).
+        private static SizeF MeasureBare (Graphics g, string text, Font font)
+        {
+            using var typographic = StringFormat.GenericTypographic;
+            return g.MeasureString (text, font, PointF.Empty, typographic);
         }
 
         /// <inheritdoc/>

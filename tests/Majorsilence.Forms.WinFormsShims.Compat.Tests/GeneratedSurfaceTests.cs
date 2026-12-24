@@ -31,6 +31,17 @@ namespace Majorsilence.Forms.WinFormsShims.Compat.Tests
             Assert.Equal ("System.Drawing.Primitives", typeof (System.Drawing.ColorTranslator).Assembly.GetName ().Name);
         }
 
+        [Theory]
+        [InlineData ("System.Drawing.Design", "UITypeEditor", "UITypeEditorEditStyle", "PaintValueEventArgs", "ToolboxItem")]
+        [InlineData ("System.Windows.Forms.Design", "IWindowsFormsEditorService", "ControlDesigner", "ParentControlDesigner", "ScrollableControlDesigner", "SelectionRules", "FolderNameEditor")]
+        [InlineData ("System.ComponentModel.Design", "ComponentDesigner", "CollectionEditor", "MultilineStringEditor", "DesignerActionList")]
+        [InlineData ("System.Media", "SystemSound", "SystemSounds", "SoundPlayer")]
+        public void Design_and_sound_types_are_where_upstream_has_them (string ns, params string[] types)
+        {
+            foreach (var type in types)
+                Assert.Equal (ns, Assert.Single (Core.GetExportedTypes (), t => t.Name == type).Namespace);
+        }
+
         [Fact]
         public void The_forms_assembly_is_not_the_one_that_holds_drawing ()
         {

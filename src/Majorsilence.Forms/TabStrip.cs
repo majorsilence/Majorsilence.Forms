@@ -223,7 +223,9 @@ namespace Majorsilence.Forms
                 row_height = owner.Font.Height + extra_height - 2;
 
             if (owner is { Alignment: TabAlignment.Left or TabAlignment.Right }) {
-                LayoutTabsVertically (row_height, item_size, size_mode);
+                // ItemSize turns with the tabs, as upstream: Width runs down the edge, Height stands out from it.
+                var length = size_mode == TabSizeMode.Fixed && item_size.Width > 0 ? item_size.Width : natural_height + extra_height;
+                LayoutTabsVertically (length, item_size.Height, exact: owner.IsOwnerDrawn || owner.PaintsOwnTabs);
                 return;
             }
 
@@ -387,13 +389,16 @@ namespace Majorsilence.Forms
 
         // Alignment = Left/Right: one column of full-width tabs, and the strip takes the width of the
         // widest of them (docked to a side, the layout engine keeps whatever width the strip asks for).
-        private void LayoutTabsVertically (int rowHeight, Size itemSize, TabSizeMode sizeMode)
+        // `thickness` is ItemSize.Height, 0 for none. Upstream's captions are turned to run along it; ours are not, so
+        // it only narrows the column to less than a caption (exact) when the application draws the tabs.
+        private void LayoutTabsVertically (int rowHeight, int thickness, bool exact)
         {
             RowCount = 1;
 
-            var width = 1;
-            for (var i = 0; i < Tabs.Count; i++)
-                width = Math.Max (width, MeasureTab (Tabs[i], itemSize, sizeMode));
+            var width = Math.Max (1, thickness);
+            if (thickness <= 0 || !exact)
+                for (var i = 0; i < Tabs.Count; i++)
+                    width = Math.Max (width, MeasureTab (Tabs[i], Size.Empty, TabSizeMode.Normal));
 
             for (var i = 0; i < Tabs.Count; i++)
                 Tabs[i].SetBounds (0, i * rowHeight, width, rowHeight);
@@ -632,6 +637,18 @@ namespace Majorsilence.Forms
             // first painted frame is already correct; growing the strip mid-paint leaves wrapped
             // rows clipped outside the current back buffer until the next frame.
             LayoutTabs ();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPaintBackground (PaintEventArgs e)
+        {
+            // See-through over a tab control that draws its own tabs (TabControl.PaintsOwnTabs).
+            if (OwnerTabControl is { PaintsOwnTabs: true }) {
+                e.Render.Clear ();
+                return;
+            }
+
+            base.OnPaintBackground (e);
         }
 
         /// <inheritdoc/>

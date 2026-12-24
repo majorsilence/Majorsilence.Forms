@@ -116,7 +116,7 @@ public class DrawingTextAndImageParityTests
         g.DrawString ("WWWW", font, brush, new PointF (150, 40), format);
 
         var ink = Ink (bitmap);
-        var width = g.MeasureString ("WWWW", font).Width;
+        var width = TextWidth (g, "WWWW", font);
 
         // The ink's centre sits where the alignment puts the run relative to the anchor, plus GDI+'s
         // sixth-of-an-em padding on the anchor's side (right of a near anchor, left of a far one). Leaving
@@ -225,9 +225,9 @@ public class DrawingTextAndImageParityTests
         // ... and counts them only under MeasureTrailingSpaces.
         Assert.True (g.MeasureString ("Name:   ", font, trailing).Width > word.Width);
 
-        // A run of only spaces is a line with no width.
+        // A run of only spaces is a line with no width but the layout's padding.
         var blank = g.MeasureString ("    ", font);
-        Assert.Equal (0f, blank.Width);
+        Assert.Equal (0f, TextWidth (g, "    ", font));
         Assert.Equal (word.Height, blank.Height);
         Assert.True (g.MeasureString ("    ", font, trailing).Width > 0);
     }
@@ -359,7 +359,7 @@ public class DrawingTextAndImageParityTests
             : Enumerable.Range (1, text.Length - 1)
                 .Where (n => trimming == MFD.StringTrimming.EllipsisCharacter || text[n] == ' ')
                 .Select (n => text[..n].TrimEnd () + (trimming == MFD.StringTrimming.Word ? "" : "..."))
-                .Last (t => pg.MeasureString (t, font).Width <= room);
+                .Last (t => TextWidth (pg, t, font) <= room);
 
         Assert.NotEqual (text, expected);
         Assert.Equal (Draw (expected, MFD.StringTrimming.None, width), Draw (text, trimming, width));
@@ -387,14 +387,14 @@ public class DrawingTextAndImageParityTests
         }
 
         var cut = Enumerable.Range (1, Fox.Length - 1).Select (n => Fox[..n].TrimEnd () + "...")
-            .Last (t => pg.MeasureString (t, font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+            .Last (t => TextWidth (pg, t, font) <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
 
         Assert.Equal (Draw ("short\n" + cut), Draw ("short\n" + Fox));
 
         // A line that just fits is left alone, whatever the others do.
         width = pg.MeasureString ("The quick brown fox", font).Width;
         cut = Enumerable.Range (1, Fox.Length - 1).Select (n => Fox[..n].TrimEnd () + "...")
-            .Last (t => pg.MeasureString (t, font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+            .Last (t => TextWidth (pg, t, font) <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
         Assert.Equal (Draw ("The quick brown fox\n" + cut), Draw ("The quick brown fox\n" + Fox));
     }
 
@@ -416,12 +416,16 @@ public class DrawingTextAndImageParityTests
         }
 
         // The last letter before the cut, the first dot and well past it.
-        var kept = Enumerable.Range (1, Fox.Length - 1).Last (n => pg.MeasureString (Fox[..n].TrimEnd () + "...", font).Width <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
+        var kept = Enumerable.Range (1, Fox.Length - 1).Last (n => TextWidth (pg, Fox[..n].TrimEnd () + "...", font) <= width - 2 * font.SizeInPoints * 96 / 72 / 6);
         var plain = Draw (Fox, MFD.Text.HotkeyPrefix.None);
         Assert.Equal (plain, Draw (Fox.Insert (kept, "&"), MFD.Text.HotkeyPrefix.Show));
         Assert.Equal (plain, Draw (Fox.Insert (Fox.Length - 3, "&"), MFD.Text.HotkeyPrefix.Show));
         Assert.NotEqual (plain, Draw ("&" + Fox, MFD.Text.HotkeyPrefix.Show));
     }
+
+    // The text's own width: MeasureString counts the layout's padding too, except for a typographic format.
+    private static float TextWidth (MFD.Graphics g, string text, MFD.Font font)
+        => g.MeasureString (text, font, PointF.Empty, MFD.StringFormat.GenericTypographic).Width;
 
     private static int[] Pixels (MFD.Bitmap bitmap)
         => Enumerable.Range (0, bitmap.Width * bitmap.Height).Select (i => bitmap.GetPixel (i % bitmap.Width, i / bitmap.Width).ToArgb ()).ToArray ();
@@ -494,14 +498,14 @@ public class DrawingTextAndImageParityTests
         using var g = MFD.Graphics.FromImage (bitmap);
 
         const string Path = @"C:\Users\someone\Documents\Projects\Quarterly\report.txt";
-        var width = (int)g.MeasureString (@"C:\Users...\report.txt", font).Width + 2;
+        var width = (int)TextWidth (g, @"C:\Users...\report.txt", font) + 2;
 
         var shortened = TextRenderer.PathEllipsize (g, Path, font, width);
 
         Assert.EndsWith (@"\report.txt", shortened);
         Assert.Contains ("...", shortened);
         Assert.StartsWith (@"C:\", shortened);
-        Assert.True (g.MeasureString (shortened, font).Width <= width);
+        Assert.True (TextWidth (g, shortened, font) <= width);
         Assert.Same (Path, TextRenderer.PathEllipsize (g, Path, font, 10_000));
     }
 

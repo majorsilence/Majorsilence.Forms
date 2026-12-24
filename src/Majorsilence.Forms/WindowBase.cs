@@ -1278,6 +1278,11 @@ namespace Majorsilence.Forms
         /// <summary>Hides the window without destroying it.</summary>
         public void Hide ()
         {
+            // Not visible yet while Load runs, so upstream's Hide () there changes nothing and the form is shown as
+            // usual. Here it took down the native window, which the rest of the show sequence never put back.
+            if (raising_load && !visible)
+                return;
+
             visible = false;
 
             // A frame-hosted form has no OS window to hide -- hiding it means hiding the frame that

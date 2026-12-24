@@ -27,7 +27,7 @@ Three assemblies, mirroring the three Majorsilence.Forms projects they are gener
 
 | Package | Generated from | Declares |
 |---|---|---|
-| `Majorsilence.Forms.WinFormsShims.Compat` | `Majorsilence.Forms` | `System.Windows.Forms`, `System.Drawing.Printing`, `System.ComponentModel.Design`, … |
+| `Majorsilence.Forms.WinFormsShims.Compat` | `Majorsilence.Forms` | `System.Windows.Forms`, `System.Windows.Forms.Design`, `System.Drawing.Printing`, `System.Drawing.Design`, `System.Media`, `System.ComponentModel.Design`, … |
 | `Majorsilence.Forms.WinFormsShims.Compat.Drawing` | `Majorsilence.Forms.Drawing.Common` | `System.Drawing`, `.Drawing2D`, `.Imaging`, `.Text` (`Font`, `Brush`, `Pen`, `Bitmap`, `GraphicsPath`, …) |
 | `Majorsilence.Forms.WinFormsShims.Compat.Avalonia` | `Majorsilence.Forms.Avalonia` | the Avalonia backend, hosting the `System.Windows.Forms` `Form` |
 
@@ -44,6 +44,20 @@ Types the .NET framework already ships in `System.Drawing` (`Color`, `Point`, `S
 `SystemColors`, `ColorTranslator`, `ColorConverter`, …) are the framework's own, not copies: the generator
 refuses to declare a type the framework has, since that would make every use of the name ambiguous.
 
+## Images in .resx files
+
+`resources.GetObject("button1.Image")` in a Designer file, and a project's `Resources.Logo`, work as written. A
+.resx names its images as types of the framework's Windows-only `System.Drawing.Common`, which the framework's own
+resource managers would try to load, so the package compiles a `System.Resources.ResourceManager` and a
+`System.ComponentModel.ComponentResourceManager` of its own into each C# or Visual Basic project that references it.
+They derive from the framework's and return this package's `Bitmap` and `Icon`. To do without them:
+
+```xml
+<MajorsilenceFormsShimResources>false</MajorsilenceFormsShimResources>
+```
+
+If you worked around this in an earlier version with classes of the same names, delete them: they are now declared twice.
+
 ## How it is made
 
 Nothing under `generated/` is checked in or hand-written. Each project's build runs
@@ -59,6 +73,8 @@ what the rewrite does and why it is not a find-and-replace.
   iOS rows, and the Uno, GTK, WPF and Headless backends, are not generated yet.
 - **Not for a machine with real WinForms in the same project.** On Windows, referencing
   `Microsoft.WindowsDesktop.App` as well declares `System.Windows.Forms.Form` twice.
+- **`System.Windows.Extensions`** also declares `SoundPlayer` and `SystemSounds` (Windows only). A project that gets
+  both, usually through an old `System.Configuration.ConfigurationManager`, has to say which assembly it means.
 - **Telerik.** The earlier generator also mapped `Majorsilence.Forms.Telerik` onto the `Telerik.WinControls`
   namespaces; that has not been carried over.
 - **`net8.0` and `net10.0` only.** Majorsilence.Forms' `netstandard2.0` row (and the `net11.0` row an 11 SDK
