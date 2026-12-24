@@ -342,8 +342,8 @@ internal static class ProjectConverter
     /// </remarks>
     private static readonly (string Package, string MinimumVersion)[] SharedPackageFloors =
     [
-        ("SkiaSharp", "3.119.4"),
-        ("SkiaSharp.NativeAssets.Linux", "3.119.4"),
+        ("SkiaSharp", "4.159.0"),
+        ("SkiaSharp.NativeAssets.Linux", "4.159.0"),
         ("HarfBuzzSharp", "8.3.1.1"),
     ];
 

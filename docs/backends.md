@@ -766,7 +766,9 @@ dotnet run --project samples/Gallery.Avalonia -- --render-headless out.png 1100 
 
 The backend **library** depends only on `Uno.WinUI` + `SkiaSharp.Views.Uno.WinUI` (restored from
 nuget.org via `src/Majorsilence.Forms.Uno/nuget.config`, since the corporate feeds 403 on Uno). It pins
-`SkiaSharp.Views.Uno.WinUI` to `3.119.4` to match the core `SkiaSharp` version.
+`SkiaSharp.Views.Uno.WinUI` to `3.119.4`, while the core is on `SkiaSharp` `4.159.0`: the 4.x views need
+Uno 7, and Uno 7 builds an application only from an `Uno.Sdk` project, which the Uno samples are not yet.
+Every SkiaSharp member the 3.119.4 views and Uno `6.5.237` reference is still in `4.159.0`.
 
 **Running it** needs a Uno *app head* — a sample is provided at `samples/Gallery.Uno`. It references
 the platform Skia runtimes (`Uno.WinUI.Runtime.Skia.X11`/`.Win32`/`.MacOS`, all at Uno `6.5.237`),

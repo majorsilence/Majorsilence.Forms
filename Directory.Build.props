@@ -31,6 +31,17 @@
     <!-- Treat warnings as errors in Release builds (this keeps them from getting in the way
          while developing locally, but ensures CI doesn't allow warnings to be committed). -->
     <TreatWarningsAsErrors Condition=" '$(Configuration)' == 'Release' ">true</TreatWarningsAsErrors>
+    <!-- SkiaSharp 4 marks obsolete the methods that build an SKPath in place (SKPathBuilder replaces them), the
+         SKCanvas image overloads without SKSamplingOptions and a few more. They still work in 4.159.0, and
+         moving the hundred or so calls off them changes how every path is built, which is a change of its own.
+         Until it is made the warning stays a warning, in the projects that call SkiaSharp and nowhere else. -->
+    <WarningsNotAsErrors Condition=" '$(MSBuildProjectName)' == 'Majorsilence.Forms.Drawing.Common'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.Skia'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.WinFormsShims.Compat.Drawing'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.WinFormsShims.Compat.Skia'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.Tests'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.Drawing.Common.Tests'
+                                  Or '$(MSBuildProjectName)' == 'Majorsilence.Forms.Benchmarks' ">$(WarningsNotAsErrors);CS0618</WarningsNotAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     
     <!-- NU5104: A stable release of a package should not have a prerelease dependency. -->
