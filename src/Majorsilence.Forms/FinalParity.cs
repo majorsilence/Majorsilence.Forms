@@ -482,7 +482,12 @@ namespace Majorsilence.Forms
             if (dataGridViewCellStyle is null)
                 return;
 
-            Font = dataGridViewCellStyle.Font ?? Font;
+            // Only a font the style has. `Font = style.Font ?? Font` assigned the control its own inherited font when the
+            // style had none, which made the application's default font its explicit one and replaced the cell's font
+            // the grid had given it (#847).
+            if (dataGridViewCellStyle.Font is { } font)
+                Font = font;
+
             ApplyEditingColors (this, dataGridViewCellStyle);
 
             if (dataGridViewCellStyle.WrapMode == DataGridViewTriState.True)
@@ -599,7 +604,10 @@ namespace Majorsilence.Forms
             if (dataGridViewCellStyle is null)
                 return;
 
-            Font = dataGridViewCellStyle.Font ?? Font;
+            // As the text box editing control: only a font the style has.
+            if (dataGridViewCellStyle.Font is { } font)
+                Font = font;
+
             DataGridViewTextBoxEditingControl.ApplyEditingColors (this, dataGridViewCellStyle);
         }
 
