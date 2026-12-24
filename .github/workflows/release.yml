@@ -52,6 +52,13 @@ on:
         required: false
         default: ''
 
+# One run at a time for each pull request and for main: a new push cancels the run before it, and the `changes` job
+# holds the new one back if the last started too recently (.github/actions/cooldown). Neither applies to a release: a
+# tag's run is never cancelled and never waits, and nor does one started by hand, which has a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: write   # needed to create the GitHub Release on tag builds
 
@@ -84,7 +91,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/actions
       - name: Is this only a version bump?
         id: decide
         env:
@@ -93,6 +102,14 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/is-version-only-change.sh
+      # A run that is started again has waited already.
+      - name: At most one run per 10 minutes for a pull request, 60 for main
+        if: >-
+          github.run_attempt == 1 && steps.decide.outputs.trivial != 'true' &&
+          (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && github.event_name != 'workflow_dispatch'
+        uses: ./.github/actions/cooldown
+        with:
+          minutes: ${{ github.event_name == 'pull_request' && 10 || 60 }}
 
   # ---------------------------------------------------------------------------
   # Pack the NuGet packages: one job per OS, each packing the share only it can.

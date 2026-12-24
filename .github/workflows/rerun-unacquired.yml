@@ -3,7 +3,8 @@ name: Rerun jobs no runner picked up
 # GitHub sometimes cancels a job whose runner it could not get ("The job was not acquired by Runner of type
 # hosted even after multiple attempts"), which happens to the macOS job when those runners are scarce. That job
 # has built and tested nothing, so the run's failed and cancelled jobs are run again, up to two more times.
-# Runs in which every job did get a runner are left alone, however they ended.
+# Runs in which every job did get a runner are left alone, however they ended. So is a run that a newer one has
+# replaced: the two share a concurrency group, so running the old one again would cancel the new one.
 #
 # A workflow_run trigger is read from the default branch, so this takes effect once it is on main.
 
@@ -26,7 +27,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
+          newer=$(gh api -X GET "repos/$REPO/actions/workflows/$WORKFLOW_ID/runs" \
+                    -f "branch=$HEAD_BRANCH" -f "event=$EVENT" -F per_page=100 |
+                  jq '[.workflow_runs[] | select(.run_number > (env.RUN_NUMBER | tonumber) and .head_repository.full_name == env.HEAD_REPO)] | length')
+          if [ "$newer" != 0 ]; then
+            echo "A newer run has replaced this one; nothing to do."
+            exit 0
+          fi
           unacquired=0
           for check in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
                            --jq '.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure") | .id'); do

@@ -24,6 +24,13 @@ name: CI
 
 on: [pull_request, workflow_dispatch]
 
+# One run at a time for each pull request: a new push cancels the run before it, which would report on a commit
+# nobody is waiting for. The `changes` job then holds the new one back if the last started under 10 minutes ago
+# (.github/actions/cooldown). A run started by hand has a group of its own: nothing cancels it and it does not wait.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -50,7 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/actions
       - name: Is this only a version bump?
         id: decide
         env:
@@ -59,6 +68,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/is-version-only-change.sh
+      # A run that is started again has waited already.
+      - name: At most one run per 10 minutes
+        if: github.event_name == 'pull_request' && github.run_attempt == 1 && steps.decide.outputs.trivial != 'true'
+        uses: ./.github/actions/cooldown
+        with:
+          minutes: 10
 
   build:
     strategy:
