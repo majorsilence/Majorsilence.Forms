@@ -24,12 +24,16 @@ namespace Majorsilence.Forms.Charting.Tests
             Theme.SetBuiltInTheme (BuiltInTheme.Light);
         }
 
-        private int Count (Color color)
+        // A tolerance counts the antialiased pixels of thin text, which in some fonts has none of the exact colour.
+        private int Count (Color color, int tolerance = 0)
         {
             form.Show ();
             using var stream = new MemoryStream (HeadlessRenderer.CapturePng (form));
             using var image = new Bitmap (stream);
-            return Enumerable.Range (0, image.Width * image.Height).Count (i => image.GetPixel (i % image.Width, i / image.Width).ToArgb () == color.ToArgb ());
+            return Enumerable.Range (0, image.Width * image.Height).Count (i => {
+                var pixel = image.GetPixel (i % image.Width, i / image.Width);
+                return Math.Abs (pixel.R - color.R) <= tolerance && Math.Abs (pixel.G - color.G) <= tolerance && Math.Abs (pixel.B - color.B) <= tolerance;
+            });
         }
 
         [Theory]
@@ -151,12 +155,12 @@ namespace Majorsilence.Forms.Charting.Tests
         {
             (tile.Value, tile.PreviousValue) = (part == "bad" ? 80 : 120, 100);
             var color = Color.FromArgb (0xff, 0x00, 0xfe);
-            Assert.Equal (0, Count (color));
+            Assert.Equal (0, Count (color, 64));
 
             var sheet = ThemeStyleSheet.Parse ($"KpiTile::{part} {{ {property}: #ff00fe; }}");
             Assert.Empty (sheet.Diagnostics);
             Theme.ApplyStyleSheet (sheet);
-            Assert.NotEqual (0, Count (color));
+            Assert.NotEqual (0, Count (color, 64));
         }
 
         [Fact]

@@ -76,7 +76,7 @@ namespace Majorsilence.Forms.Tests
         private static T WithForm<T> (RadPageView view, Func<Form, T> body)
         {
             try {
-                Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 12f));
+                Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 12f));
                 HeadlessRenderer.Use ();
 
                 using var form = new Form { FormBorderStyle = FormBorderStyle.None, ClientSize = new Size (380, 260), BackColor = Color.FromArgb (233, 240, 249) };
@@ -147,7 +147,7 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void A_tab_is_as_wide_as_its_caption_plus_12_and_as_high_as_its_font_plus_13 ()
         {
-            var big = new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 12f);
+            var big = new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 12f);
 
             WithForm (View (font: big, captions: new[] { "Identification", "Comment" }), form => {
                 var view = (RadPageView) form.Controls[0];
@@ -169,7 +169,7 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void Fill_shares_the_spare_room_between_the_tabs ()
         {
-            var view = View (font: new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 12f), captions: new[] { "Login", "Server/Database" });
+            var view = View (font: new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 12f), captions: new[] { "Login", "Server/Database" });
             view.Size = new Size (562, 150);
             view.GetChildAt (0).StripButtons = StripViewButtons.None;
             view.GetChildAt (0).ItemFitMode = StripViewItemFitMode.Fill;
