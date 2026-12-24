@@ -1191,6 +1191,10 @@ namespace Majorsilence.Forms
             foreach (var control in Controls.GetAllControls ())
                 control.OnThemeChanged (e);
 
+            // Controls is the client area's collection, so the caption is not in it. It and its buttons keep
+            // back buffers of their own, which would go on showing the old theme.
+            TitleBar.OnThemeChanged (e);
+
             // Repaint the window (backends that only paint on demand, e.g. Uno, won't otherwise refresh).
             Invalidate ();
         }
