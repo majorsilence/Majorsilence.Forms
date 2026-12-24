@@ -732,7 +732,10 @@ and changed nothing else on purpose. Two things are left.
   (`MoveTo`, `LineTo`, `AddRect`, `Close`, ...: `SKPathBuilder` replaces them), the `SKCanvas`
   `DrawBitmap`/`DrawImage` overloads without `SKSamplingOptions`, `DrawText (string, float, float, SKFont,
   SKPaint)` and `SKTypeface.ContainsGlyph`. About 110 calls, 89 of them in `Majorsilence.Forms.Drawing.Common`
-  (`GraphicsPath` and `Region` keep a path they add to). They still work. `Directory.Build.props` keeps CS0618
+  (`GraphicsPath` and `Region` keep a path they add to). They still work, at a price: Skia's path is no longer
+  changed in place, so SkiaSharp 4 gives a path that is added to an `SKPathBuilder` of its own, 88 B a path
+  (`FillPolygon`, `SetClipRegion` and `PathAddString` in `AllocationBaseline.txt` rose by it). Building through
+  one reused builder gets that back. `Directory.Build.props` keeps CS0618
   a warning in the seven projects that call SkiaSharp; moving the calls is done when that exemption is gone.
   The image overloads need care: the replacement names the sampling, where the old one took it from the paint.
 - **Uno 7.** Uno stays on 6.5.237 and `SkiaSharp.Views.Uno.WinUI` on 3.119.4, which run on SkiaSharp 4.159.0
