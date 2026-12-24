@@ -198,6 +198,94 @@ public class GestureTests
         }
     }
 
+    // A phone swipe over a ListView did nothing: it owns its scrollbar, as ListBox and TreeView do, but had
+    // no OnScrollGesture, and only its wheel worked.
+    private static (Form Form, ListView List, Point At) ShowListView (View view = View.Details, bool grouped = false)
+    {
+        var form = new Form { Size = new Size (300, 200) };
+        var list = new ListView { Left = 0, Top = 0, Width = 160, Height = 120, View = view };
+        list.Columns.Add ("Name", 100);
+
+        if (grouped)
+            list.Groups.Add (new ListViewGroup ("Group"));
+
+        for (var i = 0; i < 60; i++) {
+            var item = new ListViewItem ($"Item {i}");
+
+            if (grouped)
+                item.Group = list.Groups[0];
+
+            list.Items.Add (item);
+        }
+
+        form.Controls.Add (list);
+        form.Show ();
+        HeadlessRenderer.CapturePng (form, 300, 200);
+        return (form, list, WindowPoint.DeviceIn (list, 20, 60));
+    }
+
+    [Theory]
+    [InlineData (View.Details, false)]
+    [InlineData (View.Details, true)]
+    [InlineData (View.LargeIcon, false)]
+    [InlineData (View.LargeIcon, true)]
+    public void HandleScrollGesture_ScrollsListView_ByTheFingersDistance (View view, bool grouped)
+    {
+        var (form, list, at) = ShowListView (view, grouped);
+        try {
+            list.LayoutItems ();
+            var before = list.Items[0].DeviceBounds.Y;
+            var drag = list.LogicalToDeviceUnits (50);
+
+            // Not a whole number of lines, and in small steps: neither may be rounded away.
+            for (var i = 0; i < 10; i++)
+                form.HandleScrollGesture (at.X, at.Y, 0, -drag / 10);
+
+            HeadlessRenderer.CapturePng (form, 300, 200);
+            Assert.InRange (list.Items[0].DeviceBounds.Y, before - drag - 1, before - drag + 1);
+
+            // And back past the start, where it stops.
+            form.HandleScrollGesture (at.X, at.Y, 0, drag * 4);
+            HeadlessRenderer.CapturePng (form, 300, 200);
+            Assert.Equal (before, list.Items[0].DeviceBounds.Y);
+        } finally {
+            form.Close ();
+        }
+    }
+
+    [Fact]
+    public void ScrollGesture_ListView_StopsWithTheLastItemInView ()
+    {
+        var (form, list, at) = ShowListView ();
+        try {
+            form.HandleScrollGesture (at.X, at.Y, 0, -list.LogicalToDeviceUnits (100_000));
+            HeadlessRenderer.CapturePng (form, 300, 200);
+
+            Assert.Equal (list.LineCount - list.VisibleLineCount, list.TopIndex);
+            Assert.True (list.Items[59].DeviceBounds.Bottom <= list.ItemArea.Bottom);
+        } finally {
+            form.Close ();
+        }
+    }
+
+    [Fact]
+    public void EnsureVisible_ListView_BringsBackATopRowADragLeftPartlyHidden ()
+    {
+        var (form, list, at) = ShowListView ();
+        try {
+            form.HandleScrollGesture (at.X, at.Y, 0, -(list.ScaledRowHeight * 3 + list.ScaledRowHeight / 2));
+            list.LayoutItems ();
+            Assert.Equal (3, list.TopIndex);
+            Assert.True (list.Items[3].DeviceBounds.Top < list.ItemArea.Top);
+
+            list.EnsureVisible (3);
+            list.LayoutItems ();
+            Assert.Equal (list.ItemArea.Top, list.Items[3].DeviceBounds.Top);
+        } finally {
+            form.Close ();
+        }
+    }
+
     [Fact]
     public void ScrollGesture_TreeView_TracksTheDragSubRow_ThenRollsOverAWholeRow ()
     {
