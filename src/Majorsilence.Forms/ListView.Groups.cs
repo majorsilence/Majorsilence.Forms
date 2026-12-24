@@ -167,7 +167,7 @@ namespace Majorsilence.Forms
         private void LayoutRowsGrouped (Rectangle bounds)
         {
             var row_height = ScaledRowHeight;
-            var y = bounds.Top - top_index * row_height;
+            var y = bounds.Top - ScrolledPixels;
 
             group_bands.Clear ();
             item_lines.Clear ();
@@ -176,7 +176,7 @@ namespace Majorsilence.Forms
             // rather than at the call site so there is one place that decides, and so a list whose
             // ShowGroups is turned off mid-run drops its stale bands on the next pass.
             if (!IsGrouped) {
-                var flat_y = bounds.Top - top_index * row_height;
+                var flat_y = bounds.Top - ScrolledPixels;
 
                 foreach (var item in Items) {
                     item.SetBounds (bounds.Left, flat_y, bounds.Width, row_height);
@@ -205,7 +205,7 @@ namespace Majorsilence.Forms
                 }
 
                 foreach (var item in items) {
-                    item_lines[item] = (y - bounds.Top) / row_height + top_index;
+                    item_lines[item] = (y - bounds.Top + ScrolledPixels) / row_height;
                     item.SetBounds (bounds.Left, y, bounds.Width, row_height);
                     LayoutSubItems (item);
 
@@ -233,7 +233,7 @@ namespace Majorsilence.Forms
             var item_margin = LogicalToDeviceUnits (6);
             var stride = item_height + item_margin;
             var band_height = Math.Min (ScaledRowHeight, stride);
-            var origin = bounds.Top - top_index * stride;
+            var origin = bounds.Top - ScrolledPixels;
             var y = origin;
 
             foreach (var (group, items) in GroupRuns ()) {
@@ -256,7 +256,7 @@ namespace Majorsilence.Forms
 
                 foreach (var item in items) {
                     if (!FlowsInGroup (item) && item.PlacedPosition is { } placed) {
-                        item.SetBounds (LogicalToDeviceUnits (placed.X), LogicalToDeviceUnits (placed.Y) - top_index * stride, item_width, item_height);
+                        item.SetBounds (LogicalToDeviceUnits (placed.X), LogicalToDeviceUnits (placed.Y) - ScrolledPixels, item_width, item_height);
                         continue;
                     }
 

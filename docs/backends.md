@@ -950,7 +950,7 @@ platform's own momentum/inertia phase after the contact lifts — this is the wh
 scrolling implementation, no deceleration physics written here). None of them fire for the mouse.
 
 `ScrollableControl` applies `ScrollGesture` to `AutoScrollPosition` automatically (content follows the
-finger), so `Panel` and its other subclasses pan with no app code. `ListBox` and `TreeView` are *not*
+finger), so `Panel` and its other subclasses pan with no app code. `ListBox`, `ListView` and `TreeView` are *not*
 `ScrollableControl` subclasses — they drive their own scrollbar — so each has an explicit
 `OnScrollGesture` that pans that scrollbar the same way. Routing gives the hit-tested leaf first
 refusal and only bubbles the gesture to a scrollable ancestor when the leaf leaves
