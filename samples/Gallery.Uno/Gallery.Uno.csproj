@@ -1,12 +1,22 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- Uno 7 builds an application only from an Uno.Sdk project (UNOB0029); its version is in global.json. The SDK
+     brings Uno.WinUI, the desktop runtimes (X11, Win32, macOS) and Uno's Skia renderer, so none is named here. -->
+<Project Sdk="Uno.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-desktop</TargetFramework>
+    <UnoSingleProject>true</UnoSingleProject>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Off: with it the SDK adds Microsoft.UI.Xaml.Controls to every file, where Button, TextBox and Label
+         are WinUI's, not Majorsilence.Forms'. -->
+    <ImplicitUsings>disable</ImplicitUsings>
     <!-- Standalone head: manage its own (nuget.org-only) versions, independent of the repo CPM. -->
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <!-- The native SkiaSharp the SDK adds has to be the managed one's version (Directory.Packages.props). -->
+    <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
+    <!-- Uno's design-time tooling (Hot Design, the app MCP server) has no use in a code-only head. -->
+    <UnoDisableHotDesign>true</UnoDisableHotDesign>
+    <UnoDisableMCPSupport>true</UnoDisableMCPSupport>
     <NoWarn>$(NoWarn);CA1416;Uno0001;NU1903</NoWarn>
   </PropertyGroup>
 
@@ -22,13 +32,6 @@
   <ItemGroup>
     <!-- The gallery loads PNGs from an "Images" folder relative to the working dir. -->
     <Content Include="..\ControlGallery\Images\**\*.png" Link="Images\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Uno.WinUI" Version="6.5.237" />
-    <PackageReference Include="Uno.WinUI.Runtime.Skia.X11" Version="6.5.237" />
-    <PackageReference Include="Uno.WinUI.Runtime.Skia.Win32" Version="6.5.237" />
-    <PackageReference Include="Uno.WinUI.Runtime.Skia.MacOS" Version="6.5.237" />
   </ItemGroup>
 
 </Project>

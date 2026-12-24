@@ -750,7 +750,7 @@ namespace Majorsilence.Forms.Uno
         private void WireLifecycle ()
         {
             _window!.Activated += (_, e) => {
-                if (e.WindowActivationState == Windows.UI.Core.CoreWindowActivationState.Deactivated)
+                if (e.WindowActivationState == WindowActivationState.Deactivated)
                     _owner.OnBackendDeactivated ();
                 else
                     _owner.OnBackendActivated ();
