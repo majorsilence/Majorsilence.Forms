@@ -52,5 +52,19 @@ namespace Majorsilence.Forms
         ///  it when auto-scroll is on.
         /// </summary>
         public bool Handled { get; set; }
+
+        /// <summary>
+        ///  Marks the gesture <see cref="Handled"/> when a control that can scroll the given ways should
+        ///  pan with it, and returns whether it should. One that only scrolls sideways leaves a mostly
+        ///  vertical drag for a scrollable ancestor.
+        /// </summary>
+        internal bool Claim (bool horizontal, bool vertical)
+        {
+            if (!vertical && !(horizontal && Math.Abs (Delta.X) > Math.Abs (Delta.Y)))
+                return false;
+
+            Handled = true;
+            return true;
+        }
     }
 }

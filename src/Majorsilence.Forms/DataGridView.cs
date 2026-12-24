@@ -3315,6 +3315,7 @@ namespace Majorsilence.Forms
         protected override void OnMouseDown (MouseEventArgs e)
         {
             base.OnMouseDown (e);
+            pan_rows = 0;
             RouteHeaderMouseDown (e);
 
             // Before anything the press does: upstream reports the press, then acts on it. This is the
@@ -3575,6 +3576,57 @@ namespace Majorsilence.Forms
 
             if (vscrollbar.Visible)
                 vscrollbar.RaiseMouseWheel (e);
+        }
+
+        private TouchPan pan_x;
+
+        // How far a touch drag has moved past the top row, in device pixels; always less than a row.
+        private double pan_rows;
+
+        /// <summary>Whether the press belongs to a column or row being resized or moved, so a touch drag must not pan.</summary>
+        internal virtual bool IsDraggingHeader => is_resizing_column || is_resizing_row || IsRelocatingColumn;
+
+        // The editor over a cell doesn't scroll, so a drag that starts on it pans the grid.
+        internal override bool PansForDescendants => true;
+
+        /// <summary>
+        /// Pans the grid on a touch drag or flick: sideways by the pixel, and up and down a row at a time,
+        /// which is how a grid scrolls, once the finger has covered that row's height.
+        /// </summary>
+        protected override void OnScrollGesture (ScrollGestureEventArgs e)
+        {
+            base.OnScrollGesture (e);
+
+            if (IsDraggingHeader || !e.Claim (hscrollbar.Visible, vscrollbar.Visible))
+                return;
+
+            if (hscrollbar.Visible)
+                HorizontalScrollingOffsetDevice = horizontal_scroll_offset - pan_x.Take (e.Delta.X * ScaleFactor.Width);
+
+            if (vscrollbar.Visible)
+                PanRows (-e.Delta.Y * ScaleFactor.Height);
+        }
+
+        private void PanRows (double distance)
+        {
+            pan_rows += distance;
+
+            var top = top_index;
+            var last = Math.Max (0, vscrollbar.EffectiveMaximum);
+
+            // A hidden row has no height, so it is stepped over at once.
+            while (pan_rows > 0 && top < last && RowDeviceHeight (top) <= pan_rows)
+                pan_rows -= RowDeviceHeight (top++);
+
+            while (pan_rows < 0 && top > 0 && RowDeviceHeight (top - 1) <= -pan_rows)
+                pan_rows += RowDeviceHeight (--top);
+
+            // Dragging on past either end stores nothing up: turning back moves the grid at once.
+            if ((top >= last && pan_rows > 0) || (top == 0 && pan_rows < 0))
+                pan_rows = 0;
+
+            if (top != top_index)
+                vscrollbar.Value = top;
         }
 
         /// <inheritdoc/>

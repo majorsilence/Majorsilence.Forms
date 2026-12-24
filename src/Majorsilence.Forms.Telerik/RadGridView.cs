@@ -147,6 +147,8 @@ namespace Majorsilence.Forms.Telerik
         private Point _dragStart;
         internal bool DragActive { get; private set; }
         internal int DragColumn => _headerDragColumn;
+
+        internal override bool IsDraggingHeader => base.IsDraggingHeader || _headerDragColumn >= 0 || _rowDragging;
         internal Point DragLocation { get; private set; }
         internal int DragTargetColumn { get; private set; } = -1;
         internal bool DragOverGroupPanel { get; private set; }

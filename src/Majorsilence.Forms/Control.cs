@@ -2989,22 +2989,22 @@ namespace Majorsilence.Forms
         /// out at a leaf control, the leaf gets first refusal (this is where <see cref="TreeView"/> and
         /// <see cref="ListBox"/> pan their own scrollbar); if it does not mark the event
         /// <see cref="ScrollGestureEventArgs.Handled"/>, the gesture then bubbles up the ancestor chain
-        /// to the nearest <see cref="ScrollableControl"/> that consumes it — so dragging over e.g. a
-        /// Label inside a scrollable Panel pans the Panel, whichever child is under the finger.
+        /// to the nearest one that <see cref="PansForDescendants"/> and consumes it — so dragging over e.g.
+        /// a Label inside a scrollable Panel pans the Panel, whichever child is under the finger.
         /// </summary>
         internal void RaiseScrollGesture (ScrollGestureEventArgs e)
         {
             var captured = Controls.FindCapturedChild ();
 
             if (captured != null) {
-                captured.RaiseScrollGesture (TranslateScrollGestureEvent (e, captured));
+                RaiseScrollGestureOn (captured, e);
                 return;
             }
 
             var child = Controls.FindVisibleChildAt (e.Location);
 
             if (child != null) {
-                child.RaiseScrollGesture (TranslateScrollGestureEvent (e, child));
+                RaiseScrollGestureOn (child, e);
                 return;
             }
 
@@ -3014,9 +3014,20 @@ namespace Majorsilence.Forms
             OnScrollGesture (e);
 
             for (var target = Parent; target != null && !e.Handled; target = target.Parent)
-                if (target is ScrollableControl)
+                if (target.PansForDescendants)
                     target.OnScrollGesture (e);
         }
+
+        // The child gets a copy in its own coordinates; the window has to hear whether anything used it.
+        private static void RaiseScrollGestureOn (Control child, ScrollGestureEventArgs e)
+        {
+            var translated = TranslateScrollGestureEvent (e, child);
+            child.RaiseScrollGesture (translated);
+            e.Handled |= translated.Handled;
+        }
+
+        /// <summary>Whether a scroll gesture over a child that does not use it pans this control.</summary>
+        internal virtual bool PansForDescendants => false;
 
         /// <summary>
         /// Calls the OnPaint method.

@@ -369,6 +369,19 @@ namespace Majorsilence.Forms.Telerik
             }
         }
 
+        // The open pages cover most of the stack, so a drag over one that doesn't scroll itself pans the stack.
+        internal override bool PansForDescendants => true;
+
+        /// <inheritdoc/>
+        protected override void OnScrollGesture (ScrollGestureEventArgs e)
+        {
+            base.OnScrollGesture (e);
+
+            // The offset is in logical pixels, as the gesture is; the bar's ValueChanged moves the stack.
+            if (IsExplorerBar && explorer_scroll is { Visible: true } bar && e.Claim (horizontal: false, vertical: true))
+                bar.Value = Math.Max (0, Math.Min (bar.Maximum - bar.LargeChange + 1, explorer_offset - e.Delta.Y));
+        }
+
         // ---- paint ----
 
         /// <inheritdoc/>

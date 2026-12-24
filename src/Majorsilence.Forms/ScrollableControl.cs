@@ -184,6 +184,9 @@ namespace Majorsilence.Forms
             AutoScrollPosition = new Point (x, y);
         }
 
+        /// <inheritdoc/>
+        internal override bool PansForDescendants => true;
+
         private int wheel_delta;
 
         /// <summary>
