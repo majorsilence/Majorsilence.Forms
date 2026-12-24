@@ -26,8 +26,18 @@
          net10.0-ios TFM row (see EnableIOSHead in Directory.Build.props) and by samples/Gallery.iOS.
          Built in CI's dedicated ios job, not by the main build job. -->
     <PackageVersion Include="Avalonia.iOS" Version="12.1.1" />
-    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <!-- 4.x keeps a native object alive across each native call (GC.KeepAlive in the bindings). 3.119.4 did
+         not, and RichTextKit's FontFallback.GetFontRuns calls GetGlyphs on an SKFont it holds nowhere else, so
+         a collection between reading the handle and the native call let the finalizer free the font first: a
+         rare segmentation fault in libSkiaSharp while text is laid out (#813).
+         Avalonia.Skia asks for 3.119.4 or later and is built against it; every SkiaSharp type and member it
+         references is still in 4.159.0. It brings the 3.119.4 Linux and WebAssembly native libraries with it,
+         though, and the native library has to be the managed one's version: hence the two NativeAssets pins
+         (Linux referenced by Drawing.Common, WebAssembly by Majorsilence.Forms.Avalonia's browser row and by
+         Majorsilence.Forms.Uno, whose views bring the same 3.119.4 one). -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
     <!-- Span<T>/ReadOnlySpan<T> polyfill for Majorsilence.Forms.Drawing.Common's netstandard2.0 row. -->
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <!-- Source-generated polyfills (System.Index/Range, CallerArgumentExpressionAttribute, the
@@ -106,6 +116,9 @@
     <PackageVersion Include="Uno.WinUI.Runtime.Skia.X11" Version="6.5.237" />
     <PackageVersion Include="Uno.WinUI.Runtime.Skia.Win32" Version="6.5.237" />
     <PackageVersion Include="Uno.WinUI.Runtime.Skia.MacOS" Version="6.5.237" />
+    <!-- Stays on 3.119.4 while the core is on SkiaSharp 4: the 4.x views need Uno.WinUI 7, and Uno 7 builds an
+         application only from an Uno.Sdk project (UNOB0029), which the Uno samples and hosts here are not yet.
+         Every SkiaSharp member these views and Uno 6.5.237 reference is still in 4.159.0. -->
     <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="3.119.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />

@@ -722,3 +722,23 @@ Left over from the same work:
   view's logical pixels, `PointToScreen` is whatever the Avalonia platform's `TopLevel.PointToScreen`
   returns, and `ScreenBounds` scales the size by the render scaling -- equal only at a device pixel
   ratio of 1, which is all the headless-Chrome check covers. Measure on a HiDPI browser and on Android.
+
+## SkiaSharp 4: what the upgrade left (2026-12-24)
+
+The move from SkiaSharp 3.119.4 to 4.159.0 fixed #813 (a native font freed while its own native call ran)
+and changed nothing else on purpose. Two things are left.
+
+- **The obsolete calls.** SkiaSharp 4 marks obsolete the methods that build an `SKPath` in place
+  (`MoveTo`, `LineTo`, `AddRect`, `Close`, ...: `SKPathBuilder` replaces them), the `SKCanvas`
+  `DrawBitmap`/`DrawImage` overloads without `SKSamplingOptions`, `DrawText (string, float, float, SKFont,
+  SKPaint)` and `SKTypeface.ContainsGlyph`. About 110 calls, 89 of them in `Majorsilence.Forms.Drawing.Common`
+  (`GraphicsPath` and `Region` keep a path they add to). They still work. `Directory.Build.props` keeps CS0618
+  a warning in the seven projects that call SkiaSharp; moving the calls is done when that exemption is gone.
+  The image overloads need care: the replacement names the sampling, where the old one took it from the paint.
+- **Uno 7.** Uno stays on 6.5.237 and `SkiaSharp.Views.Uno.WinUI` on 3.119.4, which run on SkiaSharp 4.159.0
+  (every member they reference is still there, and `Gallery.Uno` draws). Uno 7.0 renames the desktop runtime
+  packages (`Uno.WinUI.Runtime.Skia.X11` is `Uno.WinUI.Runtime.X11`, and so on), no longer brings SkiaSharp
+  with them (`Uno.WinUI.Composition.Skia` does), and builds an application only from an `Uno.Sdk` project
+  (UNOB0029), so `Gallery.Uno`, `EmbeddingUno` and every application on `Majorsilence.Forms.Uno` have to be
+  converted. The backend itself has one compile error against it (`WindowActivationState` in
+  `UnoWindowHost`). `SkiaSharp.Views.Uno.WinUI` 4.x needs Uno 7, so it moves then.

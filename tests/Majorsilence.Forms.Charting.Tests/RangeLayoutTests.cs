@@ -239,7 +239,10 @@ namespace Majorsilence.Forms.Charting.Tests
 
             foreach (var y in new[] { a.Center.Y, a.Floor }) {
                 Assert.Equal (a.Color.ToArgb (), At ((a.Center.X + b.Center.X) / 2, y).ToArgb ());
-                Assert.Equal (a.Color.ToArgb (), At (a.Center.X, y + 2.5f).ToArgb ());   // thicker than the line
+                // Thicker than the line: two pixels out is past the line and still a whole row inside the marker.
+                // Half a pixel further can be the marker's last row, whose edge is antialiased; SkiaSharp 3 rounded
+                // that row to the full colour under the marker's centre and SkiaSharp 4 does not.
+                Assert.Equal (a.Color.ToArgb (), At (a.Center.X, y + 2f).ToArgb ());
             }
 
             Assert.NotEqual (a.Color.ToArgb (), At ((a.Center.X + b.Center.X) / 2, (a.Center.Y + a.Floor) / 2).ToArgb ());
