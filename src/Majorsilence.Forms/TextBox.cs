@@ -184,6 +184,46 @@ namespace Majorsilence.Forms
             Invalidate ();
         }
 
+        private TouchPan pan_x, pan_y;
+
+        /// <summary>
+        /// Pans the text on a touch drag or flick, whichever ways it overflows. Content follows the
+        /// finger, as in every other scrolling control. A box that asked for no scroll bars pans too: with
+        /// a finger there is no other way to the rest of its text.
+        /// </summary>
+        protected override void OnScrollGesture (ScrollGestureEventArgs e)
+        {
+            base.OnScrollGesture (e);
+
+            if (!Multiline)
+                return;
+
+            // As UpdateScrollBars measures it, in device pixels.
+            var layout = document.GetLayout ();
+            var viewport = PaddedClientRectangle;
+            var overflow_x = WordWrap ? 0 : (int)layout.MeasuredWidth - viewport.Width;
+            var overflow_y = (int)layout.MeasuredHeight - viewport.Height;
+
+            if (!e.Claim (overflow_x > 0, overflow_y > 0))
+                return;
+
+            if (overflow_x > 0)
+                PanTo (HorizontalScrollBar, MathCompat.Clamp (scroll_x - pan_x.Take (e.Delta.X * ScaleFactor.Width), 0, overflow_x), vertical: false);
+            if (overflow_y > 0)
+                PanTo (VerticalScrollBar, MathCompat.Clamp (scroll_y - pan_y.Take (e.Delta.Y * ScaleFactor.Height), 0, overflow_y), vertical: true);
+        }
+
+        // Through the bar when the box has one, so the thumb and the text cannot disagree.
+        private void PanTo (ScrollBar bar, int position, bool vertical)
+        {
+            if (bar.Visible && bar.Enabled)
+                bar.Value = Math.Min (position, bar.EffectiveMaximum);
+            else if (vertical && position != scroll_y)
+                DoScroll (0, position - scroll_y);
+            else if (!vertical && position != scroll_x)
+                DoScroll (position - scroll_x, 0);
+        }
+
         /// <summary>
         /// Raised when the vertical scroll position changes, matching System.Windows.Forms.
         /// TextBoxBase.VScroll (a real event there, distinct from Control.VScroll's unrelated
@@ -542,6 +582,13 @@ namespace Majorsilence.Forms
                 return;
 
             is_highlighting = false;
+
+            // The press became a touch pan. Its position means nothing, and selecting to it would scroll
+            // the box back to the top; drop what the first few pixels of the drag selected.
+            if (WindowBase.IsCancelledPress (e)) {
+                document.SetSelection (selection_anchor, selection_anchor);
+                return;
+            }
 
             document.SetSelection (selection_anchor, GetCharIndexFromPosition (e.Location));
             ScrollToCaret ();

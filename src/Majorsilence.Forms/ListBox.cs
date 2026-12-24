@@ -746,18 +746,40 @@ namespace Majorsilence.Forms
         {
             base.OnScrollGesture (e);
 
-            if (!vscrollbar.Visible)
+            // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
+            if (!e.Claim (hscrollbar.Visible, vscrollbar.Visible))
                 return;
 
-            // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
-            e.Handled = true;
+            if (hscrollbar.Visible && e.Delta.X != 0)
+                PanSideways (e.Delta.X * ScaleFactor.Width);
 
-            if (e.Delta.Y == 0)
+            if (!vscrollbar.Visible || e.Delta.Y == 0)
                 return;
 
             // e.Delta.Y is logical pixels (converted at the WindowBase boundary); scroll in device
             // pixels to line up with ScaledItemHeight and the device-space item rectangles.
             ScrollByDevicePixels (e.Delta.Y * ScaleFactor.Height);
+        }
+
+        private double _panX;   // device pixels dragged sideways and not yet applied
+
+        // The horizontal bar counts device pixels, or whole columns in a MultiColumn list.
+        private void PanSideways (double deltaPx)
+        {
+            var unit = multi_column ? Math.Max (1, ScaledColumnWidth) : 1;
+            _panX -= deltaPx;
+
+            var steps = (int) (_panX / unit);
+            _panX -= steps * (double) unit;
+
+            var target = hscrollbar.Value + steps;
+            var value = Math.Max (hscrollbar.Minimum, Math.Min (target, Math.Max (hscrollbar.Minimum, hscrollbar.EffectiveMaximum)));
+
+            // Dragging on past either end stores nothing up.
+            if (value != target)
+                _panX = 0;
+
+            hscrollbar.Value = value;
         }
 
         // Scrolls by a device-pixel amount, rolling the sub-row offset over into top_index. Matches

@@ -1846,6 +1846,9 @@ namespace Majorsilence.Forms
 
         private void HandlePointerPressedCore (MouseButtons button, int x, int y, Keys keys)
         {
+            left_press_down = button == MouseButtons.Left;
+            pan_took_press = false;
+
             Control.MouseButtons |= button; // the process-wide button state Control.MouseButtons reports (W6.2 sweep)
             int lx = DeviceToLogical (x), ly = DeviceToLogical (y);
 
@@ -1877,6 +1880,14 @@ namespace Majorsilence.Forms
         // through Application.ThreadException when a handler is attached, and propagates otherwise.
         internal void HandlePointerReleased (MouseButtons button, int x, int y, Keys keys)
         {
+            // The press was already ended when the drag became a pan.
+            if (pan_took_press) {
+                pan_took_press = false;
+                return;
+            }
+
+            left_press_down = false;
+
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
             TrackModifierKeys (keys);
             try {
@@ -1977,6 +1988,11 @@ namespace Majorsilence.Forms
         // through Application.ThreadException when a handler is attached, and propagates otherwise.
         internal void HandlePointerMoved (MouseButtons buttons, int x, int y, Keys keys)
         {
+            // The rest of a drag that is panning. A move with no button is a mouse, and is let through:
+            // the release of a contact whose capture was lost may never arrive.
+            if (pan_took_press && buttons != MouseButtons.None)
+                return;
+
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
             TrackModifierKeys (keys);
             try {
@@ -2344,9 +2360,31 @@ namespace Majorsilence.Forms
             _scrollGestureRemainderX -= ldx;
             _scrollGestureRemainderY -= ldy;
 
-            adapter.RaiseScrollGesture (new ScrollGestureEventArgs (
-                DeviceToLogical (x), DeviceToLogical (y), new System.Drawing.Point (ldx, ldy)));
+            var e = new ScrollGestureEventArgs (DeviceToLogical (x), DeviceToLogical (y), new System.Drawing.Point (ldx, ldy));
+            adapter.RaiseScrollGesture (e);
+
+            // The finger's press reached the control under it before the drag was known to be one. Once
+            // something pans with the drag, that press must not also select text or a row, or click.
+            if (e.Handled && left_press_down && DragDropSession.Active is null) {
+                CancelPress ();
+                pan_took_press = true;
+            }
         }
+
+        private bool left_press_down;
+        private bool pan_took_press;
+
+        // No real screen is a million pixels wide.
+        private const int CancelledPressPosition = -1_000_000;
+
+        /// <summary>
+        /// Ends a press that turned out to be a pan: a release far outside every control drops the pressed
+        /// control's capture without hit-testing onto, and so clicking, anything.
+        /// </summary>
+        internal void CancelPress () => HandlePointerReleased (MouseButtons.Left, CancelledPressPosition, CancelledPressPosition, Keys.None);
+
+        /// <summary>Whether a MouseUp came from <see cref="CancelPress"/>. The position has been scaled and made relative to the control.</summary>
+        internal static bool IsCancelledPress (MouseEventArgs e) => e.X < CancelledPressPosition / 10 && e.Y < CancelledPressPosition / 10;
 
         private double DeviceScaleOrOne => Scaling is <= 0 or 1 ? 1 : Scaling;
 

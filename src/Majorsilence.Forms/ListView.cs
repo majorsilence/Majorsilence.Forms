@@ -36,6 +36,12 @@ namespace Majorsilence.Forms
 
             vscrollbar.ValueChanged += (_, _) => {
                 top_index = Math.Max (0, vscrollbar.Value);
+
+                // The wheel, the thumb and code all scroll by whole lines; only a touch drag leaves part
+                // of one scrolled off.
+                if (!panning)
+                    scroll_offset = 0;
+
                 Invalidate ();
             };
 
@@ -44,6 +50,16 @@ namespace Majorsilence.Forms
 
         private readonly VerticalScrollBar vscrollbar;
         private int top_index;
+
+        // How far the top line is pushed up above the item area, in device pixels (0 up to one line):
+        // what lets a touch drag track the finger instead of jumping a line at a time, as in ListBox and
+        // TreeView. Always 0 after any other kind of scroll.
+        private double scroll_offset;
+        private bool panning;
+
+        // The distance from the first line to the top of the item area, in device pixels. Every layout
+        // starts this far above the area.
+        private int ScrolledPixels => top_index * ScaledLineHeight + (int)Math.Round (scroll_offset);
 
         /// <summary>The index of the first item shown, as moved by the scrollbar.</summary>
         internal int TopIndex => top_index;
@@ -82,6 +98,7 @@ namespace Majorsilence.Forms
 
             if (!Scrollable || lines <= visible) {
                 vscrollbar.Visible = false;
+                scroll_offset = 0;
 
                 if (top_index != 0) {
                     top_index = 0;
@@ -104,6 +121,48 @@ namespace Majorsilence.Forms
                 top_index = vscrollbar.EffectiveMaximum;
                 vscrollbar.Value = top_index;
             }
+
+            // Nothing lies below the last page, so it sits flush (rows removed, or a taller list).
+            if (top_index == vscrollbar.EffectiveMaximum)
+                scroll_offset = 0;
+        }
+
+        /// <summary>
+        /// Pans the list on a touch drag or flick. ListView owns its scrollbar rather than deriving from
+        /// <see cref="ScrollableControl"/>, so the scroll gesture is applied here, as in
+        /// <see cref="ListBox"/> and <see cref="TreeView"/>. Content follows the finger: dragging up
+        /// reveals items further down.
+        /// </summary>
+        protected override void OnScrollGesture (ScrollGestureEventArgs e)
+        {
+            base.OnScrollGesture (e);
+
+            // A header being resized or moved keeps its drag.
+            if (!vscrollbar.Visible || resize_column >= 0 || reorder_column >= 0)
+                return;
+
+            // This control scrolls itself; don't also pan a scrollable ancestor (RaiseScrollGesture).
+            e.Handled = true;
+
+            if (e.Delta.Y == 0)
+                return;
+
+            // The delta is logical pixels; items are laid out in device pixels.
+            var line_height = Math.Max (1, ScaledLineHeight);
+            var end = Math.Max (0, vscrollbar.EffectiveMaximum) * (double)line_height;
+            var position = Math.Max (0, Math.Min (top_index * (double)line_height + scroll_offset - e.Delta.Y * ScaleFactor.Height, end));
+            var line = (int)(position / line_height);
+
+            scroll_offset = position - line * (double)line_height;
+
+            panning = true;
+            try {
+                vscrollbar.Value = line;    // sets top_index
+            } finally {
+                panning = false;
+            }
+
+            Invalidate ();
         }
 
         /// <inheritdoc/>
@@ -354,14 +413,14 @@ namespace Majorsilence.Forms
             var item_margin = LogicalToDeviceUnits (6);
 
             var x = bounds.Left;
-            var y = bounds.Top - top_index * (item_height + item_margin);
+            var y = bounds.Top - ScrolledPixels;
 
             foreach (var item in Items) {
                 // A placed item (ListViewItem.Position, with AutoArrange off) sits where it was put and
                 // takes no slot in the flow (W6 mechanisms).
                 if (!AutoArrange && item.PlacedPosition is { } placed) {
                     // Client coordinates, as Position reads them back: the item area's padding is not added.
-                    item.SetBounds (LogicalToDeviceUnits (placed.X), LogicalToDeviceUnits (placed.Y) - top_index * (item_height + item_margin), item_width, item_height);
+                    item.SetBounds (LogicalToDeviceUnits (placed.X), LogicalToDeviceUnits (placed.Y) - ScrolledPixels, item_width, item_height);
                     continue;
                 }
 
@@ -856,10 +915,11 @@ namespace Majorsilence.Forms
 
             var target = Math.Max (0, Math.Min (line, Math.Max (0, LineCount - VisibleLineCount)));
 
-            if (target == top_index)
+            if (target == top_index && scroll_offset == 0)
                 return;
 
             top_index = target;
+            scroll_offset = 0;
 
             if (vscrollbar.Visible)
                 vscrollbar.Value = target;
@@ -1290,7 +1350,9 @@ namespace Majorsilence.Forms
 
             var per_line = Math.Max (1, ItemsPerLine);
             var first = Math.Max (0, Math.Min (Items.Count - 1, top_index * per_line));
-            var last = Math.Max (first, Math.Min (Items.Count - 1, (top_index + VisibleLineCount + 1) * per_line - 1));
+            // A touch drag that stops part way through a line shows part of one more at the bottom.
+            var lines = VisibleLineCount + (scroll_offset > 0 ? 2 : 1);
+            var last = Math.Max (first, Math.Min (Items.Count - 1, (top_index + lines) * per_line - 1));
 
             var unresolved = false;
 
@@ -1331,11 +1393,16 @@ namespace Majorsilence.Forms
             target = Math.Max (0, Math.Min (target, Math.Max (0, LineCount - visible)));
 
             if (target == top_index) {
+                // The top line may be partly scrolled off by a touch drag: bring all of it back.
+                if (line == top_index)
+                    scroll_offset = 0;
+
                 Invalidate ();
                 return;
             }
 
             top_index = target;
+            scroll_offset = 0;
 
             // Through the scrollbar, so the thumb and the view cannot disagree.
             if (vscrollbar.Visible)

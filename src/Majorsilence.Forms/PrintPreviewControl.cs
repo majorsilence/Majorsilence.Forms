@@ -199,6 +199,33 @@ namespace Majorsilence.Forms
             }
         }
 
+        private TouchPan pan_x, pan_y;
+
+        /// <summary>
+        /// Moves a page zoomed past its cell with a touch drag or flick. It stops at the page's edges: a
+        /// flick keeps going, so turning the page there as the wheel does would run through several.
+        /// </summary>
+        protected override void OnScrollGesture (ScrollGestureEventArgs e)
+        {
+            base.OnScrollGesture (e);
+
+            var overhang = Overhang ();
+
+            if (!e.Claim (overhang.Width > 0, overhang.Height > 0))
+                return;
+
+            var current = Clamp (scroll);
+            var next = Clamp (new Point (
+                current.X - pan_x.Take (e.Delta.X * ScaleFactor.Width),
+                current.Y - pan_y.Take (e.Delta.Y * ScaleFactor.Height)));
+
+            if (next == current)
+                return;
+
+            scroll = next;
+            Invalidate ();
+        }
+
         /// <inheritdoc/>
         protected override void OnMouseDown (MouseEventArgs e)
         {
