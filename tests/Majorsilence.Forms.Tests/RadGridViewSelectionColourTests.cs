@@ -74,8 +74,11 @@ namespace Majorsilence.Forms.Tests
             // Setting the colour on DefaultCellStyle instead would outrank the theme palette, and a grid
             // given a named Telerik theme would stop painting its selection in that theme's accent -- which
             // is exactly what the first attempt at this did.
-            Assert.True (grid.DefaultCellStyle.SelectionBackColor.IsEmpty);
-            Assert.True (grid.DefaultCellStyle.SelectionForeColor.IsEmpty);
+            //
+            // What was assigned, that is: the style itself reads as the colour the grid draws (#846).
+            Assert.True (grid.DefaultCellStyle.OwnSelectionBackColor.IsEmpty);
+            Assert.True (grid.DefaultCellStyle.OwnSelectionForeColor.IsEmpty);
+            Assert.Equal (grid.SelectionBackgroundFallback.ToArgb (), grid.DefaultCellStyle.SelectionBackColor.ToArgb ());
 
             form.Dispose ();
         }

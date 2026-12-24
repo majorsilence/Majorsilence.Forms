@@ -194,7 +194,54 @@ namespace Majorsilence.Forms
         /// Stored for WinForms DataGridViewCellStyle compatibility; grid renderers currently apply
         /// their own per-column alignment.
         /// </summary>
-        public DataGridViewContentAlignment Alignment { get; set; } = DataGridViewContentAlignment.NotSet;
+        /// <remarks>On a grid's <see cref="DataGridView.DefaultCellStyle"/>, <see cref="DataGridViewContentAlignment.MiddleLeft"/>
+        /// until one is assigned, as upstream's.</remarks>
+        public DataGridViewContentAlignment Alignment {
+            get => alignment == DataGridViewContentAlignment.NotSet && CellStyleDefaults is { } defaults ? defaults (false).Alignment : alignment;
+            set => alignment = value;
+        }
+
+        private DataGridViewContentAlignment alignment = DataGridViewContentAlignment.NotSet;
+
+        // --- a grid's DefaultCellStyle ---------------------------------------------------------------
+        //
+        // Upstream's DataGridView.DefaultCellStyle never reads as unset: its getter fills in whatever was not assigned
+        // (DataGridView.cs, DefaultCellStyle: Window, the control's ForeColor, Highlight, HighlightText, the control's
+        // Font, MiddleLeft, no wrapping), so `grid.DefaultCellStyle.BackColor` is a colour an application can paint or
+        // compare with. Here an unset value has to stay unset where the grid reads it -- the row background, the hover
+        // and alternating fills and a theme's colours all show through an unset cell colour -- so the grid sets this on
+        // its DefaultCellStyle and only the WinForms-typed getters answer from it, with what the grid draws just then.
+        // The Own* values below are the assigned ones, and are what painting, the style cascade, Clone and the
+        // conversion to DataGridViewCellStyle read (#846).
+        //
+        // The argument asks for the Font as well, which only ToString reads: the style's own font is a typeface.
+        internal Func<bool, DataGridViewCellStyle>? CellStyleDefaults { get; set; }
+
+        internal System.Drawing.Color OwnBackColor => ToColor (BackgroundPaintColor, assigned_back_color);
+
+        internal System.Drawing.Color OwnForeColor => ToColor (ForegroundPaintColor, assigned_fore_color);
+
+        internal System.Drawing.Color OwnSelectionBackColor => selection_back_color;
+
+        internal System.Drawing.Color OwnSelectionForeColor => selection_fore_color;
+
+        internal DataGridViewContentAlignment OwnAlignment => alignment;
+
+        internal DataGridViewTriState OwnWrapMode => wrap_mode;
+
+        /// <summary>
+        /// Describes a grid's <see cref="DataGridView.DefaultCellStyle"/> as upstream's <see cref="DataGridViewCellStyle"/>
+        /// describes itself, with the values the grid draws in place of the unset ones; any other style as its type name.
+        /// </summary>
+        public override string ToString ()
+        {
+            if (CellStyleDefaults is not { } defaults)
+                return base.ToString () ?? nameof (ControlStyle);
+
+            var described = defaults (true);
+            described.ApplyStyle (ToDataGridViewCellStyle ());
+            return described.ToString ();
+        }
 
         // The colour painting uses: the assigned one with a system colour resolved and no name (ToPaintColor).
         internal System.Drawing.Color? BackgroundPaintColor { get => (ScopedTwin ?? this).background_color; set { if (background_color != value) { background_color = value; edit_version++; } } }
@@ -474,8 +521,10 @@ namespace Majorsilence.Forms
              : c;
 
         /// <summary>Gets or sets the background color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
+        /// <remarks>Empty while unset, except on a grid's <see cref="DataGridView.DefaultCellStyle"/>, which answers with the
+        /// colour the grid draws behind its cells. <see cref="BackgroundColor"/> is null while unset on either.</remarks>
         public System.Drawing.Color BackColor {
-            get => ToColor (BackgroundPaintColor, assigned_back_color);
+            get => BackgroundPaintColor is null && CellStyleDefaults is { } defaults ? defaults (false).BackColor : OwnBackColor;
             set {
                 assigned_back_color = value;
                 BackgroundPaintColor = value.IsEmpty ? null : value.ToPaintColor ();
@@ -483,19 +532,35 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>Gets or sets the foreground color as a <see cref="System.Drawing.Color"/>. WinForms compatibility.</summary>
+        /// <remarks>Empty while unset, except on a grid's <see cref="DataGridView.DefaultCellStyle"/>, which answers with the
+        /// colour the grid draws its cells' text in. <see cref="ForegroundColor"/> is null while unset on either.</remarks>
         public System.Drawing.Color ForeColor {
-            get => ToColor (ForegroundPaintColor, assigned_fore_color);
+            get => ForegroundPaintColor is null && CellStyleDefaults is { } defaults ? defaults (false).ForeColor : OwnForeColor;
             set {
                 assigned_fore_color = value;
                 ForegroundPaintColor = value.IsEmpty ? null : value.ToPaintColor ();
             }
         }
 
-        /// <summary>Gets or sets the selection background color. WinForms compatibility stub (stored, not rendered).</summary>
-        public System.Drawing.Color SelectionBackColor { get; set; } = System.Drawing.Color.Empty;
+        /// <summary>Gets or sets the background color of a selected cell when this style is used as a grid cell style.</summary>
+        /// <remarks>Empty while unset, except on a grid's <see cref="DataGridView.DefaultCellStyle"/>, which answers with the
+        /// colour the grid fills a selected row with.</remarks>
+        public System.Drawing.Color SelectionBackColor {
+            get => selection_back_color.IsEmpty && CellStyleDefaults is { } defaults ? defaults (false).SelectionBackColor : selection_back_color;
+            set => selection_back_color = value;
+        }
 
-        /// <summary>Gets or sets the selection foreground color. WinForms compatibility stub (stored, not rendered).</summary>
-        public System.Drawing.Color SelectionForeColor { get; set; } = System.Drawing.Color.Empty;
+        private System.Drawing.Color selection_back_color = System.Drawing.Color.Empty;
+
+        /// <summary>Gets or sets the text color of a selected cell when this style is used as a grid cell style.</summary>
+        /// <remarks>Empty while unset, except on a grid's <see cref="DataGridView.DefaultCellStyle"/>, which answers with the
+        /// colour the grid draws a selected row's text in.</remarks>
+        public System.Drawing.Color SelectionForeColor {
+            get => selection_fore_color.IsEmpty && CellStyleDefaults is { } defaults ? defaults (false).SelectionForeColor : selection_fore_color;
+            set => selection_fore_color = value;
+        }
+
+        private System.Drawing.Color selection_fore_color = System.Drawing.Color.Empty;
 
         /// <summary>
         /// Projects this style onto a <see cref="DataGridViewCellStyle"/>, used when the grid builds a
@@ -505,12 +570,12 @@ namespace Majorsilence.Forms
         /// <see cref="Majorsilence.Forms.Drawing.Font"/>.
         /// </summary>
         internal DataGridViewCellStyle ToDataGridViewCellStyle () => new DataGridViewCellStyle {
-            BackColor = BackColor,
-            ForeColor = ForeColor,
-            SelectionBackColor = SelectionBackColor,
-            SelectionForeColor = SelectionForeColor,
-            Alignment = Alignment,
-            WrapMode = WrapMode,
+            BackColor = OwnBackColor,
+            ForeColor = OwnForeColor,
+            SelectionBackColor = OwnSelectionBackColor,
+            SelectionForeColor = OwnSelectionForeColor,
+            Alignment = OwnAlignment,
+            WrapMode = OwnWrapMode,
             Padding = Padding,
         };
 
@@ -531,12 +596,12 @@ namespace Majorsilence.Forms
         /// the time of the call, which is what a caller mutating a clone expects.
         /// </remarks>
         public ControlStyle Clone () => new ControlStyle () {
-            BackColor = BackColor,
-            ForeColor = ForeColor,
-            SelectionBackColor = SelectionBackColor,
-            SelectionForeColor = SelectionForeColor,
-            Alignment = Alignment,
-            WrapMode = WrapMode,
+            BackColor = OwnBackColor,
+            ForeColor = OwnForeColor,
+            SelectionBackColor = OwnSelectionBackColor,
+            SelectionForeColor = OwnSelectionForeColor,
+            Alignment = OwnAlignment,
+            WrapMode = OwnWrapMode,
             Padding = Padding,
             Font = Font,
             FontSize = FontSize,
@@ -550,7 +615,12 @@ namespace Majorsilence.Forms
         /// </summary>
         /// <remarks>Stored for <see cref="DataGridViewCellStyle"/> compatibility and carried across both
         /// conversions, the same as <see cref="Alignment"/>; the grid renderers apply their own wrapping.</remarks>
-        public DataGridViewTriState WrapMode { get; set; } = DataGridViewTriState.NotSet;
+        public DataGridViewTriState WrapMode {
+            get => wrap_mode == DataGridViewTriState.NotSet && CellStyleDefaults is { } defaults ? defaults (false).WrapMode : wrap_mode;
+            set => wrap_mode = value;
+        }
+
+        private DataGridViewTriState wrap_mode = DataGridViewTriState.NotSet;
 
         /// <summary>
         /// Converts a ControlStyle to a <see cref="DataGridViewCellStyle"/>, so WinForms code that reads a

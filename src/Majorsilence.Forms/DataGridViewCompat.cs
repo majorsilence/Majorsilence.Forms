@@ -293,6 +293,41 @@ namespace Majorsilence.Forms
 
         object ICloneable.Clone () => Clone ();
 
+        /// <summary>Lists the values this style sets, in upstream's form:
+        /// <c>DataGridViewCellStyle { BackColor=Color [Window], Alignment=MiddleLeft }</c>.</summary>
+        // dotnet/winforms DataGridViewCellStyle.ToString: the same members in the same order, unset ones left out.
+        public override string ToString ()
+        {
+            var parts = new List<string> ();
+
+            if (!BackColor.IsEmpty)
+                parts.Add ($"BackColor={BackColor}");
+            if (!ForeColor.IsEmpty)
+                parts.Add ($"ForeColor={ForeColor}");
+            if (!SelectionBackColor.IsEmpty)
+                parts.Add ($"SelectionBackColor={SelectionBackColor}");
+            if (!SelectionForeColor.IsEmpty)
+                parts.Add ($"SelectionForeColor={SelectionForeColor}");
+            if (Font is not null)
+                parts.Add ($"Font={Font}");
+            if (!IsNullValueDefault && NullValue is not null)
+                parts.Add ($"NullValue={NullValue}");
+            if (!IsDataSourceNullValueDefault && DataSourceNullValue is not null)
+                parts.Add ($"DataSourceNullValue={DataSourceNullValue}");
+            if (Format.Length != 0)
+                parts.Add ($"Format={Format}");
+            if (WrapMode != DataGridViewTriState.NotSet)
+                parts.Add ($"WrapMode={WrapMode}");
+            if (Alignment != DataGridViewContentAlignment.NotSet)
+                parts.Add ($"Alignment={Alignment}");
+            if (Padding != Padding.Empty)
+                parts.Add ($"Padding={Padding}");
+            if (Tag is not null)
+                parts.Add ($"Tag={Tag}");
+
+            return parts.Count == 0 ? "DataGridViewCellStyle { }" : "DataGridViewCellStyle { " + string.Join (", ", parts) + " }";
+        }
+
         /// <inheritdoc/>
         public override bool Equals (object? obj)
         {

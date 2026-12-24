@@ -703,8 +703,12 @@ namespace Majorsilence.Forms.Tests
                 style.BackgroundPaintColor = SkiaSharp.SKColors.Red.ToDrawingColor ();
                 Assert.Equal (System.Drawing.Color.Red.ToArgb (), style.BackColor.ToArgb ());
 
+                // Unset again. The grid's DefaultCellStyle then reads as the colour the grid draws, as upstream's does
+                // (#846); the other styles read as Empty.
                 style.BackColor = System.Drawing.Color.Empty;
-                Assert.True (style.BackColor.IsEmpty);
+                Assert.Null (style.BackgroundColor);
+                Assert.True (style.OwnBackColor.IsEmpty);
+                Assert.Equal (ReferenceEquals (style, grid.DefaultCellStyle), !style.BackColor.IsEmpty);
             }
         }
     }

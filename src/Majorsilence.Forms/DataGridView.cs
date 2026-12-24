@@ -119,6 +119,9 @@ namespace Majorsilence.Forms
 
             advanced_column_headers_border_style.Changed += (o, e) => Invalidate ();
             advanced_row_headers_border_style.Changed += (o, e) => Invalidate ();
+
+            default_cell_values = DefaultCellValues;
+            default_cell_style.CellStyleDefaults = default_cell_values;
         }
 
         /// <summary>
@@ -176,6 +179,16 @@ namespace Majorsilence.Forms
 
             edit_control = editor;
             editor.Style.Border.Width = 0;
+
+            // The editor's text in the font the cell's is drawn in (#847). Upstream's editing control takes the cell
+            // style's Font, which there is never unset: DefaultCellStyle.Font is the grid's Font until one is assigned.
+            // Here an unset style font stays unset and painting falls back as it goes (CellFont), so the style handed
+            // to the editor below has a Font only when a column, row or cell set one, and the editor drew the
+            // application's default font: 11px in a cell drawn at 21. Set before the cell and the handlers get the
+            // editor, which may each give it a font of their own.
+            var (cell_font, cell_font_size) = CellFont (Renderers.DataGridViewRenderer.WithInherited (Rows[rowIndex].Cells[columnIndex]));
+            editor.Style.Font = cell_font;
+            editor.Style.FontSize = cell_font_size;
 
             // The CELL seeds its editor (W6 mechanisms): InitializeEditingControl is the override
             // point a custom cell type uses, so it has to be called for the base's seeding to matter.
@@ -1145,19 +1158,73 @@ namespace Majorsilence.Forms
         /// WinForms designer code assigning a DataGridViewCellStyle compiles (via ControlStyle's
         /// implicit conversion from DataGridViewCellStyle).
         /// </summary>
+        /// <remarks>
+        /// As upstream's, it never reads as unset: <see cref="ControlStyle.BackColor"/>, <see cref="ControlStyle.ForeColor"/>,
+        /// <see cref="ControlStyle.SelectionBackColor"/>, <see cref="ControlStyle.SelectionForeColor"/>,
+        /// <see cref="ControlStyle.Alignment"/> and <see cref="ControlStyle.WrapMode"/> answer with what the grid draws its
+        /// cells with until one is assigned -- the colours follow the grid's own, its theme and its selection style.
+        /// Assigning null puts back a style with nothing set.
+        /// </remarks>
+        [System.Diagnostics.CodeAnalysis.AllowNull]
         public ControlStyle DefaultCellStyle {
             get => default_cell_style;
             set {
+                value ??= new ControlStyle (DataGridViewCell.DefaultCellStyleInternal);
+
                 if (EqualityComparer<ControlStyle>.Default.Equals (default_cell_style, value))
                     return;
 
+                // The style being replaced stops answering for this grid; one shared with another grid keeps that grid's.
+                if (default_cell_style.CellStyleDefaults == default_cell_values)
+                    default_cell_style.CellStyleDefaults = null;
+
                 default_cell_style = value;
+                value.CellStyleDefaults = default_cell_values;
                 OnDefaultCellStyleChanged (EventArgs.Empty);
                 Invalidate ();
             }
         }
 
         private ControlStyle default_cell_style = new ControlStyle (DataGridViewCell.DefaultCellStyleInternal);
+        private readonly Func<bool, DataGridViewCellStyle> default_cell_values;
+
+        // What DefaultCellStyle reads as where nothing was assigned (ControlStyle.CellStyleDefaults): the values the
+        // renderer falls back to for a cell no style reaches, resolved now rather than kept, so they follow the theme,
+        // the grid's own colours and its font. Upstream's are constants -- Window, the control's ForeColor, Highlight,
+        // HighlightText -- because there the default style is what paints the cell; here it has to be read off what
+        // does (DataGridViewRenderer.RenderRow and RenderCell).
+        private DataGridViewCellStyle DefaultCellValues (bool withFont)
+        {
+            var palette = ThemePalette;
+            var fore = palette?.Foreground ?? GetEffectiveForegroundColor ();
+
+            var values = new DataGridViewCellStyle {
+                BackColor = palette?.Background ?? GetEffectiveBackgroundColor (),
+                ForeColor = fore,
+                SelectionBackColor = palette?.SelectionBackground ?? SelectionBackgroundFallback,
+                // A selection with no text colour of its own leaves the cell's on the highlight.
+                SelectionForeColor = palette?.SelectionForeground ?? SelectionForegroundFallback ?? fore,
+                Alignment = DataGridViewContentAlignment.MiddleLeft,
+                WrapMode = DataGridViewTriState.False,
+            };
+
+            if (!withFont)
+                return values;
+
+            // The grid's own Font where that is what the cells draw, as upstream's; otherwise the face and size they do
+            // draw, in points as HeaderMeasureFont makes one.
+            if (default_cell_style.Font is null && default_cell_style.FontSize is null && UsesAmbientCellFont ()) {
+                values.Font = Font;
+            } else {
+                var (face, size) = CellFont (null);
+
+                values.Font = new Majorsilence.Forms.Drawing.Font (face.FamilyName, size * 72f / 96f,
+                    (face.IsBold ? Majorsilence.Forms.Drawing.FontStyle.Bold : Majorsilence.Forms.Drawing.FontStyle.Regular)
+                    | (face.IsItalic ? Majorsilence.Forms.Drawing.FontStyle.Italic : Majorsilence.Forms.Drawing.FontStyle.Regular));
+            }
+
+            return values;
+        }
 
         /// <summary>
         /// Gets or sets the default cell style applied to column header cells. Stays
@@ -2880,6 +2947,17 @@ namespace Majorsilence.Forms
                 return (GetEffectiveFont (), GetEffectiveFontSize ());
 
             return (Theme.UIFont, Theme.ItemFontSize);
+        }
+
+        // The font a cell's text is drawn in, given the cell's cascaded style (DataGridViewRenderer.WithInherited):
+        // the style's, else DefaultCellStyle's, else the fallback above. One resolution for painting, measuring,
+        // hit-testing and the editing control, so the four cannot disagree -- the editor did (#847).
+        internal (RenderTypeface Typeface, int Size) CellFont (ControlStyle? cellStyle)
+        {
+            var (ambient_font, ambient_size) = CellFallbackFont ();
+
+            return (cellStyle?.Font ?? DefaultCellStyle.Font ?? ambient_font,
+                cellStyle?.FontSize ?? DefaultCellStyle.FontSize ?? ambient_size);
         }
 
         // The font column headers draw with when ColumnHeadersDefaultCellStyle names none. Upstream's header

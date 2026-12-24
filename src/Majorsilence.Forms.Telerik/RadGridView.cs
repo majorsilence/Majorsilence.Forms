@@ -502,12 +502,12 @@ namespace Majorsilence.Forms.Telerik
         // than the selection. There is no current-row style in the model underneath and no per-row gradient,
         // so a current row takes this same flat fill.
         internal override System.Drawing.Color SelectionBackgroundFallback
-            => DefaultCellStyle.SelectionBackColor.IsEmpty
+            => DefaultCellStyle.OwnSelectionBackColor.IsEmpty
                 ? System.Drawing.Color.FromArgb (0xFF, 0xE7, 0xAE)
                 : base.SelectionBackgroundFallback;
 
         internal override System.Drawing.Color? SelectionForegroundFallback
-            => DefaultCellStyle.SelectionForeColor.IsEmpty
+            => DefaultCellStyle.OwnSelectionForeColor.IsEmpty
                 ? System.Drawing.Color.FromArgb (0, 0, 0)
                 : base.SelectionForegroundFallback;
 

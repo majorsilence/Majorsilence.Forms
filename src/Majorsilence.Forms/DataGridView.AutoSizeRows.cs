@@ -132,9 +132,7 @@ namespace Majorsilence.Forms
         private int PreferredAutoCellHeight (DataGridViewCell cell, DataGridViewColumn column)
         {
             var style = Renderers.DataGridViewRenderer.WithInherited (cell);
-            var (ambient_font, ambient_size) = CellFallbackFont ();
-            var font = style?.Font ?? DefaultCellStyle.Font ?? ambient_font;
-            var font_size = style?.FontSize ?? DefaultCellStyle.FontSize ?? ambient_size;
+            var (font, font_size) = CellFont (style);
             var padding = style?.Padding ?? Padding.Empty;
             var wraps = style?.WrapMode == DataGridViewTriState.True;
 

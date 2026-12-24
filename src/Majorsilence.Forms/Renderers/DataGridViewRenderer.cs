@@ -779,9 +779,7 @@ namespace Majorsilence.Forms.Renderers
                 : in_selection && !is_link && (control.ThemePalette?.SelectionForeground ?? control.SelectionForegroundFallback) is { } selection_fg
                     ? selection_fg
                     : cellStyle?.ForegroundPaintColor ?? control.DefaultCellStyle.ForegroundPaintColor ?? control.ThemePalette?.Foreground ?? control.GetEffectiveForegroundColor ();
-            var (ambient_font, ambient_size) = control.CellFallbackFont ();
-            var font = cellStyle?.Font ?? control.DefaultCellStyle.Font ?? ambient_font;
-            var font_size = cellStyle?.FontSize ?? control.DefaultCellStyle.FontSize ?? ambient_size;
+            var (font, font_size) = control.CellFont (cellStyle);
             var scaled_font = control.LogicalToDeviceUnits (font_size);
 
             if (column is DataGridViewImageColumn image_col) {
