@@ -215,7 +215,21 @@ namespace Majorsilence.Forms
         // conversion to DataGridViewCellStyle read (#846).
         //
         // The argument asks for the Font as well, which only ToString reads: the style's own font is a typeface.
-        internal Func<bool, DataGridViewCellStyle>? CellStyleDefaults { get; set; }
+        //
+        // One style can be the default cell style of several grids. It has one answer to give and gives the grid's it
+        // was given to first, for as long as that grid keeps it; each grid takes away only its own.
+        internal Func<bool, DataGridViewCellStyle>? CellStyleDefaults => cell_style_defaults is { Count: > 0 } all ? all[0] : null;
+
+        private List<Func<bool, DataGridViewCellStyle>>? cell_style_defaults;
+
+        internal void AddCellStyleDefaults (Func<bool, DataGridViewCellStyle> defaults)
+        {
+            cell_style_defaults ??= new List<Func<bool, DataGridViewCellStyle>> (1);
+            if (!cell_style_defaults.Contains (defaults))
+                cell_style_defaults.Add (defaults);
+        }
+
+        internal void RemoveCellStyleDefaults (Func<bool, DataGridViewCellStyle> defaults) => cell_style_defaults?.Remove (defaults);
 
         internal System.Drawing.Color OwnBackColor => ToColor (BackgroundPaintColor, assigned_back_color);
 
