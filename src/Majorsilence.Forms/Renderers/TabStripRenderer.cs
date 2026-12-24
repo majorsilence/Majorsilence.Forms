@@ -20,6 +20,10 @@ namespace Majorsilence.Forms.Renderers
             if (owner?.StripLook is not null)
                 return;
 
+            // Nor over tabs a subclass drew itself in OnPaint.
+            if (owner?.PaintsOwnTabs == true)
+                return;
+
             // Single-row scrolling (W6 mechanisms): tabs are clipped short of the arrow band, and the
             // arrows are drawn over it afterwards.
             var arrow_band = control.LogicalToDeviceUnits (control.ScrollArrowBand);

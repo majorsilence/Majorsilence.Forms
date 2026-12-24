@@ -52,6 +52,12 @@ on:
         required: false
         default: ''
 
+# One run at a time for each pull request and for main: a new push cancels the run before it. That does not apply to a
+# release: a tag's run is never cancelled, and nor is one started by hand, which has a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: write   # needed to create the GitHub Release on tag builds
 

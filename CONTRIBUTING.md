@@ -244,6 +244,7 @@ against, with the reasoning.
   and the `migrator` jobs are required, and branches must be **up to date** before merging. A PR that
   sat while `main` moved shows as `BEHIND` even with every check green — `gh pr update-branch <n>`, or
   merge `main` in, and CI re-runs against the combined tree.
+- **Pushing again cancels** the run for the commit before it, for a pull request and for `main`'s package run.
 - Keep one logical change per commit where the files allow it. Where a change spans documentation that
   other work also touches, it is better to land one honest commit than to split it into an attribution
   that does not survive a rebase.

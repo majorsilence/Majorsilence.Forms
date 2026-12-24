@@ -189,10 +189,10 @@ namespace Majorsilence.Forms.Charting
 
                 // Made smaller to fit: part of a number would be a wrong number.
                 using var large = new Font (Font.FontFamily, Font.Size * 2, FontStyle.Bold, Font.Unit);
-                var needed = g.MeasureString (ValueText, large).Width + Font.Size / 3;
-                using var fitted = needed > width ? new Font (Font.FontFamily, Math.Max (1, Font.Size * 2 * width / needed * 0.98f), FontStyle.Bold, Font.Unit) : null;
                 // Text is drawn a sixth of its height in from its box, which would put large text further in than small.
                 using var whole = StringFormat.GenericTypographic;
+                var needed = g.MeasureString (ValueText, large, PointF.Empty, whole).Width + Font.Size / 3;
+                using var fitted = needed > width ? new Font (Font.FontFamily, Math.Max (1, Font.Size * 2 * width / needed * 0.98f), FontStyle.Bold, Font.Unit) : null;
                 whole.FormatFlags |= StringFormatFlags.NoWrap;
                 whole.LineAlignment = StringAlignment.Center;
                 var inset = Font.SizeInPoints * 96 / 72 / 6;

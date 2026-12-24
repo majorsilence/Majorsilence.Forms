@@ -2,7 +2,8 @@
 
   <!-- Generated copy of Majorsilence.Forms with its namespaces rewritten to System.Windows.Forms (and the
        GDI+-shaped parts to System.Drawing.*), so C# and Visual Basic source written against real WinForms
-       compiles unchanged, Designer files included. Contains no hand-written code: everything under
+       compiles unchanged, Designer files included. The only hand-written code is ShimResources.cs (and the
+       buildTransitive files that put it to use), which has no counterpart in the real project: everything under
        generated/ is produced at build time by tools/CompatSync from the real project, which is never
        modified. This replaces the earlier Roslyn source generator, which emitted subclasses and wrappers,
        could not make Control a wrapper, and cannot serve Visual Basic.
@@ -28,6 +29,8 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <Compile Include="ShimResources.cs" />
+    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
   </ItemGroup>
 
   <ItemGroup>

@@ -47,6 +47,22 @@
       "to": "System.Drawing",
       "drop": true,
       "types": [ "ColorTranslator", "ColorConverter" ]
+    },
+    {
+      // This layer keeps the whole design-time surface in one namespace; upstream spreads it over three.
+      "from": "Majorsilence.Forms.Design",
+      "to": "System.Drawing.Design",
+      "types": [ "UITypeEditor", "UITypeEditorEditStyle", "PaintValueEventArgs", "ToolboxItem" ]
+    },
+    {
+      "from": "Majorsilence.Forms.Design",
+      "to": "System.Windows.Forms.Design",
+      "types": [ "IWindowsFormsEditorService", "ControlDesigner", "ParentControlDesigner", "ScrollableControlDesigner", "SelectionRules", "FolderNameEditor" ]
+    },
+    {
+      "from": "Majorsilence.Forms.Media",
+      "to": "System.Media",
+      "types": [ "SystemSound", "SystemSounds", "SoundPlayer" ]
     }
   ],
 

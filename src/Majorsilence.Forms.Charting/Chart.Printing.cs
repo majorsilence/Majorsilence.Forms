@@ -39,7 +39,7 @@ namespace Majorsilence.Forms.Charting
                 }
 
                 graphics.TranslateTransform (bounds.X, bounds.Y);
-                PaintChart (graphics, ChartLayout.Create (this, bounds.Size, Font, TitleFont (), (text, font) => graphics.MeasureString (text, font)), ChartOverlay.None);
+                PaintChart (graphics, ChartLayout.Create (this, bounds.Size, Font, TitleFont (), (text, font) => MeasureBare (graphics, text, font)), ChartOverlay.None);
             } finally {
                 graphics.Restore (state);
             }

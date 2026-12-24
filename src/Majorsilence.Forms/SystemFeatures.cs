@@ -216,12 +216,12 @@ namespace Majorsilence.Forms.Media
         /// <summary>Plays the sound through the operating system's alert-sound path.</summary>
         /// <remarks>Real as of 2026-08: routed through <see cref="NativeAudio"/> -- Windows' own
         /// SystemSounds, macOS's stock alert set, the freedesktop sound theme on Linux. As of 2026-09 a
-        /// backend that implements <see cref="Backends.IAudioBackend"/> (Android, iOS) is tried first, so
+        /// backend that implements <see cref="Majorsilence.Forms.Backends.IAudioBackend"/> (Android, iOS) is tried first, so
         /// the same five names play there too. Fire-and-forget and never throws; where no path exists at
         /// all it stays silent, as the stub did.</remarks>
         public void Play ()
         {
-            if (Backends.Platform.Backend is Backends.IAudioBackend audio && audio.PlaySystemSound (Name) is not null)
+            if (Majorsilence.Forms.Backends.Platform.Backend is Majorsilence.Forms.Backends.IAudioBackend audio && audio.PlaySystemSound (Name) is not null)
                 return;
 
             NativeAudio.Start (NativeAudio.SystemSoundCommands (Name));
@@ -231,7 +231,7 @@ namespace Majorsilence.Forms.Media
     /// <summary>Plays a .wav file or stream.</summary>
     /// <remarks>
     /// Stands in for <c>System.Media.SoundPlayer</c>, which lives in a Windows-only assembly. Playback is
-    /// real: on Android and iOS a backend implementing <see cref="Backends.IAudioBackend"/> plays it
+    /// real: on Android and iOS a backend implementing <see cref="Majorsilence.Forms.Backends.IAudioBackend"/> plays it
     /// in-process (<see cref="Stop"/> stops the native player, <see cref="PlaySync"/> waits on it,
     /// <see cref="PlayLooping"/> loops it natively); everywhere else it routes through
     /// <see cref="NativeAudio"/>, so the sound plays through the operating system's own utility and the
@@ -390,7 +390,7 @@ namespace Majorsilence.Forms.Media
 
         /// <summary>Plays the sound repeatedly until <see cref="Stop"/> is called.</summary>
         /// <remarks>
-        /// A backend that implements <see cref="Backends.IAudioBackend"/> (Android, iOS) loops natively --
+        /// A backend that implements <see cref="Majorsilence.Forms.Backends.IAudioBackend"/> (Android, iOS) loops natively --
         /// one call, no seam between passes. Where none is available (desktop), looped by respawning the
         /// player as each pass ends instead -- the OS utilities have no loop flag in common -- so there is
         /// a brief seam between iterations there. Alert-style cues loop cleanly either way; gapless music
@@ -404,7 +404,7 @@ namespace Majorsilence.Forms.Media
             if (path is null)
                 return;
 
-            if (Backends.Platform.Backend is Backends.IAudioBackend audio) {
+            if (Majorsilence.Forms.Backends.Platform.Backend is Majorsilence.Forms.Backends.IAudioBackend audio) {
                 var sound = audio.PlayFile (path, loop: true);
                 if (sound is not null) {
                     playing = sound;
@@ -458,7 +458,7 @@ namespace Majorsilence.Forms.Media
             if (path is null)
                 return null;
 
-            if (Backends.Platform.Backend is Backends.IAudioBackend audio) {
+            if (Majorsilence.Forms.Backends.Platform.Backend is Majorsilence.Forms.Backends.IAudioBackend audio) {
                 var sound = audio.PlayFile (path, loop: false);
                 if (sound is not null)
                     return sound;
