@@ -240,8 +240,9 @@ against, with the reasoning.
 - **Commit messages**: an imperative subject line, then a body explaining *why* — what was broken, what
   the user-visible symptom was, and anything a future reader would otherwise have to rediscover. The
   existing history is the reference; messages end with the last line of real content, with no trailers.
-- **`main` is protected** by the "Tests Must Pass" ruleset: the `build` jobs (macOS, Ubuntu, Windows)
-  and the `migrator` jobs are required, and branches must be **up to date** before merging. A PR that
+- **`main` is protected** by the "Tests Must Pass" ruleset: the `build` jobs (Ubuntu, Windows)
+  and the `migrator` jobs are required (macOS does not run on pull requests; start the CI workflow by hand
+  to test it), and branches must be **up to date** before merging. A PR that
   sat while `main` moved shows as `BEHIND` even with every check green — `gh pr update-branch <n>`, or
   merge `main` in, and CI re-runs against the combined tree.
 - Keep one logical change per commit where the files allow it. Where a change spans documentation that

@@ -63,7 +63,9 @@ jobs:
   build:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS only when the workflow is started by hand: its runners queue for so long that they held up
+        # every pull request.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
       fail-fast: false
 
     needs: changes
@@ -527,7 +529,7 @@ jobs:
 
   # Launches the app the `ios` job built in a simulator and fails if it is not still running afterwards.
   # Needs a Mac, so it runs only when the workflow is started by hand (Actions -> CI -> Run workflow), not on
-  # pull requests: macOS runners are the scarcest, and the required `build (macos-latest)` job needs them more.
+  # pull requests: macOS runners are the scarcest.
   ios-smoke:
     needs: ios
     if: github.event_name == 'workflow_dispatch'
