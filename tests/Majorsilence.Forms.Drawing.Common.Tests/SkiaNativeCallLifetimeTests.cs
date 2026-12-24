@@ -43,12 +43,16 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
 
                 weak_font = null;
                 returned = false;
+                glyphs[^1] = 0;
 
+                // Once the native call has returned the font is rightly collectable, and that can happen before
+                // this thread gets to say so in `returned`. The last glyph is the last thing the native call
+                // writes, so while it is still unset the call has not finished.
                 var collector = new Thread (() => {
                     while (!returned) {
                         GC.Collect (0, GCCollectionMode.Forced, blocking: true);
                         GC.WaitForPendingFinalizers ();
-                        if (weak_font is { IsAlive: false } && !returned)
+                        if (weak_font is { IsAlive: false } && Volatile.Read (ref glyphs[^1]) == 0)
                             collected_during_call = true;
                     }
                 });
@@ -60,6 +64,7 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
 
             Assert.False (collected_during_call, "the font was collected while SKFont.GetGlyphs was still in native code");
             Assert.NotEqual (0, glyphs[0]);
+            Assert.NotEqual (0, glyphs[^1]);
         }
 
         // The shape of the call in Topten.RichTextKit.FontFallback.GetFontRuns: the font is a temporary.

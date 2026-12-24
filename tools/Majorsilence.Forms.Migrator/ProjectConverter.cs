@@ -339,13 +339,35 @@ internal static class ProjectConverter
     /// because it is this library's renderer, so any project that also draws with Skia (a charting
     /// suite, say) carries its own pin and that pin is usually older. Raising rather than removing
     /// keeps the project's intent visible.
+    /// <para>
+    /// SkiaSharp's native libraries are packages of their own (<c>SkiaSharp.NativeAssets.Win32</c>, <c>.macOS</c>,
+    /// <c>.Linux</c>, <c>.WebAssembly</c>, ...) and have to be the managed one's version, so every one of them
+    /// takes SkiaSharp's floor. SkiaSharp itself asks for the Win32 and macOS ones at its own version: an older
+    /// pin left on either is NU1605 again.
+    /// </para>
     /// </remarks>
     private static readonly (string Package, string MinimumVersion)[] SharedPackageFloors =
     [
-        ("SkiaSharp", "4.159.0"),
-        ("SkiaSharp.NativeAssets.Linux", "4.159.0"),
+        ("SkiaSharp", SkiaSharpFloor),
         ("HarfBuzzSharp", "8.3.1.1"),
     ];
+
+    private const string SkiaSharpFloor = "4.159.0";
+    private const string SkiaSharpNativeAssetsPrefix = "SkiaSharp.NativeAssets.";
+
+    private static string? SharedPackageFloor(string package)
+    {
+        if (package.StartsWith(SkiaSharpNativeAssetsPrefix, StringComparison.OrdinalIgnoreCase))
+            return SkiaSharpFloor;
+
+        foreach (var (shared, floor) in SharedPackageFloors)
+        {
+            if (string.Equals(package, shared, StringComparison.OrdinalIgnoreCase))
+                return floor;
+        }
+
+        return null;
+    }
 
     private static void AlignSharedPackageVersions(XElement root, ref bool changed)
     {
@@ -356,18 +378,13 @@ internal static class ProjectConverter
             if (include is null || version is null)
                 continue;
 
-            foreach (var (package, floor) in SharedPackageFloors)
+            if (SharedPackageFloor(include) is { } floor
+                && System.Version.TryParse(version.Value, out var pinned)
+                && System.Version.TryParse(floor, out var minimum)
+                && pinned < minimum)
             {
-                if (!string.Equals(include, package, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (System.Version.TryParse(version.Value, out var pinned)
-                    && System.Version.TryParse(floor, out var minimum)
-                    && pinned < minimum)
-                {
-                    version.Value = floor;
-                    changed = true;
-                }
+                version.Value = floor;
+                changed = true;
             }
         }
     }

@@ -1,0 +1,76 @@
+using Majorsilence.Forms.Migrator;
+using Xunit;
+
+namespace Majorsilence.Forms.Migrator.Tests;
+
+// Majorsilence.Forms brings SkiaSharp with it, so a project's own older pin on it is a downgrade (NU1605) and is
+// raised. SkiaSharp's native libraries are packages of their own and have to be the managed one's version: SkiaSharp
+// asks for the Win32 and macOS ones at its own version, so an older pin left on either is NU1605 again.
+public class SharedPackageFloorTests
+{
+    private static string Convert(string references)
+    {
+        var directory = Directory.CreateTempSubdirectory("mf-floor");
+
+        try
+        {
+            var project = $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms></PropertyGroup>
+                  <ItemGroup>
+                {references}
+                  </ItemGroup>
+                </Project>
+                """;
+
+            return ProjectConverter.Convert(project, new MigrationOptions { Input = directory.FullName }, directory.FullName).Xml;
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static string Reference(string package, string version) => $"<PackageReference Include=\"{package}\" Version=\"{version}\" />";
+
+    [Theory]
+    [InlineData("SkiaSharp.NativeAssets.Win32")]
+    [InlineData("SkiaSharp.NativeAssets.macOS")]
+    [InlineData("SkiaSharp.NativeAssets.Linux")]
+    [InlineData("SkiaSharp.NativeAssets.Linux.NoDependencies")]
+    [InlineData("SkiaSharp.NativeAssets.WebAssembly")]
+    public void A_native_library_pinned_with_SkiaSharp_is_raised_with_it(string native)
+    {
+        var xml = Convert(Reference("SkiaSharp", "3.119.4") + Reference(native, "3.119.4"));
+
+        var raised = ReferenceVersion(xml, "SkiaSharp");
+        Assert.NotEqual("3.119.4", raised);
+        Assert.Equal(raised, ReferenceVersion(xml, native));
+    }
+
+    // Majorsilence.Forms brings the newer SkiaSharp whether or not the project names it.
+    [Fact]
+    public void A_native_library_pinned_alone_is_raised_too()
+    {
+        var with_skia = Convert(Reference("SkiaSharp", "3.119.4"));
+        var alone = Convert(Reference("SkiaSharp.NativeAssets.Win32", "3.119.4"));
+
+        Assert.Equal(ReferenceVersion(with_skia, "SkiaSharp"), ReferenceVersion(alone, "SkiaSharp.NativeAssets.Win32"));
+    }
+
+    [Fact]
+    public void A_pin_above_the_floor_is_left()
+    {
+        var xml = Convert(Reference("SkiaSharp", "9.0.0") + Reference("SkiaSharp.NativeAssets.Win32", "9.0.0"));
+
+        Assert.Equal("9.0.0", ReferenceVersion(xml, "SkiaSharp"));
+        Assert.Equal("9.0.0", ReferenceVersion(xml, "SkiaSharp.NativeAssets.Win32"));
+    }
+
+    private static string ReferenceVersion(string xml, string package)
+    {
+        var reference = System.Xml.Linq.XDocument.Parse(xml).Descendants()
+            .Single(e => e.Name.LocalName == "PackageReference" && (string?)e.Attribute("Include") == package);
+        return (string)reference.Attribute("Version")!;
+    }
+}

@@ -733,8 +733,9 @@ and changed nothing else on purpose. One thing is left.
   `DrawBitmap`/`DrawImage` overloads without `SKSamplingOptions`, `DrawText (string, float, float, SKFont,
   SKPaint)` and `SKTypeface.ContainsGlyph`. About 110 calls, 89 of them in `Majorsilence.Forms.Drawing.Common`
   (`GraphicsPath` and `Region` keep a path they add to). They still work, at a price: Skia's path is no longer
-  changed in place, so SkiaSharp 4 gives a path that is added to an `SKPathBuilder` of its own, 88 B a path
-  (`FillPolygon`, `SetClipRegion` and `PathAddString` in `AllocationBaseline.txt` rose by it). Building through
-  one reused builder gets that back. `Directory.Build.props` keeps CS0618
+  changed in place, so SkiaSharp 4 gives a path that is added to an `SKPathBuilder` of its own, 88 B a path.
+  In `AllocationBaseline.txt` `FillPolygon` and `SetClipRegion` rose by exactly that a call; `PathAddString`
+  rose by 136 B (632 B to 768 B), and where its other 48 B go has not been looked into. Building through one
+  reused builder gets the 88 B back. `Directory.Build.props` keeps CS0618
   a warning in the seven projects that call SkiaSharp; moving the calls is done when that exemption is gone.
   The image overloads need care: the replacement names the sampling, where the old one took it from the paint.
