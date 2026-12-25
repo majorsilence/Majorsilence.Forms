@@ -411,8 +411,9 @@ Form show order is `VisibleChanged, Load, Activated, HandleCreated, Shown, Layou
   `MouseDown` reported `Clicks == 2`.
 - **Tests today:** none.
 
-### EVT-17 — `PaintEventArgs.ClipRectangle` is always the whole control; `Invalidate(Rectangle)` does not narrow it — Cat C — P2 — High
-- **Still open (2026-10-06, #344):** narrowing the clip is not safe yet. `Control.Invalidate ()` passes `Bounds` (parent coordinates) as its rectangle, and the library's own `Invalidate (rect)` callers (`ListView`, `MenuBase`, `Ribbon`) pass item bounds in the device units those controls lay out in; clipping a repaint to either would leave stale pixels, at scale 2 especially. Needs those callers audited to client logical units first, then a per-control accumulated damage rectangle and a full repaint whenever the back buffer is recreated. The impact is performance only.
+### EVT-17 — `PaintEventArgs.ClipRectangle` is always the whole control; `Invalidate(Rectangle)` does not narrow it — Cat C — P2 — High — **CLOSED (2026-12-25)**
+
+- **Closed (2026-12-25, #344):** `Invalidate (rect)` accumulates a damage rectangle and the next paint into the back buffer is clipped to it, unless something else dirtied the control or a child has to repaint. The internal callers were already in logical units. Forms still repaint whole. Tests: `InvalidateClipTests`.
 - **Ours:** `Invalidate (Rectangle)` sets a single boolean (`States.IsDirty`) and forwards the
   rectangle only to the window, then raises `Invalidated` with it
   (`src/Majorsilence.Forms/Control.cs:941-951`). The paint pass builds

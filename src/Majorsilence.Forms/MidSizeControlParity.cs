@@ -563,9 +563,6 @@ namespace Majorsilence.Forms
         /// <summary>Gets the type of the loaded document.</summary>
         public string DocumentType => "HTML Document";
 
-        /// <summary>Gets the status text the page has set.</summary>
-        public virtual string StatusText => string.Empty;
-
         /// <summary>Gets the version of the underlying browser engine.</summary>
         /// <remarks>The backends host their platform's web view, which does not report a version
         /// through this seam; zero is reported rather than a number invented to look plausible.</remarks>

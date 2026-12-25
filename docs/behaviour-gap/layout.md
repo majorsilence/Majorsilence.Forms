@@ -221,8 +221,9 @@ framework's base default (`true`), so forwarding it would change behaviour rathe
 - **Test:** hover-simulate over tab 0 with `ShowToolTips = true`; assert the tooltip text.
 - **Tests today:** none
 
-### LAY-17 — `TabPage.UseVisualStyleBackColor` — Cat C — P2 — High
-- **Still open (2026-10-06):** upstream returns `Color.Transparent` from `BackColor` while the flag is set, and paints the themed tab body. There is no themed tab body here: `TabControlRenderer` paints nothing, so the colour the page would show through to is the one it already paints. Making the flag "real" would first need a tab-body colour in the theme (a `TabControl::body` part). Wiring the setter to invalidate alone would change nothing visible.
+### LAY-17 — `TabPage.UseVisualStyleBackColor` — Cat C — P2 — High — **CLOSED (2026-12-25) — already fixed**
+
+- **Closed:** fixed by #516 and #528 (`TabPage.PaintsThemedBody`), which the 2026-10-06 note predates.
 - **Ours:** `public new bool UseVisualStyleBackColor { get; set; }` (`src/Majorsilence.Forms/TabPage.cs:47`) — shadowing auto-property, never consulted when painting.
 - **Upstream:** the setter calls `Invalidate(true)` and the paint path uses it to pick the themed tab background instead of `BackColor` (`src/System.Windows.Forms/System/Windows/Forms/Controls/TabControl/TabPage.cs:318-331`, `:605-611`).
 - **Impact:** Designer files set `UseVisualStyleBackColor = true` on essentially every TabPage. Ours ignores it, so pages paint with the raw `BackColor` and the page background does not match the tab strip — a visible seam on every migrated tabbed form.
@@ -287,8 +288,9 @@ framework's base default (`true`), so forwarding it would change behaviour rathe
 - **Test:** 2-column TLP with `RightToLeft = Yes`; assert the control in column 0 has the larger `Left`.
 - **Tests today:** none
 
-### LAY-24 — `DefaultLayout.LayoutAnchoredControls` skip condition widened — Cat A — P2 — High
-- **Still open (2026-10-06), deliberately:** the widened guard is documented in the code. A fixed-size container can transiently report a zero display rectangle (a themed form's root panel does, mid-construction). Upstream's narrower guard would collapse the anchored children, and our anchor re-capture then makes that collapse permanent. Narrowing it is only safe once `UpdateAnchorInfo` refuses to re-capture from bounds produced against an empty rectangle. Recommend P3.
+### LAY-24 — `DefaultLayout.LayoutAnchoredControls` skip condition widened — Cat A — P2 — High — **CLOSED (2026-12-25)**
+
+- **Closed (2026-12-25, #346):** the guard is upstream's (AutoSize containers only). The anchor pass now keeps the last usable captured parent rectangle when it runs against a degenerate one, so a collapse is never re-captured as the application's choice. Tests: `AnchorZeroSizeContainerTests`.
 - **Ours:** `if ((displayRectangle.Width <= 0) || (displayRectangle.Height <= 0)) return;` — skips the anchored pass for *any* container with a degenerate display rectangle (`src/Majorsilence.Forms/Layout/DockAndAnchorLayout.cs:248`, with a long comment explaining the deliberate widening).
 - **Upstream:** `if (CommonProperties.GetAutoSize(container) && ((displayRectangle.Width == 0) || (displayRectangle.Height == 0))) return;` — only AutoSize containers, and only on an exactly-zero dimension (`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs:349-355`).
 - **Impact:** A non-AutoSize container that is currently zero-sized in one dimension (a collapsed splitter panel, a zero-height row in a TLP, a `Panel` sized by a not-yet-run parent layout) leaves its anchored children at stale bounds where upstream would place them (clamped to zero). Usually self-corrects on the next real layout; the residual risk is one stale frame or a child that never gets re-laid-out because nothing else changes.
@@ -396,8 +398,9 @@ framework's base default (`true`), so forwarding it would change behaviour rathe
 - **Test:** `var b = new Button { AutoSize = true, Text = "A very long caption" }; Assert.True(b.PreferredSize.Width > new Button().Width);`
 - **Tests today:** none
 
-### LAY-35 — `DpiHelper.IsScalingRequired` / `IsScalingRequirementMet` are hard-coded `false` — Cat A — P2 — High
-- **Still open (2026-10-06), not applicable as written:** upstream's branch repairs anchors on child bounds that DPI scaling has pushed past the parent's edge. Here `Bounds` are logical: the device scale never reaches a child's bounds, so the precondition never arises. Driving the flag from the backend scale would apply the repair at scale 2 to layouts nobody scaled. All callers of `LogicalToDeviceUnits(value, devicePixels)` pass `DeviceDpi`, so the `0` path is unused. Recommend reclassifying to P3, or closing as won't-fix.
+### LAY-35 — `DpiHelper.IsScalingRequired` / `IsScalingRequirementMet` are hard-coded `false` — Cat A — P2 — High — **CLOSED (2026-12-25) — not applicable**
+
+- **Closed, not applicable (2026-12-25, #346):** `Bounds` are logical here, so DPI scaling never pushes a child past its parent's edge and the upstream repair has no precondition to repair. Driving the flag from the backend scale would damage correct layouts at 2x. No code change.
 - **Ours:** `private static readonly double deviceDpi = LogicalDpi;` — a readonly field initialised to 96 and never assigned from the real device (`src/Majorsilence.Forms/DpiHelper.cs:10`), so `IsScalingRequired => deviceDpi != LogicalDpi` is a compile-time `false` and `IsScalingRequirementMet` with it (`DpiHelper.cs:16,21`). The only consumers of the flag are the two right/bottom anchor fix-ups in `UpdateAnchorInfo` (`src/Majorsilence.Forms/Layout/DockAndAnchorLayout.cs:643,663`), which are therefore dead code. `LogicalToDeviceUnits(value, 0)` likewise returns `value` unchanged.
 - **Upstream:** `ScaleHelper.IsScalingRequirementMet` reflects the real system DPI and PerMonitorV2 awareness; the same two branches in `DefaultLayout.UpdateAnchorInfo` (`src/System.Windows.Forms/System/Windows/Forms/Layout/DefaultLayout.cs:333,345`) re-derive `Left`/`Top` from the *old* right/bottom anchor so a right-anchored control that has been pushed past the parent's edge by DPI scaling keeps its width.
 - **Impact:** At a non-96 DPI backend scale, right/bottom-anchored controls that overflow the parent are re-anchored from their clipped position and progressively drift/shrink across resizes. The rest of `DpiHelper` silently returns logical units where device units were expected whenever a caller passes `devicePixels == 0`.

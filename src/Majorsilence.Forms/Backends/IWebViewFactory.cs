@@ -62,6 +62,54 @@ namespace Majorsilence.Forms.Backends
         event EventHandler<WebViewMessageEventArgs>? WebMessageReceived;
     }
 
+    /// <summary>
+    /// The browser-style operations of a webview, beyond loading and scripting: seeing a navigation
+    /// before it happens, stopping one, status text and printing. Optional, so that an
+    /// <see cref="IWebViewHandle"/> written without them keeps working; every handle shipped by this
+    /// library's backends implements it. Where an engine has no API for a member, the handle says so
+    /// in its own remarks and does nothing.
+    /// </summary>
+    public interface IWebViewBrowserHandle : IWebViewHandle
+    {
+        /// <summary>
+        /// Raised on the UI thread before the engine follows a navigation, including a link the user
+        /// clicks in the page. Setting <c>Cancel</c> before the handler returns stops it.
+        /// </summary>
+        event EventHandler<WebViewNavigationStartingEventArgs>? NavigationStarting;
+
+        /// <summary>Raised when the engine's status text (usually the hovered link) changes.</summary>
+        event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged;
+
+        /// <summary>Stops the navigation in progress.</summary>
+        void Stop ();
+
+        /// <summary>Prints the current document, without a dialog where the engine can.</summary>
+        void Print ();
+
+        /// <summary>Shows the engine's print dialog for the current document.</summary>
+        void ShowPrintDialog ();
+    }
+
+    /// <summary>Provides data for <see cref="IWebViewBrowserHandle.NavigationStarting"/>.</summary>
+    public class WebViewNavigationStartingEventArgs : System.ComponentModel.CancelEventArgs
+    {
+        /// <summary>Initializes a new instance of <see cref="WebViewNavigationStartingEventArgs"/>.</summary>
+        public WebViewNavigationStartingEventArgs (Uri? url) => Url = url;
+
+        /// <summary>Gets the URL about to be navigated to.</summary>
+        public Uri? Url { get; }
+    }
+
+    /// <summary>Provides data for <see cref="IWebViewBrowserHandle.StatusTextChanged"/>.</summary>
+    public class WebViewStatusTextEventArgs : EventArgs
+    {
+        /// <summary>Initializes a new instance of <see cref="WebViewStatusTextEventArgs"/>.</summary>
+        public WebViewStatusTextEventArgs (string text) => Text = text;
+
+        /// <summary>Gets the new status text; empty when there is none.</summary>
+        public string Text { get; }
+    }
+
     /// <summary>Provides data for <see cref="IWebViewHandle.NavigationCompleted"/>.</summary>
     public class WebViewNavigationCompletedEventArgs : EventArgs
     {

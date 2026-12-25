@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Gtk4
     /// Avalonia handle marshals via <c>Dispatcher.UIThread</c>: a <c>Gtk.Widget</c> must only be touched
     /// from the main thread, and the async JS bridge completes its task on the GLib main loop.
     /// </summary>
-    internal sealed class Gtk4WebViewHandle : IWebViewHandle
+    internal sealed class Gtk4WebViewHandle : IWebViewBrowserHandle
     {
         private const string ScriptMessageHandlerName = "majorsilenceForms";
 
@@ -38,6 +38,8 @@ namespace Majorsilence.Forms.Gtk4
             _webView = global::WebKit.WebView.New ();
             _webView.OnLoadChanged += OnLoadChanged;
             _webView.OnLoadFailed += OnLoadFailed;
+            _webView.OnDecidePolicy += OnDecidePolicy;
+            _webView.OnMouseTargetChanged += OnMouseTargetChanged;
 
             _userContent = _webView.GetUserContentManager ();
             // The page posts to the host with window.webkit.messageHandlers.majorsilenceForms.postMessage(...).
@@ -82,6 +84,40 @@ namespace Majorsilence.Forms.Gtk4
 
         /// <inheritdoc/>
         public event EventHandler<WebViewMessageEventArgs>? WebMessageReceived;
+
+        /// <inheritdoc/>
+        public event EventHandler<WebViewNavigationStartingEventArgs>? NavigationStarting;
+
+        /// <inheritdoc/>
+        public event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged;
+
+        /// <inheritdoc/>
+        public void Stop () => _backend.Invoke (() => _webView.StopLoading ());
+
+        /// <inheritdoc/>
+        public void Print () => _backend.Invoke (() => global::WebKit.PrintOperation.New (_webView).Print ());
+
+        /// <inheritdoc/>
+        public void ShowPrintDialog () => _backend.Invoke (() => { global::WebKit.PrintOperation.New (_webView).RunDialog (null); });
+
+        private bool OnDecidePolicy (global::WebKit.WebView sender, global::WebKit.WebView.DecidePolicySignalArgs args)
+        {
+            if (args.DecisionType != global::WebKit.PolicyDecisionType.NavigationAction
+                || args.Decision is not global::WebKit.NavigationPolicyDecision decision)
+                return false;
+
+            var starting = new WebViewNavigationStartingEventArgs (TryUri (decision.GetNavigationAction ().GetRequest ().GetUri ()));
+            NavigationStarting?.Invoke (this, starting);
+
+            if (!starting.Cancel)
+                return false;   // false = WebKit's default, which follows it
+
+            decision.Ignore ();
+            return true;
+        }
+
+        private void OnMouseTargetChanged (global::WebKit.WebView sender, global::WebKit.WebView.MouseTargetChangedSignalArgs args)
+            => StatusTextChanged?.Invoke (this, new WebViewStatusTextEventArgs (args.HitTestResult.GetLinkUri () ?? string.Empty));
 
         private void OnLoadChanged (global::WebKit.WebView sender, global::WebKit.WebView.LoadChangedSignalArgs args)
         {
@@ -130,6 +166,8 @@ namespace Majorsilence.Forms.Gtk4
             try {
                 _webView.OnLoadChanged -= OnLoadChanged;
                 _webView.OnLoadFailed -= OnLoadFailed;
+                _webView.OnDecidePolicy -= OnDecidePolicy;
+                _webView.OnMouseTargetChanged -= OnMouseTargetChanged;
                 _userContent.OnScriptMessageReceived -= OnScriptMessageReceived;
                 _userContent.UnregisterScriptMessageHandler (ScriptMessageHandlerName, null);
             } catch {

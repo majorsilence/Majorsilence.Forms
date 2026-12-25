@@ -66,6 +66,7 @@
        (NU1701). SkiaHostControl presents through a GDI bitmap directly instead — same technique. -->
   <ItemGroup Condition="'$(_IsWindowsBuild)' == 'true' or '$(TargetFramework)' == 'net48'">
     <ProjectReference Include="..\Majorsilence.Forms\Majorsilence.Forms.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" />
   </ItemGroup>
 
 </Project>

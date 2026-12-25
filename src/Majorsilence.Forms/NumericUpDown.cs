@@ -143,8 +143,12 @@ namespace Majorsilence.Forms
         private decimal increment = 1;
 
         /// <summary>Gets or sets the value by which to increment or decrement the NumericUpDown.</summary>
+        /// <remarks>While a held button has reached one of the <see cref="Accelerations"/>, reading this
+        /// gives that step, as upstream's does.</remarks>
         public decimal Increment {
-            get => increment;
+            get => acceleration_index >= 0 && accelerations is not null && acceleration_index < accelerations.Count
+                ? accelerations[acceleration_index].Increment
+                : increment;
             set {
                 if (value < 0)
                     throw new ArgumentOutOfRangeException (nameof (value), value, "Increment cannot be negative.");
@@ -320,22 +324,6 @@ namespace Majorsilence.Forms
             (style) => style.Border.Width = 1);
 
         /// <inheritdoc/>
-        protected override void OnMouseClick (MouseEventArgs e)
-        {
-            // UpButton/DownButton, not `Value ± 1`: those are the methods that apply Increment, and
-            // the mouse path never called them -- so a control stepping by 0.01 for currency or by 5
-            // for quantities moved by 1 when the user clicked its arrow. Silent data corruption in the
-            // control whose whole job is numeric entry, and invisible to any test that drives
-            // UpButton directly (SMP-31, P0).
-            if (GetIncrementArea ().Contains (e.Location))
-                UpButton ();
-            else if (GetDecrementArea ().Contains (e.Location))
-                DownButton ();
-
-            base.OnMouseClick (e);
-        }
-
-        /// <inheritdoc/>
         protected override void OnMouseMove (MouseEventArgs e)
         {
             var new_inc = GetIncrementArea ().Contains (e.Location);
@@ -410,6 +398,19 @@ namespace Majorsilence.Forms
             // The owner hit-tests in ITS coordinates, so translate before handing the event over.
             private MouseEventArgs ToOwner (MouseEventArgs e)
                 => new MouseEventArgs (e.Button, e.Clicks, e.X + Left, e.Y + Top, e.Delta);
+
+            // The owner steps on the press and repeats until the release (SMP-35).
+            protected override void OnMouseDown (MouseEventArgs e)
+            {
+                owner.OnMouseDown (ToOwner (e));
+                base.OnMouseDown (e);
+            }
+
+            protected override void OnMouseUp (MouseEventArgs e)
+            {
+                owner.OnMouseUp (ToOwner (e));
+                base.OnMouseUp (e);
+            }
 
             protected override void OnMouseClick (MouseEventArgs e)
             {

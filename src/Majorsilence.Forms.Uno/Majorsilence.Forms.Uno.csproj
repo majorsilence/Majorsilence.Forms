@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- IWebViewFactory: the WebView2 handle the Windows hosts use, over Uno's WebView2. -->
+    <Compile Include="..\Majorsilence.Forms.WinForms\WebView2Handle.cs" Link="WebView2Handle.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Uno.WinUI" />
     <PackageReference Include="SkiaSharp.Views.Uno.WinUI" />
   </ItemGroup>

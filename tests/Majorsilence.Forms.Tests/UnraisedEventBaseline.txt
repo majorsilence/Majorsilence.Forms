@@ -59,4 +59,3 @@ Majorsilence.Forms.WebBrowser.EncryptionLevelChanged    -- no browser engine; th
 Majorsilence.Forms.WebBrowser.FileDownload    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.NewWindow    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.ProgressChanged    -- no browser engine; the control is a placeholder
-Majorsilence.Forms.WebBrowser.StatusTextChanged    -- no browser engine; the control is a placeholder

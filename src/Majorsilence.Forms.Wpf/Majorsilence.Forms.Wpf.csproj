@@ -69,6 +69,8 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Compile Include="..\Majorsilence.Forms.WinForms\ShellTrayIcon.cs" Link="ShellTrayIcon.cs" />
+    <!-- IWebViewFactory: one WebView2 handle for both Windows hosts. -->
+    <Compile Include="..\Majorsilence.Forms.WinForms\WebView2Handle.cs" Link="WebView2Handle.cs" />
   </ItemGroup>
 
   <!-- No Skia reference: frames render into the WriteableBitmap through RenderTarget. No SkiaSharp.Views.WPF (its SKElement /
@@ -76,6 +78,7 @@
        SkiaHostControl, to avoid that package's SkiaSharp.Views.Desktop shim collisions). -->
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
 

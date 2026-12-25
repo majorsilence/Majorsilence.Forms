@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Backends
     /// navigation event args expose <c>Request</c> (a <see cref="Uri"/>) rather than <c>Url</c>, which
     /// this handle adapts into the core <see cref="WebViewNavigationCompletedEventArgs"/> shape.
     /// </summary>
-    internal sealed class AvaloniaWebViewHandle : IWebViewHandle
+    internal sealed class AvaloniaWebViewHandle : IWebViewBrowserHandle
     {
         private readonly Avalonia.Controls.NativeWebView _webView;
         private bool _disposed;
@@ -31,6 +31,33 @@ namespace Majorsilence.Forms.Backends
             _webView = new Avalonia.Controls.NativeWebView ();
             _webView.NavigationCompleted += OnNavigationCompleted;
             _webView.WebMessageReceived += OnWebMessageReceived;
+            _webView.NavigationStarted += OnNavigationStarted;
+        }
+
+        /// <inheritdoc/>
+        public event EventHandler<WebViewNavigationStartingEventArgs>? NavigationStarting;
+
+        /// <inheritdoc/>
+        /// <remarks>Never raised: <c>NativeWebView</c> reports no status text.</remarks>
+        public event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged { add { } remove { } }
+
+        /// <inheritdoc/>
+        public void Stop () => Dispatcher.UIThread.Invoke (() => { _webView.Stop (); });
+
+        /// <inheritdoc/>
+        /// <remarks><c>NativeWebView</c> has no silent print, so this shows the dialog.</remarks>
+        public void Print () => ShowPrintDialog ();
+
+        /// <inheritdoc/>
+        public void ShowPrintDialog () => Dispatcher.UIThread.Invoke (() => { _webView.ShowPrintUI (); });
+
+        private void OnNavigationStarted (object? sender, Avalonia.Controls.WebViewNavigationStartingEventArgs e)
+        {
+            var args = new WebViewNavigationStartingEventArgs (e.Request);
+            NavigationStarting?.Invoke (this, args);
+
+            if (args.Cancel)
+                e.Cancel = true;
         }
 
         /// <inheritdoc/>
@@ -81,6 +108,7 @@ namespace Majorsilence.Forms.Backends
 
             _webView.NavigationCompleted -= OnNavigationCompleted;
             _webView.WebMessageReceived -= OnWebMessageReceived;
+            _webView.NavigationStarted -= OnNavigationStarted;
 
             // Avalonia.Controls.NativeWebView doesn't implement IDisposable itself; disposing its owning control (removing
             // it from the visual tree, which WebViewHost.Dispose triggers via NativeControlHost) is what

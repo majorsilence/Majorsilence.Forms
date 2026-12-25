@@ -12,8 +12,7 @@ namespace Majorsilence.Forms
     /// The public API shape matches System.Windows.Forms.WebBrowser for drop-in compatibility, extended
     /// with <see cref="ExecuteScriptAsync"/> and <see cref="WebMessageReceived"/> so callers can drive a
     /// JS/host message bridge (e.g. a page calling <c>window.invokeCSharpAction(...)</c>) without composing
-    /// <see cref="WebViewHost"/> directly. <see cref="InvokeScript(string)"/> stays a stub — see its doc
-    /// comment for why the synchronous WinForms signature can't safely wrap the async engine call.
+    /// <see cref="WebViewHost"/> directly.
     /// </summary>
     public partial class WebBrowser : Control
     {
@@ -34,6 +33,11 @@ namespace Majorsilence.Forms
             if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle) {
                 handle.NavigationCompleted += OnNavigationCompleted;
                 handle.WebMessageReceived += OnWebMessageReceived;
+            }
+
+            if (_host.WebViewHandle is IWebViewBrowserHandle browser) {
+                browser.NavigationStarting += OnEngineNavigationStarting;
+                browser.StatusTextChanged += OnEngineStatusText;
             }
         }
 
@@ -56,6 +60,8 @@ namespace Majorsilence.Forms
             get => _documentText;
             set {
                 _documentText = value ?? string.Empty;
+                // The engine announces this load too; it is not one Navigating is raised for.
+                _ownHtmlLoad = _host.WebViewHandle is IWebViewBrowserHandle;
                 if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle)
                     handle.NavigateToString (_documentText);
             }
@@ -93,23 +99,35 @@ namespace Majorsilence.Forms
         /// </summary>
         public WebBrowserReadyState ReadyState { get; private set; } = WebBrowserReadyState.Complete;
 
-        /// <summary>Gets or sets whether script errors are suppressed. Stub in Majorsilence.Forms.</summary>
+        /// <summary>Gets or sets whether script errors are suppressed. Stored only: none of the engines
+        /// shows a script error dialog, so errors are never surfaced either way.</summary>
         public bool ScriptErrorsSuppressed { get; set; } = true;
 
-        /// <summary>Gets or sets whether scroll bars are visible. Stub in Majorsilence.Forms.</summary>
-        public bool ScrollBarsEnabled { get; set; } = true;
+        private bool _scrollBarsEnabled = true;
+        private bool _contextMenuEnabled = true;
 
-        /// <summary>Gets or sets whether the context menu is allowed. Stub in Majorsilence.Forms.</summary>
-        public bool IsWebBrowserContextMenuEnabled { get; set; } = true;
+        /// <summary>Gets or sets whether scroll bars are visible.</summary>
+        /// <remarks>Applied to the loaded page by script, and again after each navigation.</remarks>
+        public bool ScrollBarsEnabled {
+            get => _scrollBarsEnabled;
+            set { _scrollBarsEnabled = value; ApplyPageSettings (); }
+        }
 
-        /// <summary>Gets or sets whether the keyboard shortcuts for the browser are enabled. Stub in Majorsilence.Forms.</summary>
+        /// <summary>Gets or sets whether the context menu is allowed.</summary>
+        /// <remarks>Applied to the loaded page by script, and again after each navigation.</remarks>
+        public bool IsWebBrowserContextMenuEnabled {
+            get => _contextMenuEnabled;
+            set { _contextMenuEnabled = value; ApplyPageSettings (); }
+        }
+
+        /// <summary>Gets or sets whether the keyboard shortcuts for the browser are enabled. Stored only.</summary>
         public bool WebBrowserShortcutsEnabled { get; set; } = true;
 
         /// <summary>Navigates to the specified URL.</summary>
         /// <remarks>Raises <see cref="Navigating"/> first, as upstream does, and does nothing further
         /// when a handler cancels it -- the standard "open this link in the OS browser instead"
-        /// pattern. Only navigations started from code raise it: the engine seam does not report a
-        /// link the user clicks inside the page before it is followed.</remarks>
+        /// pattern. A link the user clicks inside the page raises it too, when the engine handle is an
+        /// <see cref="IWebViewBrowserHandle"/>.</remarks>
         public void Navigate (string urlString)
         {
             var url = new Uri (urlString, UriKind.RelativeOrAbsolute);
@@ -125,8 +143,12 @@ namespace Majorsilence.Forms
             _url = url;
             ReadyState = WebBrowserReadyState.Loading;
 
-            if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle && _url.IsAbsoluteUri)
+            if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle && _url.IsAbsoluteUri) {
+                if (handle is IWebViewBrowserHandle)
+                    _announced = _url;
+
                 handle.Navigate (_url);
+            }
         }
 
         /// <summary>Navigates to the specified URL.</summary>
@@ -172,31 +194,162 @@ namespace Majorsilence.Forms
         /// <summary>Raises the <see cref="DocumentTitleChanged"/> event.</summary>
         protected virtual void OnDocumentTitleChanged (EventArgs e) => DocumentTitleChanged?.Invoke (this, e);
 
-        /// <summary>Navigates to the home page. Stub in Majorsilence.Forms.</summary>
-        public void GoHome () { }
+        // The URL Navigate() has already raised Navigating for, and whether a DocumentText load is
+        // pending: the engine announces both, and neither may raise the event a second time.
+        private Uri? _announced;
+        private bool _ownHtmlLoad;
 
-        /// <summary>Stops the current navigation. Stub in Majorsilence.Forms.</summary>
-        public void Stop () { }
+        private void OnEngineNavigationStarting (object? sender, WebViewNavigationStartingEventArgs e)
+        {
+            if (_ownHtmlLoad) {
+                _ownHtmlLoad = false;
+                return;
+            }
 
-        /// <summary>Prints the current document. Stub in Majorsilence.Forms.</summary>
-        public void Print () { }
+            if (_announced is not null && _announced == e.Url) {
+                _announced = null;
+                return;
+            }
 
-        /// <summary>Prints the current document with a dialog. Stub in Majorsilence.Forms.</summary>
-        public void ShowPrintDialog () { }
+            var navigating = new WebBrowserNavigatingEventArgs (e.Url, string.Empty);
+            OnNavigating (navigating);
 
-        /// <summary>
-        /// Invokes a script function. Always returns <c>null</c> — intentionally left stubbed even
-        /// though the underlying <see cref="IWebViewHandle.ExecuteScriptAsync"/> can run script: the
-        /// WinForms <c>WebBrowser.InvokeScript</c> signature is synchronous, and there is no safe way to
-        /// wait on the async engine call from here without risking a UI-thread deadlock (sync-over-async
-        /// on the same dispatcher that must pump the webview's own completion). Consumers that need
-        /// scripting should use the Telerik compat controls (which compose <see cref="WebViewHost"/>
-        /// directly and expose the real async surface) rather than this WinForms-shaped control.
-        /// </summary>
-        public object? InvokeScript (string scriptName) => null;
+            if (navigating.Cancel) {
+                e.Cancel = true;
+                _pendingTravel = null;
+                ReadyState = WebBrowserReadyState.Complete;
+                return;
+            }
 
-        /// <summary>Invokes a script function with arguments. Stub in Majorsilence.Forms — returns null (see <see cref="InvokeScript(string)"/>).</summary>
-        public object? InvokeScript (string scriptName, object[] args) => null;
+            ReadyState = WebBrowserReadyState.Loading;
+        }
+
+        private string _statusText = string.Empty;
+
+        /// <summary>Gets the status text, usually the address of the link under the pointer.</summary>
+        /// <remarks>Empty on an engine that reports none (Avalonia's, and Uno's on some targets).</remarks>
+        public virtual string StatusText => _statusText;
+
+        /// <summary>Raises the <see cref="StatusTextChanged"/> event.</summary>
+        protected virtual void OnStatusTextChanged (EventArgs e) => StatusTextChanged?.Invoke (this, e);
+
+        private void OnEngineStatusText (object? sender, WebViewStatusTextEventArgs e)
+        {
+            if (e.Text == _statusText)
+                return;
+
+            _statusText = e.Text;
+            OnStatusTextChanged (EventArgs.Empty);
+        }
+
+        /// <summary>Navigates to the home page.</summary>
+        /// <remarks>The engines have no configured home page, so this is <c>about:blank</c>.</remarks>
+        public void GoHome () => Navigate ("about:blank");
+
+        /// <summary>Stops the current navigation.</summary>
+        public void Stop ()
+        {
+            if (_host.WebViewHandle is not IWebViewBrowserHandle browser)
+                return;
+
+            browser.Stop ();
+            _announced = null;
+            _pendingTravel = null;
+            ReadyState = WebBrowserReadyState.Complete;
+        }
+
+        /// <summary>Prints the current document.</summary>
+        /// <remarks>Some engines can only print through their dialog.</remarks>
+        public void Print () => (_host.WebViewHandle as IWebViewBrowserHandle)?.Print ();
+
+        /// <summary>Prints the current document with a dialog.</summary>
+        public void ShowPrintDialog () => (_host.WebViewHandle as IWebViewBrowserHandle)?.ShowPrintDialog ();
+
+        // ScrollBarsEnabled and IsWebBrowserContextMenuEnabled, done in the page because no engine
+        // offers both as settings. Each call states the current values, so it can turn them back on.
+        private async void ApplyPageSettings ()
+        {
+            if (_host.WebViewHandle is not IWebViewHandle handle)
+                return;
+
+            var script = "(function(){"
+                + "if(!window.__mfMenu){window.__mfMenu=function(e){if(window.__mfNoMenu)e.preventDefault();};"
+                + "document.addEventListener('contextmenu',window.__mfMenu,true);}"
+                + "window.__mfNoMenu=" + (_contextMenuEnabled ? "false" : "true") + ";"
+                + "if(document.documentElement)document.documentElement.style.overflow='" + (_scrollBarsEnabled ? "" : "hidden") + "';"
+                + "})()";
+
+            try {
+                await handle.ExecuteScriptAsync (script);
+            } catch {
+                // A page that will not run script keeps its menu and scroll bars.
+            }
+        }
+
+        /// <summary>How long <see cref="InvokeScript(string)"/> waits for the engine.</summary>
+        internal static TimeSpan ScriptTimeout { get; set; } = TimeSpan.FromSeconds (10);
+
+        /// <summary>Invokes a script function in the page and returns its result.</summary>
+        /// <remarks>Synchronous, as WinForms' is, so the engine's answer is waited for by pumping
+        /// messages (<see cref="Application.DoEvents"/>): other events can run before this returns.
+        /// Strings, booleans and numbers come back as such, an object as its JSON text. Returns null
+        /// with no functional webview, on a script error, or after ten seconds without an answer.
+        /// <see cref="ExecuteScriptAsync"/> avoids the pumping.</remarks>
+        public object? InvokeScript (string scriptName) => InvokeScript (scriptName, []);
+
+        /// <summary>Invokes a script function with arguments and returns its result.</summary>
+        /// <remarks>See <see cref="InvokeScript(string)"/>.</remarks>
+        public object? InvokeScript (string scriptName, object[] args)
+        {
+            if (_host.WebViewHandle is not IWebViewHandle handle || string.IsNullOrEmpty (scriptName))
+                return null;
+
+            var arguments = string.Join (",", (args ?? []).Select (ToScriptLiteral));
+
+            // The marker survives both result styles (see DecodeScriptString), so a returned string
+            // cannot be mistaken for the JSON of a number or a boolean.
+            var task = handle.ExecuteScriptAsync (
+                "'mf:'+JSON.stringify(window[" + ToScriptLiteral (scriptName) + "](" + arguments + "))");
+
+            var waited = System.Diagnostics.Stopwatch.StartNew ();
+
+            while (!task.IsCompleted && waited.Elapsed < ScriptTimeout) {
+                Application.DoEvents ();
+                Thread.Sleep (1);
+            }
+
+            return task.Status == TaskStatus.RanToCompletion ? FromScriptResult (DecodeScriptString (task.Result)) : null;
+        }
+
+        private static string ToScriptLiteral (object? value) => value switch {
+            null => "null",
+            bool b => b ? "true" : "false",
+            byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal =>
+                ((IFormattable)value).ToString (null, System.Globalization.CultureInfo.InvariantCulture),
+            _ => "\"" + System.Text.Json.JsonEncodedText.Encode (Convert.ToString (value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty) + "\""
+        };
+
+        private static object? FromScriptResult (string result)
+        {
+            if (!result.StartsWith ("mf:", StringComparison.Ordinal))
+                return null;
+
+            try {
+                using var json = System.Text.Json.JsonDocument.Parse (result.Substring (3));
+                var root = json.RootElement;
+
+                return root.ValueKind switch {
+                    System.Text.Json.JsonValueKind.String => root.GetString (),
+                    System.Text.Json.JsonValueKind.True => true,
+                    System.Text.Json.JsonValueKind.False => false,
+                    System.Text.Json.JsonValueKind.Number => root.TryGetInt32 (out var i) ? (object)i : root.GetDouble (),
+                    System.Text.Json.JsonValueKind.Null => null,
+                    _ => root.GetRawText ()
+                };
+            } catch (System.Text.Json.JsonException) {
+                return null;
+            }
+        }
 
         /// <summary>
         /// Runs the given script in the webview and returns its result asynchronously. Unlike
@@ -219,7 +372,7 @@ namespace Majorsilence.Forms
         /// <summary>Raised when a navigation has completed, before <see cref="DocumentCompleted"/>.</summary>
         public event EventHandler<WebBrowserNavigatedEventArgs>? Navigated;
 
-        /// <summary>Raised before a navigation started from code; set <c>Cancel</c> to stop it.</summary>
+        /// <summary>Raised before a navigation; set <c>Cancel</c> to stop it.</summary>
         public event EventHandler<WebBrowserNavigatingEventArgs>? Navigating;
 
         /// <summary>Raised when the <see cref="CanGoBack"/> property changes.</summary>
@@ -231,11 +384,8 @@ namespace Majorsilence.Forms
         /// <summary>Raised when the <see cref="DocumentTitle"/> property changes.</summary>
         public event EventHandler? DocumentTitleChanged;
 
-#pragma warning disable CS0067
-        /// <summary>Raised when the StatusText property changes. Never raised: the engine seam reports
-        /// no status text, so <c>StatusText</c> is always empty.</summary>
+        /// <summary>Raised when the <see cref="StatusText"/> property changes.</summary>
         public event EventHandler? StatusTextChanged;
-#pragma warning restore CS0067
 
         // Upstream's order on a completed navigation: Navigated, then DocumentCompleted.
         private void OnNavigationCompleted (object? sender, WebViewNavigationCompletedEventArgs e)
@@ -249,11 +399,16 @@ namespace Majorsilence.Forms
                 RecordHistory (url);
 
             _pendingTravel = null;
+            _announced = null;
+            _ownHtmlLoad = false;
 
             ReadyState = WebBrowserReadyState.Complete;
             OnNavigated (new WebBrowserNavigatedEventArgs (url));
             OnDocumentCompleted (new WebBrowserDocumentCompletedEventArgs (url));
             RefreshDocumentTitle ();
+
+            if (!_scrollBarsEnabled || !_contextMenuEnabled)
+                ApplyPageSettings ();
         }
 
         private void RecordHistory (Uri url)
@@ -327,6 +482,11 @@ namespace Majorsilence.Forms
             if (disposing && _host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle) {
                 handle.NavigationCompleted -= OnNavigationCompleted;
                 handle.WebMessageReceived -= OnWebMessageReceived;
+            }
+
+            if (disposing && _host.WebViewHandle is IWebViewBrowserHandle browser) {
+                browser.NavigationStarting -= OnEngineNavigationStarting;
+                browser.StatusTextChanged -= OnEngineStatusText;
             }
 
             base.Dispose (disposing);

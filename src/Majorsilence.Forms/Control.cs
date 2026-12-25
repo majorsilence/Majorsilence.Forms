@@ -1152,7 +1152,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Marks the entire control as needing to be redrawn.
         /// </summary>
-        public void Invalidate () => Invalidate (Bounds);
+        public void Invalidate () => InvalidateCore (Bounds, damage: null);
 
         /// <summary>Marks the control, and when <paramref name="invalidateChildren"/> is true every
         /// descendant as well, as needing to be redrawn.</summary>
@@ -1168,7 +1168,7 @@ namespace Majorsilence.Forms
                 foreach (var child in Controls.GetAllControls ())
                     child.MarkDirtyDeep ();
 
-            Invalidate (Bounds);
+            Invalidate ();
         }
 
         // Dirties this control and its descendants without raising Invalidated: upstream raises that
@@ -1202,17 +1202,56 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Marks the specified portion of the control as needing to be redrawn.
         /// </summary>
-        /// <param name="rectangle">The portion of the control to be redrawn.</param>
+        /// <param name="rectangle">The portion of the control to be redrawn, in client coordinates;
+        /// empty means all of it.</param>
+        /// <remarks>The next paint is clipped to the union of the portions invalidated since the last
+        /// one, so <see cref="PaintEventArgs.ClipRectangle"/> reports it, as upstream's update region
+        /// does (EVT-17). The whole control is painted instead when anything else has dirtied it, or a
+        /// child has to repaint.</remarks>
         public void Invalidate (Rectangle rectangle)
+            => InvalidateCore (rectangle, rectangle.Width > 0 && rectangle.Height > 0 ? rectangle : null);
+
+        // What the back buffer is missing: all of it while buffer_stale, else just damage. Only a paint
+        // INTO the buffer resets these, so painting elsewhere (DrawToBitmap) cannot leave it believed
+        // current when it is not.
+        private bool buffer_stale = true;
+        private Rectangle damage;
+
+        private void InvalidateCore (Rectangle reported, Rectangle? damage)
         {
             if (!Created)
                 return;
 
-            SetState (States.IsDirty, true);
+            // Past SetState, which takes any other caller to mean the whole control.
+            _state |= States.IsDirty;
 
-            FindWindow ()?.Invalidate (rectangle);
+            if (damage is { } part)
+                this.damage = this.damage.IsEmpty ? part : Rectangle.Union (this.damage, part);
+            else
+                buffer_stale = true;
 
-            OnInvalidated (new InvalidateEventArgs (rectangle));
+            FindWindow ()?.Invalidate (reported);
+
+            OnInvalidated (new InvalidateEventArgs (reported));
+        }
+
+        // A paint into the back buffer, clipped to the damaged part when that is all it needs.
+        private void PaintIntoBackBuffer (PaintEventArgs e)
+        {
+            if (!buffer_stale && !damage.IsEmpty && !Controls.AnyNeedsPaint ()) {
+                // Outwards to whole pixels, so a fractional scale leaves no edge behind.
+                var scale = (float)Scaling;
+                e.Render.ClipRectLTRB (
+                    (float)Math.Floor (damage.Left * scale), (float)Math.Floor (damage.Top * scale),
+                    (float)Math.Ceiling (damage.Right * scale), (float)Math.Ceiling (damage.Bottom * scale));
+            }
+
+            // Reset before painting, as RaisePaint does the dirty flag: a paint handler may invalidate.
+            buffer_stale = false;
+            damage = Rectangle.Empty;
+
+            RaisePaintBackground (e);
+            RaisePaint (e);
         }
 
         /// <summary>
@@ -1925,8 +1964,7 @@ namespace Majorsilence.Forms
                     using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
                         var args = new PaintEventArgs (info, paint.Render, Scaling);
 
-                        control.RaisePaintBackground (args);
-                        control.RaisePaint (args);
+                        control.PaintIntoBackBuffer (args);
                     }
                 }
 
@@ -3323,6 +3361,9 @@ namespace Majorsilence.Forms
         private protected void SetState (States flag, bool value)
         {
             _state = value ? _state | flag : _state & ~flag;
+
+            if (value && (flag & States.IsDirty) != 0)
+                buffer_stale = true;
         }
 
         private protected void SetExtendedState (ExtendedStates flag, bool value)

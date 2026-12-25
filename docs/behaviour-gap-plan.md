@@ -6132,3 +6132,13 @@ real `System.Drawing` on Windows 11.
   the old width and is updated. A wrapping measurement clamped by the layout *height* is not done.
 - **GFX-46 (`DialogFont`):** Tahoma 8pt on Windows, as upstream; the other seven stay Segoe UI 9pt, which is
   what upstream returns for them.
+
+### 2026-12-25 — the last seven open findings (#344, #345, #346, #349)
+
+- **SMP-35.** a held arrow steps on the press, waits 500 ms and repeats at an interval shrinking to 70% each tick, and `Accelerations` set the step by hold time, as upstream's `UpDownButtons` and `SetNextAcceleration` do. The step moved from the click to the mouse-down. Tests: `NumericUpDownRepeatTests`.
+- **SMP-57.** the optional `IWebViewBrowserHandle` adds navigation-starting (so `Navigating` fires, and can cancel, for a link clicked in the page), status text, `Stop`, `Print` and `ShowPrintDialog`. `GoHome` is `about:blank`; the context menu and scroll bar switches are applied in the page; `InvokeScript` waits for the engine by pumping messages. WinForms, WPF and Uno gained `IWebViewFactory` (only Avalonia and GTK 4 had it). `ScriptErrorsSuppressed` and `WebBrowserShortcutsEnabled` stay stored, as do `AllowNavigation` and `AllowWebBrowserDrop`. Tests use a fake engine (`WebBrowserEngineGapTests`); the WebView2 and Uno handles are compiled but not yet run against an engine.
+- **LAY-17.** fixed by #516 and #528 (`TabPage.PaintsThemedBody`), which the 2026-10-06 note predates.
+- **LAY-24.** the guard is upstream's (AutoSize containers only). The anchor pass now keeps the last usable captured parent rectangle when it runs against a degenerate one, so a collapse is never re-captured as the application's choice. Tests: `AnchorZeroSizeContainerTests`.
+- **LAY-35.** `Bounds` are logical here, so DPI scaling never pushes a child past its parent's edge and the upstream repair has no precondition to repair. Driving the flag from the backend scale would damage correct layouts at 2x. No code change.
+- **FRM-38.** `TransparencyKey` is honoured through the optional `ITransparencyKeyBackend`: natively by the WinForms host; by a see-through window with the key pixels cleared on Avalonia, GTK 4 and WPF (WPF only without system decorations, set before the first show). Uno and the single-view hosts have no see-through window and paint the colour. Tests: `TransparencyKeyTests`.
+- **EVT-17.** `Invalidate (rect)` accumulates a damage rectangle and the next paint into the back buffer is clipped to it, unless something else dirtied the control or a child has to repaint. The internal callers were already in logical units. Forms still repaint whole. Tests: `InvalidateClipTests`.
