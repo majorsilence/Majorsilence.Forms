@@ -28,6 +28,47 @@ namespace Majorsilence.Forms
         /// <summary>Gets or sets whether an ellipsis is shown when the text overflows.</summary>
         public virtual bool AutoEllipsis { get; set; }
 
+        // The Space or Enter this control saw go down. A release activates it only after its own press, as
+        // upstream's ButtonBase requires (FlagMouseDown): a dialog opened by a key-down -- a MessageBox
+        // from CellEndEdit on Enter -- receives that key's release, and clicked itself closed (#863).
+        // One flag a key: with both held, neither press may replace the other.
+        private bool space_pressed, enter_pressed;
+
+        /// <inheritdoc/>
+        protected override void OnKeyDown (KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space)
+                space_pressed = true;
+            else if (e.KeyCode == Keys.Enter)
+                enter_pressed = true;
+
+            base.OnKeyDown (e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLostFocus (EventArgs e)
+        {
+            ForgetKeyPresses ();
+            base.OnLostFocus (e);
+        }
+
+        // Also called when the window is deactivated, which takes the release elsewhere without moving
+        // focus off this control.
+        internal void ForgetKeyPresses () => space_pressed = enter_pressed = false;
+
+        // Whether a release of this key completes a press made here; the press is used up by it.
+        private protected bool CompletesKeyPress (Keys key)
+        {
+            var completes = (key == Keys.Space && space_pressed) || (key == Keys.Enter && enter_pressed);
+
+            if (key == Keys.Space)
+                space_pressed = false;
+            else if (key == Keys.Enter)
+                enter_pressed = false;
+
+            return completes;
+        }
+
         // The same bearing allowance Label makes: GDI text carries roughly two pixels of side bearing
         // that the renderer reproduces, and a preferred width that does not leave room for it clips the
         // caption's last glyph.

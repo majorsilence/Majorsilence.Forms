@@ -28,7 +28,10 @@ public class TelerikToggleSwitchPageViewElementMembersTests
     }
 
     private static void Space (RadToggleSwitch toggle)
-        => toggle.RaiseKeyUp (new KeyEventArgs (Keys.Space));
+    {
+        toggle.RaiseKeyDown (new KeyEventArgs (Keys.Space));
+        toggle.RaiseKeyUp (new KeyEventArgs (Keys.Space));
+    }
 
     [Fact]
     public void A_read_only_switch_ignores_the_mouse_and_keyboard_but_not_code ()
