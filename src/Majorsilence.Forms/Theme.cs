@@ -40,6 +40,7 @@ namespace Majorsilence.Forms
         {
             CachingFontMapper.Install ();
             CachingCharacterMatcher.Install ();
+            Majorsilence.Forms.Drawing.Graphics.DefaultFontSize = () => FontSize;
 
             SetBuiltInTheme (BuiltInTheme.Default);
         }

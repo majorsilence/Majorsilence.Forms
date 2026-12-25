@@ -155,7 +155,8 @@ namespace Majorsilence.Forms
                 || flags.HasFlag (TextFormatFlags.PathEllipsis);
 
             if ((wraps || ellipsis) && !flags.HasFlag (TextFormatFlags.PrefixOnly)) {
-                g.DrawTextBlock (display, font, foreColor, bounds, BlockAlignment (flags),
+                var (blockHorizontal, blockVertical) = TextMeasurer.RenderAlignment (BlockAlignment (flags));
+                g.DrawTextBlock (display, font, foreColor, bounds, blockHorizontal, blockVertical,
                     maxLines: wraps ? null : 1, ellipsis: ellipsis);
 
                 if (mnemonic >= 0 && mnemonic < display.Length)
@@ -200,38 +201,9 @@ namespace Majorsilence.Forms
                 $"or by implementing {nameof (Majorsilence.Forms.Drawing.IGraphicsDeviceContext)}, as there is no HDC behind a Skia canvas.");
         }
 
-        private const string Ellipsis = "...";
 
-        /// <summary>
-        /// Shortens <paramref name="text"/> the way <c>DT_PATH_ELLIPSIS</c> does: characters are removed
-        /// from the middle and replaced with an ellipsis, keeping as much as possible of what follows the
-        /// last path separator. Returns the same instance when it already fits.
-        /// </summary>
         internal static string PathEllipsize (Graphics g, string text, Majorsilence.Forms.Drawing.Font font, int width)
-        {
-            if (width <= 0 || g.MeasureRun (text, font).Width <= width)
-                return text;
-
-            var separator = Math.Max (text.LastIndexOf ('\\'), text.LastIndexOf ('/'));
-            if (separator <= 0)
-                return text;    // nothing to keep but the whole: end truncation handles it
-
-            // Longest head that fits, by binary search over its length.
-            int low = 0, high = separator;
-            while (low < high) {
-                var mid = (low + high + 1) / 2;
-                if (g.MeasureRun (Shortened (text, mid, separator), font).Width <= width)
-                    low = mid;
-                else
-                    high = mid - 1;
-            }
-
-            return Shortened (text, low, separator);
-        }
-
-        // The first headLength characters, the ellipsis, then everything from the separator on.
-        private static string Shortened (string text, int headLength, int separator)
-            => text.Remove (headLength, separator - headLength).Insert (headLength, Ellipsis);
+            => g.PathEllipsize (text, font, width);
 
         /// <summary>
         /// Applies the flags' hotkey-prefix handling, returning the text to draw and the index within it of

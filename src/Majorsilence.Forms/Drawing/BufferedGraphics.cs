@@ -14,6 +14,11 @@ namespace Majorsilence.Forms.Drawing
     /// </summary>
     public sealed partial class BufferedGraphics : IDisposable
     {
+        /// <summary>Not supported: there is no Win32 device context to write to.</summary>
+        public void Render (IntPtr targetDC)
+            => throw new PlatformNotSupportedException (
+                "BufferedGraphics.Render(IntPtr) writes to a Win32 device context. Use Render(Graphics) or Render() instead.");
+
         private readonly Bitmap buffer;
         private readonly Majorsilence.Forms.Drawing.Graphics? target;
         private bool disposed;

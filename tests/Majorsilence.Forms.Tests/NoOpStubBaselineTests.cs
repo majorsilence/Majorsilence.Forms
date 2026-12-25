@@ -28,7 +28,13 @@ public class NoOpStubBaselineTests
     [Fact]
     public void NoNewEmptyBodiedPublicVoidMethods ()
     {
-        var actual = ScanEmptyBodiedPublicVoidMethods (typeof (Control).Assembly.Location);
+        // Graphics lives in Drawing.Common, and stays pinned here with the rest of the surface it came from.
+        var graphics_stubs = ScanEmptyBodiedPublicVoidMethods (typeof (Majorsilence.Forms.Drawing.Graphics).Assembly.Location)
+            .Where (name => name.StartsWith ("Majorsilence.Forms.Drawing.Graphics.", StringComparison.Ordinal));
+        var actual = ScanEmptyBodiedPublicVoidMethods (typeof (Control).Assembly.Location)
+            .Concat (graphics_stubs)
+            .OrderBy (name => name, StringComparer.Ordinal)
+            .ToList ();
         var baselinePath = LocateBaseline ();
 
         if (Environment.GetEnvironmentVariable ("MAJORSILENCE_WRITE_STUB_BASELINE") == "1") {
