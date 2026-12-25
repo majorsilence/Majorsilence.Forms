@@ -62,12 +62,15 @@ public class CentralPackageManagementTests : IDisposable
         Assert.Contains ("<PackageVersion Include=\"Majorsilence.Forms.Avalonia\" Version=\"0.3.0\" />", updated);
     }
 
-    [Fact]
-    public void RaiseVersions_raises_only_pins_below_the_floor ()
+    [Theory]
+    [InlineData ("\n")]
+    [InlineData ("\r\n")]
+    public void RaiseVersions_raises_only_pins_below_the_floor (string newline)
     {
         var xml = "<Project>\n  <!-- kept -->\n  <ItemGroup>\n    <PackageVersion Include=\"SkiaSharp\" Version=\"3.119.4\" />\n" +
             "    <PackageVersion Include=\"SkiaSharp.NativeAssets.Win32\" Version=\"9.0.0\" />\n" +
             "    <PackageVersion Include=\"Other\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>";
+        xml = xml.Replace ("\n", newline);
 
         var (updated, changed) = CentralPackageManagement.RaiseVersions (xml, ProjectConverter.SharedPackageFloor);
 

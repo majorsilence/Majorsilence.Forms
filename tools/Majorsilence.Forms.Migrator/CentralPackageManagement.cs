@@ -98,6 +98,11 @@ internal static class CentralPackageManagement
             }
         }
 
-        return changed ? (doc.ToString(SaveOptions.DisableFormatting), true) : (propsXml, false);
+        if (!changed)
+            return (propsXml, false);
+
+        // Parsing folds CRLF to LF and writing uses the platform's own: put back what the file had.
+        var newline = propsXml.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        return (doc.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings(newline), true);
     }
 }
