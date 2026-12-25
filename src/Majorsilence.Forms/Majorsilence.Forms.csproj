@@ -149,6 +149,9 @@
     <InternalsVisibleTo Include="Majorsilence.Forms.Headless" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Terminal" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Uno" />
+    <!-- The Wayland backend and its tests live in the Majorsilence.Wayland repository. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Wayland" />
+    <InternalsVisibleTo Include="Majorsilence.Forms.Wayland.Tests" />
     <InternalsVisibleTo Include="Majorsilence.Forms.WinForms" />
     <InternalsVisibleTo Include="Majorsilence.Forms.WebDriver" />
     <InternalsVisibleTo Include="Majorsilence.Forms.WindowsUIAutomation" />
