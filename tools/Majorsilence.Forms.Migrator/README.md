@@ -38,7 +38,8 @@ dotnet run --project tools/Majorsilence.Forms.Migrator -- <input> [options]
 - **Honours Central Package Management.** When a `Directory.Packages.props` governs the project (found by
   walking up from the project) and central management is on, the added `PackageReference`s omit their
   `Version` and the versions are pinned in that `Directory.Packages.props` via `<PackageVersion>` entries
-  instead (existing entries are left untouched). With `--output` the props file is mirrored into the
+  instead. Existing entries are left as they are, except a SkiaSharp or HarfBuzzSharp pin below what
+  Majorsilence.Forms needs, which is raised so restore does not fail with NU1605. With `--output` the props file is mirrored into the
   output tree; a repo-wide props file above the migrated tree is flagged for manual editing instead.
 - Skips legacy non-SDK projects and malformed XML with a warning (never throws).
 

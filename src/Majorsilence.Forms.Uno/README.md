@@ -14,7 +14,7 @@ dotnet add package Majorsilence.Forms
 dotnet add package Majorsilence.Forms.Uno
 ```
 
-Built against `Uno.WinUI` + `SkiaSharp.Views.Uno.WinUI`. Targets `net10.0`.
+Built against `Uno.WinUI` 7 + `SkiaSharp.Views.Uno.WinUI` 4. Targets `net10.0`.
 
 ## Usage
 
@@ -29,7 +29,9 @@ Majorsilence.Forms.Backends.Platform.Backend = new UnoPlatformBackend ();
 ```
 
 The [`Gallery.Uno` sample](https://github.com/majorsilence/Majorsilence.Forms/tree/main/samples/Gallery.Uno)
-is a complete, working head — start from it rather than wiring one by hand.
+is a complete, working head — start from it rather than wiring one by hand. Since Uno 7 an application
+is built only from an `Uno.Sdk` project, as that sample is; set its `SkiaSharpVersion` to the `SkiaSharp`
+version Majorsilence.Forms brings, so the native library the SDK adds matches the managed one.
 
 Majorsilence.Forms content can also be embedded *inside* an existing Uno app's visual tree instead of
 owning the window. See [Platform backends](https://github.com/majorsilence/Majorsilence.Forms/blob/main/docs/backends.md).

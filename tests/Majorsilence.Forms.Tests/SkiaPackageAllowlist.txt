@@ -3,17 +3,12 @@
 # The epic shrinks this to Majorsilence.Forms.Drawing.Common plus documented exceptions; give an
 # exception a trailing "-- reason" note, which regeneration keeps.
 # Regenerate with MAJORSILENCE_WRITE_SKIA_BASELINE=1.
-samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.MacOS    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
-samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.Win32    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
-samples/EmbeddingUno/EmbeddingUno.csproj: Uno.WinUI.Runtime.Skia.X11    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
-samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.MacOS    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
-samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.Win32    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
-samples/Gallery.Uno/Gallery.Uno.csproj: Uno.WinUI.Runtime.Skia.X11    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: SkiaSharp.Views.Uno.WinUI    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.MacOS    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.Win32    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.X11    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: Avalonia.Skia    -- the single-view host (Android, iOS, browser) hands Avalonias compositor an SKPicture; a pixel blit would copy every mobile frame
+src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: SkiaSharp.NativeAssets.WebAssembly    -- no drawing: Avalonia.Skia brings the 3.119.4 browser native library, and this holds it at the managed SkiaSharp's version
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp.NativeAssets.Linux
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: Topten.RichTextKit

@@ -250,7 +250,7 @@ namespace Majorsilence.Forms.Uno
                 return;
 
             try {
-                var hostType = Type.GetType ("Uno.UI.Runtime.Skia.MacOS.MacOSWindowHost, Uno.UI.Runtime.Skia.MacOS");
+                var hostType = Type.GetType ("Uno.UI.Runtime.MacOS.MacOSWindowHost, Uno.UI.Runtime.MacOS");
                 if (hostType is null)
                     return;   // not the macOS head
 

@@ -62,6 +62,37 @@ public class CentralPackageManagementTests : IDisposable
         Assert.Contains ("<PackageVersion Include=\"Majorsilence.Forms.Avalonia\" Version=\"0.3.0\" />", updated);
     }
 
+    [Theory]
+    [InlineData ("\n")]
+    [InlineData ("\r\n")]
+    public void RaiseVersions_raises_only_pins_below_the_floor (string newline)
+    {
+        var xml = "<Project>\n  <!-- kept -->\n  <ItemGroup>\n    <PackageVersion Include=\"SkiaSharp\" Version=\"3.119.4\" />\n" +
+            "    <PackageVersion Include=\"SkiaSharp.NativeAssets.Win32\" Version=\"9.0.0\" />\n" +
+            "    <PackageVersion Include=\"Other\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>";
+        xml = xml.Replace ("\n", newline);
+
+        var (updated, raised) = CentralPackageManagement.RaiseVersions (xml, ProjectConverter.SharedPackageFloor);
+
+        Assert.Equal (new[] { "SkiaSharp" }, raised);
+        Assert.Equal (xml.Replace ("3.119.4", ProjectConverter.SharedPackageFloor ("SkiaSharp")), updated);
+    }
+
+    [Fact]
+    public void A_central_SkiaSharp_pin_below_the_floor_is_raised_by_a_run ()
+    {
+        var props = Path.Combine (_dir, "Directory.Packages.props");
+        File.WriteAllText (props, "<Project><ItemGroup><PackageVersion Include=\"SkiaSharp\" Version=\"3.119.4\" /></ItemGroup></Project>");
+        File.WriteAllText (Path.Combine (_dir, "App.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0-windows</TargetFramework>" +
+            "<UseWindowsForms>true</UseWindowsForms></PropertyGroup><ItemGroup><PackageReference Include=\"SkiaSharp\" /></ItemGroup></Project>");
+
+        new Migrator (new MigrationOptions { Input = _dir, NoBackup = true, NoReport = true }).Run ();
+
+        var floor = ProjectConverter.SharedPackageFloor ("SkiaSharp");
+        Assert.Contains ($"Include=\"SkiaSharp\" Version=\"{floor}\"", File.ReadAllText (props));
+    }
+
     [Fact]
     public void EnsureVersions_leaves_existing_entries_untouched ()
     {

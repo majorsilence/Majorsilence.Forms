@@ -722,3 +722,20 @@ Left over from the same work:
   view's logical pixels, `PointToScreen` is whatever the Avalonia platform's `TopLevel.PointToScreen`
   returns, and `ScreenBounds` scales the size by the render scaling -- equal only at a device pixel
   ratio of 1, which is all the headless-Chrome check covers. Measure on a HiDPI browser and on Android.
+
+## SkiaSharp 4: what the upgrade left (2026-12-24)
+
+The move from SkiaSharp 3.119.4 to 4.159.0 fixed #813 (a native font freed while its own native call ran)
+and changed nothing else on purpose. One thing is left.
+
+- **The obsolete calls.** SkiaSharp 4 marks obsolete the methods that build an `SKPath` in place
+  (`MoveTo`, `LineTo`, `AddRect`, `Close`, ...: `SKPathBuilder` replaces them), the `SKCanvas`
+  `DrawBitmap`/`DrawImage` overloads without `SKSamplingOptions`, `DrawText (string, float, float, SKFont,
+  SKPaint)` and `SKTypeface.ContainsGlyph`. About 110 calls, 89 of them in `Majorsilence.Forms.Drawing.Common`
+  (`GraphicsPath` and `Region` keep a path they add to). They still work, at a price: Skia's path is no longer
+  changed in place, so SkiaSharp 4 gives a path that is added to an `SKPathBuilder` of its own, 88 B a path.
+  In `AllocationBaseline.txt` `FillPolygon` and `SetClipRegion` rose by exactly that a call; `PathAddString`
+  rose by 136 B (632 B to 768 B), and where its other 48 B go has not been looked into. Building through one
+  reused builder gets the 88 B back. `Directory.Build.props` keeps CS0618
+  a warning in the seven projects that call SkiaSharp; moving the calls is done when that exemption is gone.
+  The image overloads need care: the replacement names the sampling, where the old one took it from the paint.

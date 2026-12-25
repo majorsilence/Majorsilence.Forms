@@ -152,6 +152,8 @@ internal static class ProjectConverter
         AddDesktopSdkReplacementPackages(root, projectDirectory, centralPackageManagement, options, ref changed, addedPackages);
 
         AlignSharedPackageVersions(root, ref changed);
+        if (addMajorsilenceReferences && options.Backend == Backend.Uno)
+            WarnUnoAppHead(root, warnings);
         AddImplicitUsingReplacements(root, ref changed);
 
         if (dualBuild)
@@ -164,6 +166,20 @@ internal static class ProjectConverter
             return new Result(xml, Changed: false, warnings, addedPackages);
 
         return new Result(doc.ToString(), Changed: true, warnings, addedPackages);
+    }
+
+    // Uno 7 builds an application only from an Uno.Sdk project (UNOB0029). The project is left as it is: the
+    // new head also needs a global.json entry and a startup of its own, so the owner is told instead.
+    private static void WarnUnoAppHead(XElement root, List<string> warnings)
+    {
+        var isApplication = root.Descendants().Any(e => e.Name.LocalName == "OutputType"
+            && (e.Value.Trim().Equals("Exe", StringComparison.OrdinalIgnoreCase)
+                || e.Value.Trim().Equals("WinExe", StringComparison.OrdinalIgnoreCase)));
+        var sdk = root.Attribute("Sdk")?.Value ?? "";
+
+        if (isApplication && !sdk.StartsWith("Uno.Sdk", StringComparison.OrdinalIgnoreCase))
+            warnings.Add("Uno 7 builds an application only from an Uno.Sdk project (UNOB0029) — make this an " +
+                "Uno.Sdk app head, or have one reference it; see docs/backends.md");
     }
 
     // VB WinForms projects lean on the "My" application framework (MyType=Windows/WindowsForms), which
@@ -339,36 +355,42 @@ internal static class ProjectConverter
     /// because it is this library's renderer, so any project that also draws with Skia (a charting
     /// suite, say) carries its own pin and that pin is usually older. Raising rather than removing
     /// keeps the project's intent visible.
+    /// <para>
+    /// SkiaSharp's native libraries are packages of their own (<c>SkiaSharp.NativeAssets.Win32</c>, <c>.macOS</c>,
+    /// <c>.Linux</c>, <c>.WebAssembly</c>, ...) and have to be the managed one's version, so every one of them
+    /// takes SkiaSharp's floor. SkiaSharp itself asks for the Win32 and macOS ones at its own version: an older
+    /// pin left on either is NU1605 again.
+    /// </para>
     /// </remarks>
     private static readonly (string Package, string MinimumVersion)[] SharedPackageFloors =
     [
-        ("SkiaSharp", "3.119.4"),
-        ("SkiaSharp.NativeAssets.Linux", "3.119.4"),
+        ("SkiaSharp", SkiaSharpFloor),
         ("HarfBuzzSharp", "8.3.1.1"),
     ];
+
+    private const string SkiaSharpFloor = "4.159.0";
+    private const string SkiaSharpNativeAssetsPrefix = "SkiaSharp.NativeAssets.";
+
+    internal static string? SharedPackageFloor(string package)
+    {
+        if (package.StartsWith(SkiaSharpNativeAssetsPrefix, StringComparison.OrdinalIgnoreCase))
+            return SkiaSharpFloor;
+
+        foreach (var (shared, floor) in SharedPackageFloors)
+        {
+            if (string.Equals(package, shared, StringComparison.OrdinalIgnoreCase))
+                return floor;
+        }
+
+        return null;
+    }
 
     private static void AlignSharedPackageVersions(XElement root, ref bool changed)
     {
         foreach (var reference in root.Descendants().Where(e => e.Name.LocalName == "PackageReference").ToList())
         {
-            var include = reference.Attribute("Include")?.Value;
-            var version = reference.Attribute("Version");
-            if (include is null || version is null)
-                continue;
-
-            foreach (var (package, floor) in SharedPackageFloors)
-            {
-                if (!string.Equals(include, package, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (System.Version.TryParse(version.Value, out var pinned)
-                    && System.Version.TryParse(floor, out var minimum)
-                    && pinned < minimum)
-                {
-                    version.Value = floor;
-                    changed = true;
-                }
-            }
+            if (CentralPackageManagement.RaisePin(reference, SharedPackageFloor) is not null)
+                changed = true;
         }
     }
 

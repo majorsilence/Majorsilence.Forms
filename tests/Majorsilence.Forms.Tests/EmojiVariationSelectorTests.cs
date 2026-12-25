@@ -160,22 +160,28 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
-        public void A_selector_after_a_codepoint_no_font_at_all_covers_falls_back_the_same_way_the_plain_path_does ()
+        public void A_selector_after_a_codepoint_no_emoji_font_covers_costs_it_no_glyph_the_plain_path_gives_it ()
         {
-            // A Private Use Area codepoint: no installed font defines a real glyph for it, so the emoji-hinted
-            // lookup finds nothing either. What "falls back" resolves to is platform-dependent -- CoreText on
-            // macOS hands back its own generic ".LastResort" box-glyph face instead of null the way fontconfig
-            // does on Linux -- so the invariant this proves is that EmojiCovering's fallback exactly matches
-            // whatever the ordinary, no-selector path already resolves to for the same codepoint on this
-            // platform, not a specific face chosen in advance.
+            // A Private Use Area codepoint: no emoji face has a glyph for it. Which face each path then answers
+            // is the platform's business. Fontconfig on Linux answers none, and both keep the primary. CoreText
+            // on macOS answers its generic ".LastResort" box-glyph face to the plain search; to the emoji-hinted
+            // one it answered the same under SkiaSharp 3 and, under SkiaSharp 4, a face that really has a glyph
+            // there ("STIX Two Math", where that is installed). So the faces need not be one face. What has to
+            // hold is that the selector costs the character nothing: one run, the whole text, and a glyph
+            // wherever the ordinary, no-selector path has one.
             const string PrivateUse = "";
             var primary = PlainFontWithWarningGlyph ();
 
-            var expected = Assert.Single (FontSubstitution.SplitByCoverage (PrivateUse, primary)).Typeface;
+            var plain = Assert.Single (FontSubstitution.SplitByCoverage (PrivateUse, primary)).Typeface;
             var runs = FontSubstitution.SplitByCoverage (PrivateUse + EmojiSelector, primary);
 
             var run = Assert.Single (runs);
-            Assert.Same (expected, run.Typeface);
+            Assert.Equal (PrivateUse + EmojiSelector, run.Text);
+            Assert.NotNull (run.Typeface);
+            if (plain.ContainsGlyph (PrivateUse[0]))
+                Assert.True (run.Typeface.ContainsGlyph (PrivateUse[0]), $"the plain path found a glyph in {plain.FamilyName}; the emoji path answered {run.Typeface.FamilyName}, which has none");
+            else
+                Assert.Same (plain, run.Typeface);
         }
 
         [Fact]

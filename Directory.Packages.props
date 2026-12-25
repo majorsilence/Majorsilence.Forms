@@ -26,8 +26,17 @@
          net10.0-ios TFM row (see EnableIOSHead in Directory.Build.props) and by samples/Gallery.iOS.
          Built in CI's dedicated ios job, not by the main build job. -->
     <PackageVersion Include="Avalonia.iOS" Version="12.2.2" />
-    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <!-- 4.x keeps a native object alive across each native call (GC.KeepAlive in the bindings). 3.119.4 did
+         not, and RichTextKit's FontFallback.GetFontRuns calls GetGlyphs on an SKFont it holds nowhere else, so
+         a collection between reading the handle and the native call let the finalizer free the font first: a
+         rare segmentation fault in libSkiaSharp while text is laid out (#813).
+         Avalonia.Skia asks for 3.119.4 or later and is built against it; every SkiaSharp type and member it
+         references is still in 4.159.0. It brings the 3.119.4 Linux and WebAssembly native libraries with it,
+         though, and the native library has to be the managed one's version: hence the two NativeAssets pins
+         (Linux referenced by Drawing.Common, WebAssembly by Majorsilence.Forms.Avalonia's browser row). -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
     <!-- Span<T>/ReadOnlySpan<T> polyfill for Majorsilence.Forms.Drawing.Common's netstandard2.0 row. -->
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <!-- Source-generated polyfills (System.Index/Range, CallerArgumentExpressionAttribute, the
@@ -102,11 +111,12 @@
     <PackageVersion Include="GirCore.Gtk-4.0" Version="0.8.1" />
     <PackageVersion Include="GirCore.WebKit-6.0" Version="0.8.1" />
     <!-- Uno backend (restored from nuget.org via src/Majorsilence.Forms.Uno/nuget.config). -->
-    <PackageVersion Include="Uno.WinUI" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.X11" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.Win32" Version="6.5.237" />
-    <PackageVersion Include="Uno.WinUI.Runtime.Skia.MacOS" Version="6.5.237" />
-    <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="3.119.4" />
+    <!-- The version the Uno.Sdk in global.json (msbuild-sdks) gives an application: the two move together.
+         The desktop runtime packages have no entry here because no project names one. Uno 7 builds an
+         application only from an Uno.Sdk project (UNOB0029), and the SDK brings them. -->
+    <PackageVersion Include="Uno.WinUI" Version="7.0.65" />
+    <!-- The managed SkiaSharp's version: the views are SkiaSharp's own package for Uno. 4.x needs Uno.WinUI 7. -->
+    <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="4.159.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <!-- samples/PointOfSale: first EF Core / ASP.NET Core backend sample in the repo. -->

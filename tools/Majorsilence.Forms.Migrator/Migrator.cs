@@ -20,6 +20,9 @@ internal sealed class Migrator
     // are converted, then flushed once per props file by UpdateCentralPackageFiles().
     private readonly Dictionary<string, HashSet<string>> _centralPackagesByProps = new(StringComparer.OrdinalIgnoreCase);
 
+    // Every Directory.Packages.props that governs a converted project, for raising the pins already in it.
+    private readonly HashSet<string> _governingProps = new(StringComparer.OrdinalIgnoreCase);
+
     // Custom .props/.targets files reached via an <Import> in a project, already processed for the
     // -windows TFM strip. A file imported by several projects is only rewritten once.
     private readonly HashSet<string> _processedImports = new(StringComparer.OrdinalIgnoreCase);
@@ -172,6 +175,9 @@ internal sealed class Migrator
         var propsPath = CentralPackageManagement.Find(Path.GetDirectoryName(path)!);
         var useCpm = propsPath is not null && CentralPackageManagement.IsEnabled(File.ReadAllText(propsPath));
 
+        if (useCpm)
+            _governingProps.Add(propsPath!);
+
         // Built-in WinForms-only package patterns plus any the user added via a --map file.
         var removePackages = WinFormsPackages.DefaultPatterns.Concat(_customMap.RemovePackages).ToList();
 
@@ -207,17 +213,20 @@ internal sealed class Migrator
 
     /// <summary>
     /// Pins the migrated packages' versions in each governing <c>Directory.Packages.props</c> that was
-    /// found while converting projects under central package management. Each props file is written once,
-    /// with the union of packages added across the projects it governs.
+    /// found while converting projects under central package management, and raises any pin there that is below
+    /// a shared package's floor. Each props file is written once, with the union of packages added across the
+    /// projects it governs.
     /// </summary>
     private void UpdateCentralPackageFiles()
     {
-        foreach (var (propsPath, ids) in _centralPackagesByProps)
+        foreach (var propsPath in _governingProps)
         {
             var xml = File.ReadAllText(propsPath);
+            var ids = _centralPackagesByProps.GetValueOrDefault(propsPath) ?? [];
             var packages = ids.Select(id => (id, _options.PackageVersion));
-            var (updated, changed) = CentralPackageManagement.EnsureVersions(xml, packages);
-            if (!changed)
+            var (added, anyAdded) = CentralPackageManagement.EnsureVersions(xml, packages);
+            var (updated, raised) = CentralPackageManagement.RaiseVersions(added, ProjectConverter.SharedPackageFloor);
+            if (!anyAdded && raised.Count == 0)
                 continue;
 
             _changes.Add(("props", Rel(propsPath)));
@@ -230,8 +239,14 @@ internal sealed class Migrator
             var destination = MirroredDestination(propsPath);
             if (destination is null)
             {
+                var edits = new List<string>();
+                if (anyAdded)
+                    edits.Add($"add PackageVersion entries for {string.Join(", ", ids)}");
+                if (raised.Count > 0)
+                    edits.Add("raise " + string.Join(", ",
+                        raised.Select(id => $"{id} to {ProjectConverter.SharedPackageFloor(id)}")));
                 _warnings.Add($"{Rel(propsPath)}: central package file is outside the migrated output tree — " +
-                    $"add PackageVersion entries for {string.Join(", ", ids)} manually");
+                    $"{string.Join(" and ", edits)} manually");
                 continue;
             }
 

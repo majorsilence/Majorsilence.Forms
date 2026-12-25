@@ -266,9 +266,10 @@ namespace Majorsilence.Forms.Drawing
         // Each platform's own colour emoji face, tried by name before falling back to a hinted font-manager
         // search. SKFontManager.Default.MatchCharacter (null, ["und-Zsye"], codepoint) -- the "give me the
         // emoji one" hint -- works as documented through fontconfig on Linux, but CoreText on macOS silently
-        // ignores the und-Zsye script subtag and returns its ordinary text-fallback face instead (confirmed
-        // against a real macOS CI runner: it resolved "Hiragino Sans", a CJK text font, while "Apple Color
-        // Emoji" sat installed and untried in the same font list). Naming the face directly is exactly the
+        // ignored the und-Zsye script subtag under SkiaSharp 3 and returned its ordinary text-fallback face
+        // instead (confirmed against a real macOS CI runner: it resolved "Hiragino Sans", a CJK text font,
+        // while "Apple Color Emoji" sat installed and untried in the same font list; SkiaSharp 4.159.0 answers
+        // "Apple Color Emoji" there, and the names are still tried first). Naming the face directly is exactly the
         // approach FontSubstitution.Table above already takes for the same reason -- a platform API that
         // does not reliably answer "which face has X" is worked around with a known-name list instead.
         private static readonly string[] KnownEmojiFontFamilies = [
