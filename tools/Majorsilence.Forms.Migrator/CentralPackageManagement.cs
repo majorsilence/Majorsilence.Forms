@@ -73,36 +73,58 @@ internal static class CentralPackageManagement
     }
 
     /// <summary>
-    /// Raises each existing <c>&lt;PackageVersion&gt;</c> that is below the floor <paramref name="floorFor"/> gives
-    /// for its package. A version that is not a plain number (a property, a range) is left alone.
+    /// Raises the version a <c>PackageReference</c> or <c>PackageVersion</c> pins when it is below the floor
+    /// <paramref name="floorFor"/> gives for its package. The item may name the package with <c>Include</c> or
+    /// <c>Update</c>, and write <c>Version</c> or <c>VersionOverride</c> as an attribute or a child element. A
+    /// version that is not a plain number (a property, a range) is left alone. Returns the package id when
+    /// something was raised, otherwise null.
     /// </summary>
-    public static (string Xml, bool Changed) RaiseVersions(string propsXml, Func<string, string?> floorFor)
+    public static string? RaisePin(XElement item, Func<string, string?> floorFor)
     {
-        var doc = XDocument.Parse(propsXml, LoadOptions.PreserveWhitespace);
-        var changed = false;
+        var id = item.Attribute("Include")?.Value ?? item.Attribute("Update")?.Value;
+        if (id is null || floorFor(id) is not { } floor || !System.Version.TryParse(floor, out var minimum))
+            return null;
 
-        foreach (var entry in doc.Descendants().Where(e => e.Name.LocalName == "PackageVersion"))
+        bool IsBelow(string value) => System.Version.TryParse(value, out var pinned) && pinned < minimum;
+        var raised = false;
+
+        foreach (var name in new[] { "Version", "VersionOverride" })
         {
-            var include = entry.Attribute("Include")?.Value;
-            var version = entry.Attribute("Version");
-            if (include is null || version is null)
-                continue;
-
-            if (floorFor(include) is { } floor
-                && System.Version.TryParse(version.Value, out var pinned)
-                && System.Version.TryParse(floor, out var minimum)
-                && pinned < minimum)
+            if (item.Attribute(name) is { } attribute && IsBelow(attribute.Value))
             {
-                version.Value = floor;
-                changed = true;
+                attribute.Value = floor;
+                raised = true;
+            }
+
+            foreach (var child in item.Elements().Where(e => e.Name.LocalName == name && IsBelow(e.Value)))
+            {
+                child.Value = floor;
+                raised = true;
             }
         }
 
-        if (!changed)
-            return (propsXml, false);
+        return raised ? id : null;
+    }
+
+    /// <summary>
+    /// Raises each existing <c>&lt;PackageVersion&gt;</c> that is below its package's floor, as
+    /// <see cref="RaisePin"/> does. Returns the updated XML and the ids of the packages raised.
+    /// </summary>
+    public static (string Xml, IReadOnlyList<string> Raised) RaiseVersions(
+        string propsXml, Func<string, string?> floorFor)
+    {
+        var doc = XDocument.Parse(propsXml, LoadOptions.PreserveWhitespace);
+        var raised = doc.Descendants()
+            .Where(e => e.Name.LocalName == "PackageVersion")
+            .Select(e => RaisePin(e, floorFor))
+            .OfType<string>()
+            .ToList();
+
+        if (raised.Count == 0)
+            return (propsXml, raised);
 
         // Parsing folds CRLF to LF and writing uses the platform's own: put back what the file had.
         var newline = propsXml.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        return (doc.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings(newline), true);
+        return (doc.ToString(SaveOptions.DisableFormatting).ReplaceLineEndings(newline), raised);
     }
 }

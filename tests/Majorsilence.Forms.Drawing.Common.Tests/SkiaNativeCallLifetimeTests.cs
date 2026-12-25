@@ -37,8 +37,8 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
             Array.Fill (few, 'a');
             var few_glyphs = new ushort[few.Length];
 
-            // An attempt counts only if a collection ran while the call was under way: the collector thread can be
-            // scheduled too late to see any of it.
+            // The test counts only if a collection ran while the native call was under way, which the glyphs show:
+            // the first is written and the last is not. The collector thread can be scheduled too late for that.
             collections_during_call = 0;
             for (var attempt = 0; attempt < 20 && !collected_during_call && (attempt < 4 || collections_during_call == 0); attempt++) {
                 for (var i = 0; i < 200; i++)
@@ -47,6 +47,7 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
 
                 weak_font = null;
                 returned = false;
+                glyphs[0] = 0;
                 glyphs[^1] = 0;
 
                 // Once the native call has returned the font is rightly collectable, and that can happen before
@@ -61,17 +62,22 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
                         GC.Collect (GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
                         GC.WaitForPendingFinalizers ();
                         if (font_made && Volatile.Read (ref glyphs[^1]) == 0) {
-                            collections_during_call++;
+                            if (Volatile.Read (ref glyphs[0]) != 0)
+                                collections_during_call++;
                             if (!weak_font!.IsAlive)
                                 collected_during_call = true;
                         }
                     }
                 });
                 collector.Start ();
-                started.Wait (TestContext.Current.CancellationToken);
-                GetGlyphsAsRichTextKitDoes (SKTypeface.Default, codepoints, glyphs);
-                returned = true;
-                collector.Join ();
+                try {
+                    started.Wait (TestContext.Current.CancellationToken);
+                    GetGlyphsAsRichTextKitDoes (SKTypeface.Default, codepoints, glyphs);
+                } finally {
+                    // Also when cancelled or thrown out of: the collector loops until told, and would outlive the test.
+                    returned = true;
+                    collector.Join ();
+                }
             }
 
             Assert.True (collections_during_call > 0, "no collection ran during SKFont.GetGlyphs, so nothing was tested");

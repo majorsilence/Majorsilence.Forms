@@ -225,8 +225,8 @@ internal sealed class Migrator
             var ids = _centralPackagesByProps.GetValueOrDefault(propsPath) ?? [];
             var packages = ids.Select(id => (id, _options.PackageVersion));
             var (added, anyAdded) = CentralPackageManagement.EnsureVersions(xml, packages);
-            var (updated, anyRaised) = CentralPackageManagement.RaiseVersions(added, ProjectConverter.SharedPackageFloor);
-            if (!anyAdded && !anyRaised)
+            var (updated, raised) = CentralPackageManagement.RaiseVersions(added, ProjectConverter.SharedPackageFloor);
+            if (!anyAdded && raised.Count == 0)
                 continue;
 
             _changes.Add(("props", Rel(propsPath)));
@@ -242,8 +242,9 @@ internal sealed class Migrator
                 var edits = new List<string>();
                 if (anyAdded)
                     edits.Add($"add PackageVersion entries for {string.Join(", ", ids)}");
-                if (anyRaised)
-                    edits.Add("raise its SkiaSharp and HarfBuzzSharp pins to this library's minimums");
+                if (raised.Count > 0)
+                    edits.Add("raise " + string.Join(", ",
+                        raised.Select(id => $"{id} to {ProjectConverter.SharedPackageFloor(id)}")));
                 _warnings.Add($"{Rel(propsPath)}: central package file is outside the migrated output tree — " +
                     $"{string.Join(" and ", edits)} manually");
                 continue;

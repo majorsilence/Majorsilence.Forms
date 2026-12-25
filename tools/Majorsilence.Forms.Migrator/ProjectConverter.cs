@@ -389,20 +389,8 @@ internal static class ProjectConverter
     {
         foreach (var reference in root.Descendants().Where(e => e.Name.LocalName == "PackageReference").ToList())
         {
-            var include = reference.Attribute("Include")?.Value;
-            // VersionOverride is how a project under central package management pins its own.
-            var version = reference.Attribute("Version") ?? reference.Attribute("VersionOverride");
-            if (include is null || version is null)
-                continue;
-
-            if (SharedPackageFloor(include) is { } floor
-                && System.Version.TryParse(version.Value, out var pinned)
-                && System.Version.TryParse(floor, out var minimum)
-                && pinned < minimum)
-            {
-                version.Value = floor;
+            if (CentralPackageManagement.RaisePin(reference, SharedPackageFloor) is not null)
                 changed = true;
-            }
         }
     }
 

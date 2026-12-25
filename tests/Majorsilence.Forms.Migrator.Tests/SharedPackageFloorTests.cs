@@ -68,6 +68,19 @@ public class SharedPackageFloorTests
     }
 
     [Theory]
+    [InlineData("<PackageReference Update=\"SkiaSharp\" Version=\"3.119.4\" />")]
+    [InlineData("<PackageReference Include=\"SkiaSharp\"><Version>3.119.4</Version></PackageReference>")]
+    [InlineData("<PackageReference Include=\"SkiaSharp\" VersionOverride=\"3.119.4\" />")]
+    [InlineData("<PackageReference Update=\"SkiaSharp\"><VersionOverride>3.119.4</VersionOverride></PackageReference>")]
+    public void A_pin_is_raised_however_it_is_written(string reference)
+    {
+        var xml = Convert(reference);
+
+        Assert.Contains("SkiaSharp", xml);
+        Assert.DoesNotContain("3.119.4", xml);
+    }
+
+    [Theory]
     [InlineData("Microsoft.NET.Sdk", "WinExe", true)]
     [InlineData("Microsoft.NET.Sdk", "Library", false)]
     [InlineData("Uno.Sdk", "Exe", false)]

@@ -72,9 +72,9 @@ public class CentralPackageManagementTests : IDisposable
             "    <PackageVersion Include=\"Other\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>";
         xml = xml.Replace ("\n", newline);
 
-        var (updated, changed) = CentralPackageManagement.RaiseVersions (xml, ProjectConverter.SharedPackageFloor);
+        var (updated, raised) = CentralPackageManagement.RaiseVersions (xml, ProjectConverter.SharedPackageFloor);
 
-        Assert.True (changed);
+        Assert.Equal (new[] { "SkiaSharp" }, raised);
         Assert.Equal (xml.Replace ("3.119.4", ProjectConverter.SharedPackageFloor ("SkiaSharp")), updated);
     }
 
