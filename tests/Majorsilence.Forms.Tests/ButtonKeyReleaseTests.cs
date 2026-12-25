@@ -129,6 +129,37 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void Space_and_Enter_held_together_each_complete_their_own_press ()
+        {
+            var (form, check) = Focused<CheckBox> ();
+            using var _f = form;
+            var clicks = 0;
+            check.Click += (_, _) => clicks++;
+
+            form.HandleKeyDown (Keys.Space);
+            form.HandleKeyDown (Keys.Enter);
+            form.HandleKeyUp (Keys.Space);
+            form.HandleKeyUp (Keys.Enter);
+
+            Assert.Equal (2, clicks);
+        }
+
+        // A dialog opened by the press takes the window's activation, not the control's focus, so the
+        // release that closes it must not find that press still pending.
+        [Fact]
+        public void A_press_is_forgotten_when_the_window_is_deactivated ()
+        {
+            var (form, check) = Focused<CheckBox> ();
+            using var _f = form;
+
+            form.HandleKeyDown (Keys.Enter);
+            form.OnBackendDeactivated ();
+            form.HandleKeyUp (Keys.Enter);
+
+            Assert.False (check.Checked);
+        }
+
+        [Fact]
         public void Enter_presses_the_focused_button_rather_than_the_AcceptButton ()
         {
             var (form, button) = Focused<Button> ();

@@ -427,6 +427,7 @@ namespace Majorsilence.Forms
 
             IsActive = false;
             NoteDeactivated ();
+            (adapter.SelectedControl as ButtonBase)?.ForgetKeyPresses ();
 
             // Don't dismiss synchronously: showing a popup deactivates its parent (and a submenu
             // deactivates its parent popup). See Application.ScheduleClosePopupsOnDeactivate.
