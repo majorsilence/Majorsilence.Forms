@@ -241,7 +241,7 @@ namespace Majorsilence.Forms.Telerik
         private const string ContentMessageType = "content";
 
         private readonly WebViewHost _host;
-        private readonly Majorsilence.Forms.RichTextBox? _fallbackTextBox;
+        private Majorsilence.Forms.RichTextBox? _fallbackTextBox;
 
         private string _cachedHtml = string.Empty;
         private string? _pendingHtml;
@@ -264,24 +264,58 @@ namespace Majorsilence.Forms.Telerik
             Style.Border.Color = DefaultBorderColor.ToPaintColor ();
 
             _host = Controls.AddImplicitControl (new WebViewHost { Dock = DockStyle.Fill });
+            Initialize ();
+        }
 
+        // The test seam: an editor over a given engine handle (see WebViewHost's matching constructor).
+        internal RadRichTextEditor (IWebViewHandle? engine)
+        {
+            _host = Controls.AddImplicitControl (new WebViewHost (engine) { Dock = DockStyle.Fill });
+            Initialize ();
+        }
+
+        private void Initialize ()
+        {
             if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle) {
+                _host.Failed += (_, _) => UseFallback ();
                 handle.WebMessageReceived += OnWebMessageReceived;
                 handle.NavigateToString (EditorPageHtml);
             } else {
-                _fallbackTextBox = Controls.AddImplicitControl (new Majorsilence.Forms.RichTextBox {
-                    Dock = DockStyle.Fill,
-                });
-                _fallbackTextBox.document.SelectionColor = _selectionFill.ToPaintColor ();
-
-                // Note: Majorsilence.Forms.TextBox mutates its document directly for both programmatic and
-                // typed edits and never raises TextChanged (see TextBox.cs's Text override and its
-                // OnKeyPress handler) — so there is no reliable change-notification hook here to raise
-                // DocumentChanged from as the user types in the fallback. Document.get instead always
-                // reads _fallbackTextBox.Text live (see the Document property below) rather than relying
-                // on a cached field kept current by an event that cannot fire; DocumentChanged is only
-                // raised for programmatic Document.set calls in fallback mode.
+                UseFallback ();
             }
+        }
+
+        // The plain-text editor, for no engine at all or one that turns out not to start: everything set
+        // on the control so far is carried over to it.
+        private void UseFallback ()
+        {
+            if (_fallbackTextBox is not null)
+                return;
+
+            _cachedHtml = _pendingHtml ?? _cachedHtml;
+            _pendingHtml = null;
+
+            var box = Controls.AddImplicitControl (new Majorsilence.Forms.RichTextBox {
+                Dock = DockStyle.Fill,
+            });
+            box.document.SelectionColor = _selectionFill.ToPaintColor ();
+            box.Text = _cachedHtml;
+            box.ReadOnly = _isReadOnly;
+            box.ZoomFactor = Math.Min (Math.Max (_scaleFactor.Height, 0.016f), 63.99f);
+
+            if (_isSpellCheckingEnabled) {
+                _fallbackSpellChecker ??= new Majorsilence.Forms.SpellCheck.SpellChecker ();
+                Majorsilence.Forms.SpellCheck.TextBoxSpellCheck.SetSpellChecker (box, _fallbackSpellChecker);
+            }
+
+            // Note: Majorsilence.Forms.TextBox mutates its document directly for both programmatic and
+            // typed edits and never raises TextChanged (see TextBox.cs's Text override and its
+            // OnKeyPress handler) — so there is no reliable change-notification hook here to raise
+            // DocumentChanged from as the user types in the fallback. Document.get instead always
+            // reads _fallbackTextBox.Text live (see the Document property below) rather than relying
+            // on a cached field kept current by an event that cannot fire; DocumentChanged is only
+            // raised for programmatic Document.set calls in fallback mode.
+            _fallbackTextBox = box;
         }
 
         // The plain-text fallback, for tests: null when a webview backs the editor.

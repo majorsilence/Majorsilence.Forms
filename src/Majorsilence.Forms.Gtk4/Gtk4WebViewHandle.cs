@@ -92,6 +92,13 @@ namespace Majorsilence.Forms.Gtk4
         public event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged;
 
         /// <inheritdoc/>
+        /// <remarks>Never raised: a handle that cannot start its engine is not created.</remarks>
+        public event EventHandler? InitializationFailed { add { } remove { } }
+
+        /// <inheritdoc/>
+        public bool CanWaitForScripts => true;
+
+        /// <inheritdoc/>
         public void Stop () => _backend.Invoke (() => _webView.StopLoading ());
 
         /// <inheritdoc/>

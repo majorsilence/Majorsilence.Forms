@@ -1238,7 +1238,9 @@ namespace Majorsilence.Forms
         // A paint into the back buffer, clipped to the damaged part when that is all it needs.
         private void PaintIntoBackBuffer (PaintEventArgs e)
         {
-            if (!buffer_stale && !damage.IsEmpty && !Controls.AnyNeedsPaint ()) {
+            painting_clipped = !buffer_stale && !damage.IsEmpty && !Controls.AnyNeedsPaint ();
+
+            if (painting_clipped) {
                 // Outwards to whole pixels, so a fractional scale leaves no edge behind.
                 var scale = (float)Scaling;
                 e.Render.ClipRectLTRB (
@@ -1250,9 +1252,29 @@ namespace Majorsilence.Forms
             buffer_stale = false;
             damage = Rectangle.Empty;
 
-            RaisePaintBackground (e);
-            RaisePaint (e);
+            try {
+                RaisePaintBackground (e);
+                RaisePaint (e);
+            } catch {
+                // Unfinished, so the next paint does all of it.
+                buffer_stale = true;
+                _state |= States.IsDirty;
+                throw;
+            } finally {
+                painting_clipped = false;
+            }
+
+            if (child_missed_by_clip) {
+                child_missed_by_clip = false;
+                SetState (States.IsDirty, true);
+                FindWindow ()?.Invalidate ();
+            }
         }
+
+        // Set while a clipped paint runs. The clip was chosen because no child needed painting, so one
+        // that does by the time it is composited was changed by a paint handler, perhaps outside it.
+        private bool painting_clipped;
+        private bool child_missed_by_clip;
 
         /// <summary>
         /// Renders this control and all its visible descendants into a throwaway bitmap,
@@ -1961,6 +1983,8 @@ namespace Majorsilence.Forms
                 var buffer = control.GetRenderBuffer ();
 
                 if (control.NeedsPaint) {
+                    child_missed_by_clip |= painting_clipped;
+
                     using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
                         var args = new PaintEventArgs (info, paint.Render, Scaling);
 

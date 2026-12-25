@@ -36,6 +36,13 @@ namespace Majorsilence.Forms.Telerik
                 Text = string.Empty,
                 Visible = !inlineCapable,
             });
+
+            _host.Failed += (_, _) => {
+                _fallbackLabel.Visible = true;
+
+                if (_loadedPath is { } path)
+                    OpenOutside (path);
+            };
         }
 
         /// <summary>
@@ -89,6 +96,8 @@ namespace Majorsilence.Forms.Telerik
         /// <summary>Unloads the current document, navigating the webview to a blank page and deleting any owned temp file.</summary>
         public void UnloadDocument ()
         {
+            _loadedPath = null;
+
             if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle)
                 handle.Navigate (new Uri ("about:blank"));
 
@@ -106,11 +115,21 @@ namespace Majorsilence.Forms.Telerik
             if (ownsFile)
                 _currentTempFile = path;
 
+            _loadedPath = path;
+
             if (IsInlineRenderingActive && _host.WebViewHandle is IWebViewHandle handle) {
                 handle.Navigate (new Uri (path));
                 return;
             }
 
+            OpenOutside (path);
+        }
+
+        // Kept so an engine that fails to start after the load can still show the document.
+        private string? _loadedPath;
+
+        private void OpenOutside (string path)
+        {
             if (WebViewSupport.AllowSystemViewerFallback) {
                 System.Diagnostics.Process.Start (new System.Diagnostics.ProcessStartInfo (path) { UseShellExecute = true });
                 _fallbackLabel.Text = "Document opened in system PDF viewer.";

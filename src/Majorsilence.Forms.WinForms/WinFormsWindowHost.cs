@@ -375,7 +375,7 @@ namespace Majorsilence.Forms.WinForms
         public void PresentNow () => _skia.PresentNow ();
 
         // Form.TransparencyKey: the native layered window, so the holes pass clicks through as upstream's.
-        bool ITransparencyKeyBackend.KeysNatively => true;
+        bool ITransparencyKeyBackend.ClearsKeyedPixels => false;
         void ITransparencyKeyBackend.SetTransparencyKey (Color key) => _form.TransparencyKey = key;
 
         // ── INativeControlHostBackend (real WinForms controls inside the Majorsilence scene) ──────

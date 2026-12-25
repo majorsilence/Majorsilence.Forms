@@ -27,13 +27,33 @@ namespace Majorsilence.Forms.Backends.Shell
         private bool _initializing;
         private bool _disposed;
 
-        public WebView2Handle (IPlatformBackend backend, object control, Func<Task> ensure, Func<CoreWebView2?> core, Action disposeControl)
+        public WebView2Handle (IPlatformBackend backend, object control, Func<Task> ensure, Func<CoreWebView2?> core, Action disposeControl, bool canWaitForScripts = true)
         {
             _backend = backend;
             NativeControl = control;
             _ensure = ensure;
             _core = core;
             _disposeControl = disposeControl;
+            CanWaitForScripts = canWaitForScripts;
+        }
+
+        public bool CanWaitForScripts { get; }
+
+        public event EventHandler? InitializationFailed;
+
+        // WebView2's default is a folder beside the executable, which a standard user cannot create
+        // under Program Files.
+        public static string UserDataFolder => System.IO.Path.Combine (
+            Environment.GetFolderPath (Environment.SpecialFolder.LocalApplicationData),
+            AppDomain.CurrentDomain.FriendlyName, "WebView2");
+
+        private void Fail ()
+        {
+            _pendingLoad = null;
+            _ready.TrySetResult (null);
+
+            if (!_disposed)
+                InitializationFailed?.Invoke (this, EventArgs.Empty);
         }
 
         public object NativeControl { get; }
@@ -56,7 +76,7 @@ namespace Majorsilence.Forms.Backends.Shell
                 var core = _core ();
 
                 if (core is null || _disposed) {
-                    _ready.TrySetResult (null);
+                    Fail ();
                     return;
                 }
 
@@ -90,8 +110,8 @@ namespace Majorsilence.Forms.Backends.Shell
                 _pendingLoad = null;
                 _ready.TrySetResult (core);
             } catch {
-                // No engine after all: the control stays blank and scripts answer null.
-                _ready.TrySetResult (null);
+                // No engine after all: scripts answer null and the host is told to fall back.
+                Fail ();
             }
         }
 

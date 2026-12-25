@@ -201,7 +201,9 @@ namespace Majorsilence.Forms
 
         private void OnEngineNavigationStarting (object? sender, WebViewNavigationStartingEventArgs e)
         {
-            if (_ownHtmlLoad) {
+            // A DocumentText load is announced as about:blank or a data: URL. Matching on that leaves a
+            // link, or a Navigate that replaced the load, to raise the event as usual.
+            if (_ownHtmlLoad && (e.Url is null || e.Url.IsAbsoluteUri && e.Url.Scheme is "about" or "data")) {
                 _ownHtmlLoad = false;
                 return;
             }
@@ -244,7 +246,12 @@ namespace Majorsilence.Forms
 
         /// <summary>Navigates to the home page.</summary>
         /// <remarks>The engines have no configured home page, so this is <c>about:blank</c>.</remarks>
-        public void GoHome () => Navigate ("about:blank");
+        public void GoHome ()
+        {
+            // With no engine nothing would ever complete, and ReadyState would stay Loading.
+            if (_host.IsFunctional)
+                Navigate ("about:blank");
+        }
 
         /// <summary>Stops the current navigation.</summary>
         public void Stop ()
@@ -254,6 +261,7 @@ namespace Majorsilence.Forms
 
             browser.Stop ();
             _announced = null;
+            _ownHtmlLoad = false;
             _pendingTravel = null;
             ReadyState = WebBrowserReadyState.Complete;
         }
@@ -276,7 +284,11 @@ namespace Majorsilence.Forms
                 + "if(!window.__mfMenu){window.__mfMenu=function(e){if(window.__mfNoMenu)e.preventDefault();};"
                 + "document.addEventListener('contextmenu',window.__mfMenu,true);}"
                 + "window.__mfNoMenu=" + (_contextMenuEnabled ? "false" : "true") + ";"
-                + "if(document.documentElement)document.documentElement.style.overflow='" + (_scrollBarsEnabled ? "" : "hidden") + "';"
+                + "var d=document.documentElement;if(d){" + (_scrollBarsEnabled
+                    // Only undo our own override: the page may hide its scroll bars itself.
+                    ? "if(window.__mfOverflow!==undefined){d.style.overflow=window.__mfOverflow;window.__mfOverflow=undefined;}"
+                    : "if(window.__mfOverflow===undefined)window.__mfOverflow=d.style.overflow;d.style.overflow='hidden';")
+                + "}"
                 + "})()";
 
             try {
@@ -294,7 +306,8 @@ namespace Majorsilence.Forms
         /// messages (<see cref="Application.DoEvents"/>): other events can run before this returns.
         /// Strings, booleans and numbers come back as such, an object as its JSON text. Returns null
         /// with no functional webview, on a script error, or after ten seconds without an answer.
-        /// <see cref="ExecuteScriptAsync"/> avoids the pumping.</remarks>
+        /// Where the engine's answer cannot be waited for (Uno), the script is started and this returns
+        /// null. <see cref="ExecuteScriptAsync"/> avoids the pumping.</remarks>
         public object? InvokeScript (string scriptName) => InvokeScript (scriptName, []);
 
         /// <summary>Invokes a script function with arguments and returns its result.</summary>
@@ -310,6 +323,9 @@ namespace Majorsilence.Forms
             // cannot be mistaken for the JSON of a number or a boolean.
             var task = handle.ExecuteScriptAsync (
                 "'mf:'+JSON.stringify(window[" + ToScriptLiteral (scriptName) + "](" + arguments + "))");
+
+            if (!task.IsCompleted && handle is IWebViewBrowserHandle { CanWaitForScripts: false })
+                return null;
 
             var waited = System.Diagnostics.Stopwatch.StartNew ();
 

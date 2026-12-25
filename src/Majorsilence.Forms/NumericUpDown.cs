@@ -412,6 +412,14 @@ namespace Majorsilence.Forms
                 base.OnMouseUp (e);
             }
 
+            protected override void OnMouseCaptureChanged (EventArgs e)
+            {
+                if (!Capture)
+                    owner.EndButtonPress ();
+
+                base.OnMouseCaptureChanged (e);
+            }
+
             protected override void OnMouseClick (MouseEventArgs e)
             {
                 owner.OnMouseClick (ToOwner (e));

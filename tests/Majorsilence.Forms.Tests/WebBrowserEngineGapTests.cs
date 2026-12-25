@@ -47,6 +47,8 @@ namespace Majorsilence.Forms.Tests
             public void Stop () => Calls.Add ("stop");
             public void Print () => Calls.Add ("print");
             public void ShowPrintDialog () => Calls.Add ("print-dialog");
+            public bool CanWaitForScripts => true;
+            public event EventHandler? InitializationFailed { add { } remove { } }
 
             public event EventHandler<WebViewNavigationCompletedEventArgs>? NavigationCompleted;
             public event EventHandler<WebViewMessageEventArgs>? WebMessageReceived { add { } remove { } }

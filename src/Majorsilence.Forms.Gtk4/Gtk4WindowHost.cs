@@ -59,7 +59,7 @@ namespace Majorsilence.Forms.Gtk4
         private const string SeeThroughClass = "majorsilence-see-through";
         private static bool s_seeThroughStyleAdded;
 
-        bool ITransparencyKeyBackend.KeysNatively => false;
+        bool ITransparencyKeyBackend.ClearsKeyedPixels => true;
 
         void ITransparencyKeyBackend.SetTransparencyKey (Color key)
         {

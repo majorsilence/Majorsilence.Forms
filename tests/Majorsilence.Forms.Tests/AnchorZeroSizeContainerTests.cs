@@ -48,5 +48,28 @@ namespace Majorsilence.Forms.Tests
 
             Assert.Equal (new Rectangle (100, 10, 80, 23), child.Bounds);
         }
+
+        // A minimum size keeps the child wider than the anchor pass asked for, and a resume without
+        // layout forgets the capture.
+        [Theory]
+        [InlineData (30, true)]
+        [InlineData (30, false)]
+        [InlineData (0, false)]
+        public void A_collapse_survives_a_resume_without_layout (int minimum, bool layout)
+        {
+            var (panel, child) = Create (AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right);
+            child.MinimumSize = new Size (minimum, 0);
+
+            panel.Width = 0;
+            panel.PerformLayout ();
+            panel.SuspendLayout ();
+            panel.ResumeLayout (layout);
+            panel.Width = 200;
+            panel.SuspendLayout ();
+            panel.ResumeLayout (layout);
+            panel.PerformLayout ();
+
+            Assert.Equal (new Rectangle (100, 10, 80, 23), child.Bounds);
+        }
     }
 }

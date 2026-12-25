@@ -288,9 +288,9 @@ internal sealed partial class DefaultLayout : LayoutEngine
                 // construction.
                 var anchorInfo = GetAnchorInfo (element);
                 if (anchorInfo is not null) {
-                    // As the element will hold it: a size the deltas drive below zero is stored as zero.
-                    anchorInfo.CapturedElementBounds = new Rectangle (destination.Location,
-                        new Size (Math.Max (destination.Width, 0), Math.Max (destination.Height, 0)));
+                    // As the element will hold it, not as asked: a negative size is stored as zero,
+                    // and MinimumSize and MaximumSize keep it within their limits.
+                    anchorInfo.CapturedElementBounds = new Rectangle (destination.Location, HeldSize (element, destination.Size));
                     anchorInfo.HasCapturedElementBounds = true;
 
                     // A pass against a degenerate rectangle says nothing about what the deltas were
@@ -301,6 +301,27 @@ internal sealed partial class DefaultLayout : LayoutEngine
                 }
             }
         }
+    }
+
+    private static Size HeldSize (IArrangedElement element, Size asked)
+    {
+        var width = Math.Max (asked.Width, 0);
+        var height = Math.Max (asked.Height, 0);
+
+        if (element is Control control) {
+            var (min, max) = (control.MinimumSize, control.MaximumSize);
+
+            if (max.Width > 0)
+                width = Math.Min (width, max.Width);
+
+            if (max.Height > 0)
+                height = Math.Min (height, max.Height);
+
+            width = Math.Max (width, min.Width);
+            height = Math.Max (height, min.Height);
+        }
+
+        return new Size (width, height);
     }
 
     private static Size LayoutDockedControls (IArrangedElement container, bool measureOnly)

@@ -563,7 +563,7 @@ namespace Majorsilence.Forms
 
         // Form.TransparencyKey: the same see-through backdrop a shaped window needs; the core clears
         // the key-coloured pixels.
-        bool Backends.ITransparencyKeyBackend.KeysNatively => false;
+        bool Backends.ITransparencyKeyBackend.ClearsKeyedPixels => true;
 
         void Backends.ITransparencyKeyBackend.SetTransparencyKey (System.Drawing.Color key)
         {
