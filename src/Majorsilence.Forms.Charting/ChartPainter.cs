@@ -810,7 +810,7 @@ namespace Majorsilence.Forms.Charting
                     using var box = new Pen (entry.Color!.Value, 1.5f);
                     using var faint = new SolidBrush (Blend (colors.Legend, colors.LegendBack.Or (colors.Back), 0.4f));
                     g.DrawRectangle (box, RectangleF.Inflate (entry.Swatch, -0.75f, -0.75f));
-                    g.DrawString (entry.Text, font, faint, Roomy (entry.TextBounds), format);
+                    g.DrawString (entry.Text, font, faint, Roomy (entry.TextBounds, font), format);
                     continue;
                 }
 
@@ -825,7 +825,7 @@ namespace Majorsilence.Forms.Charting
                     g.FillRectangle (fill, entry.Swatch);
                 }
 
-                g.DrawString (entry.Text, font, text, Roomy (entry.TextBounds), format);
+                g.DrawString (entry.Text, font, text, Roomy (entry.TextBounds, font), format);
             }
         }
 
@@ -866,19 +866,23 @@ namespace Majorsilence.Forms.Charting
             if (text.Angle != 0)
                 g.RotateTransform (text.Angle);
 
-            g.DrawString (text.Text, font, own ?? brush, Roomy (bounds, format.Alignment), format);
+            g.DrawString (text.Text, font, own ?? brush, Roomy (bounds, font, format.Alignment), format);
             g.Restore (state);
         }
 
-        // Text measured at a width does not always fit in exactly that width once rounded, and would end in an ellipsis.
-        private static RectangleF Roomy (RectangleF bounds, StringAlignment alignment = StringAlignment.Near)
+        // Text is measured bare but drawn a sixth of an em in from each side of its box, so the box grows by that on
+        // both sides, leaving the text where its bounds put it. It grows by whole pixels, so that the text also keeps
+        // the fraction of a pixel it is drawn at. The extra is for a width that rounding made too narrow.
+        internal static RectangleF Roomy (RectangleF bounds, Font font, StringAlignment alignment = StringAlignment.Near)
         {
             const float extra = 2;
+            var padding = MathF.Ceiling (font.SizeInPoints * 96 / 72 / 6);
+            var width = bounds.Width + 2 * padding;
 
             return alignment switch {
-                StringAlignment.Far => new RectangleF (bounds.X - extra, bounds.Y, bounds.Width + extra, bounds.Height),
-                StringAlignment.Center => new RectangleF (bounds.X - extra, bounds.Y, bounds.Width + 2 * extra, bounds.Height),
-                _ => new RectangleF (bounds.X, bounds.Y, bounds.Width + extra, bounds.Height),
+                StringAlignment.Far => new RectangleF (bounds.X - extra - 2 * padding, bounds.Y, width + extra, bounds.Height),
+                StringAlignment.Center => new RectangleF (bounds.X - extra - padding, bounds.Y, width + 2 * extra, bounds.Height),
+                _ => new RectangleF (bounds.X, bounds.Y, width + extra, bounds.Height),
             };
         }
 

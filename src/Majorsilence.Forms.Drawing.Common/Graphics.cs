@@ -11,11 +11,11 @@ namespace Majorsilence.Forms.Drawing
 {
     /// <summary>
     /// WinForms compatibility: wraps a canvas to provide a GDI-like drawing surface.
-    /// Use <see cref="Control.CreateGraphics"/> for text measurement; for painting use <see cref="PaintEventArgs.Graphics"/>.
+    /// In a Majorsilence.Forms app, use <c>Control.CreateGraphics</c> for text measurement and <c>PaintEventArgs.Graphics</c> for painting.
     /// </summary>
     public sealed partial class Graphics : IDisposable, Majorsilence.Forms.Drawing.IDeviceContext
     {
-        private readonly Control? _control;
+        private readonly IGraphicsHost? _control;
         // The surface, behind the Skia-free seam (#686): every draw goes through it. Shared by every Graphics over
         // one paint canvas (PaintEventArgs hands its own in), so a repaint that builds several -- a DataGridView's
         // cell events, a renderer's DeviceSpace scope -- does not make one each.
@@ -40,11 +40,11 @@ namespace Majorsilence.Forms.Drawing
         // wipe out the control's origin and move the drawing to the top-left of the whole surface.
         private readonly System.Numerics.Matrix3x2 _baseline = System.Numerics.Matrix3x2.Identity;
 
-        internal Graphics (Control? control = null) { _control = control; }
+        internal Graphics (IGraphicsHost? control = null) { _control = control; }
 
         // RenderCanvas holds no state of its own (its paints are per thread), so any number of Graphics over one
         // canvas may share one.
-        internal Graphics (Majorsilence.Forms.Drawing.Rendering.RenderCanvas render, Control? control = null)
+        internal Graphics (Majorsilence.Forms.Drawing.Rendering.RenderCanvas render, IGraphicsHost? control = null)
         {
             _render = render;
             _control = control;
@@ -88,14 +88,6 @@ namespace Majorsilence.Forms.Drawing
 
         // --- Text measurement ---
 
-        /// <summary>Measures the string using the control's own font.</summary>
-        public SizeF MeasureString (string text, Control control)
-        {
-            if (string.IsNullOrEmpty (text)) return SizeF.Empty;
-            var sz = TextMeasurer.MeasureText (text, control);
-            return new SizeF (sz.Width, sz.Height);
-        }
-
         /// <summary>Measures the string with a Majorsilence.Forms.Drawing.Font (maps to SKTypeface at the font's size).</summary>
         /// <remarks>
         /// As in GDI+, the width includes the sixth of an em <c>DrawString</c> leaves on each side of the text (none for
@@ -117,15 +109,15 @@ namespace Majorsilence.Forms.Drawing
         internal SizeF MeasureRun (string text, Majorsilence.Forms.Drawing.Font font, float layoutWidth = 0)
         {
             if (string.IsNullOrEmpty (text) || font is null) return SizeF.Empty;
-            var face = TypefaceCache.Resolve (font);
+            var face = font.GetTypeface ();
             var size = (int)Math.Round (FontUnits (font));
             if (size <= 0)
-                size = Theme.FontSize;      // as the SKTypeface overloads this used to call did
+                size = DefaultFontSize ();      // as the SKTypeface overloads this used to call did
 
             // A width of zero or less is unbounded, as in GDI+.
             var sz = layoutWidth > 0
-                ? TextMeasurer.MeasureText (text, face, size, new System.Drawing.Size (WholeWidth (layoutWidth), int.MaxValue))
-                : TextMeasurer.MeasureText (text, face, size);
+                ? TextLayoutEngine.MeasureSize (text, face, size, new System.Drawing.Size (WholeWidth (layoutWidth), int.MaxValue))
+                : TextLayoutEngine.MeasureSize (text, face, size, new System.Drawing.Size (1000, 1000));
             return new SizeF (sz.Width, sz.Height);
         }
 
@@ -288,6 +280,41 @@ namespace Majorsilence.Forms.Drawing
             return trimming == Majorsilence.Forms.Drawing.StringTrimming.None ? layoutWidth : Math.Min (widest, naturalWidth);
         }
 
+        // The size text is drawn at when a font has none of its own. Theme, in the Forms assembly, replaces this
+        // with its FontSize; on its own this assembly uses Theme's default.
+        internal static Func<int> DefaultFontSize { get; set; } = () => 14;
+
+        /// <summary>
+        /// Shortens <paramref name="text"/> the way <c>DT_PATH_ELLIPSIS</c> does: characters are removed
+        /// from the middle and replaced with an ellipsis, keeping as much as possible of what follows the
+        /// last path separator. Returns the same instance when it already fits.
+        /// </summary>
+        internal string PathEllipsize (string text, Majorsilence.Forms.Drawing.Font font, int width)
+        {
+            if (width <= 0 || MeasureRun (text, font).Width <= width)
+                return text;
+
+            var separator = Math.Max (text.LastIndexOf ('\\'), text.LastIndexOf ('/'));
+            if (separator <= 0)
+                return text;    // nothing to keep but the whole: end truncation handles it
+
+            // Longest head that fits, by binary search over its length.
+            int low = 0, high = separator;
+            while (low < high) {
+                var mid = (low + high + 1) / 2;
+                if (MeasureRun (Shortened (text, mid, separator), font).Width <= width)
+                    low = mid;
+                else
+                    high = mid - 1;
+            }
+
+            return Shortened (text, low, separator);
+        }
+
+        // The first headLength characters, the ellipsis, then everything from the separator on.
+        private static string Shortened (string text, int headLength, int separator)
+            => text.Remove (headLength, separator - headLength).Insert (headLength, TrimEllipsis);
+
         private const string TrimEllipsis = "...";
 
         /// <summary>
@@ -370,7 +397,7 @@ namespace Majorsilence.Forms.Drawing
                     continue;
 
                 lines[i] = format.Trimming == Majorsilence.Forms.Drawing.StringTrimming.EllipsisPath
-                    ? TextRenderer.PathEllipsize (this, line, font, (int) width)
+                    ? PathEllipsize (line, font, (int) width)
                     : TrimmedLine (line, font, width, format.Trimming);
             }
 
@@ -2735,7 +2762,7 @@ namespace Majorsilence.Forms.Drawing
             if (WrapsInBounds (display, font, brush, layout, format, mnemonic) is { } solid) {
                 shift = BeginTextShift (bounds.X - whole.X, bounds.Y - whole.Y);
                 DrawTextBlock (display, font, solid.Color, WrapBox (layout),
-                    ToContentAlignment (format.Alignment, format.LineAlignment), maxLines: null, ellipsis: false);
+                    ToRenderAlign (format.Alignment), ToRenderAlign (format.LineAlignment), maxLines: null, ellipsis: false);
                 EndTextShift (shift);
                 return;
             }
@@ -2870,18 +2897,12 @@ namespace Majorsilence.Forms.Drawing
             return trimmed.Length > 0 ? trimmed : text;
         }
 
-        private static ContentAlignment ToContentAlignment (Majorsilence.Forms.Drawing.StringAlignment horizontal, Majorsilence.Forms.Drawing.StringAlignment vertical)
-            => (horizontal, vertical) switch {
-                (Majorsilence.Forms.Drawing.StringAlignment.Center, Majorsilence.Forms.Drawing.StringAlignment.Near) => ContentAlignment.TopCenter,
-                (Majorsilence.Forms.Drawing.StringAlignment.Far, Majorsilence.Forms.Drawing.StringAlignment.Near) => ContentAlignment.TopRight,
-                (Majorsilence.Forms.Drawing.StringAlignment.Near, Majorsilence.Forms.Drawing.StringAlignment.Center) => ContentAlignment.MiddleLeft,
-                (Majorsilence.Forms.Drawing.StringAlignment.Center, Majorsilence.Forms.Drawing.StringAlignment.Center) => ContentAlignment.MiddleCenter,
-                (Majorsilence.Forms.Drawing.StringAlignment.Far, Majorsilence.Forms.Drawing.StringAlignment.Center) => ContentAlignment.MiddleRight,
-                (Majorsilence.Forms.Drawing.StringAlignment.Near, Majorsilence.Forms.Drawing.StringAlignment.Far) => ContentAlignment.BottomLeft,
-                (Majorsilence.Forms.Drawing.StringAlignment.Center, Majorsilence.Forms.Drawing.StringAlignment.Far) => ContentAlignment.BottomCenter,
-                (Majorsilence.Forms.Drawing.StringAlignment.Far, Majorsilence.Forms.Drawing.StringAlignment.Far) => ContentAlignment.BottomRight,
-                _ => ContentAlignment.TopLeft,
-            };
+        // Vertically too, Left, Center and Right stand for top, middle and bottom.
+        private static RenderTextAlign ToRenderAlign (Majorsilence.Forms.Drawing.StringAlignment alignment) => alignment switch {
+            Majorsilence.Forms.Drawing.StringAlignment.Center => RenderTextAlign.Center,
+            Majorsilence.Forms.Drawing.StringAlignment.Far => RenderTextAlign.Right,
+            _ => RenderTextAlign.Left,
+        };
 
         // Near -> 0 (no shift), Center -> half the slack, Far -> all of it.
         private static float ToOffsetFactor (Majorsilence.Forms.Drawing.StringAlignment alignment) => alignment switch {
@@ -2917,13 +2938,12 @@ namespace Majorsilence.Forms.Drawing
         /// RichTextKit already implements both; nothing was reaching them.
         /// </remarks>
         internal void DrawTextBlock (string text, Majorsilence.Forms.Drawing.Font font,
-            System.Drawing.Color color, Rectangle bounds, ContentAlignment alignment,
+            System.Drawing.Color color, Rectangle bounds, RenderTextAlign horizontal, RenderTextAlign vertical,
             int? maxLines, bool ellipsis)
         {
             if (_render is null || string.IsNullOrEmpty (text))
                 return;
 
-            var (horizontal, vertical) = TextMeasurer.RenderAlignment (alignment);
             _render!.DrawText (text, font, (int)System.Math.Round (FontUnits (font)), bounds, color, horizontal, vertical, maxLines, ellipsis, Glyphs);
         }
 
@@ -3036,7 +3056,7 @@ namespace Majorsilence.Forms.Drawing
 
         /// <summary>Draws a focus rectangle (stub — draws a dotted border).</summary>
         public void DrawFocusRectangle (Rectangle rect)
-            => DrawFocusRectangle (rect, Majorsilence.Forms.SystemColors.ControlText, Majorsilence.Forms.SystemColors.Control);
+            => DrawFocusRectangle (rect, Color.FromName ("ControlText"), Color.FromName ("Control"));
 
         /// <summary>
         /// Draws a dotted focus rectangle in the given foreground colour, dithered against the given
@@ -3366,16 +3386,4 @@ namespace Majorsilence.Forms.Drawing
         }
     }
 
-}
-
-namespace Majorsilence.Forms
-{
-    public partial class Control
-    {
-        /// <summary>
-        /// Creates a <see cref="Graphics"/> object for the control's drawing surface.
-        /// Use for text measurement only; for actual drawing, use <see cref="PaintEventArgs.Graphics"/>.
-        /// </summary>
-        public Graphics CreateGraphics () => new Graphics (this);
-    }
 }

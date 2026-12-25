@@ -71,16 +71,3 @@ namespace Majorsilence.Forms.Drawing
         }
     }
 }
-
-namespace Majorsilence.Forms.Drawing
-{
-    public sealed partial class BufferedGraphics
-    {
-        /// <summary>Writes the buffer to a device context.</summary>
-        /// <exception cref="PlatformNotSupportedException">Always. There is no HDC to write to; use
-        /// the <see cref="Render(Majorsilence.Forms.Drawing.Graphics)"/> overload.</exception>
-        public void Render (IntPtr targetDC)
-            => throw new PlatformNotSupportedException (
-                "BufferedGraphics.Render(IntPtr) writes to a Win32 device context. Use Render(Graphics) or Render() instead.");
-    }
-}

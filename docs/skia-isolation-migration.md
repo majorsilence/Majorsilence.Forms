@@ -106,3 +106,14 @@ through `Majorsilence.Forms.Drawing.Common`, so nothing an application restores 
 SkiaSharp types while referencing only one of these packages still compiles. If it should name the dependency
 itself, it can reference `SkiaSharp` directly, or `Majorsilence.Forms.Skia` for the `SKControl`/`SkiaGraphics` surface.
 No public API of these packages changed.
+
+## `Graphics` is in `Majorsilence.Forms.Drawing.Common`
+
+`Majorsilence.Forms.Drawing.Graphics` now ships beside `Bitmap` and `Image`, so drawing on an image needs only
+`Majorsilence.Forms.Drawing.Common`. The namespace is unchanged, `Majorsilence.Forms` still depends on that package,
+and it forwards the type, so most code needs no change.
+
+The exception is `Graphics.MeasureString (string, Control)`: it is now an extension method in the `Majorsilence.Forms`
+namespace (`GraphicsControlExtensions`). Source that calls it still compiles with `using Majorsilence.Forms;` in
+scope; an assembly built against an earlier version that calls it must be recompiled.
+
