@@ -10,7 +10,7 @@ namespace Majorsilence.Forms.Tests
     // buttons spread apart.
     public class DateTimePickerFixedHeightTests
     {
-        private static readonly Majorsilence.Forms.Drawing.Font Font = new ("Microsoft Sans Serif", 12f);
+        private static readonly Majorsilence.Forms.Drawing.Font Font = new (TestFonts.SansSerif, 12f);
 
         [Fact]
         public void A_picker_docked_into_a_taller_container_keeps_its_preferred_height ()
@@ -57,7 +57,7 @@ namespace Majorsilence.Forms.Tests
             var picker = new DateTimePicker { Font = Font };
             var small = picker.Height;
 
-            picker.Font = new Majorsilence.Forms.Drawing.Font ("Microsoft Sans Serif", 20f);
+            picker.Font = new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 20f);
 
             Assert.True (picker.Height > small, $"{picker.Height} should exceed {small}");
             Assert.Equal (picker.PreferredHeight, picker.Height);

@@ -37,6 +37,11 @@ namespace Majorsilence.Forms.Tests
             var panel = new Panel { Size = new Size (300, 120) };
             var strip = Make (kind);
 
+            // A menu strip draws in the menu font, Segoe UI 9pt, which only Windows has (see TestFonts).
+            // Only for a ported app, whose strips are auto sized.
+            if (kind == "MenuStrip" && strip.AutoSize && !OperatingSystem.IsWindows ())
+                strip.Font = new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 9f);
+
             form.Controls.Add (panel);
             panel.SuspendLayout ();
             strip.SuspendLayout ();

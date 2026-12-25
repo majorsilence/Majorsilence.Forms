@@ -43,6 +43,10 @@ namespace Majorsilence.Forms.Tests
             var image = new Majorsilence.Forms.Drawing.Bitmap (16, 16);
             var strip = new ToolStrip ();
 
+            // A strip draws in the menu font, Segoe UI 9pt, which only Windows has (see TestFonts).
+            if (!OperatingSystem.IsWindows ())
+                strip.Font = new Majorsilence.Forms.Drawing.Font (TestFonts.SansSerif, 9f);
+
             foreach (var item in new ToolStripItem[] {
                 new ToolStripButton ("Button0"), new ToolStripButton ("Btn1", image), new ToolStripSeparator (),
                 new ToolStripButton ("", image), new ToolStripLabel ("Lbl") })

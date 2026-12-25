@@ -25,18 +25,22 @@ namespace Majorsilence.Forms.Charting.Tests
             return chart;
         }
 
-        private static int Count (Chart chart, Color color)
+        // A tolerance counts the antialiased pixels of thin text, which in some fonts has none of the exact colour.
+        private static int Count (Chart chart, Color color, int tolerance = 0)
         {
             using var bitmap = chart.ToBitmap (chart.Size);
             var count = 0;
 
             for (var y = 0; y < bitmap.Height; y++)
                 for (var x = 0; x < bitmap.Width; x++)
-                    if (bitmap.GetPixel (x, y).ToArgb () == color.ToArgb ())
+                    if (Near (bitmap.GetPixel (x, y), color, tolerance))
                         count++;
 
             return count;
         }
+
+        private static bool Near (Color a, Color b, int tolerance)
+            => Math.Abs (a.R - b.R) <= tolerance && Math.Abs (a.G - b.G) <= tolerance && Math.Abs (a.B - b.B) <= tolerance;
 
         [Fact]
         public void The_selector_finds_the_chart_and_its_style ()
@@ -115,9 +119,9 @@ namespace Majorsilence.Forms.Charting.Tests
             chart.ValueAxis.References.AddLine (15).LineWidth = 3;
             chart.Annotations.Add (0.5, 15, "Note");
 
-            Assert.Equal (0, Count (chart, color));
+            Assert.Equal (0, Count (chart, color, 64));
             Apply ($"Chart::{part} {{ {property}: #ff00fe; }}");
-            Assert.NotEqual (0, Count (chart, color));
+            Assert.NotEqual (0, Count (chart, color, 64));
         }
 
         [Fact]
