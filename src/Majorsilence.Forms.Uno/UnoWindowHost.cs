@@ -382,7 +382,7 @@ namespace Majorsilence.Forms.Uno
             if (_macKeyboardWired || _window is null)
                 return;
             try {
-                var hostType = Type.GetType ("Uno.UI.Runtime.Skia.MacOS.MacOSWindowHost, Uno.UI.Runtime.Skia.MacOS");
+                var hostType = Type.GetType ("Uno.UI.Runtime.MacOS.MacOSWindowHost, Uno.UI.Runtime.MacOS");
                 if (hostType is null)
                     return;   // not the macOS head
 
@@ -525,7 +525,7 @@ namespace Majorsilence.Forms.Uno
             }
         }
 
-        // X11KeyTransform (public) lives in Uno.WinUI.Runtime.Skia.X11, which Majorsilence.Forms.Uno
+        // X11KeyTransform (public) lives in Uno.UI.Runtime.X11, which Majorsilence.Forms.Uno
         // deliberately doesn't reference at compile time (it would tie this platform-neutral backend
         // library to one specific Skia runtime target) — reached via reflection instead, the same way
         // WireMacOSKeyboard above reaches into the macOS-only internal host. Reuses Uno's own keysym
@@ -538,12 +538,10 @@ namespace Majorsilence.Forms.Uno
             if (!s_x11KeyTransformResolved) {
                 s_x11KeyTransformResolved = true;
                 try {
-                    // The type's C# namespace ("Uno.WinUI.Runtime.Skia.X11") and its containing assembly's
-                    // name ("Uno.UI.Runtime.Skia.X11", matching the DLL filename) differ — easy to get
-                    // wrong (confirmed live: using "Uno.WinUI..." for the assembly half silently fails to
-                    // resolve the type, so every keysym translated to Keys.None). Same split naming
-                    // WireMacOSKeyboard's own reflection above already accounts for (Uno.UI.Runtime.Skia.MacOS).
-                    var type = Type.GetType ("Uno.WinUI.Runtime.Skia.X11.X11KeyTransform, Uno.UI.Runtime.Skia.X11");
+                    // A wrong name fails silently (every keysym translates to Keys.None), and Uno 7 renamed
+                    // both halves: in 6.5 this was Uno.WinUI.Runtime.Skia.X11.X11KeyTransform in
+                    // Uno.UI.Runtime.Skia.X11. Check these against the runtime package on an Uno upgrade.
+                    var type = Type.GetType ("Uno.UI.Runtime.X11.X11KeyTransform, Uno.UI.Runtime.X11");
                     s_x11KeyTransformMethod = type?.GetMethod ("VirtualKeyFromKeySym", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
                 } catch { /* leave null; fallback simply won't translate keys on this head */ }
             }
@@ -571,7 +569,7 @@ namespace Majorsilence.Forms.Uno
             if (_nsWindowHandle != IntPtr.Zero || _window is null)
                 return _nsWindowHandle;
             try {
-                var hostType = Type.GetType ("Uno.UI.Runtime.Skia.MacOS.MacOSWindowHost, Uno.UI.Runtime.Skia.MacOS");
+                var hostType = Type.GetType ("Uno.UI.Runtime.MacOS.MacOSWindowHost, Uno.UI.Runtime.MacOS");
                 if (hostType is null)
                     return IntPtr.Zero;   // not the macOS head
 

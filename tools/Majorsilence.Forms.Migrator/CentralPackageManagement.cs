@@ -71,4 +71,33 @@ internal static class CentralPackageManagement
         root.Add(itemGroup);
         return (doc.ToString(), true);
     }
+
+    /// <summary>
+    /// Raises each existing <c>&lt;PackageVersion&gt;</c> that is below the floor <paramref name="floorFor"/> gives
+    /// for its package. A version that is not a plain number (a property, a range) is left alone.
+    /// </summary>
+    public static (string Xml, bool Changed) RaiseVersions(string propsXml, Func<string, string?> floorFor)
+    {
+        var doc = XDocument.Parse(propsXml, LoadOptions.PreserveWhitespace);
+        var changed = false;
+
+        foreach (var entry in doc.Descendants().Where(e => e.Name.LocalName == "PackageVersion"))
+        {
+            var include = entry.Attribute("Include")?.Value;
+            var version = entry.Attribute("Version");
+            if (include is null || version is null)
+                continue;
+
+            if (floorFor(include) is { } floor
+                && System.Version.TryParse(version.Value, out var pinned)
+                && System.Version.TryParse(floor, out var minimum)
+                && pinned < minimum)
+            {
+                version.Value = floor;
+                changed = true;
+            }
+        }
+
+        return changed ? (doc.ToString(SaveOptions.DisableFormatting), true) : (propsXml, false);
+    }
 }

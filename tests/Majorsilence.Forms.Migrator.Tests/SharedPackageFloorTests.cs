@@ -67,6 +67,33 @@ public class SharedPackageFloorTests
         Assert.Equal("9.0.0", ReferenceVersion(xml, "SkiaSharp.NativeAssets.Win32"));
     }
 
+    [Theory]
+    [InlineData("Microsoft.NET.Sdk", "WinExe", true)]
+    [InlineData("Microsoft.NET.Sdk", "Library", false)]
+    [InlineData("Uno.Sdk", "Exe", false)]
+    public void An_application_Uno_7_cannot_build_is_warned_about(string sdk, string output, bool warned)
+    {
+        var directory = Directory.CreateTempSubdirectory("mf-uno");
+
+        try
+        {
+            var project = $"""
+                <Project Sdk="{sdk}">
+                  <PropertyGroup><OutputType>{output}</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+                </Project>
+                """;
+            var options = new MigrationOptions { Input = directory.FullName, Backend = Backend.Uno };
+
+            var warnings = ProjectConverter.Convert(project, options, directory.FullName).Warnings;
+
+            Assert.Equal(warned, warnings.Any(w => w.Contains("UNOB0029", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
     private static string ReferenceVersion(string xml, string package)
     {
         var reference = System.Xml.Linq.XDocument.Parse(xml).Descendants()

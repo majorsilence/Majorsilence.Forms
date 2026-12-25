@@ -17,11 +17,12 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
         private static volatile WeakReference? weak_font;
         private static volatile bool returned;
         private static volatile bool collected_during_call;
+        private static volatile int collections_during_call;
 
         [Fact]
         public void A_font_nothing_else_holds_is_not_collected_while_its_own_native_call_runs ()
         {
-            // Long enough that a generation-0 collection, which is all a font this young needs, finishes inside it.
+            // Long enough that several full collections finish inside it.
             var codepoints = new int[4_000_000];
             for (var i = 0; i < codepoints.Length; i++)
                 codepoints[i] = 'a' + (i % 26);
@@ -36,7 +37,10 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
             Array.Fill (few, 'a');
             var few_glyphs = new ushort[few.Length];
 
-            for (var attempt = 0; attempt < 4 && !collected_during_call; attempt++) {
+            // An attempt counts only if a collection ran while the call was under way: the collector thread can be
+            // scheduled too late to see any of it.
+            collections_during_call = 0;
+            for (var attempt = 0; attempt < 20 && !collected_during_call && (attempt < 4 || collections_during_call == 0); attempt++) {
                 for (var i = 0; i < 200; i++)
                     GetGlyphsAsRichTextKitDoes (SKTypeface.Default, few, few_glyphs);
                 Thread.Sleep (300);
@@ -48,20 +52,29 @@ namespace Majorsilence.Forms.Drawing.Common.Tests
                 // Once the native call has returned the font is rightly collectable, and that can happen before
                 // this thread gets to say so in `returned`. The last glyph is the last thing the native call
                 // writes, so while it is still unset the call has not finished.
+                using var started = new ManualResetEventSlim ();
                 var collector = new Thread (() => {
+                    started.Set ();
                     while (!returned) {
-                        GC.Collect (0, GCCollectionMode.Forced, blocking: true);
+                        // Every generation: an earlier collection may have promoted the font out of the youngest.
+                        var font_made = weak_font is not null;
+                        GC.Collect (GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
                         GC.WaitForPendingFinalizers ();
-                        if (weak_font is { IsAlive: false } && Volatile.Read (ref glyphs[^1]) == 0)
-                            collected_during_call = true;
+                        if (font_made && Volatile.Read (ref glyphs[^1]) == 0) {
+                            collections_during_call++;
+                            if (!weak_font!.IsAlive)
+                                collected_during_call = true;
+                        }
                     }
                 });
                 collector.Start ();
+                started.Wait (TestContext.Current.CancellationToken);
                 GetGlyphsAsRichTextKitDoes (SKTypeface.Default, codepoints, glyphs);
                 returned = true;
                 collector.Join ();
             }
 
+            Assert.True (collections_during_call > 0, "no collection ran during SKFont.GetGlyphs, so nothing was tested");
             Assert.False (collected_during_call, "the font was collected while SKFont.GetGlyphs was still in native code");
             Assert.NotEqual (0, glyphs[0]);
             Assert.NotEqual (0, glyphs[^1]);
