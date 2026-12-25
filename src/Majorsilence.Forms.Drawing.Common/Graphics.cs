@@ -396,9 +396,17 @@ namespace Majorsilence.Forms.Drawing
                 if (line.Length == 0 || MeasureRun (line, font).Width <= bounds.Width + 0.5f)
                     continue;
 
-                lines[i] = format.Trimming == Majorsilence.Forms.Drawing.StringTrimming.EllipsisPath
-                    ? PathEllipsize (line, font, (int) width)
-                    : TrimmedLine (line, font, width, format.Trimming);
+                if (format.Trimming == Majorsilence.Forms.Drawing.StringTrimming.EllipsisPath) {
+                    line = PathEllipsize (line, font, (int) width);
+
+                    // Where not even the file name fits, or there is no path to shorten, the end is cut too.
+                    if (MeasureRun (line, font).Width <= width + 0.5f) {
+                        lines[i] = line;
+                        continue;
+                    }
+                }
+
+                lines[i] = TrimmedLine (line, font, width, format.Trimming);
             }
 
             return string.Join ("\n", lines);
@@ -2604,7 +2612,7 @@ namespace Majorsilence.Forms.Drawing
         // report cell and design-surface text box drew 2px (at 10pt) further left than System.Drawing,
         // touching the cell's left border. TextRenderer (GDI rules, its own padding flags) and the
         // renderers draw through DrawTextBlock/DrawStringClipped/DrawStringAt, which add none.
-        private float LeadingPadding (Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.StringFormat? format)
+        internal float LeadingPadding (Majorsilence.Forms.Drawing.Font font, Majorsilence.Forms.Drawing.StringFormat? format)
             => IsTypographic (format) ? 0f : FontUnits (font) / 6f;
 
         private const Majorsilence.Forms.Drawing.StringFormatFlags TypographicFlags =
