@@ -1796,8 +1796,27 @@ namespace Majorsilence.Forms
             }
         }
 
-        /// <summary>Gets or sets the color treated as transparent. Stub in Majorsilence.Forms.</summary>
-        public System.Drawing.Color TransparencyKey { get; set; } = System.Drawing.Color.Empty;
+        private System.Drawing.Color transparency_key = System.Drawing.Color.Empty;
+
+        /// <summary>Gets or sets the color that is see-through wherever the form paints it.</summary>
+        /// <remarks>Honoured by the WinForms host (natively, so clicks pass through too), Avalonia, GTK 4
+        /// and WPF. WPF can only do it for a form without system decorations, set before it is first
+        /// shown. The Uno and single-view hosts have no see-through window, so there the colour is painted
+        /// as it is. An MDI child ignores it.</remarks>
+        public System.Drawing.Color TransparencyKey {
+            get => transparency_key;
+            set {
+                if (transparency_key == value)
+                    return;
+
+                transparency_key = value;
+
+                if (!IsMdiChild)
+                    (Backend as Backends.ITransparencyKeyBackend)?.SetTransparencyKey (value);
+
+                Invalidate ();
+            }
+        }
 
         /// <inheritdoc/>
         public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);

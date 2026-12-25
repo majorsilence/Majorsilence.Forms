@@ -110,6 +110,9 @@
          at runtime when a WebBrowser is actually created. -->
     <PackageVersion Include="GirCore.Gtk-4.0" Version="0.8.1" />
     <PackageVersion Include="GirCore.WebKit-6.0" Version="0.8.1" />
+    <!-- IWebViewFactory for the WinForms and WPF backends. The WebView2 runtime ships with Windows 11
+         and current Windows 10; without it the backends report no webview. -->
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
     <!-- Uno backend (restored from nuget.org via src/Majorsilence.Forms.Uno/nuget.config). -->
     <!-- The version the Uno.Sdk in global.json (msbuild-sdks) gives an application: the two move together.
          The desktop runtime packages have no entry here because no project names one. Uno 7 builds an

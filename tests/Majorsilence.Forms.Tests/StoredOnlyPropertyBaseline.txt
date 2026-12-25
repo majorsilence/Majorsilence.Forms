@@ -205,7 +205,6 @@ Majorsilence.Forms.Form.AllowTransparency    -- needs a backend window capabilit
 Majorsilence.Forms.Form.AutoScale    -- legacy .NET 1.x autoscale; AutoScaleMode/Dimensions are the live path
 Majorsilence.Forms.Form.FormScreenCaptureMode    -- Win32 handle/window-class detail; no equivalent here
 Majorsilence.Forms.Form.MdiChildrenMinimizedAnchorBottom    -- MDI child minimisation is not modelled; the window list is real as of W6 mechanisms
-Majorsilence.Forms.Form.TransparencyKey    -- needs a backend window capability (per-pixel transparency / shadow)
 Majorsilence.Forms.GiveFeedbackEventArgs.CursorOffset    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.GiveFeedbackEventArgs.DragImage    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
 Majorsilence.Forms.GiveFeedbackEventArgs.UseDefaultDragImage    -- drop-description text and drag images are drawn by the OS shell drag image; the in-process session (W6) has none to hand them to
@@ -231,7 +230,6 @@ Majorsilence.Forms.Message.HWnd    -- framework-written (outbound state)
 Majorsilence.Forms.Message.Result    -- Win32 handle/window-class detail; no equivalent here
 Majorsilence.Forms.NavigationPaneItem.Tag    -- user-data slot; upstream reads it nowhere either
 Majorsilence.Forms.NotifyIcon.Tag    -- user-data slot; upstream reads it nowhere either
-Majorsilence.Forms.NumericUpDownAcceleration.Increment    -- framework-written (outbound state)
 Majorsilence.Forms.OpenFileDialog.SelectReadOnly    -- native picker option; not forwarded to the backend dialog (needs a backend capability)
 Majorsilence.Forms.OpenFileDialog.ShowPreview    -- native picker option; not forwarded to the backend dialog (needs a backend capability)
 Majorsilence.Forms.PageSetupDialog.AllowPrinter    -- native picker option; not forwarded to the backend dialog (needs a backend capability)
@@ -298,10 +296,8 @@ Majorsilence.Forms.WebBrowser.AllowNavigation    -- no browser engine; the contr
 Majorsilence.Forms.WebBrowser.AllowWebBrowserDrop    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.DocumentStream    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.IsOffline    -- no browser engine; the control is a placeholder
-Majorsilence.Forms.WebBrowser.IsWebBrowserContextMenuEnabled    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.ObjectForScripting    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.ScriptErrorsSuppressed    -- no browser engine; the control is a placeholder
-Majorsilence.Forms.WebBrowser.ScrollBarsEnabled    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WebBrowser.WebBrowserShortcutsEnabled    -- no browser engine; the control is a placeholder
 Majorsilence.Forms.WindowBase.AccessibleDefaultActionDescription    -- accessibility metadata; no accessible-object tree
 Majorsilence.Forms.WindowBase.AccessibleRole    -- framework-written (outbound state)

@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.Wpf
     ///
     /// Popups (menus, combo dropdowns, tooltips) are borderless, non-activating top-most windows.
     /// </summary>
-    internal sealed class WpfWindowHost : IWindowBackend, INativeControlHostBackend, IDisposable
+    internal sealed class WpfWindowHost : IWindowBackend, INativeControlHostBackend, ITransparencyKeyBackend, IDisposable
     {
         private readonly MF.WindowBase _owner;
         private readonly bool _isPopup;
@@ -244,13 +244,32 @@ namespace Majorsilence.Forms.Wpf
             ApplyDecorations ();
         }
 
+        // Form.TransparencyKey. WPF only allows a see-through window that has no system frame and has not
+        // been shown, and throws otherwise, so anything else paints the colour as it is.
+        private bool _keyed;
+
+        bool ITransparencyKeyBackend.KeysNatively => false;
+
+        void ITransparencyKeyBackend.SetTransparencyKey (System.Drawing.Color key)
+        {
+            if (_window.IsLoaded || new WindowInteropHelper (_window).Handle != IntPtr.Zero)
+                return;
+
+            _keyed = !key.IsEmpty;
+
+            if (_keyed)
+                _window.Background = System.Windows.Media.Brushes.Transparent;
+
+            ApplyDecorations ();
+        }
+
         private void ApplyDecorations ()
         {
             if (_isPopup || !_systemDecorations)
             {
                 _window.WindowStyle = WindowStyle.None;
                 _window.ResizeMode = _isPopup || !_canResize ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
-                _window.AllowsTransparency = _isPopup;
+                _window.AllowsTransparency = _isPopup || _keyed;
                 return;
             }
 

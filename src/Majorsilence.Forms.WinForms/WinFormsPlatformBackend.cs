@@ -24,7 +24,7 @@ namespace Majorsilence.Forms.WinForms
     /// </list>
     /// Windows-only by definition — see the package README.
     /// </summary>
-    public sealed class WinFormsPlatformBackend : IPlatformBackend, ITrayIconBackend, IDisposable
+    public sealed class WinFormsPlatformBackend : IPlatformBackend, ITrayIconBackend, IWebViewFactory, IDisposable
     {
         private int _uiThreadId = -1;
         private WF.Control? _marshal;                 // hidden handle the UI thread marshals through
@@ -32,6 +32,38 @@ namespace Majorsilence.Forms.WinForms
 
         /// <inheritdoc/>
         public string Name => "WinForms";
+
+        private bool? _webViewSupported;
+
+        /// <inheritdoc/>
+        /// <remarks>True when a WebView2 runtime is installed.</remarks>
+        public bool IsSupported => _webViewSupported ??= WebViewRuntimeInstalled ();
+
+        private static bool WebViewRuntimeInstalled ()
+        {
+            try {
+                return !string.IsNullOrEmpty (Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString ());
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public IWebViewHandle? CreateWebView ()
+        {
+            try {
+                return Invoke<IWebViewHandle> (() => {
+                    var view = new Microsoft.Web.WebView2.WinForms.WebView2 ();
+                    var handle = new Backends.Shell.WebView2Handle (this, view,
+                        () => view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Dispose);
+                    // The engine needs a window, which the control has once it is hosted.
+                    view.HandleCreated += (_, _) => view.BeginInvoke (new Action (handle.Initialize));
+                    return handle;
+                });
+            } catch {
+                return null;
+            }
+        }
 
         /// <inheritdoc/>
         /// <remarks>The real <c>System.Windows.Forms.NotifyIcon</c> (TSM-19).</remarks>

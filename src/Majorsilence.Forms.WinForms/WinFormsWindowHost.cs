@@ -18,7 +18,7 @@ namespace Majorsilence.Forms.WinForms
     /// Popups (menus, combo dropdowns, tooltips) are borderless, non-activating tool windows —
     /// real OS windows, exactly like the Avalonia backend's popups.
     /// </summary>
-    internal sealed class WinFormsWindowHost : IWindowBackend, INativeControlHostBackend, IMaximizedBoundsBackend, IDisposable
+    internal sealed class WinFormsWindowHost : IWindowBackend, INativeControlHostBackend, IMaximizedBoundsBackend, ITransparencyKeyBackend, IDisposable
     {
         private readonly MF.WindowBase _owner;
         private readonly bool _isPopup;
@@ -373,6 +373,10 @@ namespace Majorsilence.Forms.WinForms
 
         // Control.Update/Refresh: a synchronous WM_PAINT, as upstream (CTL-21).
         public void PresentNow () => _skia.PresentNow ();
+
+        // Form.TransparencyKey: the native layered window, so the holes pass clicks through as upstream's.
+        bool ITransparencyKeyBackend.KeysNatively => true;
+        void ITransparencyKeyBackend.SetTransparencyKey (Color key) => _form.TransparencyKey = key;
 
         // ── INativeControlHostBackend (real WinForms controls inside the Majorsilence scene) ──────
 

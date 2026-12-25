@@ -30,7 +30,7 @@ namespace Majorsilence.Forms
     /// native-framebuffer approach and is reliable across all Avalonia 12 platforms.
     /// </summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage ("Design", "CA1001", Justification = "_framebuffer is disposed in OnClosed; Window lifecycle manages the call.")]
-    internal class MajorsilenceFormsWindowHost : Window, Majorsilence.Forms.Backends.IWindowBackend, Majorsilence.Forms.Backends.IPickedFileBackend, Majorsilence.Forms.Backends.ISavedFileBackend, Majorsilence.Forms.Backends.INativeControlHostBackend,
+    internal class MajorsilenceFormsWindowHost : Window, Majorsilence.Forms.Backends.IWindowBackend, Majorsilence.Forms.Backends.IPickedFileBackend, Majorsilence.Forms.Backends.ISavedFileBackend, Majorsilence.Forms.Backends.INativeControlHostBackend, Majorsilence.Forms.Backends.ITransparencyKeyBackend,
         Majorsilence.Forms.Backends.IAnimationFrameSource, Majorsilence.Forms.Backends.IDesktopScalingBackend
     {
         private readonly WindowBase _owner;
@@ -537,7 +537,7 @@ namespace Majorsilence.Forms
         // the window is resized -- which a drag overlay is, constantly.
         private void ApplyBackdrop ()
         {
-            var seeThrough = _shaped || Opacity < 1.0;
+            var seeThrough = _shaped || _keyed || Opacity < 1.0;
 
             // Re-declaring transparency is not free -- the platform can rebuild the window's backdrop for
             // it -- and a drag overlay reassigns its Region continuously, which lands here every time. Only
@@ -559,6 +559,17 @@ namespace Majorsilence.Forms
 
 
         private bool _shaped;
+        private bool _keyed;
+
+        // Form.TransparencyKey: the same see-through backdrop a shaped window needs; the core clears
+        // the key-coloured pixels.
+        bool Backends.ITransparencyKeyBackend.KeysNatively => false;
+
+        void Backends.ITransparencyKeyBackend.SetTransparencyKey (System.Drawing.Color key)
+        {
+            _keyed = !key.IsEmpty;
+            ApplyBackdrop ();
+        }
         private bool? _lastSeeThrough;
 
         // A shaped window loses its transparency when the platform window is resized -- the overlay a
@@ -568,7 +579,7 @@ namespace Majorsilence.Forms
         {
             base.OnResized (e);
 
-            if ((_shaped || Opacity < 1.0) && ActualTransparencyLevel != WindowTransparencyLevel.Transparent)
+            if ((_shaped || _keyed || Opacity < 1.0) && ActualTransparencyLevel != WindowTransparencyLevel.Transparent)
                 ApplyBackdrop ();
         }
 

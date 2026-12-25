@@ -660,8 +660,7 @@ namespace Majorsilence.Forms
             using (var paint = GetRenderBuffer ().Open (subpixelText: false)) {
                 var args = new PaintEventArgs (info, paint.Render, Scaling);
 
-                RaisePaintBackground (args);
-                RaisePaint (args);
+                PaintIntoBackBuffer (args);
             }
 
             // Every ancestor composites this surface into its own, and would otherwise reuse a copy

@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Uno
     /// <c>Microsoft.UI.Xaml.Application.Start(...)</c>. This backend runs inside that app and drives
     /// work through the <see cref="DispatcherQueue"/>. See docs/backends.md.
     /// </summary>
-    public sealed class UnoPlatformBackend : IPlatformBackend, IDisposable
+    public sealed class UnoPlatformBackend : IPlatformBackend, IWebViewFactory, IDisposable
     {
         private DispatcherQueue? _dispatcher;
         private readonly ManualResetEventSlim _stop = new (false);
@@ -73,6 +73,29 @@ namespace Majorsilence.Forms.Uno
             T result = default!;
             Invoke (() => { result = func (); });
             return result;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>True on Android, iOS and the browser, where Uno's <c>WebView2</c> is built in. A
+        /// desktop application needs Uno's webview add-in (the <c>WebView</c> feature of
+        /// <c>Uno.Sdk</c>); without it there is no engine and this is false.</remarks>
+        public bool IsSupported => OperatingSystem.IsAndroid () || OperatingSystem.IsIOS () || OperatingSystem.IsBrowser ()
+            || global::Uno.Foundation.Extensibility.ApiExtensibility.IsRegistered<global::Uno.Web.WebView2.Core.INativeWebViewProvider> ();
+
+        /// <inheritdoc/>
+        public IWebViewHandle? CreateWebView ()
+        {
+            try {
+                return Invoke<IWebViewHandle> (() => {
+                    var view = new Microsoft.UI.Xaml.Controls.WebView2 ();
+                    var handle = new Majorsilence.Forms.Backends.Shell.WebView2Handle (this, view,
+                        async () => await view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Close);
+                    view.Loaded += (_, _) => handle.Initialize ();
+                    return handle;
+                });
+            } catch {
+                return null;
+            }
         }
 
         /// <inheritdoc/>

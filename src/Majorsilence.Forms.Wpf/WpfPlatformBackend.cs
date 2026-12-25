@@ -26,7 +26,7 @@ namespace Majorsilence.Forms.Wpf
     /// Windows-only, like WPF itself (the assembly compiles on other OSes via EnableWindowsTargeting
     /// so it stays a CI compile gate, but it cannot run there).
     /// </summary>
-    public sealed class WpfPlatformBackend : IPlatformBackend, ITrayIconBackend, IDisposable
+    public sealed class WpfPlatformBackend : IPlatformBackend, ITrayIconBackend, IWebViewFactory, IDisposable
     {
         private Dispatcher? _dispatcher;
         private DispatcherFrame? _loopFrame;
@@ -34,6 +34,38 @@ namespace Majorsilence.Forms.Wpf
 
         /// <inheritdoc/>
         public string Name => "WPF";
+
+        private bool? _webViewSupported;
+
+        /// <inheritdoc/>
+        /// <remarks>True when a WebView2 runtime is installed.</remarks>
+        public bool IsSupported => _webViewSupported ??= WebViewRuntimeInstalled ();
+
+        private static bool WebViewRuntimeInstalled ()
+        {
+            try {
+                return !string.IsNullOrEmpty (Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString ());
+            } catch {
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public IWebViewHandle? CreateWebView ()
+        {
+            try {
+                return Invoke<IWebViewHandle> (() => {
+                    var view = new Microsoft.Web.WebView2.Wpf.WebView2 ();
+                    var handle = new Backends.Shell.WebView2Handle (this, view,
+                        () => view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Dispose);
+                    // The engine needs a window, which the control has once it is loaded.
+                    view.Loaded += (_, _) => handle.Initialize ();
+                    return handle;
+                });
+            } catch {
+                return null;
+            }
+        }
 
         /// <inheritdoc/>
         /// <remarks>The real <c>System.Windows.Forms.NotifyIcon</c> (TSM-19).</remarks>

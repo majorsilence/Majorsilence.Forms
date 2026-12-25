@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Gtk4
     ///
     /// Popups (menus, combo dropdowns) are borderless, non-resizable top-level windows.
     /// </summary>
-    internal sealed class Gtk4WindowHost : IWindowBackend, INativeControlHostBackend, IDisposable
+    internal sealed class Gtk4WindowHost : IWindowBackend, INativeControlHostBackend, ITransparencyKeyBackend, IDisposable
     {
         private readonly MF.WindowBase _owner;
         private readonly bool _isPopup;
@@ -53,6 +53,30 @@ namespace Majorsilence.Forms.Gtk4
 
         /// <summary>The real GTK window backing this host (used by <see cref="Gtk4HostInterop.ToGtkWindow"/>).</summary>
         internal global::Gtk.Window NativeWindow => _window;
+
+        // Form.TransparencyKey: GTK windows have an alpha channel, so dropping the theme's window
+        // background is enough; the core clears the key-coloured pixels.
+        private const string SeeThroughClass = "majorsilence-see-through";
+        private static bool s_seeThroughStyleAdded;
+
+        bool ITransparencyKeyBackend.KeysNatively => false;
+
+        void ITransparencyKeyBackend.SetTransparencyKey (Color key)
+        {
+            if (key.IsEmpty) {
+                _window.RemoveCssClass (SeeThroughClass);
+                return;
+            }
+
+            if (!s_seeThroughStyleAdded && global::Gdk.Display.GetDefault () is { } display) {
+                var provider = global::Gtk.CssProvider.New ();
+                provider.LoadFromString ("window." + SeeThroughClass + " { background: transparent; }");
+                global::Gtk.StyleContext.AddProviderForDisplay (display, provider, 600);   // application priority
+                s_seeThroughStyleAdded = true;
+            }
+
+            _window.AddCssClass (SeeThroughClass);
+        }
 
         private void WireLifecycle ()
         {

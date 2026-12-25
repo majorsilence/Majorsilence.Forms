@@ -835,6 +835,62 @@ namespace Majorsilence.Forms
         /// </summary>
         internal void RenderFrame (Majorsilence.Forms.Drawing.Rendering.RenderCanvas canvas, int physW, int physH, double scaling)
         {
+            // A keyed window is painted off to one side, so its key colour can be taken out before the
+            // frame reaches the window (FRM-38).
+            if (this is Form { IsMdiChild: false } form && !form.TransparencyKey.IsEmpty && physW > 0 && physH > 0
+                && Backend is Backends.ITransparencyKeyBackend { KeysNatively: false }) {
+                if (keyed_frame is null || keyed_frame.Width != physW || keyed_frame.Height != physH) {
+                    keyed_frame?.Dispose ();
+                    keyed_frame = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
+                }
+
+                using (var paint = keyed_frame.Open (subpixelText: false)) {
+                    paint.Render.Clear ();
+                    PaintFrame (paint.Render, physW, physH, scaling);
+                }
+
+                ClearKeyColor (keyed_frame, form.TransparencyKey);
+                canvas.Clear ();
+                canvas.DrawBuffer (keyed_frame, 0, 0);
+                canvas.Flush ();
+            } else {
+                keyed_frame?.Dispose ();
+                keyed_frame = null;
+                PaintFrame (canvas, physW, physH, scaling);
+            }
+
+            FrameRendered?.Invoke (this);
+        }
+
+        private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? keyed_frame;
+
+        // Every pixel of exactly the key colour becomes fully transparent, as upstream's colour key does:
+        // an antialiased edge that only approaches the colour stays.
+        private static void ClearKeyColor (Majorsilence.Forms.Drawing.Rendering.RenderBuffer buffer, System.Drawing.Color key)
+        {
+            var opaque_key = unchecked((int)0xFF000000) | (key.ToArgb () & 0x00FFFFFF);
+            var row = new int[buffer.Width];
+
+            for (var y = 0; y < buffer.Height; y++) {
+                var address = IntPtr.Add (buffer.Pixels, y * buffer.RowBytes);
+                System.Runtime.InteropServices.Marshal.Copy (address, row, 0, row.Length);
+
+                var changed = false;
+
+                for (var x = 0; x < row.Length; x++) {
+                    if (row[x] == opaque_key) {
+                        row[x] = 0;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                    System.Runtime.InteropServices.Marshal.Copy (row, 0, address, row.Length);
+            }
+        }
+
+        private void PaintFrame (Majorsilence.Forms.Drawing.Rendering.RenderCanvas canvas, int physW, int physH, double scaling)
+        {
             using var theme_scope_entered = Majorsilence.Forms.ThemeScope.EnterFor (this);
             // Every backend reaches here with the window's current scale, so this is where a move to a
             // monitor of another scale is first seen -- ahead of the frame, so handlers that rescale
@@ -926,8 +982,6 @@ namespace Majorsilence.Forms
                 canvas.Restore ();
 
             canvas.Flush ();
-
-            FrameRendered?.Invoke (this);
         }
 
         /// <summary>

@@ -256,20 +256,14 @@ internal sealed partial class DefaultLayout : LayoutEngine
         //Debug.WriteLineIf(CompModSwitches.RichLayout.TraceInfo, "\tAnchor Processing");
         //Debug.WriteLineIf(CompModSwitches.RichLayout.TraceInfo, "\t\tdisplayRect: " + container.DisplayRectangle.ToString());
 
+        // Upstream's guard (Layout/DefaultLayout.cs LayoutAnchoredControls): only an AutoSize container
+        // that has not been given its preferred size yet is left alone. A fixed-size container that is
+        // zero in one dimension (a collapsed panel, a zero-height table row) anchors its children
+        // against that, as WinForms does (LAY-24). Negative counts too: a container mid-construction
+        // can report one.
         var displayRectangle = container.DisplayRectangle;
-        if ((displayRectangle.Width <= 0) || (displayRectangle.Height <= 0)) {
-            // A degenerate display rectangle cannot be anchored against: applying the deltas to it
-            // collapses every anchored child to nothing. That was originally guarded only for AutoSize
-            // containers ("we haven't set ourselves to the preferred size yet"), but a fixed-size
-            // container can report a zero rectangle transiently too -- a themed form's root panel does,
-            // mid-construction -- and the collapse it caused was then made permanent: the blanket
-            // re-init on the next ResumeLayout saw the anchor-produced zero-width bounds, could not
-            // skip (the capture on record was against the empty rectangle), and re-captured the
-            // deltas from the collapsed bounds as if the application had chosen them. Skipping the
-            // pass entirely leaves the children at their last real bounds and the deltas untouched,
-            // so the next pass against a real rectangle places them correctly.
+        if (CommonProperties.GetAutoSize (container) && !IsUsableParentRectangle (displayRectangle))
             return;
-        }
 
         var children = container.Children;
         for (var i = children.Count () - 1; i >= 0; i--) {
@@ -294,9 +288,16 @@ internal sealed partial class DefaultLayout : LayoutEngine
                 // construction.
                 var anchorInfo = GetAnchorInfo (element);
                 if (anchorInfo is not null) {
-                    anchorInfo.CapturedElementBounds = destination;
+                    // As the element will hold it: a size the deltas drive below zero is stored as zero.
+                    anchorInfo.CapturedElementBounds = new Rectangle (destination.Location,
+                        new Size (Math.Max (destination.Width, 0), Math.Max (destination.Height, 0)));
                     anchorInfo.HasCapturedElementBounds = true;
-                    anchorInfo.CapturedParentDisplayRectangle = displayRectangle;
+
+                    // A pass against a degenerate rectangle says nothing about what the deltas were
+                    // measured from. Keeping the last real one is what lets UpdateAnchorInfo skip the
+                    // re-capture that would otherwise make a collapsed child's collapse permanent.
+                    if (IsUsableParentRectangle (displayRectangle))
+                        anchorInfo.CapturedParentDisplayRectangle = displayRectangle;
                 }
             }
         }

@@ -10,7 +10,7 @@ namespace Majorsilence.Forms.Headless
     /// offscreen SkiaSharp surface. Geometry/appearance are plain in-memory state; input and
     /// chrome operations are no-ops. Mirrors the structure a real (Uno/Avalonia) window host follows.
     /// </summary>
-    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend, IOverlayWindowBackend, IDesktopScalingBackend
+    internal sealed class HeadlessWindowHost : IWindowBackend, IPickedFileBackend, ISavedFileBackend, IMaximizedBoundsBackend, ITransparencyKeyBackend, IOverlayWindowBackend, IDesktopScalingBackend
     {
         private readonly WindowBase _owner;
         private Size _size = new (800, 600);
@@ -179,6 +179,11 @@ namespace Majorsilence.Forms.Headless
         // manager to apply it; this exists so a test can assert the form handed it over.
         public Rectangle MaximizedBounds { get; private set; }
         public void SetMaximizedBounds (Rectangle bounds) => MaximizedBounds = bounds;
+
+        // Form.TransparencyKey: nothing to make see-through, but the frame is keyed, so tests can see it.
+        public bool KeysNatively => false;
+        public Color TransparencyKey { get; private set; }
+        public void SetTransparencyKey (Color key) => TransparencyKey = key;
 
         // ── Coordinate conversion ──
         //

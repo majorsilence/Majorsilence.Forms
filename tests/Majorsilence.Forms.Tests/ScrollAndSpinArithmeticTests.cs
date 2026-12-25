@@ -16,11 +16,16 @@ namespace Majorsilence.Forms.Tests
     [Collection ("Headless")]
     public class ScrollAndSpinArithmeticTests
     {
-        // Drives OnMouseClick, which is the arrow path: RaiseMouseDown/Up do not synthesise a click.
+        // Drives a press and release, which is the arrow path: the step happens on the press, as
+        // upstream's does, so that holding the button can repeat it (SMP-35).
         private sealed class ClickableSpinner : NumericUpDown
         {
             internal void ClickAt (Point location)
-                => OnMouseClick (new MouseEventArgs (MouseButtons.Left, 1, location.X, location.Y, 0));
+            {
+                var e = new MouseEventArgs (MouseButtons.Left, 1, location.X, location.Y, 0);
+                OnMouseDown (e);
+                OnMouseUp (e);
+            }
 
             internal Point IncrementCentre => Centre (GetIncrementArea ());
             internal Point DecrementCentre => Centre (GetDecrementArea ());
