@@ -28,6 +28,37 @@ namespace Majorsilence.Forms
         /// <summary>Gets or sets whether an ellipsis is shown when the text overflows.</summary>
         public virtual bool AutoEllipsis { get; set; }
 
+        // The Space or Enter this control saw go down. A release activates it only after its own press, as
+        // upstream's ButtonBase requires (FlagMouseDown): a dialog opened by a key-down -- a MessageBox
+        // from CellEndEdit on Enter -- receives that key's release, and clicked itself closed (#863).
+        private Keys pressed_key;
+
+        /// <inheritdoc/>
+        protected override void OnKeyDown (KeyEventArgs e)
+        {
+            if (e.KeyCode.In (Keys.Space, Keys.Enter))
+                pressed_key = e.KeyCode;
+
+            base.OnKeyDown (e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLostFocus (EventArgs e)
+        {
+            pressed_key = Keys.None;
+            base.OnLostFocus (e);
+        }
+
+        // Whether a release of this key completes a press made here; the press is used up by it.
+        private protected bool CompletesKeyPress (Keys key)
+        {
+            if (key == Keys.None || key != pressed_key)
+                return false;
+
+            pressed_key = Keys.None;
+            return true;
+        }
+
         // The same bearing allowance Label makes: GDI text carries roughly two pixels of side bearing
         // that the renderer reproduces, and a preferred width that does not leave room for it clips the
         // caption's last glyph.

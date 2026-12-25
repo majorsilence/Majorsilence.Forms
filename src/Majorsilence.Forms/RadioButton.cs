@@ -249,7 +249,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnKeyUp (KeyEventArgs e)
         {
-            if (e.KeyCode.In (Keys.Space, Keys.Enter)) {
+            if (CompletesKeyPress (e.KeyCode)) {
                 OnClick (new MouseEventArgs (MouseButtons.Left, 1, 0, 0, Point.Empty));
                 e.Handled = true;
                 return;

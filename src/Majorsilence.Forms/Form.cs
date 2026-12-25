@@ -313,8 +313,8 @@ namespace Majorsilence.Forms
         public bool KeyPreview { get; set; }
 
         /// <summary>
-        /// Activates <see cref="AcceptButton"/> on Enter and <see cref="CancelButton"/> on Escape, and
-        /// cancels a modal dialog on Escape when it has no cancel button.
+        /// Activates the default button (the focused button, otherwise <see cref="AcceptButton"/>) on Enter
+        /// and <see cref="CancelButton"/> on Escape, and cancels a modal dialog on Escape when it has no cancel button.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -371,7 +371,8 @@ namespace Majorsilence.Forms
             if ((keyData & (Keys.Alt | Keys.Control)) == Keys.None) {
                 switch (keyData & Keys.KeyCode) {
                     case Keys.Return:
-                        if (AcceptButton is { } accept) {
+                        // The default button, not AcceptButton: a focused button takes Enter, as upstream.
+                        if (default_button is { } accept) {
                             accept.PerformClick ();
                             return true;
                         }
