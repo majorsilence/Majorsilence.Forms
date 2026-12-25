@@ -57,6 +57,8 @@
          exists to hide. Granting the consuming assemblies access keeps the published surface clean.
          Same pattern Majorsilence.Forms.csproj already uses for its own backends. -->
     <InternalsVisibleTo Include="Majorsilence.Forms" />
+    <!-- The chart painter makes room for the padding DrawString lays text out with. -->
+    <InternalsVisibleTo Include="Majorsilence.Forms.Charting" />
     <!-- The SkiaSharp-facing package (#686 stage 4) reaches the canvas behind Graphics and the print page. -->
     <InternalsVisibleTo Include="Majorsilence.Forms.Skia" />
     <InternalsVisibleTo Include="Majorsilence.Forms.Media" />
