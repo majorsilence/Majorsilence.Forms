@@ -69,10 +69,18 @@ namespace Majorsilence.Forms
             // an isolated buffer rather than straight onto the shared one.
             EnsureContentBuffer (w, h);
 
-            using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
-                ChildForm.RenderFrame (paint.Render, w, h, e.Scaling);
+            // Held: a paint handler in the hosted form may dispose this host.
+            var buffer = content_buffer!;
+            buffer.Hold ();
 
-            e.Render.DrawBuffer (content_buffer, 0, 0);
+            try {
+                using (var paint = buffer.Open (BufferCanvas.Subpixel (opaque: true)))
+                    ChildForm.RenderFrame (paint.Render, w, h, e.Scaling);
+
+                e.Render.DrawBuffer (buffer, 0, 0);
+            } finally {
+                buffer.Release ();
+            }
         }
 
         private void EnsureContentBuffer (int w, int h)
