@@ -35,6 +35,19 @@ try
 
     form.Show ();
 
+    // A grid builds its new-row placeholder by cloning its template, and Clone constructs GetType () by reflection.
+    // Nothing here calls those constructors directly, so only the annotations on the cloneable types keep them.
+    using var gridForm = new Form { Size = new Size (240, 160) };
+    var grid = new DataGridView { Width = 220, Height = 120 };
+    grid.Columns.Add ("name", "Name");
+    grid.Rows.Add ("Ada");
+    gridForm.Controls.Add (grid);
+    gridForm.Show ();
+    HeadlessRenderer.CapturePng (gridForm, 240, 160);
+    _ = grid.Rows[0].Clone ();
+    _ = grid.Columns[0].Clone ();
+    _ = grid.Rows[0].Cells[0].Clone ();
+
     var problems = new List<string> ();
     if (titleLabel.Text != "first")
         problems.Add ($"the bound label did not read the view model: it shows '{titleLabel.Text}', expected 'first'");

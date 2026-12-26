@@ -6,6 +6,7 @@ namespace Majorsilence.Forms
     /// <summary>
     /// Represents a row in a DataGridView control.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers (System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
     public partial class DataGridViewRow
     {
         private int height = DefaultHeight;
@@ -340,8 +341,6 @@ namespace Majorsilence.Forms
         /// Creates an exact copy of this row, including clones of its cells (WinForms
         /// DataGridViewRow.Clone). The clone is unowned -- add it to a grid's row collection to attach it.
         /// </summary>
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("Trimming", "IL2072",
-            Justification = "Row types are concrete public types with public parameterless constructors; cloning mirrors WinForms.")]
         public virtual object Clone ()
         {
             var clone = (DataGridViewRow)Activator.CreateInstance (GetType ())!;
