@@ -657,10 +657,14 @@ namespace Majorsilence.Forms
             var size = ScaledSize;
             var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (size.Width, size.Height);
 
-            using (var paint = GetRenderBuffer ().Open (subpixelText: false)) {
-                var args = new PaintEventArgs (info, paint.Render, Scaling);
+            var buffer = GetRenderBuffer ();
+            buffer.Hold ();   // a paint handler may dispose or resize this control
 
-                PaintIntoBackBuffer (args);
+            try {
+                using var paint = buffer.Open (subpixelText: false);
+                PaintIntoBackBuffer (new PaintEventArgs (info, paint.Render, Scaling));
+            } finally {
+                buffer.Release ();
             }
 
             // Every ancestor composites this surface into its own, and would otherwise reuse a copy

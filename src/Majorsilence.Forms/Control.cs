@@ -1954,39 +1954,47 @@ namespace Majorsilence.Forms
 
             // Bottom-to-top: WinForms z-order puts index 0 on TOP, so it must be drawn last.
             foreach (var control in Controls.GetControlsPaintOrder ()) {
-                if (!control.Visible || control.Width <= 0 || control.Height <= 0)
+                // Disposed by an earlier sibling's paint: asking for its buffer would make it a new one.
+                if (control.IsDisposed || !control.Visible || control.Width <= 0 || control.Height <= 0)
                     continue;
 
                 var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (control.ScaledSize.Width, control.ScaledSize.Height);
                 var buffer = control.GetRenderBuffer ();
 
-                if (control.NeedsPaint) {
-                    using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
-                        var args = new PaintEventArgs (info, paint.Render, Scaling);
+                // Held until composited: a paint handler may dispose or resize the control.
+                buffer.Hold ();
 
-                        control.PaintIntoBackBuffer (args);
+                try {
+                    if (control.NeedsPaint) {
+                        using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
+                            var args = new PaintEventArgs (info, paint.Render, Scaling);
+
+                            control.PaintIntoBackBuffer (args);
+                        }
                     }
-                }
 
-                var left = offset.X + control.ScaledLeft;
-                var top = offset.Y + control.ScaledTop;
+                    var left = offset.X + control.ScaledLeft;
+                    var top = offset.Y + control.ScaledTop;
 
-                // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
-                // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
-                if (control.Region is { } shape) {
-                    e.Render.Save ();
-                    e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
+                    // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
+                    // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
+                    if (control.Region is { } shape) {
+                        e.Render.Save ();
+                        e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
+
+                        e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
+                        e.Render.Restore ();
+                        e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                        continue;
+                    }
 
                     e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
-                    e.Render.Restore ();
+
+                    // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
                     e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
-                    continue;
+                } finally {
+                    buffer.Release ();
                 }
-
-                e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
-
-                // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
-                e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
             }
         }
 
