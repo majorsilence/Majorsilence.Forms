@@ -168,6 +168,13 @@ trimmed static constructor, a binding that quietly does nothing) shows up as a n
 Avalonia-on-desktop NativeAOT additionally
 depends on Avalonia's own trim story and is not covered here.
 
+### Static linking
+
+A NativeAOT publish still puts `libSkiaSharp`, `libHarfBuzzSharp` and, depending on the OS, ANGLE or
+`libAvaloniaNative` beside the executable. To link them into it, reference
+[`Majorsilence.Forms.Avalonia.NativeStatic`](../src/Majorsilence.Forms.Avalonia.NativeStatic/README.md) from the app;
+its README lists the build dependencies and the license notices you then have to ship.
+
 ### Binding and trimming
 
 `Control.DataBindings` is live, and it is reflective: it finds the bound control property, that

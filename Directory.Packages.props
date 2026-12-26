@@ -38,6 +38,16 @@
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
     <!-- Span<T>/ReadOnlySpan<T> polyfill for Majorsilence.Forms.Drawing.Common's netstandard2.0 row. -->
+    <!-- Static libraries for Majorsilence.Forms.Avalonia.NativeStatic. Each is built from one version of its upstream, so
+         these move together with SkiaSharp and Avalonia above: a mismatch fails the app's AOT publish. -->
+    <PackageVersion Include="Majorsilence.NativeStatic.SkiaSharp.Linux" Version="4.159.0.1" />
+    <PackageVersion Include="Majorsilence.NativeStatic.SkiaSharp.macOS" Version="4.159.0.1" />
+    <PackageVersion Include="Majorsilence.NativeStatic.SkiaSharp.Win32" Version="4.159.0.1" />
+    <PackageVersion Include="Majorsilence.NativeStatic.HarfBuzzSharp.Linux" Version="15.0.0.1001" />
+    <PackageVersion Include="Majorsilence.NativeStatic.HarfBuzzSharp.macOS" Version="15.0.0.1001" />
+    <PackageVersion Include="Majorsilence.NativeStatic.HarfBuzzSharp.Win32" Version="15.0.0.1001" />
+    <PackageVersion Include="Majorsilence.NativeStatic.ANGLE.Win32" Version="2.1.27548.202604191" />
+    <PackageVersion Include="Majorsilence.NativeStatic.AvaloniaNative.macOS" Version="12.2.2.1" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <!-- Source-generated polyfills (System.Index/Range, CallerArgumentExpressionAttribute, the
          trimming attributes, ...) for Majorsilence.Forms.Drawing.Common's netstandard2.0 row. -->

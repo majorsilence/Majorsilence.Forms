@@ -7,6 +7,12 @@ samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: SkiaSharp.Views.Uno.WinU
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.MacOS    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.Win32    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
 samples/UnoCanvasFocusRepro/UnoCanvasFocusRepro.csproj: Uno.WinUI.Runtime.Skia.X11    -- a Uno app head: Unos Skia runtime is the host, not a drawing dependency
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.HarfBuzzSharp.Linux    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.HarfBuzzSharp.Win32    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.HarfBuzzSharp.macOS    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.SkiaSharp.Linux    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.SkiaSharp.Win32    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
+src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj: Majorsilence.NativeStatic.SkiaSharp.macOS    -- no drawing: prebuilt static libraries an app links at NativeAOT publish
 src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: Avalonia.Skia    -- the single-view host (Android, iOS, browser) hands Avalonias compositor an SKPicture; a pixel blit would copy every mobile frame
 src/Majorsilence.Forms.Avalonia/Majorsilence.Forms.Avalonia.csproj: SkiaSharp.NativeAssets.WebAssembly    -- no drawing: Avalonia.Skia brings the 3.119.4 browser native library, and this holds it at the managed SkiaSharp's version
 src/Majorsilence.Forms.Drawing.Common/Majorsilence.Forms.Drawing.Common.csproj: SkiaSharp
