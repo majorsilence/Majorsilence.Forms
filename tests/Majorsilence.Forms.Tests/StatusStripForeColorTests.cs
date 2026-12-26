@@ -11,6 +11,9 @@ namespace Majorsilence.Forms.Tests
     public class StatusStripForeColorTests
     {
         private static int RedTextPixels (bool ported, Action<StatusStrip, ToolStripStatusLabel> colour)
+            => TextPixels (ported, colour, p => p.Red > 180 && p.Green < 90 && p.Blue < 90);
+
+        private static int TextPixels (bool ported, Action<StatusStrip, ToolStripStatusLabel> colour, Func<SKColor, bool> counts)
         {
             HeadlessRenderer.Use ();
 
@@ -34,9 +37,7 @@ namespace Majorsilence.Forms.Tests
 
                 for (var y = 0; y < bitmap.Height; y++)
                     for (var x = 0; x < bitmap.Width; x++) {
-                        var p = bitmap.GetPixel (x, y);
-
-                        if (p.Red > 180 && p.Green < 90 && p.Blue < 90)
+                        if (counts (bitmap.GetPixel (x, y)))
                             count++;
                     }
 
@@ -45,6 +46,15 @@ namespace Majorsilence.Forms.Tests
                 Application.SetDefaultFont (null!);
             }
         }
+
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void Setting_the_strips_ForeColor_back_to_Empty_shows_the_text_again (bool ported)
+            => Assert.True (TextPixels (ported, (strip, _) => {
+                strip.ForeColor = Color.Red;
+                strip.ForeColor = Color.Empty;
+            }, p => p.Red < 100 && p.Green < 100 && p.Blue < 100) > 20);
 
         [Theory]
         [InlineData (false)]
