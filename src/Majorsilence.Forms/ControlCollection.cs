@@ -460,11 +460,15 @@ public partial class Control
         // visually inverting every overlap.
         internal IEnumerable<Control> GetControlsPaintOrder ()
         {
+            // A paint handler may remove controls while this is being walked, so the index is checked
+            // again after each one.
             for (var i = control_list.Count - 1; i >= 0; i--)
-                yield return control_list[i];
+                if (i < control_list.Count)
+                    yield return control_list[i];
 
             for (var i = implicit_control_list.Count - 1; i >= 0; i--)
-                yield return implicit_control_list[i];
+                if (i < implicit_control_list.Count)
+                    yield return implicit_control_list[i];
         }
 
         /// <summary>

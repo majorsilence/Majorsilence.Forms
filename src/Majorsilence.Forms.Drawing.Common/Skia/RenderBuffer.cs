@@ -121,9 +121,30 @@ namespace Majorsilence.Forms.Drawing.Rendering
             }
         }
 
+        private int holds;
+        private bool dispose_pending;
+
+        /// <summary>
+        /// Keeps the pixels alive until <see cref="Release"/>, for a paint that runs application code: a handler
+        /// there can dispose or resize the control, and Skia drawing into freed memory takes the process down.
+        /// </summary>
+        public void Hold () => holds++;
+
+        /// <summary>Ends a <see cref="Hold"/>, carrying out a <see cref="Dispose"/> made while it was on.</summary>
+        public void Release ()
+        {
+            if (--holds == 0 && dispose_pending)
+                Dispose ();
+        }
+
         /// <inheritdoc/>
         public void Dispose ()
         {
+            if (holds > 0) {
+                dispose_pending = true;
+                return;
+            }
+
             subpixel?.Dispose ();
             plain?.Dispose ();
             bitmap.Dispose ();
