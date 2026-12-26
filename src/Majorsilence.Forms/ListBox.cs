@@ -573,7 +573,7 @@ namespace Majorsilence.Forms
                 // If any direction is pressed and nothing is selected, select the item with focus.
                 // This is generally used to select the first item when you tab into an listbox
                 // with nothing currently selected.
-                if (e.KeyCode.In (Keys.Down, Keys.Right, Keys.Up, Keys.Left) && SelectedIndex == -1) {
+                if (e.KeyCode.In (Keys.Down, Keys.Right, Keys.Up, Keys.Left) && SelectedIndex == -1 && Items.Count > 0) {
                     SelectedIndex = Items.FocusedIndex;
                     EnsureItemVisible (Items.FocusedIndex);
                     e.Handled = true;

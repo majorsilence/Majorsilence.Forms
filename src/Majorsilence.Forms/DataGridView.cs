@@ -3532,7 +3532,9 @@ namespace Majorsilence.Forms
             if (!target.IsCell || target.RowIndex >= Rows.Count)
                 return null;
 
-            var text = Rows[target.RowIndex].Cells[target.ColumnIndex].ToolTipText;
+            // A row holds no cell for a column added after it, until something writes one.
+            var cells = Rows[target.RowIndex].Cells;
+            var text = target.ColumnIndex < cells.Count ? cells[target.ColumnIndex].ToolTipText : null;
 
             if (string.IsNullOrEmpty (text))
                 text = Columns[target.ColumnIndex].ToolTipText;

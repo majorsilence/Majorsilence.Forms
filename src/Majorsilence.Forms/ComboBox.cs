@@ -533,9 +533,14 @@ namespace Majorsilence.Forms
         internal Rectangle EditAreaLogicalBounds {
             get {
                 var area = EditAreaDeviceBounds;
+                var scale = DeviceDpi / (double) DpiHelper.LogicalDpi;
 
-                return new Rectangle (DeviceToLogicalUnits (area.Left), DeviceToLogicalUnits (area.Top),
-                                      DeviceToLogicalUnits (area.Width), DeviceToLogicalUnits (area.Height));
+                // Rounded inwards: the border is one device pixel, so on a scaled display the area starts
+                // part way into a logical unit, and rounding to the nearest put the edit over the border.
+                var left = (int) Math.Ceiling (area.Left / scale);
+                var top = (int) Math.Ceiling (area.Top / scale);
+
+                return new Rectangle (left, top, (int) Math.Floor (area.Right / scale) - left, (int) Math.Floor (area.Bottom / scale) - top);
             }
         }
 
@@ -551,6 +556,15 @@ namespace Majorsilence.Forms
 
             if (IsSimple)
                 popup_listbox.Bounds = SimpleListLogicalBounds;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>A combo built on a page before the page is shown keeps the size it was made with, so
+        /// nothing asks for a layout, and the edit region would stay at its own default over the border.</remarks>
+        protected override void OnCreateControl ()
+        {
+            base.OnCreateControl ();
+            PerformLayout ();
         }
 
         /// <summary>Gets the height the combo box needs at the current font.</summary>

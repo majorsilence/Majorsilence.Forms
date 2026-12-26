@@ -180,7 +180,10 @@ namespace Majorsilence.Forms
                     SelectedIndexes[i]++;
             }
 
-            if (focused_index >= insertedIndex)
+            // Follow the focused item when something goes in above it. Count already includes the new
+            // item, and an append (or the first item) moves nothing: counting those left the focus one
+            // past the end of the list.
+            if (focused_index >= insertedIndex && focused_index < Count - 1)
                 focused_index++;
         }
 
