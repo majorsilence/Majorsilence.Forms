@@ -28,6 +28,29 @@ public class ListFocusAndShortRowCrashTests
         Assert.Equal (-1, list.SelectedIndex);
     }
 
+    [Theory]
+    [InlineData (Keys.Down | Keys.Shift)]
+    [InlineData (Keys.ShiftKey | Keys.Shift)]
+    public void ShiftInAnEmptyMultiSelectListSelectsNothing (Keys keys)
+    {
+        var list = new ListBox { SelectionMode = SelectionMode.MultiExtended };
+
+        list.RaiseKeyDown (new KeyEventArgs (keys));
+
+        Assert.Equal (-1, list.SelectedIndex);
+    }
+
+    [Fact]
+    public void ShiftByItselfSelectsNothing ()
+    {
+        var list = new ListBox { SelectionMode = SelectionMode.MultiExtended };
+        list.Items.Add ("Apple");
+
+        list.RaiseKeyDown (new KeyEventArgs (Keys.ShiftKey | Keys.Shift));
+
+        Assert.Equal (-1, list.SelectedIndex);
+    }
+
     [Fact]
     public void InsertingAboveTheFocusedItemKeepsItFocused ()
     {
@@ -39,13 +62,14 @@ public class ListFocusAndShortRowCrashTests
     }
 
     [Fact]
-    public void ToolTipOverACellTheRowDoesNotHaveYetUsesTheColumns ()
+    public void ToolTipOverACellTheRowDoesNotHaveUsesTheColumns ()
     {
         var grid = new DataGridView { Size = new Size (400, 200) };
         grid.Columns.Add ("a", "A");
-        grid.Rows.Add ("x");
         grid.Columns.Add ("b", "B");
         grid.Columns[1].ToolTipText = "Column B";
+        grid.Rows.Add ("x");
+        Assert.Single (grid.Rows[0].Cells);
 
         var cell = grid.GetCellDisplayRectangle (1, 0, false);
         var at = new Point (cell.Left + cell.Width / 2, cell.Top + cell.Height / 2);

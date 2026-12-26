@@ -3532,7 +3532,7 @@ namespace Majorsilence.Forms
             if (!target.IsCell || target.RowIndex >= Rows.Count)
                 return null;
 
-            // A row holds no cell for a column added after it, until something writes one.
+            // A row can hold fewer cells than there are columns: Rows.Add given fewer values, or a group's header row.
             var cells = Rows[target.RowIndex].Cells;
             var text = target.ColumnIndex < cells.Count ? cells[target.ColumnIndex].ToolTipText : null;
 

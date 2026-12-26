@@ -540,7 +540,10 @@ namespace Majorsilence.Forms
                 var left = (int) Math.Ceiling (area.Left / scale);
                 var top = (int) Math.Ceiling (area.Top / scale);
 
-                return new Rectangle (left, top, (int) Math.Floor (area.Right / scale) - left, (int) Math.Floor (area.Bottom / scale) - top);
+                // Never negative: a combo squeezed to a pixel or two has no whole logical unit inside it.
+                return new Rectangle (left, top,
+                                      Math.Max (0, (int) Math.Floor (area.Right / scale) - left),
+                                      Math.Max (0, (int) Math.Floor (area.Bottom / scale) - top));
             }
         }
 
