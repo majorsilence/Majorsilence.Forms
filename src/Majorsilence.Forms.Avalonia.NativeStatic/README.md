@@ -34,7 +34,5 @@ executable. Each `Majorsilence.NativeStatic.*` package has a `THIRD-PARTY-NOTICE
 `~/.nuget/packages/<package id>/<version>/`.
 
 - Your documentation must say "This software is based in part on the work of the Independent JPEG Group."
-- The SkiaSharp packages include Adobe's DNG SDK. Its license makes whoever distributes it in a commercial product agree
-  to defend and indemnify Adobe against claims arising from that distribution.
 
 This is a summary and not legal advice. The license texts are what apply.
