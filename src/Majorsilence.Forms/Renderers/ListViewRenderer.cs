@@ -153,7 +153,7 @@ namespace Majorsilence.Forms.Renderers
                 : $"{group.Header}  {group.Subtitle}";
 
             e.Render.DrawText (caption, control.GroupHeaderTypeface, font_size, text,
-                Theme.ForegroundColor, HeaderAlign (group.HeaderAlignment), maxLines: 1);
+                control.GetEffectiveForegroundColor (), HeaderAlign (group.HeaderAlignment), maxLines: 1);
 
             // The rule under the caption is what separates a band from a row at a glance; without it a
             // header reads as just another item in bold.
@@ -180,7 +180,7 @@ namespace Majorsilence.Forms.Renderers
             e.Render.Clip (bounds);
 
             e.Render.DrawText (group.Footer, control.ItemTypeface, font_size, text,
-                Theme.ForegroundColor, HeaderAlign (group.FooterAlignment), maxLines: 1);
+                control.GetEffectiveForegroundColor (), HeaderAlign (group.FooterAlignment), maxLines: 1);
 
             e.Render.Restore ();
         }
@@ -287,7 +287,7 @@ namespace Majorsilence.Forms.Renderers
                 e.Render.Save ();
                 e.Render.Clip (cell);
                 e.Render.DrawText (text, control.ItemTypeface, font_size, text_cell,
-                    ItemForeColour (control, item, Foreground (item, i, ShowsSelection (control, item))), Align (column.TextAlign), maxLines: 1);
+                    ItemForeColour (control, item, Foreground (control, item, i, ShowsSelection (control, item))), Align (column.TextAlign), maxLines: 1);
                 e.Render.Restore ();
             }
 
@@ -336,7 +336,7 @@ namespace Majorsilence.Forms.Renderers
             e.Render.Save ();
             e.Render.Clip (item.DeviceBounds);
             e.Render.DrawText (item.Text, control.ItemTypeface, font_size, Padded (text_bounds, e),
-                Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleLeft, maxLines: 1);
+                Foreground (control, item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleLeft, maxLines: 1);
             e.Render.Restore ();
         }
 
@@ -369,7 +369,7 @@ namespace Majorsilence.Forms.Renderers
                 // same either way (LST-64). Null means "as many lines as fit", which is what wrapping
                 // is here; 1 caps it.
                 e.Render.DrawText (item.Text, control.ItemTypeface, font_size, text_bounds,
-                    Foreground (item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleCenter,
+                    Foreground (control, item, 0, ShowsSelection (control, item)), ContentAlignment.MiddleCenter,
                     maxLines: control.LabelWrap ? null : 1);
 
                 e.Render.Restore ();
@@ -411,7 +411,7 @@ namespace Majorsilence.Forms.Renderers
             => images is { } list && index >= 0 && index < list.Images.Count ? list.Images.GetBitmap (index) : null;
 
         // A per-item or per-subitem ForeColor overrides the theme; Color.Empty means "use the theme".
-        private static System.Drawing.Color Foreground (ListViewItem item, int column, bool selected)
+        private static System.Drawing.Color Foreground (ListView control, ListViewItem item, int column, bool selected)
         {
             // UseItemStyleForSubItems (the WinForms default, true) means the sub-items take the item's
             // appearance and their own is ignored; false lets each sub-item colour itself. It was read
@@ -427,7 +427,7 @@ namespace Majorsilence.Forms.Renderers
                 return color.ToPaintColor ();
 
             // A `ListView::selection { color }` rule recolours selected items' text.
-            return selected && ListView.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg ? selection_fg : Theme.ForegroundColor;
+            return selected && ListView.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg ? selection_fg : control.GetEffectiveForegroundColor ();
         }
 
         /// <summary>Whether <paramref name="item"/> should be drawn as selected right now.</summary>

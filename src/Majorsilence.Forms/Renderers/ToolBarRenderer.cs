@@ -174,7 +174,7 @@ namespace Majorsilence.Forms.Renderers
 
             // Content box: inside the horizontal padding, less the dropdown arrow's gutter so text
             // never runs underneath the glyph.
-            var arrow_gutter = item.HasItems ? DropDownArrowGutter (e.LogicalToDeviceUnits (16)) : 0;
+            var arrow_gutter = item.HasItems && ShowsDropDownArrow (item) ? DropDownArrowGutter (e.LogicalToDeviceUnits (16)) : 0;
             var content = new Rectangle (
                 item.DeviceBounds.Left + pad_left,
                 item.DeviceBounds.Top,
@@ -577,7 +577,7 @@ namespace Majorsilence.Forms.Renderers
             // The same gutter RenderItem takes out of the content box for the arrow. This added 14 while
             // RenderItem took 20, so the text of every drop-down button was given 6px less than it was
             // measured at and wrapped onto a second line ("Sort: Recent" drew as "Sort:" over "Recent").
-            if (item.HasItems)
+            if (item.HasItems && ShowsDropDownArrow (item))
                 width += DropDownArrowGutter (control.LogicalToDeviceUnits (16));
 
             // Height was previously the item's current box, which made a strip's preferred height
