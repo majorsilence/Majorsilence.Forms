@@ -63,6 +63,23 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void A_typed_number_is_in_Value_when_Tab_leaves_the_box_to_be_validated ()
+        {
+            var number = new NumericUpDown { Value = 5 };
+            var last = new TextBox ();
+            using var form = Show (number, last);
+            number.Select ();
+            decimal validated = -1;
+            number.Validating += (_, _) => validated = number.Value;
+
+            HeadlessRenderer.TextInput (form, "6");
+            HeadlessRenderer.KeyDown (form, Keys.Tab);
+
+            Assert.True (last.Focused);
+            Assert.Equal (6, validated);
+        }
+
+        [Fact]
         public void The_arrow_keys_move_through_a_focused_DomainUpDown ()
         {
             var domain = new DomainUpDown ();

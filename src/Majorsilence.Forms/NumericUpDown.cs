@@ -208,6 +208,15 @@ namespace Majorsilence.Forms
         }
 
         /// <inheritdoc/>
+        protected override void OnLeave (EventArgs e)
+        {
+            // Leave comes before Validating, and LostFocus after it: committing only there let a
+            // validation handler approve the number from before the one the user typed.
+            CommitEditText ();
+            base.OnLeave (e);
+        }
+
+        /// <inheritdoc/>
         protected override void OnLostFocus (EventArgs e)
         {
             // Before the base, so a handler reading Value in a LostFocus or Validating handler sees the
