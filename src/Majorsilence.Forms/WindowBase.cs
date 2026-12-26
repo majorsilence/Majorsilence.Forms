@@ -642,7 +642,7 @@ namespace Majorsilence.Forms
                 if (!wasDisposed)
                     adapter.Dispose ();
 
-                if (!painting_keyed_frame)
+                if (keyed_paint_depth == 0)
                     ReleaseKeyedFrame ();
             }
 
@@ -842,13 +842,19 @@ namespace Majorsilence.Forms
             // frame reaches the window (FRM-38).
             if (!IsDisposed && this is Form { IsMdiChild: false } form && !form.TransparencyKey.IsEmpty && physW > 0 && physH > 0
                 && Backend is Backends.ITransparencyKeyBackend { ClearsKeyedPixels: true }) {
-                if (keyed_frame is null || keyed_frame.Width != physW || keyed_frame.Height != physH) {
+                // A paint inside a paint (a handler that pumps or captures) gets a buffer of its own;
+                // the cached one is still being drawn into.
+                var nested = keyed_paint_depth > 0;
+
+                if (!nested && (keyed_frame is null || keyed_frame.Width != physW || keyed_frame.Height != physH)) {
                     keyed_frame?.Dispose ();
                     keyed_frame = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
                 }
 
-                var frame = keyed_frame;
-                painting_keyed_frame = true;
+                var frame = nested
+                    ? new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888)
+                    : keyed_frame!;
+                keyed_paint_depth++;
 
                 try {
                     using (var paint = frame.Open (subpixelText: false)) {
@@ -861,14 +867,19 @@ namespace Majorsilence.Forms
                     canvas.DrawBuffer (frame, 0, 0);
                     canvas.Flush ();
                 } finally {
-                    painting_keyed_frame = false;
+                    keyed_paint_depth--;
+
+                    if (nested)
+                        frame.Dispose ();
 
                     // A paint handler disposed the form; Dispose left the buffer to this paint.
-                    if (IsDisposed)
+                    if (IsDisposed && keyed_paint_depth == 0)
                         ReleaseKeyedFrame ();
                 }
             } else {
-                ReleaseKeyedFrame ();
+                if (keyed_paint_depth == 0)
+                    ReleaseKeyedFrame ();
+
                 PaintFrame (canvas, physW, physH, scaling);
             }
 
@@ -876,7 +887,7 @@ namespace Majorsilence.Forms
         }
 
         private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? keyed_frame;
-        private bool painting_keyed_frame;
+        private int keyed_paint_depth;
 
         /// <summary>Whether a keyed frame buffer is held; for tests.</summary>
         internal bool HoldsKeyedFrame => keyed_frame is not null;

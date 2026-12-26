@@ -42,10 +42,22 @@ namespace Majorsilence.Forms.Backends.Shell
         public event EventHandler? InitializationFailed;
 
         // WebView2's default is a folder beside the executable, which a standard user cannot create
-        // under Program Files.
+        // under Program Files. Controls sharing a folder share cookies, so two programs that happen to
+        // have one name are told apart by where they are installed.
         public static string UserDataFolder => System.IO.Path.Combine (
             Environment.GetFolderPath (Environment.SpecialFolder.LocalApplicationData),
-            AppDomain.CurrentDomain.FriendlyName, "WebView2");
+            AppDomain.CurrentDomain.FriendlyName + "-" + InstallHash (AppDomain.CurrentDomain.BaseDirectory), "WebView2");
+
+        private static string InstallHash (string directory)
+        {
+            // FNV-1a: the same on every run, unlike string.GetHashCode. Windows paths do not differ by case.
+            var hash = 14695981039346656037UL;
+
+            foreach (var c in directory.ToUpperInvariant ())
+                hash = unchecked ((hash ^ c) * 1099511628211UL);
+
+            return hash.ToString ("x16", System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         private void Fail ()
         {

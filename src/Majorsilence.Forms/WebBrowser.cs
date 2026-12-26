@@ -62,6 +62,7 @@ namespace Majorsilence.Forms
                 _documentText = value ?? string.Empty;
                 // The engine announces this load too; it is not one Navigating is raised for.
                 _ownHtmlLoad = _host.WebViewHandle is IWebViewBrowserHandle;
+                _announced = null;   // this load replaces any Navigate still on its way
                 if (_host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle)
                     handle.NavigateToString (_documentText);
             }
@@ -210,6 +211,7 @@ namespace Majorsilence.Forms
 
             if (_announced is not null && _announced == e.Url) {
                 _announced = null;
+                _ownHtmlLoad = false;   // and with it any DocumentText load it replaced
                 return;
             }
 

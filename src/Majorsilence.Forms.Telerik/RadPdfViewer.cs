@@ -28,21 +28,51 @@ namespace Majorsilence.Forms.Telerik
         {
             SweepOldTempFiles ();
 
-            var inlineCapable = CanRenderPdfInline;
-
-            _host = Controls.AddImplicitControl (new WebViewHost { Dock = DockStyle.Fill, Visible = inlineCapable });
+            _inlineCapable = CanRenderPdfInline;
+            _launch = Launch;
+            _mayLaunch = () => WebViewSupport.AllowSystemViewerFallback;
+            _host = Controls.AddImplicitControl (new WebViewHost { Dock = DockStyle.Fill, Visible = _inlineCapable });
             _fallbackLabel = Controls.AddImplicitControl (new Label {
                 Dock = DockStyle.Fill,
                 Text = string.Empty,
-                Visible = !inlineCapable,
+                Visible = !_inlineCapable,
             });
 
-            _host.Failed += (_, _) => {
-                _fallbackLabel.Visible = true;
+            _host.Failed += OnEngineFailed;
+        }
 
-                if (_loadedPath is { } path)
-                    OpenOutside (path);
-            };
+        // The test seam: a given engine and system-viewer launcher, on a platform taken to render inline.
+        internal RadPdfViewer (IWebViewHandle? engine, Action<string> launch)
+        {
+            _inlineCapable = true;
+            _launch = launch;
+            _mayLaunch = () => true;
+            _host = Controls.AddImplicitControl (new WebViewHost (engine) { Dock = DockStyle.Fill });
+            _fallbackLabel = Controls.AddImplicitControl (new Label { Dock = DockStyle.Fill, Visible = false });
+            _host.Failed += OnEngineFailed;
+        }
+
+        private readonly bool _inlineCapable;
+        private readonly Action<string> _launch;
+        private readonly Func<bool> _mayLaunch;
+
+        private static void Launch (string path) =>
+            System.Diagnostics.Process.Start (new System.Diagnostics.ProcessStartInfo (path) { UseShellExecute = true });
+
+        // Reached from the engine's own callback, where nobody can catch what is thrown.
+        private void OnEngineFailed (object? sender, EventArgs e)
+        {
+            _fallbackLabel.Visible = true;
+
+            // Where the engine could not render inline, the load has already gone to the system viewer.
+            if (!_inlineCapable || _loadedPath is not { } path)
+                return;
+
+            try {
+                OpenOutside (path);
+            } catch (Exception ex) {
+                _fallbackLabel.Text = $"The document could not be opened: {ex.Message}";
+            }
         }
 
         /// <summary>
@@ -54,7 +84,7 @@ namespace Majorsilence.Forms.Telerik
         public static bool CanRenderPdfInline => OperatingSystemCompat.IsWindows () || OperatingSystemCompat.IsMacOS ();
 
         /// <summary>Gets whether a functional native webview capable of inline PDF rendering backs this control.</summary>
-        public bool IsInlineRenderingActive => CanRenderPdfInline && _host.IsFunctional;
+        public bool IsInlineRenderingActive => _inlineCapable && _host.IsFunctional;
 
         /// <summary>Gets or sets how the document is read into memory. Majorsilence.Forms always pages the document on demand; stored for API compatibility.</summary>
         public ReadingMode ReadingMode { get; set; } = ReadingMode.OnDemand;
@@ -130,8 +160,8 @@ namespace Majorsilence.Forms.Telerik
 
         private void OpenOutside (string path)
         {
-            if (WebViewSupport.AllowSystemViewerFallback) {
-                System.Diagnostics.Process.Start (new System.Diagnostics.ProcessStartInfo (path) { UseShellExecute = true });
+            if (_mayLaunch ()) {
+                _launch (path);
                 _fallbackLabel.Text = "Document opened in system PDF viewer.";
             } else {
                 _fallbackLabel.Text = string.Empty;

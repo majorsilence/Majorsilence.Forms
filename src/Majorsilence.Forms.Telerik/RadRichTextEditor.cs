@@ -652,6 +652,10 @@ namespace Majorsilence.Forms.Telerik
             if (disposing && _host.IsFunctional && _host.WebViewHandle is IWebViewHandle handle)
                 handle.WebMessageReceived -= OnWebMessageReceived;
 
+            // The spell checker's table of attachments is static and would keep the text box alive.
+            if (disposing && _fallbackTextBox is not null)
+                Majorsilence.Forms.SpellCheck.TextBoxSpellCheck.SetSpellChecker (_fallbackTextBox, null);
+
             base.Dispose (disposing);
         }
     }

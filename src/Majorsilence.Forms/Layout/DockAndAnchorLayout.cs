@@ -752,6 +752,12 @@ internal sealed partial class DefaultLayout : LayoutEngine
 
             CommonProperties.xSetAnchor (element, value);
 
+            // The offsets mean something else under the new anchor, so take them again even though the
+            // element has not moved. Not against a collapsed container, whose offsets are worth keeping.
+            if (GetAnchorInfo (element) is { } info && element.Container is { } parent
+                && IsUsableParentRectangle (parent.DisplayRectangle))
+                info.HasCapturedElementBounds = false;
+
             if (CommonProperties.GetNeedsAnchorLayout (element)) {
                 UpdateAnchorInfo (element);
             } else {

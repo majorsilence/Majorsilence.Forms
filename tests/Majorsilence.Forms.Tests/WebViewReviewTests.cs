@@ -91,6 +91,46 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void A_DocumentText_load_replaced_by_Navigate_does_not_swallow_the_next_page ()
+        {
+            var engine = new Engine ();
+            var browser = new WebBrowser (engine);
+            var raised = 0;
+            browser.Navigating += (_, _) => raised++;
+
+            browser.DocumentText = "<p>replaced</p>";
+            browser.Navigate ("https://example.com/");
+            engine.Start ("https://example.com/");
+            engine.Start ("about:blank");
+
+            Assert.Equal (2, raised);
+        }
+
+        [Fact]
+        public void A_viewer_that_cannot_be_launched_after_the_engine_fails_does_not_throw ()
+        {
+            var engine = new Engine ();
+            var launches = 0;
+            using var viewer = new RadPdfViewer (engine, _ => { launches++; throw new InvalidOperationException ("no viewer"); });
+            viewer.LoadDocument (System.IO.Path.GetFullPath ("missing.pdf"));
+
+            engine.Fail ();
+
+            Assert.Equal (1, launches);
+        }
+
+        [Fact]
+        public void Disposing_the_editor_detaches_the_fallback_spell_checker ()
+        {
+            var editor = new RadRichTextEditor (null) { IsSpellCheckingEnabled = true };
+            var box = editor.FallbackTextBox!;
+
+            editor.Dispose ();
+
+            Assert.Null (Majorsilence.Forms.SpellCheck.TextBoxSpellCheck.GetSpellChecker (box));
+        }
+
+        [Fact]
         public void GoHome_with_no_engine_stays_complete ()
         {
             var browser = new WebBrowser (null);

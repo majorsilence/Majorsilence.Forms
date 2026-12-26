@@ -49,6 +49,20 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (new Rectangle (100, 10, 80, 23), child.Bounds);
         }
 
+        [Fact]
+        public void Changing_the_anchor_of_a_child_held_at_its_minimum_keeps_it_in_place ()
+        {
+            var (panel, child) = Create (AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right);
+            child.MinimumSize = new Size (30, 0);
+            panel.Width = 120;
+            panel.PerformLayout ();
+
+            child.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            panel.PerformLayout ();
+
+            Assert.Equal (100, child.Left);
+        }
+
         // A minimum size keeps the child wider than the anchor pass asked for, and a resume without
         // layout forgets the capture.
         [Theory]

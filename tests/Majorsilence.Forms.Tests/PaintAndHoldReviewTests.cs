@@ -112,6 +112,31 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void A_nested_paint_leaves_the_outer_one_its_frame ()
+        {
+            HeadlessRenderer.Use ();
+            using var form = new Form { Size = new Size (200, 150), TransparencyKey = Color.Magenta };
+            var painter = new Painter { Bounds = new Rectangle (10, 10, 50, 40) };
+            form.Controls.Add (painter);
+            form.Show ();
+            form.CapturePng ();
+            var heldUnderOuterPaint = false;
+
+            // The nested paint finds no key, and used to free the buffer the outer one was drawing into.
+            painter.During = () => {
+                painter.During = null;
+                form.TransparencyKey = Color.Empty;
+                form.CapturePng ();
+                heldUnderOuterPaint = form.HoldsKeyedFrame;
+            };
+
+            painter.Invalidate ();
+            form.CapturePng ();
+
+            Assert.True (heldUnderOuterPaint);
+        }
+
+        [Fact]
         public void Disposing_a_keyed_form_releases_its_frame ()
         {
             HeadlessRenderer.Use ();
