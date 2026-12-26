@@ -3882,7 +3882,12 @@ namespace Majorsilence.Forms
             // the window resizes. It was stored and read by nothing, so every item took a fixed width
             // and a "spring" label sat next to its neighbour with a gap after it.
             var springs = visible.Count (IsSpring);
-            var fixed_width = visible.Where (i => !IsSpring (i)).Sum (ItemWidth);
+            // Beside a spring, an auto-sizing label is as wide as its caption, as WinForms has it: at the fixed
+            // default, two short labels held 240px and left the spring (the one with the long text) what remained.
+            // A strip with no spring keeps the fixed widths it has always had.
+            var widths = visible.Where (i => !IsSpring (i))
+                .ToDictionary (i => i, i => springs > 0 && i is ToolStripStatusLabel { AutoSize: true } label ? CaptionWidth (label) : ItemWidth (i));
+            var fixed_width = widths.Values.Sum ();
             var spacing = ItemSpacing * Math.Max (0, visible.Count - 1);
             var spring_width = springs == 0
                 ? 0
@@ -3891,7 +3896,7 @@ namespace Majorsilence.Forms
             var x = rect.X;
 
             foreach (var item in visible) {
-                var width = IsSpring (item) ? spring_width : ItemWidth (item);
+                var width = IsSpring (item) ? spring_width : widths[item];
 
                 item.SetBounds (x, rect.Y, width, rect.Height);
 
@@ -3901,6 +3906,18 @@ namespace Majorsilence.Forms
             static bool IsSpring (MenuItem item) => item is ToolStripStatusLabel label && label.Spring;
 
             OnLayoutCompletedCore ();
+        }
+
+        // A label's caption as StatusStripRenderer draws it, with its 4px inset either side.
+        private int CaptionWidth (ToolStripStatusLabel label)
+        {
+            if (string.IsNullOrEmpty (label.Text) || !label.DisplaysText)
+                return 8;
+
+            var measured = TextMeasurer.MeasureText (label.Text, Theme.UIFont, LogicalToDeviceUnits (Theme.FontSize - 1));
+
+            // One more for the rounding down in DeviceToLogicalUnits at a fractional scale.
+            return DeviceToLogicalUnits ((int) Math.Ceiling (measured.Width)) + 9;
         }
 
         // The width an item is laid out at: its own, or DefaultItemWidth when it has none.

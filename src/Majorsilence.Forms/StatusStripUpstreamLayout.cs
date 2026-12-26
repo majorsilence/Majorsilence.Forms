@@ -17,7 +17,7 @@ namespace Majorsilence.Forms
     // - right to left, the row is mirrored and so is the padding.
     //
     // MF laid every item out 120px wide, 4px apart and the strip's full height, in the theme's font. An app that never
-    // chose a font keeps that.
+    // chose a font keeps that, except beside a Spring label, where auto-sizing labels take their captions' widths.
     public partial class StatusStrip
     {
         // Upstream's sizing grip is 12px wide, at most DefaultSize's 22px tall, in the trailing bottom corner.

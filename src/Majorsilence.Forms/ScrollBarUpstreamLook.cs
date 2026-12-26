@@ -12,6 +12,17 @@ namespace Majorsilence.Forms
         internal static System.Drawing.Color UpstreamTrack => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0xF0, 0xF0, 0xF0), UpstreamPalette.Role.Face);
         internal static System.Drawing.Color UpstreamThumb => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (0x85, 0x85, 0x85), UpstreamPalette.Role.Edge);
 
+        // The measured colours give way to ones an application chose: the bar's BackColor or a `ScrollBar` rule for
+        // the track, a `ScrollBar::thumb` rule for the thumb. Both were silently ignored under this look. A value
+        // still equal to the one the style declares is nobody's choice, so the measured colour stands for it.
+        internal System.Drawing.Color? ChosenTrackColor
+            => Style.BackgroundColor ?? Chosen (DefaultStyle, Theme.ControlMidHighColor);
+
+        internal static System.Drawing.Color? ChosenThumbColor => Chosen (DefaultThumbStyle, Theme.ControlLowColor);
+
+        private static System.Drawing.Color? Chosen (ControlStyle style, System.Drawing.Color declared)
+            => style.BackgroundColor is { } colour && colour.ToArgb () != declared.ToArgb () ? colour : null;
+
         // The one-pixel line upstream draws along the bar's leading edge: the left column of a vertical bar,
         // the top row of a horizontal one. The thumb is centred on the track beside it.
         internal static System.Drawing.Color UpstreamEdge => UpstreamPalette.Pick (System.Drawing.Color.FromArgb (255, 255, 255), UpstreamPalette.Role.Field);

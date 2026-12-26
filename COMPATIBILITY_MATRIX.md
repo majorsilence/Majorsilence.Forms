@@ -617,6 +617,15 @@ platform. The migrator redirects `System.Media` here, because the bare namespace
 every type reference in the file then fails as an unknown name — far more confusing than a missing
 namespace. In the `WinFormsShims.Compat` package they are `System.Media` types, as upstream.
 
+**`Majorsilence.Forms.Media.AudioStream`** (not upstream) plays signed 16-bit PCM as it is produced: each
+`WriteAsync` follows the last with no gap, `Position` says how far playback has got, and there are `Pause`,
+`Resume` and `Stop`. Windows uses `waveOut`, Linux pipes into `pw-cat`, `pacat` or `aplay`, and macOS runs `afplay`
+on each queued segment, so nothing has to be shipped. `Position` is the device's own on Windows and an estimate
+from the clock elsewhere. A backend can supply its own output through `Backends.IAudioStreamBackend`; the headless
+one does, silently, advanced by the test (`HeadlessRenderer.LastAudioStream`). **Android, iOS and the browser have
+no output yet** (`IsSupported` is false and writes are discarded). Checked against a real device on Linux
+(`pw-cat`) only; the Windows and macOS paths have not been run here.
+
 **`Majorsilence.Forms.Media.AudioPlayer`** (not upstream — there is no `System.Media.AudioPlayer`) is
 `SoundPlayer`'s richer sibling, added 2026-09 (F9): a volume (clamped 0–1, not rejected), native looping,
 a caller-chosen `AudioUsage` (`Effect`, `Notification`, `Alarm`, `Media`) that decides which platform audio
