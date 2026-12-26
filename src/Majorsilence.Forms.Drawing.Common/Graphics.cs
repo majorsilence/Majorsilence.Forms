@@ -834,18 +834,15 @@ namespace Majorsilence.Forms.Drawing
         // default) keeps its physical size whatever PageUnit is, as in GDI+: the page transform is
         // already on the canvas, so it is divided back out here. Without that, a caller drawing with
         // PageUnit = Point -- ReportDesigner's whole design surface -- got every font 96/72 too big.
-        // A Pixel/World/Display font is in page units, so the page transform applies to it.
+        // A Pixel/World/Display font is in page units, so the page transform applies to it and nothing
+        // else does: it has no physical size to keep, and a 100-pixel font is as tall as a 100-unit
+        // rectangle on a printed page or a 300-DPI bitmap too.
         private float FontScale (Majorsilence.Forms.Drawing.Font font)
-        {
-            var scale = UnitsPerInch / 96f;
-
-            if (font.Unit is not (Majorsilence.Forms.Drawing.GraphicsUnit.Pixel
-                               or Majorsilence.Forms.Drawing.GraphicsUnit.World
-                               or Majorsilence.Forms.Drawing.GraphicsUnit.Display))
-                scale /= PageTransformScale;
-
-            return scale;
-        }
+            => font.Unit is Majorsilence.Forms.Drawing.GraphicsUnit.Pixel
+                         or Majorsilence.Forms.Drawing.GraphicsUnit.World
+                         or Majorsilence.Forms.Drawing.GraphicsUnit.Display
+                ? 1f
+                : UnitsPerInch / 96f / PageTransformScale;
 
         /// <summary>How many device pixels one unit of <see cref="PageUnit"/> covers, times <see cref="PageScale"/>.</summary>
         // Through the surface's own resolution, so an inch on a printed page or a 300-DPI bitmap is that
