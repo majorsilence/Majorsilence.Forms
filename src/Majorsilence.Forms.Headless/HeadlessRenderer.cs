@@ -91,6 +91,10 @@ namespace Majorsilence.Forms.Headless
         /// <exception cref="InvalidOperationException">The Headless backend is not the active platform.</exception>
         public static bool CompleteNextAudioTrack () => Backend.CompleteNextAudioTrack ();
 
+        /// <summary>Gets the most recently opened <see cref="Media.AudioStream"/> output, or null. Call <see cref="Use"/> first.</summary>
+        /// <exception cref="InvalidOperationException">The Headless backend is not the active platform.</exception>
+        public static HeadlessAudioStream? LastAudioStream => Backend.LastAudioStream;
+
         /// <summary>
         /// What an open-file picker on the headless backend returns: the files "chosen" for the request it
         /// is handed, or none (a cancel) when null -- the default. Lets a test drive the real
