@@ -6,6 +6,7 @@ namespace Majorsilence.Forms
     /// <summary>
     /// Represents a cell in a DataGridView control.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers (System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
     public partial class DataGridViewCell
     {
         /// <summary>
@@ -467,8 +468,6 @@ namespace Majorsilence.Forms
         /// Creates an exact copy of this cell (WinForms DataGridViewCell.Clone). The clone is of the same
         /// runtime type and is unowned -- add it to a row's cell collection to attach it.
         /// </summary>
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage ("Trimming", "IL2072",
-            Justification = "Cell types are concrete public types with public parameterless constructors; cloning mirrors WinForms.")]
         public virtual object Clone ()
         {
             var clone = (DataGridViewCell)Activator.CreateInstance (GetType ())!;
