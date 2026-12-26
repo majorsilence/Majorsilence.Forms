@@ -1,0 +1,61 @@
+using System.Drawing;
+using Majorsilence.Forms.Headless;
+using SkiaSharp;
+using Xunit;
+
+namespace Majorsilence.Forms.Tests
+{
+    // StatusStripRenderer drew every text in the theme's colour, so ForeColor on a status label or on the
+    // strip did nothing: the same gap ToolStripItemForeColorTests closed for the other strips.
+    [Collection ("Headless")]
+    public class StatusStripForeColorTests
+    {
+        private static int RedTextPixels (bool ported, Action<StatusStrip, ToolStripStatusLabel> colour)
+        {
+            HeadlessRenderer.Use ();
+
+            try {
+                // A default font is what makes a strip lay itself out as upstream's does, which draws
+                // through a path of its own.
+                if (ported)
+                    Application.SetDefaultFont (new Majorsilence.Forms.Drawing.Font ("Arial", 9f));
+
+                var label = new ToolStripStatusLabel ("Ready and waiting");
+                var strip = new StatusStrip { BackColor = Color.White };
+                strip.Items.Add (label);
+                colour (strip, label);
+
+                using var form = new Form { Width = 400, Height = 200 };
+                form.Controls.Add (strip);
+                form.Show ();
+
+                using var bitmap = PaintSurface.Render (strip);
+                var count = 0;
+
+                for (var y = 0; y < bitmap.Height; y++)
+                    for (var x = 0; x < bitmap.Width; x++) {
+                        var p = bitmap.GetPixel (x, y);
+
+                        if (p.Red > 180 && p.Green < 90 && p.Blue < 90)
+                            count++;
+                    }
+
+                return count;
+            } finally {
+                Application.SetDefaultFont (null!);
+            }
+        }
+
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void The_labels_ForeColor_colours_its_text (bool ported)
+            => Assert.True (RedTextPixels (ported, (_, label) => label.ForeColor = Color.Red) > 20);
+
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void The_strips_ForeColor_colours_label_text (bool ported)
+            => Assert.True (RedTextPixels (ported, (strip, _) => strip.ForeColor = Color.Red) > 20);
+    }
+}
