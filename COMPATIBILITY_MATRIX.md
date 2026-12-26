@@ -538,6 +538,8 @@ drop-downs, menus, and the areas below.
 
 ### WebView-backed features by backend
 
+**Upgrade note (WinForms and WPF backends):** WebView2 keeps its browser data (cookies, site storage) in `%LOCALAPPDATA%\<program>-<install path hash>\WebView2`, not in a folder beside the executable. An application that used the old folder starts with an empty profile, so its users sign in again; the old folder is neither read nor removed. Moving the installation also starts a fresh profile.
+
 `RadPdfViewer` and `RadRichTextEditor` both build on a single core seam
 (`Majorsilence.Forms.Backends.IWebViewFactory`) discovered at runtime from whichever backend the
 host app references — the Telerik package itself has no backend dependency.

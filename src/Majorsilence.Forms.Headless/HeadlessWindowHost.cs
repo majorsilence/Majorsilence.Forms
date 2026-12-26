@@ -181,7 +181,7 @@ namespace Majorsilence.Forms.Headless
         public void SetMaximizedBounds (Rectangle bounds) => MaximizedBounds = bounds;
 
         // Form.TransparencyKey: nothing to make see-through, but the frame is keyed, so tests can see it.
-        public bool KeysNatively => false;
+        public bool ClearsKeyedPixels => true;
         public Color TransparencyKey { get; private set; }
         public void SetTransparencyKey (Color key) => TransparencyKey = key;
 

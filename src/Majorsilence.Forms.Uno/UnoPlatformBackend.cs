@@ -89,7 +89,8 @@ namespace Majorsilence.Forms.Uno
                 return Invoke<IWebViewHandle> (() => {
                     var view = new Microsoft.UI.Xaml.Controls.WebView2 ();
                     var handle = new Majorsilence.Forms.Backends.Shell.WebView2Handle (this, view,
-                        async () => await view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Close);
+                        async () => await view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Close,
+                        canWaitForScripts: false);   // DoEvents cannot pump Uno's dispatcher
                     view.Loaded += (_, _) => handle.Initialize ();
                     return handle;
                 });

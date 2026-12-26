@@ -24,7 +24,8 @@ namespace Majorsilence.Forms
         {
             base.OnMouseDown (e);
 
-            if (e.Button != MouseButtons.Left)
+            // A MouseDown handler may have disposed, disabled or hidden the control.
+            if (e.Button != MouseButtons.Left || IsDisposed || Disposing || !Enabled || !Visible)
                 return;
 
             var up = GetIncrementArea ().Contains (e.Location);
@@ -54,9 +55,29 @@ namespace Majorsilence.Forms
             base.OnMouseUp (e);
         }
 
+        // A release a disabled control is never told of.
+        /// <inheritdoc/>
+        protected override void OnEnabledChanged (EventArgs e)
+        {
+            if (!Enabled)
+                EndButtonPress ();
+
+            base.OnEnabledChanged (e);
+        }
+
+        // Something else took the pointer, so the release will go there.
+        /// <inheritdoc/>
+        protected override void OnMouseCaptureChanged (EventArgs e)
+        {
+            if (!Capture)
+                EndButtonPress ();
+
+            base.OnMouseCaptureChanged (e);
+        }
+
         internal void RepeatTick ()
         {
-            if (!Enabled || !Visible) {
+            if (IsDisposed || !Enabled || !Visible) {
                 EndButtonPress ();
                 return;
             }

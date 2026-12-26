@@ -248,7 +248,7 @@ namespace Majorsilence.Forms.Wpf
         // been shown, and throws otherwise, so anything else paints the colour as it is.
         private bool _keyed;
 
-        bool ITransparencyKeyBackend.KeysNatively => false;
+        bool ITransparencyKeyBackend.ClearsKeyedPixels => _keyed && _window.AllowsTransparency;
 
         void ITransparencyKeyBackend.SetTransparencyKey (System.Drawing.Color key)
         {
@@ -269,8 +269,20 @@ namespace Majorsilence.Forms.Wpf
             {
                 _window.WindowStyle = WindowStyle.None;
                 _window.ResizeMode = _isPopup || !_canResize ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
-                _window.AllowsTransparency = _isPopup || _keyed;
+                // WPF refuses a change once the window has a handle.
+                if (new WindowInteropHelper (_window).Handle == IntPtr.Zero)
+                    _window.AllowsTransparency = _isPopup || _keyed;
+
                 return;
+            }
+
+            // A see-through window cannot have system decorations, and WPF throws on showing one.
+            // Before there is a handle that can be undone; after, the window has to stay as it is.
+            if (_window.AllowsTransparency) {
+                if (new WindowInteropHelper (_window).Handle != IntPtr.Zero)
+                    return;
+
+                _window.AllowsTransparency = false;
             }
 
             _window.WindowStyle = WindowStyle.SingleBorderWindow;

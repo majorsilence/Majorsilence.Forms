@@ -53,7 +53,11 @@ namespace Majorsilence.Forms.WinForms
         {
             try {
                 return Invoke<IWebViewHandle> (() => {
-                    var view = new Microsoft.Web.WebView2.WinForms.WebView2 ();
+                    var view = new Microsoft.Web.WebView2.WinForms.WebView2 {
+                        CreationProperties = new Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties {
+                            UserDataFolder = Backends.Shell.WebView2Handle.UserDataFolder
+                        }
+                    };
                     var handle = new Backends.Shell.WebView2Handle (this, view,
                         () => view.EnsureCoreWebView2Async (), () => view.CoreWebView2, view.Dispose);
                     // The engine needs a window, which the control has once it is hosted.

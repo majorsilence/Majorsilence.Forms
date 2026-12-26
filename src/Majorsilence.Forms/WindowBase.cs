@@ -641,6 +641,9 @@ namespace Majorsilence.Forms
                 // until its next frame noticed the window had gone (#424).
                 if (!wasDisposed)
                     adapter.Dispose ();
+
+                if (keyed_paint_depth == 0)
+                    ReleaseKeyedFrame ();
             }
 
             base.Dispose (disposing);
@@ -837,25 +840,46 @@ namespace Majorsilence.Forms
         {
             // A keyed window is painted off to one side, so its key colour can be taken out before the
             // frame reaches the window (FRM-38).
-            if (this is Form { IsMdiChild: false } form && !form.TransparencyKey.IsEmpty && physW > 0 && physH > 0
-                && Backend is Backends.ITransparencyKeyBackend { KeysNatively: false }) {
-                if (keyed_frame is null || keyed_frame.Width != physW || keyed_frame.Height != physH) {
+            if (!IsDisposed && this is Form { IsMdiChild: false } form && !form.TransparencyKey.IsEmpty && physW > 0 && physH > 0
+                && Backend is Backends.ITransparencyKeyBackend { ClearsKeyedPixels: true }) {
+                // A paint inside a paint (a handler that pumps or captures) gets a buffer of its own;
+                // the cached one is still being drawn into.
+                var nested = keyed_paint_depth > 0;
+
+                if (!nested && (keyed_frame is null || keyed_frame.Width != physW || keyed_frame.Height != physH)) {
                     keyed_frame?.Dispose ();
                     keyed_frame = new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888);
                 }
 
-                using (var paint = keyed_frame.Open (subpixelText: false)) {
-                    paint.Render.Clear ();
-                    PaintFrame (paint.Render, physW, physH, scaling);
-                }
+                var frame = nested
+                    ? new Majorsilence.Forms.Drawing.Rendering.RenderBuffer (physW, physH, Majorsilence.Forms.Drawing.Rendering.RenderPixelFormat.Bgra8888)
+                    : keyed_frame!;
+                keyed_paint_depth++;
 
-                ClearKeyColor (keyed_frame, form.TransparencyKey);
-                canvas.Clear ();
-                canvas.DrawBuffer (keyed_frame, 0, 0);
-                canvas.Flush ();
+                try {
+                    using (var paint = frame.Open (subpixelText: false)) {
+                        paint.Render.Clear ();
+                        PaintFrame (paint.Render, physW, physH, scaling);
+                    }
+
+                    ClearKeyColor (frame, form.TransparencyKey);
+                    canvas.Clear ();
+                    canvas.DrawBuffer (frame, 0, 0);
+                    canvas.Flush ();
+                } finally {
+                    keyed_paint_depth--;
+
+                    if (nested)
+                        frame.Dispose ();
+
+                    // A paint handler disposed the form; Dispose left the buffer to this paint.
+                    if (IsDisposed && keyed_paint_depth == 0)
+                        ReleaseKeyedFrame ();
+                }
             } else {
-                keyed_frame?.Dispose ();
-                keyed_frame = null;
+                if (keyed_paint_depth == 0)
+                    ReleaseKeyedFrame ();
+
                 PaintFrame (canvas, physW, physH, scaling);
             }
 
@@ -863,6 +887,16 @@ namespace Majorsilence.Forms
         }
 
         private Majorsilence.Forms.Drawing.Rendering.RenderBuffer? keyed_frame;
+        private int keyed_paint_depth;
+
+        /// <summary>Whether a keyed frame buffer is held; for tests.</summary>
+        internal bool HoldsKeyedFrame => keyed_frame is not null;
+
+        private void ReleaseKeyedFrame ()
+        {
+            keyed_frame?.Dispose ();
+            keyed_frame = null;
+        }
 
         // Every pixel of exactly the key colour becomes fully transparent, as upstream's colour key does:
         // an antialiased edge that only approaches the colour stays.

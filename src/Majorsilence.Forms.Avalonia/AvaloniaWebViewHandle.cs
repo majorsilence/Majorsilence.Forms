@@ -42,6 +42,13 @@ namespace Majorsilence.Forms.Backends
         public event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged { add { } remove { } }
 
         /// <inheritdoc/>
+        /// <remarks>Never raised: a handle that cannot start its engine is not created.</remarks>
+        public event EventHandler? InitializationFailed { add { } remove { } }
+
+        /// <inheritdoc/>
+        public bool CanWaitForScripts => true;
+
+        /// <inheritdoc/>
         public void Stop () => Dispatcher.UIThread.Invoke (() => { _webView.Stop (); });
 
         /// <inheritdoc/>

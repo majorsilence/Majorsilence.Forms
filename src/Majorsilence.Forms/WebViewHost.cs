@@ -35,6 +35,21 @@ namespace Majorsilence.Forms
             _handle = handle;
             if (_handle is not null)
                 NativeControl = _handle.NativeControl;
+
+            if (_handle is IWebViewBrowserHandle browser)
+                browser.InitializationFailed += OnInitializationFailed;
+        }
+
+        private bool _failed;
+
+        /// <summary>Raised when the engine turns out not to start; <see cref="IsFunctional"/> is false by then.</summary>
+        public event EventHandler? Failed;
+
+        private void OnInitializationFailed (object? sender, EventArgs e)
+        {
+            _failed = true;
+            Visible = false;
+            Failed?.Invoke (this, EventArgs.Empty);
         }
 
         /// <summary>
@@ -42,7 +57,7 @@ namespace Majorsilence.Forms
         /// engine initialization failed), this control renders as an empty transparent placeholder —
         /// consumers should show their own fallback UI alongside it.
         /// </summary>
-        public bool IsFunctional => _handle is not null;
+        public bool IsFunctional => _handle is not null && !_failed;
 
         /// <summary>Gets the underlying webview handle, or <c>null</c> if <see cref="IsFunctional"/> is <c>false</c>.</summary>
         public IWebViewHandle? WebViewHandle => _handle;
@@ -52,6 +67,9 @@ namespace Majorsilence.Forms
         {
             if (!_disposed) {
                 _disposed = true;
+                if (_handle is IWebViewBrowserHandle browser)
+                    browser.InitializationFailed -= OnInitializationFailed;
+
                 if (disposing)
                     _handle?.Dispose ();
             }
