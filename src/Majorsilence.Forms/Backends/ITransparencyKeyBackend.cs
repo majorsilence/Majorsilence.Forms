@@ -17,8 +17,11 @@ namespace Majorsilence.Forms.Backends
     /// </remarks>
     internal interface ITransparencyKeyBackend
     {
-        /// <summary>Gets whether the platform applies the key itself, leaving the frame to be painted unchanged.</summary>
-        bool KeysNatively { get; }
+        /// <summary>
+        /// Gets whether this library should clear the key-coloured pixels from the frame: false where
+        /// the platform applies the key itself, or where this window could not be made see-through.
+        /// </summary>
+        bool ClearsKeyedPixels { get; }
 
         /// <summary>Sets the colour that is see-through; empty turns it off.</summary>
         void SetTransparencyKey (Color key);

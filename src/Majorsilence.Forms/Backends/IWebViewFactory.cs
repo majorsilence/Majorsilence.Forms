@@ -80,6 +80,19 @@ namespace Majorsilence.Forms.Backends
         /// <summary>Raised when the engine's status text (usually the hovered link) changes.</summary>
         event EventHandler<WebViewStatusTextEventArgs>? StatusTextChanged;
 
+        /// <summary>
+        /// Raised on the UI thread if the engine could not be started after the handle was handed out.
+        /// The handle does nothing from then on, so a consumer should show its fallback.
+        /// </summary>
+        event EventHandler? InitializationFailed;
+
+        /// <summary>
+        /// Gets whether a script's result can be waited for on the UI thread by pumping
+        /// <see cref="Application.DoEvents"/>. Where it cannot, waiting would only freeze the
+        /// application.
+        /// </summary>
+        bool CanWaitForScripts { get; }
+
         /// <summary>Stops the navigation in progress.</summary>
         void Stop ();
 
