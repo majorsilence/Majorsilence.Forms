@@ -16,6 +16,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Keeps the sample classes that panels hand to reflective controls. A trimmer reads an embedded resource with this exact
+         name, so every app head gets it without a setting of its own. -->
+    <EmbeddedResource Include="ILLink.Descriptors.xml" LogicalName="ILLink.Descriptors.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Panels/CommunityToolkitMvvmPanel.cs -->
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>

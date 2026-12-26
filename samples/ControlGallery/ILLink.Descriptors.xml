@@ -1,0 +1,10 @@
+<!-- A DataGridView data source and a PropertyGrid's SelectedObject are read by reflection, so a trimmed or NativeAOT build keeps
+     their properties only if they are named here. Without this the control is empty and nothing is thrown. -->
+<linker>
+  <assembly fullname="ControlGallery">
+    <!-- Panels/DataGridViewPanel.cs -->
+    <type fullname="ControlGallery.Panels.DataGridViewPanel/Product" preserve="all" />
+    <!-- Panels/TelerikPropertyGridPanel.cs -->
+    <type fullname="ControlGallery.Panels.TelerikPropertyGridPanel/Employee" preserve="all" />
+  </assembly>
+</linker>

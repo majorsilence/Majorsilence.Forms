@@ -204,7 +204,10 @@ own value property, say) needs the same treatment your own view model does — a
 `TrimmerRootDescriptor`.
 
 **The data-source side is still yours**, because the framework cannot know what your view model looks
-like. Root what you bind with a descriptor, and add it to the app project:
+like. The same goes for the objects behind a `DataGridView.DataSource` and a
+`PropertyGrid.SelectedObject`: their properties are read by reflection, and if they are trimmed away
+the control is empty and nothing is thrown. Root what you bind with a descriptor, and add it to the app
+project:
 
 ```xml
 <ItemGroup>
