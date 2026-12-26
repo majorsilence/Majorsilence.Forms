@@ -497,7 +497,14 @@ Task ("NativeStaticSmoke")
     if (beside.Count > 0)
         throw new CakeException ($"Published beside the executable, so not statically linked: {string.Join (", ", beside)}");
 
-    Run (output.CombineWithFilePath ("Majorsilence.Forms.AotSmoke" + (os == "win" ? ".exe" : "")).FullPath, "");
+    var smoke = output.CombineWithFilePath ("Majorsilence.Forms.AotSmoke" + (os == "win" ? ".exe" : "")).FullPath;
+    Run (smoke, "");
+
+    // And a real window. A Linux runner has no display, so it gets a virtual one.
+    if (os == "linux")
+        Run ("xvfb-run", $"-a \"{smoke}\" --window");
+    else
+        Run (smoke, "--window");
 });
 
 // Template smoke: pack Majorsilence.Forms.Templates, install it, scaffold a project the two supported ways

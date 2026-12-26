@@ -406,7 +406,7 @@ jobs:
 
   # The same smoke, statically linked through Majorsilence.Forms.Avalonia.NativeStatic (the NativeStaticSmoke target).
   # It fails on a SkiaSharp or Avalonia upgrade until Majorsilence.NativeStatic has been rebuilt to match. It checks
-  # the link and the published files and renders headless; it does not open a window.
+  # the link and the published files, renders headless and opens a real window.
   native-static-smoke:
     needs: changes
     if: needs.changes.outputs.trivial != 'true'
@@ -426,9 +426,9 @@ jobs:
             8.0.x
             10.0.x
 
-      - name: Linux link dependencies
+      - name: Linux link dependencies and a virtual display
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype-dev
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype-dev libgl1 libice6 libsm6 libx11-6 xauth xvfb
 
       - name: Publish statically linked and run the native binary
         run: dotnet build/build.cs -- --target=NativeStaticSmoke

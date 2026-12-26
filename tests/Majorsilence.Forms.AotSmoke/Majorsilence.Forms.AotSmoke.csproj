@@ -32,6 +32,10 @@
     <TrimmerRootDescriptor Include="BindingRoots.xml" />
   </ItemGroup>
 
+  <PropertyGroup Condition="'$(SmokeNativeStatic)' == 'true'">
+    <DefineConstants>$(DefineConstants);NATIVE_STATIC</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
