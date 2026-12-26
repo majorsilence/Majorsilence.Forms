@@ -43,7 +43,7 @@ namespace Majorsilence.Forms.Renderers
                 } else if (!string.IsNullOrEmpty (item.Text) && item is not ToolStripItem { DisplaysText: false }) {
                     // DisplayStyle Image or None hides the caption here as on any strip (TSM-07).
                     var text_bounds = new Rectangle (item_bounds.X + 4, item_bounds.Y, item_bounds.Width, item_bounds.Height);
-                    e.Render.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, Theme.ForegroundColor, ContentAlignment.MiddleLeft, maxLines: 1);
+                    e.Render.DrawText (item.Text, Theme.UIFont, font_size, text_bounds, TextColor (control, item), ContentAlignment.MiddleLeft, maxLines: 1);
                 }
 
                 // A status label's border: BorderStyle turns it on, BorderSides picks the edges. Every
@@ -135,10 +135,15 @@ namespace Majorsilence.Forms.Renderers
                 ContentAlignment.BottomLeft or ContentAlignment.BottomCenter or ContentAlignment.BottomRight => ContentAlignment.BottomLeft,
                 _ => ContentAlignment.MiddleLeft
             };
-            var colour = item.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
-
-            e.Render.DrawText (text!, TypefaceCache.Resolve (font), control.LogicalToDeviceUnits ((int) System.Math.Round (font.PixelSize)), text_rect, colour, vertical, maxLines: 1);
+            e.Render.DrawText (text!, TypefaceCache.Resolve (font), control.LogicalToDeviceUnits ((int) System.Math.Round (font.PixelSize)), text_rect, TextColor (control, item), vertical, maxLines: 1);
         }
+
+        // As MenuRenderer chooses it for the other strips: the item's own ForeColor, else the strip's, else
+        // the theme's.
+        private static Color TextColor (StatusStrip control, MenuItem item)
+            => !item.Enabled ? Theme.ForegroundDisabledColor
+                : item is ToolStripItem { ForeColor.IsEmpty: false } colored ? colored.ForeColor.ToPaintColor ()
+                : control.Style.ForegroundPaintColor ?? Theme.ForegroundColor;
 
         private static void RenderLabelBorder (PaintEventArgs e, Rectangle bounds, ToolStripStatusLabelBorderSides sides)
         {

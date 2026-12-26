@@ -3177,6 +3177,22 @@ namespace Majorsilence.Forms
     {
         private int _selectedIndex = -1;
 
+        /// <inheritdoc/>
+        protected override void OnKeyDown (KeyEventArgs e)
+        {
+            base.OnKeyDown (e);
+
+            if (e.Handled || !Enabled || !InterceptArrowKeys || e.KeyCode is not (Keys.Up or Keys.Down))
+                return;
+
+            if (e.KeyCode == Keys.Up)
+                UpButton ();
+            else
+                DownButton ();
+
+            e.Handled = true;
+        }
+
         /// <summary>Moves the selection to the previous item -- up the list, as upstream does.</summary>
         public override void UpButton () => MoveSelection (-1);
 

@@ -3624,7 +3624,9 @@ namespace Majorsilence.Forms
             // reflects the parent control's effective foreground.
             get => GetEffectiveForegroundColor ();
             set {
-                var color = value.ToPaintColor ();
+                // Empty goes back to the inherited colour, as ResetForeColor does. Converted like any other
+                // colour it was stored as fully transparent, and the control's text disappeared.
+                System.Drawing.Color? color = value.IsEmpty ? null : value.ToPaintColor ();
 
                 if (Style.ForegroundPaintColor == color)
                     return;
