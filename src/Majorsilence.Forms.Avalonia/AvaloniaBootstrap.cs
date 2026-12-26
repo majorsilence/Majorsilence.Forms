@@ -55,6 +55,8 @@ internal static class AvaloniaBootstrap
             if (Avalonia.Application.Current is null) {
                 AppBuilder.Configure<MinimalApp> ()
                     .UsePlatformDetect ()
+                    // Wayland wherever there is a compositor for it, X11 otherwise. Does nothing off Linux.
+                    .UseWaylandWithFallback ()
                     .UseSkia ()
                     .SetupWithoutStarting ();
             }
