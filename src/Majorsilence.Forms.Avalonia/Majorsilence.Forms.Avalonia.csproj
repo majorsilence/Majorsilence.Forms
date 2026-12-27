@@ -84,6 +84,7 @@
        wired up for those rows here yet (see the Compile Remove below). -->
   <ItemGroup Condition="'$(IsSingleView)' != 'true'">
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Wayland" />
     <PackageReference Include="Avalonia.Controls.WebView" />
   </ItemGroup>
 

@@ -18,6 +18,10 @@ namespace Majorsilence.Forms
 
         internal override bool ShowsActivated => activates;
 
+        // True where the keys that drive the popup are handled by what opened it, in its window: a combo box
+        // and its list. A backend whose popups never have the keyboard of their own leaves them there.
+        internal bool OwnerHasKeyboard { get; init; }
+
         /// <summary>The window this popup was opened for.</summary>
         internal WindowBase ParentWindow => parent_form;
 
@@ -162,6 +166,11 @@ namespace Majorsilence.Forms
         /// </remarks>
         internal System.Func<System.Drawing.Point, System.Drawing.Point>? KeepOnScreen { get; set; }
 
+        // A backend whose platform keeps popups on screen itself is given the place as asked: it has no screen
+        // coordinates to hold it against.
+        private System.Drawing.Point Constrain (System.Drawing.Point wanted)
+            => Backend is Backends.ICompositorPlacedPopupBackend ? wanted : KeepOnScreen?.Invoke (wanted) ?? wanted;
+
         // The screen point the popup belongs at now: where it was asked for, carried along with its window.
         private System.Drawing.Point AnchoredLocation {
             get {
@@ -176,7 +185,7 @@ namespace Majorsilence.Forms
                     origin.X + (int) System.Math.Round (anchor_offset.X * ratio),
                     origin.Y + (int) System.Math.Round (anchor_offset.Y * ratio));
 
-                return KeepOnScreen?.Invoke (wanted) ?? wanted;
+                return Constrain (wanted);
             }
         }
 
@@ -231,7 +240,7 @@ namespace Majorsilence.Forms
             corrections_left = 0;
 
             var wanted = new System.Drawing.Point (x, y);
-            Backend.Location = KeepOnScreen?.Invoke (wanted) ?? wanted;
+            Backend.Location = Constrain (wanted);
             Backend.Size = Size;
 
             if (activates)

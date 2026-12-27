@@ -39,7 +39,10 @@ namespace Majorsilence.Forms
     /// </summary>
     public class MajorsilenceFormsPresenter : Canvas, IWindowBackend, Backends.IPickedFileBackend, Backends.ISavedFileBackend, INativeControlHostBackend, IDesktopScalingBackend, IDisposable
     {
-        private readonly HostedSurface _host;
+        private readonly HostedSurface? _host;
+
+        // What this control draws and feeds input to: its own hosted surface, or the window a subclass hosts.
+        private protected readonly WindowBase _target;
         private WriteableBitmap? _framebuffer;
         private bool _dirty = true;
         private bool _renderPending;
@@ -54,7 +57,11 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="MajorsilenceFormsPresenter"/> class.
         /// </summary>
-        public MajorsilenceFormsPresenter ()
+        public MajorsilenceFormsPresenter () : this (null)
+        {
+        }
+
+        private protected MajorsilenceFormsPresenter (WindowBase? window)
         {
             Focusable = true;
 
@@ -74,9 +81,9 @@ namespace Majorsilence.Forms
             // embedded content route through Avalonia. The default backend resolves to this assembly.
             Platform.Backend.Initialize ();
 
-            _host = new HostedSurface (this);
+            _target = window ?? (_host = new HostedSurface (this));
 
-            AvaloniaGestureWiring.Attach (this, _host, () => Scale);
+            AvaloniaGestureWiring.Attach (this, _target, () => Scale);
         }
 
         /// <summary>
@@ -84,25 +91,24 @@ namespace Majorsilence.Forms
         /// control to fill the presenter.
         /// </summary>
         public Control? Content {
-            get => _host.Content;
-            set => _host.Content = value;
+            get => _host!.Content;
+            set => _host!.Content = value;
         }
 
         /// <summary>Gets the underlying hosted surface (advanced scenarios: multiple roots, events).</summary>
-        public HostedSurface Surface => _host;
+        public HostedSurface Surface => _host!;
 
         /// <summary>Disposes the hosted surface and framebuffer. Call when the host removes this presenter.</summary>
         public void Dispose ()
         {
-            _host.Dispose ();
-            _framebuffer?.Dispose ();
-            _framebuffer = null;
+            _host?.Dispose ();
+            DropFramebuffer ();
             GC.SuppressFinalize (this);
         }
 
         // The render/DPI scale of the host window. Plain Avalonia controls don't expose RenderScaling
         // (that lives on TopLevel), so read it from the hosting top-level.
-        private double Scale => TopLevel.GetTopLevel (this)?.RenderScaling ?? 1;
+        private protected double Scale => TopLevel.GetTopLevel (this)?.RenderScaling ?? 1;
 
         /// <summary>
         /// Gets or sets whether the embedded scene automatically follows the host Avalonia application's
@@ -118,6 +124,10 @@ namespace Majorsilence.Forms
         {
             base.OnAttachedToVisualTree (e);
 
+#if !SINGLEVIEW
+            AvaloniaWayland.Note (TopLevel.GetTopLevel (this));
+#endif
+
             if (SyncTheme)
                 MajorsilenceFormsTheme.FollowHost ();
 
@@ -129,9 +139,31 @@ namespace Majorsilence.Forms
         protected override void OnDetachedFromVisualTree (VisualTreeAttachmentEventArgs e)
         {
             _renderPending = false;
+            DropFramebuffer ();
+            base.OnDetachedFromVisualTree (e);
+        }
+
+        // The image lets go of the bitmap first: Avalonia measures whatever it still shows, and measuring a
+        // disposed one throws, which is what a popup shown a second time did.
+        private void DropFramebuffer ()
+        {
+            _surface.Source = null;
             _framebuffer?.Dispose ();
             _framebuffer = null;
-            base.OnDetachedFromVisualTree (e);
+        }
+
+        // The factor the scene is drawn at.
+        private protected virtual double FrameScaling => Scale;
+
+        // Where keys typed at this control go: an open compositor popup of the same window takes them first.
+        private WindowBase KeyTarget {
+            get {
+#if !SINGLEVIEW
+                if (MajorsilenceFormsXdgPopupHost.KeyboardTarget (TopLevel.GetTopLevel (this)) is { } popup)
+                    return popup;
+#endif
+                return _target;
+            }
         }
 
         // Schedules one PaintFrame on the next render-priority dispatcher tick.
@@ -159,7 +191,7 @@ namespace Majorsilence.Forms
             var physH = Math.Max (1, (int)Math.Round (Bounds.Height * scaling));
 
             if (_framebuffer is null || _framebuffer.PixelSize.Width != physW || _framebuffer.PixelSize.Height != physH) {
-                _framebuffer?.Dispose ();
+                DropFramebuffer ();
 
                 // 96 DPI, NOT 96 * scaling -- same reason as MajorsilenceFormsSingleViewHost. physW/physH
                 // are already physical pixels; PaintFrame presents this through _surface, a Stretch.Fill
@@ -189,7 +221,7 @@ namespace Majorsilence.Forms
             if (!EnsureFramebuffer () || _framebuffer is null)
                 return;
 
-            if (!_dirty && !_host.adapter.NeedsPaint)
+            if (!_dirty && !_target.adapter.NeedsPaint)
                 return;
 
             _dirty = false;
@@ -208,7 +240,7 @@ namespace Majorsilence.Forms
                 // Transparent white, as SKColors.Transparent was; premultiplied it is all zeros either way.
                 target.Canvas.Clear (System.Drawing.Color.FromArgb (0, 255, 255, 255));
 
-                _host.RenderFrame (target.Canvas, fb.Size.Width, fb.Size.Height, Scale);
+                _target.RenderFrame (target.Canvas, fb.Size.Width, fb.Size.Height, FrameScaling);
             } catch (Exception ex) {
                 Console.Error.WriteLine ($"[CF] Presenter PaintFrame error: {ex.Message}");
             } finally {
@@ -235,7 +267,7 @@ namespace Majorsilence.Forms
 
             var pos = e.GetPosition (this);
             var props = e.GetCurrentPoint (this).Properties;
-            _host.HandlePointerPressed (
+            _target.HandlePointerPressed (
                 AvaloniaKeyInterop.PressedButton (props.PointerUpdateKind),
                 (int)(pos.X * Scale), (int)(pos.Y * Scale),
                 AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
@@ -247,7 +279,7 @@ namespace Majorsilence.Forms
         {
             var pos = e.GetPosition (this);
             var props = e.GetCurrentPoint (this).Properties;
-            _host.HandlePointerReleased (
+            _target.HandlePointerReleased (
                 AvaloniaKeyInterop.ReleasedButton (props.PointerUpdateKind),
                 (int)(pos.X * Scale), (int)(pos.Y * Scale),
                 AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
@@ -259,7 +291,7 @@ namespace Majorsilence.Forms
         {
             var pos = e.GetPosition (this);
             var props = e.GetCurrentPoint (this).Properties;
-            _host.HandlePointerMoved (
+            _target.HandlePointerMoved (
                 AvaloniaKeyInterop.ToMouseButtons (props),
                 (int)(pos.X * Scale), (int)(pos.Y * Scale),
                 AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
@@ -276,7 +308,7 @@ namespace Majorsilence.Forms
             if (delta.X != 0 || delta.Y != 0) {
                 var pos = e.GetPosition (this);
                 var props = e.GetCurrentPoint (this).Properties;
-                _host.HandlePointerWheel (
+                _target.HandlePointerWheel (
                     AvaloniaKeyInterop.ToMouseButtons (props),
                     (int)(pos.X * Scale), (int)(pos.Y * Scale),
                     delta,
@@ -290,7 +322,7 @@ namespace Majorsilence.Forms
         {
             var pos = e.GetPosition (this);
             var props = e.GetCurrentPoint (this).Properties;
-            _host.HandlePointerExited (
+            _target.HandlePointerExited (
                 AvaloniaKeyInterop.ToMouseButtons (props),
                 (int)(pos.X * Scale), (int)(pos.Y * Scale),
                 AvaloniaKeyInterop.ModifiersOnly (e.KeyModifiers));
@@ -300,7 +332,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnKeyDown (AvKeyEventArgs e)
         {
-            if (_host.HandleKeyDown (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
+            if (KeyTarget.HandleKeyDown (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
                 e.Handled = true;
             base.OnKeyDown (e);
         }
@@ -308,7 +340,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnKeyUp (AvKeyEventArgs e)
         {
-            if (_host.HandleKeyUp (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
+            if (KeyTarget.HandleKeyUp (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
                 e.Handled = true;
             base.OnKeyUp (e);
         }
@@ -316,7 +348,7 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnTextInput (AvTextInputEventArgs e)
         {
-            if (_host.HandleTextInput (e.Text ?? string.Empty))
+            if (KeyTarget.HandleTextInput (e.Text ?? string.Empty))
                 e.Handled = true;
             base.OnTextInput (e);
         }

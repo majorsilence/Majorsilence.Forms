@@ -103,6 +103,10 @@ namespace Majorsilence.Forms
             // Resize → recreate framebuffer to match new logical size.
             _surface.SizeChanged += OnSurfaceSizeChanged;
 
+#if !SINGLEVIEW
+            AvaloniaWayland.Note (this);
+#endif
+
             Opened += (_, _) => {
                 _opened = true;
                 EnsureFramebuffer ();
@@ -338,7 +342,7 @@ namespace Majorsilence.Forms
 
         protected override void OnKeyDown (AvKeyEventArgs e)
         {
-            if (_owner.HandleKeyDown (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
+            if (KeyTarget.HandleKeyDown (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
                 e.Handled = true;
             base.OnKeyDown (e);
         }
@@ -362,7 +366,7 @@ namespace Majorsilence.Forms
 
         protected override void OnKeyUp (AvKeyEventArgs e)
         {
-            if (_owner.HandleKeyUp (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
+            if (KeyTarget.HandleKeyUp (AvaloniaKeyInterop.AddModifiers (AvaloniaKeyInterop.ToFormsKey (e.Key), e.KeyModifiers)))
                 e.Handled = true;
             base.OnKeyUp (e);
             CaretMayHaveMoved ();
@@ -370,11 +374,19 @@ namespace Majorsilence.Forms
 
         protected override void OnTextInput (AvTextInputEventArgs e)
         {
-            if (_owner.HandleTextInput (e.Text ?? string.Empty))
+            if (KeyTarget.HandleTextInput (e.Text ?? string.Empty))
                 e.Handled = true;
             base.OnTextInput (e);
             CaretMayHaveMoved ();
         }
+
+        // Where keys typed at this window go. A compositor popup never has the keyboard of its own, so an
+        // open drop-down or menu is handed them from here.
+#if SINGLEVIEW
+        private WindowBase KeyTarget => _owner;
+#else
+        private WindowBase KeyTarget => MajorsilenceFormsXdgPopupHost.KeyboardTarget (this) ?? _owner;
+#endif
 
         // ── Helpers for Form to trigger OS-level drag ─────────────────────────
 
