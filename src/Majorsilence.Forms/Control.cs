@@ -1271,6 +1271,9 @@ namespace Majorsilence.Forms
             }
         }
 
+        private static int last_paint_pass;
+        private int paint_pass;
+
         // Set while a clipped paint runs. The clip was chosen because no child needed painting, so one
         // that does by the time it is composited was changed by a paint handler, perhaps outside it.
         private bool painting_clipped;
@@ -1974,43 +1977,68 @@ namespace Majorsilence.Forms
 
             var offset = ChildPaintOffset;
 
+            // A paint handler that removes controls shifts the ones still to come, so a child can turn
+            // up twice; this pass's number marks those already drawn.
+            var pass = ++last_paint_pass;
+
             // Bottom-to-top: WinForms z-order puts index 0 on TOP, so it must be drawn last.
             foreach (var control in Controls.GetControlsPaintOrder ()) {
-                if (!control.Visible || control.Width <= 0 || control.Height <= 0)
+                if (control.paint_pass == pass)
+                    continue;
+
+                control.paint_pass = pass;
+
+                // Disposed by an earlier sibling's paint: asking for its buffer would make it a new one.
+                if (control.IsDisposed || !control.Visible || control.Width <= 0 || control.Height <= 0)
                     continue;
 
                 var info = new Majorsilence.Forms.Drawing.Rendering.RenderSurfaceInfo (control.ScaledSize.Width, control.ScaledSize.Height);
                 var buffer = control.GetRenderBuffer ();
 
-                if (control.NeedsPaint) {
-                    child_missed_by_clip |= painting_clipped;
+                // Held until composited: a paint handler may dispose or resize the control.
+                buffer.Hold ();
+                var owner = control.parent;
 
-                    using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
-                        var args = new PaintEventArgs (info, paint.Render, Scaling);
+                try {
+                    if (control.NeedsPaint) {
+                        child_missed_by_clip |= painting_clipped;
 
-                        control.PaintIntoBackBuffer (args);
+                        using (var paint = buffer.Open (BufferCanvas.Subpixel (control.PaintsOpaqueBackground))) {
+                            var args = new PaintEventArgs (info, paint.Render, Scaling);
+
+                            control.PaintIntoBackBuffer (args);
+                        }
                     }
-                }
 
-                var left = offset.X + control.ScaledLeft;
-                var top = offset.Y + control.ScaledTop;
+                    // The handler took the child away: its pixels are no longer part of this surface.
+                    if (control.IsDisposed || control.parent != owner)
+                        continue;
 
-                // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
-                // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
-                if (control.Region is { } shape) {
-                    e.Render.Save ();
-                    e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
+                    // A resize and repaint from inside the handler left newer pixels in a new buffer.
+                    var shown = control.BackBufferPixels ?? buffer;
 
-                    e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
-                    e.Render.Restore ();
+                    var left = offset.X + control.ScaledLeft;
+                    var top = offset.Y + control.ScaledTop;
+
+                    // A child's Region clips what of its surface reaches this one -- upstream's SetWindowRgn
+                    // (CTL-23). The region is logical and in the child's coordinates; the canvas is device.
+                    if (control.Region is { } shape) {
+                        e.Render.Save ();
+                        e.Render.ClipWindowRegion (shape, (float) Scaling, left, top);
+
+                        e.Render.DrawBuffer (shown, left, top, ChildAlpha (control));
+                        e.Render.Restore ();
+                        e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
+                        continue;
+                    }
+
+                    e.Render.DrawBuffer (shown, left, top, ChildAlpha (control));
+
+                    // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
                     e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
-                    continue;
+                } finally {
+                    buffer.Release ();
                 }
-
-                e.Render.DrawBuffer (buffer, left, top, ChildAlpha (control));
-
-                // A CSS outline is drawn outside the control, so by its parent, over it; it takes no room.
-                e.Render.DrawOutline (left, top, control.ScaledSize.Width, control.ScaledSize.Height, control.CurrentStyle);
             }
         }
 
@@ -3596,7 +3624,9 @@ namespace Majorsilence.Forms
             // reflects the parent control's effective foreground.
             get => GetEffectiveForegroundColor ();
             set {
-                var color = value.ToPaintColor ();
+                // Empty goes back to the inherited colour, as ResetForeColor does. Converted like any other
+                // colour it was stored as fully transparent, and the control's text disappeared.
+                System.Drawing.Color? color = value.IsEmpty ? null : value.ToPaintColor ();
 
                 if (Style.ForegroundPaintColor == color)
                     return;

@@ -95,10 +95,7 @@ namespace Majorsilence.Forms
             // Maximized under a menu bar: no frame at all, the child's content is the whole window.
             if (ChromeMerged) {
                 if (w > 0 && h > 0) {
-                    EnsureContentBuffer (w, h);
-                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
-                        ChildForm.RenderFrame (paint.Render, w, h, scaling);
-                    e.Render.DrawBuffer (content_buffer, 0, 0);
+                    PaintContent (e, w, h, 0, 0, scaling);
                 }
                 return;
             }
@@ -154,10 +151,7 @@ namespace Majorsilence.Forms
                 var cw = w - 2 * border;
                 var ch = h - caption - 2 * border;
                 if (cw > 0 && ch > 0) {
-                    EnsureContentBuffer (cw, ch);
-                    using (var paint = content_buffer!.Open (BufferCanvas.Subpixel (opaque: true)))
-                        ChildForm.RenderFrame (paint.Render, cw, ch, scaling);
-                    e.Render.DrawBuffer (content_buffer, border, caption + border);
+                    PaintContent (e, cw, ch, border, caption + border, scaling);
                 }
             }
 
@@ -346,6 +340,24 @@ namespace Majorsilence.Forms
             }
 
             base.Dispose (disposing);
+        }
+
+        // Renders the hosted form into its own buffer and composites that. Held: a paint handler in the
+        // form may dispose this window.
+        private void PaintContent (PaintEventArgs e, int w, int h, int x, int y, double scaling)
+        {
+            EnsureContentBuffer (w, h);
+            var buffer = content_buffer!;
+            buffer.Hold ();
+
+            try {
+                using (var paint = buffer.Open (BufferCanvas.Subpixel (opaque: true)))
+                    ChildForm.RenderFrame (paint.Render, w, h, scaling);
+
+                e.Render.DrawBuffer (buffer, x, y);
+            } finally {
+                buffer.Release ();
+            }
         }
 
         private void EnsureContentBuffer (int w, int h)

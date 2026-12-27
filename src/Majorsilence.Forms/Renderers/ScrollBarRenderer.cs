@@ -78,18 +78,19 @@ namespace Majorsilence.Forms.Renderers
         private void RenderUpstream (ScrollBar control, PaintEventArgs e)
         {
             var client = control.DeviceClientRectangle;
-            e.Render.FillRectangle (client, ScrollBar.UpstreamTrack);
+            var chosen_track = control.ChosenTrackColor;
+            e.Render.FillRectangle (client, chosen_track ?? ScrollBar.UpstreamTrack);
 
             var vertical = control is VerticalScrollBar;
             var edge = e.LogicalToDeviceUnits (1);
             e.Render.FillRectangle (vertical ? new Rectangle (client.Left, client.Top, edge, client.Height)
-                                             : new Rectangle (client.Left, client.Top, client.Width, edge), ScrollBar.UpstreamEdge);
+                                             : new Rectangle (client.Left, client.Top, client.Width, edge), chosen_track ?? ScrollBar.UpstreamEdge);
 
             // The track beside the edge line, which the thumb is centred across.
             var track = vertical ? new Rectangle (client.Left + edge, client.Top, client.Width - edge, client.Height)
                                  : new Rectangle (client.Left, client.Top + edge, client.Width, client.Height - edge);
             var hovered = control.IsHovering && control.Enabled;
-            var colour = control.Enabled ? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColor;
+            var colour = control.Enabled ? ScrollBar.ChosenThumbColor ?? ScrollBar.UpstreamThumb : Theme.ForegroundDisabledColor;
 
             // A disabled bar -- a text box's, with nothing to scroll -- shows its arrows greyed and no thumb,
             // as Windows 11 draws it; it used to show an empty track.

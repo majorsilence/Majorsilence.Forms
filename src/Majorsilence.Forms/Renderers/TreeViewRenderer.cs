@@ -92,7 +92,9 @@ namespace Majorsilence.Forms.Renderers
                 : is_selected && TreeView.DefaultSelectionStyle.ForegroundPaintColor is { } selection_fg ? selection_fg
                 : control.HotTracking && ReferenceEquals (control.HotNode, item) ? SystemColors.HotTrack.ToPaintColor () // W6
                 : control.NodeLayout is { } own_layout ? own_layout.ForeColor
-                : Theme.ForegroundColor;
+                // The tree's own ForeColor, ambient as WinForms resolves it. Reading the theme here left a tree
+                // with a light ForeColor on a dark BackColor drawing dark labels on it.
+                : control.GetEffectiveForegroundColor ();
 
             // A ported app's tree draws a node's own BackColor, its disabled fill and its highlight as upstream
             // does: behind the label only, or across the whole row with FullRowSelect -- which upstream ignores

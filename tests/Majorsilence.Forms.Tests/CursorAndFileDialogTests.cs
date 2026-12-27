@@ -265,6 +265,19 @@ public sealed class CursorAndFileDialogTests : IDisposable
         Assert.InRange (ratio, 100f / 96f - 0.02f, 100f / 96f + 0.02f);
     }
 
+    [Fact]
+    public void A_font_sized_in_pixels_is_that_many_page_units_on_a_printed_page ()
+    {
+        // A rectangle 100 units wide is 100 units; a 100-pixel font came out 104: the points rule
+        // (100/96, to keep the physical size) was applied to a font that has no physical size.
+        using var font = new Majorsilence.Forms.Drawing.Font ("Arial", 24f, Majorsilence.Forms.Drawing.GraphicsUnit.Pixel);
+        using var printer = new Majorsilence.Forms.Printing.PrinterSettings ().CreateMeasurementGraphics ();
+        using var screen = Majorsilence.Forms.Drawing.Graphics.FromImage (new Majorsilence.Forms.Drawing.Bitmap (10, 10));
+
+        var ratio = printer.MeasureString ("WWWWWWWWWW", font).Width / screen.MeasureString ("WWWWWWWWWW", font).Width;
+        Assert.InRange (ratio, 0.99f, 1.01f);
+    }
+
     // ── PrintDocument.Print reaches a printer (SVC-29) ──────────────────────────────────────────
 
     [Fact]

@@ -61,12 +61,17 @@ namespace Majorsilence.Forms.WinForms
 
         protected override void OnPaint (WF.PaintEventArgs e)
         {
+            var outer = _painting;
             _painting = true;
 
             try {
                 PaintFrame (e);
             } finally {
-                _painting = false;
+                _painting = outer;
+
+                // A paint handler disposed the control; Dispose left the bitmap to this frame.
+                if (!_painting && (Disposing || IsDisposed))
+                    ReleaseBackBuffer ();
             }
         }
 
@@ -99,7 +104,9 @@ namespace Majorsilence.Forms.WinForms
                 _backBuffer.UnlockBits (data);
             }
 
-            e.Graphics.DrawImageUnscaled (_backBuffer, 0, 0);
+            // Nothing left to present to once a handler has disposed the control.
+            if (!Disposing && !IsDisposed)
+                e.Graphics.DrawImageUnscaled (_backBuffer, 0, 0);
         }
 
         protected override void OnPaintBackground (WF.PaintEventArgs pevent)
@@ -109,11 +116,17 @@ namespace Majorsilence.Forms.WinForms
 
         protected override void Dispose (bool disposing)
         {
-            if (disposing) {
-                _backBuffer?.Dispose ();
-                _backBuffer = null;
-            }
+            // Not from under a frame that has it locked.
+            if (disposing && !_painting)
+                ReleaseBackBuffer ();
+
             base.Dispose (disposing);
+        }
+
+        private void ReleaseBackBuffer ()
+        {
+            _backBuffer?.Dispose ();
+            _backBuffer = null;
         }
 
         // ── Pointer ──────────────────────────────────────────────────────────────

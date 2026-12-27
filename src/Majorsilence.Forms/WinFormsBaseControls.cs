@@ -466,6 +466,15 @@ namespace Majorsilence.Forms
     /// </summary>
     public abstract partial class UpDownBase : ContainerControl
     {
+        /// <summary>Initializes a new instance of the UpDownBase class.</summary>
+        protected UpDownBase ()
+        {
+            // A spin box takes the focus itself. It is a ContainerControl for the type's sake, and would
+            // otherwise have Panel's answers: no tab stop, and not focusable even by a click.
+            TabStop = true;
+            SetControlBehavior (ControlBehaviors.Selectable, true);
+        }
+
         /// <summary>Gets or sets whether the up/down arrow keys change the value.</summary>
         public bool InterceptArrowKeys { get; set; } = true;
 
