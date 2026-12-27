@@ -506,7 +506,9 @@ namespace Majorsilence.Forms
             // In "MultiExtended" mode, the selection goes up and down, and SHIFT adds or subtracts to a contiguous selection
             if (selection_mode.In (SelectionMode.One, SelectionMode.MultiExtended)) {
 
-                if (selection_mode == SelectionMode.MultiExtended && e.Shift) {
+                // Arrows only: Shift by itself would otherwise select the focused item, and an empty list has none.
+                if (selection_mode == SelectionMode.MultiExtended && e.Shift && Items.Count > 0
+                    && e.KeyCode.In (Keys.Down, Keys.Right, Keys.Up, Keys.Left)) {
                     // Find contiguous selection index is part of
                     // - If at top or bottom, add or subtract based towards or away from selection
                     // - If not in contiguous, or middle of contiguous, or more than one contiguous: start new selection, adding item in direction
@@ -573,7 +575,7 @@ namespace Majorsilence.Forms
                 // If any direction is pressed and nothing is selected, select the item with focus.
                 // This is generally used to select the first item when you tab into an listbox
                 // with nothing currently selected.
-                if (e.KeyCode.In (Keys.Down, Keys.Right, Keys.Up, Keys.Left) && SelectedIndex == -1) {
+                if (e.KeyCode.In (Keys.Down, Keys.Right, Keys.Up, Keys.Left) && SelectedIndex == -1 && Items.Count > 0) {
                     SelectedIndex = Items.FocusedIndex;
                     EnsureItemVisible (Items.FocusedIndex);
                     e.Handled = true;
