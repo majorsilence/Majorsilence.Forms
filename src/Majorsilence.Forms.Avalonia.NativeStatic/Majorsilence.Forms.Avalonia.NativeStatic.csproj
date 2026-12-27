@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No code: one reference that opts a NativeAOT app into static linking. The dependencies are the packages built by
+       https://github.com/majorsilence/Majorsilence.NativeStatic, whose targets do nothing unless the app publishes with
+       PublishAot for a RuntimeIdentifier they carry. So all of them are safe to reference on every OS. -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnableNet11Target)' == 'true'">$(TargetFrameworks);net11.0</TargetFrameworks>
+    <PackageId>Majorsilence.Forms.Avalonia.NativeStatic</PackageId>
+    <Description>Statically links SkiaSharp, HarfBuzzSharp, ANGLE (Windows) and libAvaloniaNative (macOS) into a NativeAOT publish of a Majorsilence.Forms Avalonia app, so no graphics library sits beside the executable. The linked libraries have their own license terms; read the README before shipping.</Description>
+    <PackageTags>avalonia;nativeaot;static-linking;skiasharp;single-file;majorsilence-forms</PackageTags>
+    <PackageOutputPath>../../nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <!-- No lib folder on purpose. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Majorsilence.Forms.Avalonia\Majorsilence.Forms.Avalonia.csproj" />
+  </ItemGroup>
+
+  <!-- PrivateAssets="none": these packages are nothing but their buildTransitive targets, and NuGet's default keeps build
+       assets from the projects and packages that reference this one. -->
+  <ItemGroup>
+    <PackageReference Include="Majorsilence.NativeStatic.SkiaSharp.Linux" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.SkiaSharp.macOS" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.SkiaSharp.Win32" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.HarfBuzzSharp.Linux" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.HarfBuzzSharp.macOS" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.HarfBuzzSharp.Win32" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.ANGLE.Win32" PrivateAssets="none" />
+    <PackageReference Include="Majorsilence.NativeStatic.AvaloniaNative.macOS" PrivateAssets="none" />
+  </ItemGroup>
+
+</Project>

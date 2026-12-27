@@ -29,6 +29,7 @@
 //   BenchmarkRun          full BenchmarkDotNet run (benchmarks.yml)
 //   NetFxSmoke            net472 consumer smoke test (Windows)
 //   AotSmoke              NativeAOT publish + run (Linux)
+//   NativeStaticSmoke     the same, statically linked, on this OS
 //   Template              pack/install the dotnet-new template, scaffold two apps, build them
 //   WasmPublish           publish Gallery.Wasm with wasm-tools linking
 //   AndroidPublish        publish Gallery.Android (APK + AAB)
@@ -71,6 +72,7 @@ var sampleOutDir = Directory ("./sample-out");
 string[] crossPlatformProjects = [
     "src/Majorsilence.Forms/Majorsilence.Forms.csproj",
     "src/Majorsilence.Forms.Theming.Avalonia/Majorsilence.Forms.Theming.Avalonia.csproj",
+    "src/Majorsilence.Forms.Avalonia.NativeStatic/Majorsilence.Forms.Avalonia.NativeStatic.csproj",
     "src/Majorsilence.Forms.Headless/Majorsilence.Forms.Headless.csproj",
     "src/Majorsilence.Forms.Charting/Majorsilence.Forms.Charting.csproj",
     "src/Majorsilence.Forms.Media/Majorsilence.Forms.Media.csproj",
@@ -467,6 +469,46 @@ Task ("AotSmoke")
     DotNetPublish ("tests/Majorsilence.Forms.AotSmoke/Majorsilence.Forms.AotSmoke.csproj",
         new DotNetPublishSettings { Configuration = configuration, Runtime = "linux-x64" });
     Run (MakeAbsolute (File ($"tests/Majorsilence.Forms.AotSmoke/bin/{configuration}/net10.0/linux-x64/publish/Majorsilence.Forms.AotSmoke")).FullPath, "");
+});
+
+// The same program published through Majorsilence.Forms.Avalonia.NativeStatic, on whichever OS this runs: the archives
+// must link, no graphics library may be left beside the executable, and it must still render.
+Task ("NativeStaticSmoke")
+    .Does (() =>
+{
+    var os = IsRunningOnWindows () ? "win" : IsRunningOnMacOs () ? "osx" : "linux";
+    var arch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString ().ToLowerInvariant ();
+    var output = MakeAbsolute (Directory ("./artifacts/native-static-smoke"));
+    CleanDirectory (output);
+    DotNetPublish ("tests/Majorsilence.Forms.AotSmoke/Majorsilence.Forms.AotSmoke.csproj", new DotNetPublishSettings
+    {
+        Configuration = configuration,
+        Runtime = $"{os}-{arch}",
+        OutputDirectory = output,
+        MSBuildSettings = new DotNetMSBuildSettings ().WithProperty ("SmokeNativeStatic", "true")
+            // Where the android or ios workload is installed the backend also builds for it, and restoring those rows for
+            // a desktop RuntimeIdentifier asks for Mono runtime packs that do not exist (NU1102 on Windows).
+            .WithProperty ("EnableAndroidHead", "false")
+            .WithProperty ("EnableIOSHead", "false"),
+    });
+
+    string[] linked = [ "libSkiaSharp", "libHarfBuzzSharp", "av_libglesv2", "libAvaloniaNative" ];
+    var beside = GetFiles ($"{output}/*")
+        .Where (f => linked.Contains (f.GetFilenameWithoutExtension ().FullPath, StringComparer.OrdinalIgnoreCase)
+            && f.GetExtension () != ".pdb")
+        .Select (f => f.GetFilename ().FullPath)
+        .ToList ();
+    if (beside.Count > 0)
+        throw new CakeException ($"Published beside the executable, so not statically linked: {string.Join (", ", beside)}");
+
+    var smoke = output.CombineWithFilePath ("Majorsilence.Forms.AotSmoke" + (os == "win" ? ".exe" : "")).FullPath;
+    Run (smoke, "");
+
+    // And a real window. A Linux runner has no display, so it gets a virtual one.
+    if (os == "linux")
+        Run ("xvfb-run", $"-a \"{smoke}\" --window");
+    else
+        Run (smoke, "--window");
 });
 
 // Template smoke: pack Majorsilence.Forms.Templates, install it, scaffold a project the two supported ways

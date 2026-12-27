@@ -32,9 +32,16 @@
     <TrimmerRootDescriptor Include="BindingRoots.xml" />
   </ItemGroup>
 
+  <PropertyGroup Condition="'$(SmokeNativeStatic)' == 'true'">
+    <DefineConstants>$(DefineConstants);NATIVE_STATIC</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Majorsilence.Forms\Majorsilence.Forms.csproj" />
     <ProjectReference Include="..\..\src\Majorsilence.Forms.Headless\Majorsilence.Forms.Headless.csproj" />
+    <!-- -p:SmokeNativeStatic=true (the NativeStaticSmoke target) links the graphics libraries statically. -->
+    <ProjectReference Include="..\..\src\Majorsilence.Forms.Avalonia.NativeStatic\Majorsilence.Forms.Avalonia.NativeStatic.csproj"
+                      Condition="'$(SmokeNativeStatic)' == 'true'" />
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,12 @@ using Majorsilence.Forms.Headless;
 // See the .csproj header. Exits 0 on success, 1 on any failure -- the `aot-smoke` CI job publishes
 // this with PublishAot=true and runs the native binary.
 
+#if NATIVE_STATIC
+// The statically linked build carries the Avalonia backend, so it can also be asked to open a real window.
+if (args is ["--window"])
+    return ShowWindow ();
+#endif
+
 try
 {
     HeadlessRenderer.Use ();
@@ -116,6 +122,38 @@ static string? RenderSeamProblem ()
         System.Runtime.InteropServices.Marshal.FreeHGlobal (pixels);
     }
 }
+
+#if NATIVE_STATIC
+// Opens a real window on the Avalonia backend and closes it once it has painted. This is what reaches the window system,
+// the GPU libraries and, on macOS, libAvaloniaNative.
+static int ShowWindow ()
+{
+    // A window system that never answers must fail the job, not hang it.
+    new System.Threading.Thread (() => {
+        System.Threading.Thread.Sleep (TimeSpan.FromSeconds (60));
+        Environment.Exit (Fail ("the window did not paint within 60 seconds."));
+    }) { IsBackground = true }.Start ();
+
+    var painted = 0;
+    var form = new Form { Text = "static window smoke", Size = new Size (320, 200) };
+    form.Controls.Add (new Button { Text = "static", Left = 20, Top = 20, Width = 120, Height = 32 });
+    form.Paint += (_, _) => painted++;
+    var timer = new Majorsilence.Forms.Timer { Interval = 500 };
+    timer.Tick += (_, _) => {
+        if (painted == 0)
+            return;
+        timer.Stop ();
+        form.Close ();
+    };
+    timer.Start ();
+    Application.Run (form);
+
+    if (painted == 0)
+        return Fail ("the window closed without painting.");
+    Console.WriteLine ($"AOT smoke OK: a window on the {Majorsilence.Forms.Backends.Platform.Backend.Name} backend painted.");
+    return 0;
+}
+#endif
 
 static int Fail (string message)
 {
