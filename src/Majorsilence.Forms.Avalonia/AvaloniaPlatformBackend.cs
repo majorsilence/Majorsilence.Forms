@@ -483,7 +483,15 @@ namespace Majorsilence.Forms.Backends
 #if !SINGLEVIEW
         /// <inheritdoc/>
         public IWindowBackend CreateWindow (WindowBase owner, bool isPopup)
-            => isPopup ? new MajorsilenceFormsPopupWindowHost (owner) : new MajorsilenceFormsWindowHost (owner);
+        {
+            if (!isPopup)
+                return new MajorsilenceFormsWindowHost (owner);
+
+            // Wayland does not let a window choose where it goes, so a popup there cannot be a window of its own.
+            return AvaloniaWayland.InUse && owner is PopupWindow popup
+                ? new MajorsilenceFormsXdgPopupHost (popup)
+                : new MajorsilenceFormsPopupWindowHost (owner);
+        }
 #else
         /// <inheritdoc/>
         public IWindowBackend CreateWindow (WindowBase owner, bool isPopup)
