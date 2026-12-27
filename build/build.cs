@@ -485,7 +485,11 @@ Task ("NativeStaticSmoke")
         Configuration = configuration,
         Runtime = $"{os}-{arch}",
         OutputDirectory = output,
-        MSBuildSettings = new DotNetMSBuildSettings ().WithProperty ("SmokeNativeStatic", "true"),
+        MSBuildSettings = new DotNetMSBuildSettings ().WithProperty ("SmokeNativeStatic", "true")
+            // Where the android or ios workload is installed the backend also builds for it, and restoring those rows for
+            // a desktop RuntimeIdentifier asks for Mono runtime packs that do not exist (NU1102 on Windows).
+            .WithProperty ("EnableAndroidHead", "false")
+            .WithProperty ("EnableIOSHead", "false"),
     });
 
     string[] linked = [ "libSkiaSharp", "libHarfBuzzSharp", "av_libglesv2", "libAvaloniaNative" ];
