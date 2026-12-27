@@ -436,6 +436,20 @@ namespace Majorsilence.Forms
             OnLostFocus (EventArgs.Empty);
         }
 
+        // For a popup the backend takes down itself and gets no deactivation report for: what OnBackendDeactivated does,
+        // but without the pass that closes menus, which hiding a submenu must not start on the menu above it.
+        internal void DeactivateHidden ()
+        {
+            if (!IsActive)
+                return;
+
+            IsActive = false;
+            NoteDeactivated ();
+            (adapter.SelectedControl as ButtonBase)?.ForgetKeyPresses ();
+            OnDeactivate (EventArgs.Empty);
+            OnLostFocus (EventArgs.Empty);
+        }
+
         /// <summary>Gets the bounds of the Window.</summary>
         public System.Drawing.Rectangle Bounds => new System.Drawing.Rectangle (Location, Size);
 

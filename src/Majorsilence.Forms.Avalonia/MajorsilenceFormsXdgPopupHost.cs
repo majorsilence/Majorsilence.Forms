@@ -185,6 +185,9 @@ namespace Majorsilence.Forms
             popup.IsOpen = false;
             popup.Child = null;
             _anchor?.Children.Remove (popup);
+
+            // A popup is never activated by the compositor, so nothing else will report that it no longer is.
+            _window.DeactivateHidden ();
         }
 
         // The compositor closed it.
