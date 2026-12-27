@@ -20,12 +20,30 @@ Without `PublishAot` the package changes nothing.
 
 ## Before you publish
 
-- **Linux** still loads fontconfig and FreeType from the system. Linking needs `libfontconfig1-dev` and
-  `libfreetype-dev`, and the libraries are built on Ubuntu 24.04, which sets the oldest glibc the app can run on.
+- **Linux** still loads fontconfig and FreeType from the system; see [Linux packages](#linux-packages). The libraries
+  are built on Ubuntu 24.04, which sets the oldest glibc the app can run on.
 - **Trimming** removes members only reached by reflection. Root what you bind, including `DataGridView.DataSource` and
   `PropertyGrid.SelectedObject` types; see
   [Binding and trimming](https://github.com/majorsilence/Majorsilence.Forms/blob/main/docs/backends.md#binding-and-trimming).
 - **Versions** of SkiaSharp and Avalonia must be the ones the libraries were built from. The build fails otherwise.
+
+## Linux packages
+
+On the machine that publishes the app (Ubuntu and Debian names):
+
+```bash
+sudo apt install clang zlib1g-dev libfontconfig1-dev libfreetype-dev
+```
+
+`clang` and `zlib1g-dev` are what any NativeAOT publish needs. The other two are for linking these libraries; without
+them the publish fails with `cannot find -lfontconfig` and `cannot find -lfreetype`.
+
+People who run the app do not need any of those, only the runtime libraries, which a desktop install normally has
+already. A slim container or a minimal server may not:
+
+```bash
+sudo apt install libfontconfig1 libfreetype6
+```
 
 ## Licenses
 
