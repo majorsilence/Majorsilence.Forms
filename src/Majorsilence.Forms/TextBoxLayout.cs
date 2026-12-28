@@ -18,6 +18,9 @@ namespace Majorsilence.Forms
     /// pieces), which RichTextKit lays out as the end of a line and not as a line of its own, so the lines, heights and
     /// carets of the pieces add up to those of one block over the same text; the tests compare the two.</para>
     /// <para>A box that is not multiline is one piece, which is the old single block.</para>
+    /// <para>A block holds the shaped glyphs of its paragraph, a few kilobytes even for a short one, so a long document does not
+    /// keep them all (#885): every piece keeps its size and line count, and only the blocks last used are held. Anything that
+    /// asks for another lays it out again from its text.</para>
     /// </remarks>
     internal sealed class TextBoxLayout
     {
@@ -26,36 +29,55 @@ namespace Majorsilence.Forms
         internal readonly record struct Key (int FontSize, RenderTypeface? Typeface, Size MaxSize, RenderTextAlignment Alignment, Color Color,
                                             bool Multiline, bool Gdi, bool Placeholder, bool Colorized);
 
+        // How many blocks a layout holds on to, until a paint needs more at once.
+        internal const int MinHeldBlocks = 256;
+
+        // What is kept of each paragraph. Block is null once it has been let go; see BlockAt.
+        private struct Piece
+        {
+            internal RenderTextBlock? Block;
+            internal float Height;
+            internal float Width;
+            internal int Lines;
+        }
+
         private readonly string source;
-        private readonly RenderTextBlock[] blocks;
+        private readonly Piece[] pieces;
+        private readonly Func<string, TextSpanStyle[]?, RenderTextBlock> lay_out;
+        private Queue<int>? held;                       // the pieces with a block, oldest first; null while all may have one
+        private int held_limit = MinHeldBlocks;
         private readonly TextSpanStyle[]?[] spans;      // what each piece was laid out with, relative to its start
         private readonly int[] starts;                  // UTF-16 index of each piece, then the text's length
         private readonly int[] cp_starts;               // code point of each piece, then the total
         private readonly float[] tops;                  // y of each piece, then the height of the lot
         private readonly int[] first_lines;             // the first line of each piece, then the count
 
-        private TextBoxLayout (string source, Key key, RenderTextBlock[] blocks, TextSpanStyle[]?[] spans, int[] starts, TextIndexMap index_map)
+        private TextBoxLayout (string source, Key key, Piece[] pieces, TextSpanStyle[]?[] spans, int[] starts, TextIndexMap index_map,
+                               Func<string, TextSpanStyle[]?, RenderTextBlock> lay_out)
         {
             this.source = source;
-            this.blocks = blocks;
+            this.pieces = pieces;
+            this.lay_out = lay_out;
             this.spans = spans;
             this.starts = starts;
             LaidOutFrom = key;
             IndexMap = index_map;
 
-            var count = blocks.Length;
+            var count = pieces.Length;
 
             cp_starts = new int[count + 1];
             tops = new float[count + 1];
             first_lines = new int[count + 1];
 
             for (var i = 0; i < count; i++) {
-                var block = blocks[i];
-
                 cp_starts[i] = index_map.ToCodePoint (starts[i]);
-                tops[i + 1] = tops[i] + block.MeasuredHeight;
-                first_lines[i + 1] = first_lines[i] + block.LineCount;
-                MeasuredWidth = Math.Max (MeasuredWidth, block.MeasuredWidth);
+                tops[i + 1] = tops[i] + pieces[i].Height;
+                first_lines[i + 1] = first_lines[i] + pieces[i].Lines;
+                MeasuredWidth = Math.Max (MeasuredWidth, pieces[i].Width);
+
+                // Blocks carried over from the last layout count against the limit too.
+                if (pieces[i].Block is not null)
+                    Hold (i);
             }
 
             cp_starts[count] = index_map.ToCodePoint (starts[count]);
@@ -68,14 +90,59 @@ namespace Majorsilence.Forms
 
         internal float MeasuredWidth { get; }
 
-        internal float MeasuredHeight => tops[blocks.Length];
+        internal float MeasuredHeight => tops[pieces.Length];
 
-        internal int LineCount => first_lines[blocks.Length];
+        internal int LineCount => first_lines[pieces.Length];
 
-        internal int PieceCount => blocks.Length;
+        internal int PieceCount => pieces.Length;
+
+        /// <summary>How many pieces have a block held; for tests that a long document does not keep them all (#885).</summary>
+        internal int HeldBlockCount {
+            get {
+                var n = 0;
+
+                foreach (var piece in pieces)
+                    if (piece.Block is not null)
+                        n++;
+
+                return n;
+            }
+        }
 
         /// <summary>The block of the only piece: the whole text's, in a layout of one.</summary>
-        internal RenderTextBlock FirstBlock => blocks[0];
+        internal RenderTextBlock FirstBlock => BlockAt (0);
+
+        // The block of a piece, laid out again if it was let go.
+        private RenderTextBlock BlockAt (int i)
+        {
+            if (pieces[i].Block is { } block)
+                return block;
+
+            block = lay_out (source.Substring (starts[i], starts[i + 1] - starts[i]), spans[i]);
+
+            // RichTextKit lays a block out when it is first measured, and not when it is asked for a caret: a colorized one
+            // that nothing had measured answered with a caret of no height.
+            _ = block.MeasuredHeight;
+
+            pieces[i].Block = block;
+            Hold (i);
+
+            return block;
+        }
+
+        // Counts a piece's block as held, letting the oldest go past the limit. A layout with no more pieces than that
+        // keeps them all, and so has nothing to track.
+        private void Hold (int i)
+        {
+            if (pieces.Length <= MinHeldBlocks)
+                return;
+
+            held ??= new Queue<int> ();
+            held.Enqueue (i);
+
+            while (held.Count > held_limit)
+                pieces[held.Dequeue ()].Block = null;
+        }
 
         /// <summary>The block of the whole text, once something asked for it; see TextBoxDocument.GetTextBlock.</summary>
         internal RenderTextBlock? WholeBlock { get; set; }
@@ -95,18 +162,18 @@ namespace Majorsilence.Forms
         {
             var starts = Split (text, by_paragraph);
             var count = starts.Length - 1;
-            var blocks = new RenderTextBlock[count];
+            var pieces = new Piece[count];
             var spans = new TextSpanStyle[]?[count];
             var reuse = previous is not null && previous.LaidOutFrom.Equals (key) ? previous : null;
             var first = 0;
             var end = count;
 
             if (reuse is not null) {
-                var old_end = reuse.blocks.Length;
+                var old_end = reuse.pieces.Length;
 
                 // The pieces before the edit are the same ones as before...
                 while (first < count && first < old_end && reuse.Matches (first, text, starts[first], starts[first + 1], styles)) {
-                    blocks[first] = reuse.blocks[first];
+                    pieces[first] = reuse.pieces[first];
                     spans[first] = reuse.spans[first];
                     first++;
                 }
@@ -115,20 +182,31 @@ namespace Majorsilence.Forms
                 while (end > first && old_end > first && reuse.Matches (old_end - 1, text, starts[end - 1], starts[end], styles)) {
                     end--;
                     old_end--;
-                    blocks[end] = reuse.blocks[old_end];
+                    pieces[end] = reuse.pieces[old_end];
                     spans[end] = reuse.spans[old_end];
                 }
             }
+
+            // Measuring a whole long document: each block is let go as soon as it has been measured.
+            var keep = end - first <= MinHeldBlocks;
 
             for (var i = first; i < end; i++) {
                 var piece = text.Substring (starts[i], starts[i + 1] - starts[i]);
 
                 spans[i] = styles is null ? null : Clip (styles, starts[i], starts[i + 1]);
-                blocks[i] = lay_out (piece, spans[i]);
+
+                var block = lay_out (piece, spans[i]);
+
+                pieces[i] = new Piece {
+                    Block = keep ? block : null,
+                    Height = block.MeasuredHeight,
+                    Width = block.MeasuredWidth,
+                    Lines = block.LineCount
+                };
                 laid_out++;
             }
 
-            return new TextBoxLayout (text, key, blocks, spans, starts, TextIndexMap.For (text, foldLineEnds: key.Multiline));
+            return new TextBoxLayout (text, key, pieces, spans, starts, TextIndexMap.For (text, foldLineEnds: key.Multiline), lay_out);
         }
 
         // The UTF-16 index each paragraph starts at, then the text's length. The text is cut after each line feed; a CR LF is
@@ -229,7 +307,7 @@ namespace Majorsilence.Forms
         private int PieceOfCodePoint (int code_point)
         {
             var lo = 0;
-            var hi = blocks.Length;
+            var hi = pieces.Length;
 
             while (hi - lo > 1) {
                 var mid = lo + (hi - lo) / 2;
@@ -246,7 +324,7 @@ namespace Majorsilence.Forms
         private int PieceAtY (float y)
         {
             var lo = 0;
-            var hi = blocks.Length;
+            var hi = pieces.Length;
 
             while (hi - lo > 1) {
                 var mid = lo + (hi - lo) / 2;
@@ -264,7 +342,7 @@ namespace Majorsilence.Forms
         internal RenderCaret GetCaretInfo (int code_point)
         {
             var piece = PieceOfCodePoint (code_point);
-            return blocks[piece].GetCaretInfo (code_point - cp_starts[piece]).Shifted (tops[piece], cp_starts[piece], first_lines[piece]);
+            return BlockAt (piece).GetCaretInfo (code_point - cp_starts[piece]).Shifted (tops[piece], cp_starts[piece], first_lines[piece]);
         }
 
         /// <summary>The cursor rectangle at a code point, in device pixels from <paramref name="location"/>.</summary>
@@ -286,17 +364,23 @@ namespace Majorsilence.Forms
         {
             var piece = PieceAtY (y);
 
-            return cp_starts[piece] + blocks[piece].HitTest (x, y - tops[piece]).ClosestCodePointIndex;
+            return cp_starts[piece] + BlockAt (piece).HitTest (x, y - tops[piece]).ClosestCodePointIndex;
         }
 
         /// <summary>The first caret stop: the start of the text.</summary>
-        internal int FirstStop => cp_starts[0] + (blocks[0].CaretIndicies.Count == 0 ? 0 : blocks[0].CaretIndicies[0]);
+        internal int FirstStop {
+            get {
+                var stops = BlockAt (0).CaretIndicies;
+
+                return cp_starts[0] + (stops.Count == 0 ? 0 : stops[0]);
+            }
+        }
 
         /// <summary>The last caret stop: the end of the text.</summary>
         internal int LastStop {
             get {
-                var last = blocks.Length - 1;
-                var stops = blocks[last].CaretIndicies;
+                var last = pieces.Length - 1;
+                var stops = BlockAt (last).CaretIndicies;
 
                 return cp_starts[last] + (stops.Count == 0 ? 0 : stops[stops.Count - 1]);
             }
@@ -310,7 +394,7 @@ namespace Majorsilence.Forms
         internal int StepCaret (int code_point, int step)
         {
             var piece = PieceOfCodePoint (code_point);
-            var stops = blocks[piece].CaretIndicies;
+            var stops = BlockAt (piece).CaretIndicies;
 
             if (stops.Count == 0)
                 return code_point;
@@ -344,7 +428,7 @@ namespace Majorsilence.Forms
             if (piece == 0)
                 return cp_starts[0] + stops[0];
 
-            var before = blocks[piece - 1].CaretIndicies;
+            var before = BlockAt (piece - 1).CaretIndicies;
 
             return cp_starts[piece - 1] + before[Math.Max (before.Count - 2, 0)];
         }
@@ -353,7 +437,12 @@ namespace Majorsilence.Forms
         internal int GetLineFromCodePoint (int code_point)
         {
             var piece = PieceOfCodePoint (code_point);
-            var block = blocks[piece];
+
+            // One line, which is every paragraph that does not wrap, needs no block to say which.
+            if (pieces[piece].Lines <= 1)
+                return first_lines[piece];
+
+            var block = BlockAt (piece);
             var local = code_point - cp_starts[piece];
 
             for (var i = 0; i < block.LineCount; i++)
@@ -370,7 +459,7 @@ namespace Majorsilence.Forms
                 return -1;
 
             var lo = 0;
-            var hi = blocks.Length;
+            var hi = pieces.Length;
 
             // The last piece whose first line is at or before this one.
             while (hi - lo > 1) {
@@ -383,7 +472,7 @@ namespace Majorsilence.Forms
             }
 
             // A piece with no lines (an empty text) has none to be asked for: LineCount is 0 there.
-            return cp_starts[lo] + blocks[lo].LineStart (line - first_lines[lo]);
+            return cp_starts[lo] + (pieces[lo].Lines == 1 ? 0 : BlockAt (lo).LineStart (line - first_lines[lo]));
         }
 
         /// <summary>Draws the pieces that are in view, with the part of the selection that falls in each.</summary>
@@ -397,10 +486,13 @@ namespace Majorsilence.Forms
             var sel_start = Math.Min (selection.Start, selection.End);
             var sel_end = Math.Max (selection.Start, selection.End);
 
-            for (var i = from; i < blocks.Length; i++) {
+            for (var i = from; i < pieces.Length; i++) {
                 // Past the bottom of what is shown; the pieces after it are lower still.
                 if (origin.Y + tops[i] > clip.Bottom)
                     break;
+
+                // Everything in view stays held, or each paint would lay it all out again.
+                held_limit = Math.Max (held_limit, i - from + 1);
 
                 var local = TextSelection.Empty;
 
@@ -412,7 +504,7 @@ namespace Majorsilence.Forms
                         local = new TextSelection (lo, hi, selection.Color) { TextColor = selection.TextColor };
                 }
 
-                canvas.DrawTextBlock (blocks[i], new PointF (origin.X, origin.Y + tops[i]), local);
+                canvas.DrawTextBlock (BlockAt (i), new PointF (origin.X, origin.Y + tops[i]), local);
             }
         }
     }

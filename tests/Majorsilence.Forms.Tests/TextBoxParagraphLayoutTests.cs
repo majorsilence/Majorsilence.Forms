@@ -286,6 +286,62 @@ namespace Majorsilence.Forms.Tests
             Assert.Equal (51, document.GetTextBlock ().SkiaBlock.Lines.Count);
         }
 
+        // #885: a block is a few kilobytes however short its paragraph, so 800 KB of short lines kept over 300 MB of them.
+        [Fact]
+        public void A_long_document_holds_the_blocks_of_a_few_paragraphs ()
+        {
+            using var box = Box (Lines (3000), 600);
+            var document = box.document;
+
+            void AssertBounded () => Assert.InRange (document.GetLayout ().HeldBlockCount, 0, TextBoxLayout.MinHeldBlocks);
+
+            AssertBounded ();
+
+            // Carets all the way down, each in a paragraph of its own.
+            for (var line = 0; line < 3000; line++)
+                box.GetPositionFromCharIndex (box.GetFirstCharIndexFromLine (line));
+
+            Assert.Equal (TextBoxLayout.MinHeldBlocks, document.GetLayout ().HeldBlockCount);
+
+            // Each edit starts from the blocks the last layout held, and adds its own.
+            for (var i = 0; i < 20; i++) {
+                box.AppendText ("\r\nmore");
+                box.GetPositionFromCharIndex (box.TextLength);
+                AssertBounded ();
+            }
+        }
+
+        [Theory]
+        [InlineData (false)]
+        [InlineData (true)]
+        public void Paragraphs_laid_out_again_add_up_to_one_block (bool colorized)
+        {
+            // More paragraphs than are held, some of which wrap, so most are laid out a second time.
+            using var box = Box (string.Join ("\r\n", Enumerable.Range (0, 400).Select (i => i % 3 == 0 ? $"{i} wraps in this box" : $"{i} ok")), 90);
+
+            if (colorized)
+                box.Colorizer = text => Enumerable.Range (0, text.Length / 10).Select (i => new TextSpanStyle (i * 10, 4, SKColors.Red.ToDrawingColor (), Bold: true));
+
+            Assert.True (box.document.GetLayout ().PieceCount > TextBoxLayout.MinHeldBlocks);
+
+            AssertSameAsOneBlock (box);
+        }
+
+        [Fact]
+        public void Every_paragraph_in_view_is_held_however_many_there_are ()
+        {
+            using var box = Box (Lines (600), 600);
+            var layout = box.document.GetLayout ();
+
+            using var bitmap = new SKBitmap (100, (int)Math.Ceiling (layout.MeasuredHeight));
+            using var canvas = new SKCanvas (bitmap);
+
+            layout.Paint (new Majorsilence.Forms.Drawing.Rendering.RenderCanvas (canvas), Point.Empty, TextSelection.Empty);
+
+            // Otherwise every paint would lay out the whole view again.
+            Assert.Equal (600, layout.HeldBlockCount);
+        }
+
         // The paint: the paragraphs in view, each with the part of the selection that falls in it, drawn as the one block was.
         [Theory]
         [InlineData (0, 0, false)]
