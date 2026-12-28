@@ -6,7 +6,7 @@ namespace Majorsilence.Forms
     /// Represents a collection of TreeViewItems.
     /// </summary>
     /// <summary>WinForms-compatible name for the tree item collection (TreeView.Nodes).</summary>
-    public partial class TreeNodeCollection : Collection<TreeNode>
+    public partial class TreeNodeCollection : Collection<TreeNode>, System.Collections.IList
     {
         /// <summary>
         /// Adds a new node with the specified text. Returns a <see cref="TreeNode"/> so WinForms
@@ -127,10 +127,37 @@ namespace Majorsilence.Forms
         /// <summary>Returns the index of the given node, or -1.</summary>
         public new int IndexOf (TreeNode node) => base.IndexOf (node);
 
-        /// <summary>Removes the given node.</summary>
-        public new void Remove (TreeNode node) => base.Remove (node);
+        /// <summary>Removes the given node, whether it is a direct child or nested further down.</summary>
+        /// <remarks>
+        /// Upstream's <c>TreeNodeCollection.Remove</c> is <c>node.Remove ()</c>, so
+        /// <c>tree.Nodes.Remove (grandchild)</c> takes the node out of whichever collection holds it.
+        /// <see cref="Collection{T}.Remove"/> only searches this one and silently did nothing (#884).
+        /// </remarks>
+        public new void Remove (TreeNode node)
+        {
+            // Direct membership first: it is the only route for a collection that is not a node's own.
+            if (base.Remove (node))
+                return;
+
+            // Removes from the parent's list itself rather than calling TreeNode.Remove, which comes
+            // back through this method and would not terminate if the parent link were ever stale.
+            if (node?.ParentOrRoot is { } parent) {
+                var index = parent.Items.IndexOf (node);
+
+                if (index >= 0)
+                    parent.Items.RemoveAt (index);
+            }
+        }
+
+        // Collection<T>'s IList.Remove searches only this collection; upstream's goes through Remove.
+        void System.Collections.IList.Remove (object? value)
+        {
+            if (value is TreeNode node)
+                Remove (node);
+        }
 
         /// <summary>Copies this collection into an array.</summary>
+#pragma warning disable CA1725 // "dest" is already public; renaming it breaks callers that name it.
         public void CopyTo (Array dest, int index)
         {
             Guard.ThrowIfNull (dest);
@@ -138,6 +165,7 @@ namespace Majorsilence.Forms
             foreach (var node in this)
                 dest.SetValue (node, index++);
         }
+#pragma warning restore CA1725
 
         /// <summary>Inserts an existing node at the given index.</summary>
         public new void Insert (int index, TreeNode node) => base.Insert (index, node);

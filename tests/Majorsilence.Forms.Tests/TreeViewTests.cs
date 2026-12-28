@@ -218,6 +218,62 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void TreeNodeCollection_Remove_removes_a_nested_node_from_the_tree_collection ()   // #884
+        {
+            using var treeView = new TreeView ();
+            var parent = treeView.Nodes.Add ("Node 1");
+            var child = parent.Nodes.Add ("Node 2");
+            var grandchild = child.Nodes.Add ("Node 3");
+            treeView.SelectedNode = grandchild;
+
+            treeView.Nodes.Remove (child);
+
+            Assert.Empty (parent.Nodes);
+            Assert.Null (child.Parent);
+            Assert.Null (child.TreeView);
+            Assert.Same (child, grandchild.Parent);
+            Assert.Null (treeView.SelectedNode);
+            Assert.Same (parent, Assert.Single (treeView.Nodes));
+        }
+
+        [Fact]
+        public void TreeNodeCollection_Remove_through_another_branch_removes_the_node ()   // #884
+        {
+            using var treeView = new TreeView ();
+            var first = treeView.Nodes.Add ("first");
+            var second = treeView.Nodes.Add ("second");
+            var child = second.Nodes.Add ("child");
+
+            first.Nodes.Remove (child);
+
+            Assert.Empty (second.Nodes);
+            Assert.Null (child.Parent);
+        }
+
+        [Fact]
+        public void TreeNodeCollection_IList_Remove_removes_a_nested_node ()   // #884
+        {
+            using var treeView = new TreeView ();
+            var parent = treeView.Nodes.Add ("parent");
+            var child = parent.Nodes.Add ("child");
+
+            ((System.Collections.IList)treeView.Nodes).Remove (child);
+
+            Assert.Empty (parent.Nodes);
+        }
+
+        [Fact]
+        public void TreeNodeCollection_Remove_ignores_a_node_that_is_in_no_tree ()
+        {
+            using var treeView = new TreeView ();
+            treeView.Nodes.Add ("Node 0");
+
+            treeView.Nodes.Remove (new TreeNode ("stray"));
+
+            Assert.Single (treeView.Nodes);
+        }
+
+        [Fact]
         public void TreeViewItem_Remove_RemovesFromParent ()
         {
             using var treeView = new TreeView ();
