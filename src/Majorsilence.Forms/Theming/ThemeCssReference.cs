@@ -796,7 +796,8 @@ namespace Majorsilence.Forms
             _ => "font family list"
         };
 
-        private static string Escape (string text) => text.Replace ("|", "|");
+        // For a Markdown table cell: a bare '|' ends the cell, and "<name>" is taken for an HTML tag.
+        private static string Escape (string text) => text.Replace ("|", "\\|").Replace ("<", "&lt;");
 
         /// <summary>Converts <c>AccentColor2</c> to <c>accent-color-2</c> and <c>UIFontBold</c> to <c>ui-font-bold</c>.</summary>
         public static string ToKebabCase (string name)
