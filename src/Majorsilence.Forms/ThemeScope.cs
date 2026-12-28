@@ -161,6 +161,11 @@ namespace Majorsilence.Forms
         /// </summary>
         public void SetBuiltInTheme (BuiltInTheme theme)
         {
+            if (FlatThemes.For (theme) is { } sheet) {
+                ApplyStyleSheet (sheet);
+                return;
+            }
+
             values.Clear ();
             Theme.FillBuiltInTheme (values, theme);
             own_rules = new Dictionary<ControlStyle, Action<ControlStyle>> ();
@@ -240,8 +245,12 @@ namespace Majorsilence.Forms
         {
             if (!string.IsNullOrEmpty (sheet.BaseName)) {
                 if (Enum.TryParse<BuiltInTheme> (sheet.BaseName, ignoreCase: true, out var builtIn)) {
-                    values.Clear ();
-                    Theme.FillBuiltInTheme (values, builtIn);
+                    if (FlatThemes.For (builtIn) is { } flat) {
+                        ApplyLayer (flat, visiting, chain);
+                    } else {
+                        values.Clear ();
+                        Theme.FillBuiltInTheme (values, builtIn);
+                    }
                 } else {
                     if (Theme.GetRegisteredTheme (sheet.BaseName!) is not ThemeStyleSheet based)
                         throw new ThemeCssException ($"Base theme '{sheet.BaseName}' is not a built-in theme or a registered CSS theme. A ThemeScope cannot extend an XML theme.");

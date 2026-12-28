@@ -257,7 +257,11 @@ namespace Majorsilence.Forms
         {
             // A built-in theme name always wins as a base and resets to its defaults first.
             if (Enum.TryParse<BuiltInTheme> (baseName, ignoreCase: true, out var builtIn)) {
-                SetBuiltInTheme (builtIn);
+                // A built-in with control rules joins the chain, so the sheet extending it keeps them.
+                if (FlatThemes.For (builtIn) is { } sheet)
+                    ApplyStyleSheetLayer (sheet, visiting, chain);
+                else
+                    SetBuiltInTheme (builtIn);
                 return;
             }
 
@@ -267,7 +271,7 @@ namespace Majorsilence.Forms
                 registered_themes.TryGetValue (baseName, out definition);
 
             if (definition is null)
-                throw error ($"Base theme '{baseName}' is not a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog) or a registered theme.");
+                throw error ($"Base theme '{baseName}' is not a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, FlatLight, FlatDark) or a registered theme.");
 
             var name = definition is XElement baseElement
                 ? ((string?) baseElement.Attribute ("name"))?.Trim () ?? baseName

@@ -16,7 +16,7 @@ namespace ControlGallery.Panels
             Controls.Add (new RadioButton { Text = "AutoCheck Off", Left = 10, Top = 115, Width = 150, AutoCheck = false });
             Controls.Add (new RadioButton { Text = "Text that is too long to fit", Left = 10, Top = 150, Width = 150, AutoEllipsis = true });
 
-            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 240 });
+            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 310 });
             panel.Style.Border.Width = 1;
 
             var light = panel.Controls.Add (new RadioButton { Text = "Light", Left = 10, Top = 10, Checked = true });
@@ -25,6 +25,8 @@ namespace ControlGallery.Panels
             var aero = panel.Controls.Add (new RadioButton { Text = "Aero", Left = 10, Top = 115 });
             var pos = panel.Controls.Add (new RadioButton { Text = "Point of Sale", Left = 10, Top = 150 });
             var hotdog = panel.Controls.Add (new RadioButton { Text = "Hot Dog", Left = 10, Top = 185 });
+            var flat_light = panel.Controls.Add (new RadioButton { Text = "Flat Light", Left = 10, Top = 220 });
+            var flat_dark = panel.Controls.Add (new RadioButton { Text = "Flat Dark", Left = 10, Top = 255 });
 
             light.CheckedChanged += (s, e) => {
                 if (light.Checked)
@@ -54,6 +56,16 @@ namespace ControlGallery.Panels
             hotdog.CheckedChanged += (s, e) => {
                 if (hotdog.Checked)
                     Theme.SetBuiltInTheme (BuiltInTheme.HotDog);
+            };
+
+            flat_light.CheckedChanged += (s, e) => {
+                if (flat_light.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.FlatLight);
+            };
+
+            flat_dark.CheckedChanged += (s, e) => {
+                if (flat_dark.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.FlatDark);
             };
 
             AddConfigurableRadioButton ();

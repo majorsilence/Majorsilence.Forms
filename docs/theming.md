@@ -92,12 +92,16 @@ error (20:1): 'TextBox:hover' is not supported: TextBox does not change appearan
 
 ## Built-in themes
 
-Six themes ship in the library and need no CSS file. An application that sets nothing gets `Light`.
+Eight themes ship in the library and need no CSS file. An application that sets nothing gets `Light`; the
+rest are opt-in. For a new look choose `FlatLight` or `FlatDark`, and for the look of an older Windows
+application choose `Classic`.
 
 | `BuiltInTheme` | Look |
 |---|---|
 | `Light` | Light grey surfaces, black text, blue accent. The default. |
 | `Dark` | Dark grey surfaces, light text, blue accent. |
+| `FlatLight` | Light surfaces, rounded buttons and inputs, blue accent. |
+| `FlatDark` | The dark counterpart of `FlatLight`, with the same shapes and spacing. |
 | `Classic` | Silver and navy, after Windows 95/98/2000. |
 | `Aero` | Pale blue, after Windows 7. |
 | `PointOfSale` | High-contrast navy and amber, for touchscreen terminals. |
@@ -108,7 +112,9 @@ Theme.SetBuiltInTheme (BuiltInTheme.Dark);              // at startup, or any ti
 Theme.AccentColor = System.Drawing.Color.Orange;        // then adjust single tokens
 ```
 
-`SetBuiltInTheme` resets every token and clears any CSS control rules, so make adjustments after it. To
+`SetBuiltInTheme` resets every token and clears any CSS control rules, so make adjustments after it.
+`FlatLight` and `FlatDark` are stylesheets themselves: they set control rules as well as tokens, and are
+listed in `Theme.CurrentStyleSheets`. To
 build a stylesheet on one of these themes, name it in [`extends`](#1-theme-header-optional); to theme one
 window or control, use a [scope](#scoped-themes).
 
@@ -117,7 +123,7 @@ follow it, choose the theme yourself, once the platform backend is configured:
 
 ```csharp
 void FollowSystem () => Theme.SetBuiltInTheme (
-    SystemInformation.PrefersDarkColorScheme ? BuiltInTheme.Dark : BuiltInTheme.Light);
+    SystemInformation.PrefersDarkColorScheme ? BuiltInTheme.FlatDark : BuiltInTheme.FlatLight);
 
 FollowSystem ();
 SystemInformation.PrefersDarkColorSchemeChanged += (s, e) => FollowSystem ();
@@ -140,7 +146,7 @@ part of a control). Whitespace and `/* comments */` are free.
 - The name is required to **register** a theme (`Theme.RegisterThemeCss`); `Theme.LoadFromCss` and the
   Theme Studio accept a sheet without one.
 - `extends` names the theme to start from: a built-in (`Light`, `Dark`, `Classic`, `Aero`,
-  `PointOfSale`, `HotDog`) or any registered theme (CSS or XML). Applying the theme applies the base
+  `PointOfSale`, `HotDog`, `FlatLight`, `FlatDark`) or any registered theme (CSS or XML). Applying the theme applies the base
   first, then this sheet. Without `extends`, the sheet layers onto whatever theme is current.
 - Names may be quoted or bare identifiers. Only one `@theme` per file, and it is the only at-rule.
 

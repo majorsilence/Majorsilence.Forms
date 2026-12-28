@@ -98,25 +98,33 @@ namespace Majorsilence.Forms
         /// Draws a close glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawCloseGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
-            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, color);
+            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, color);
         }
 
         /// <summary>
         /// Draws a maximize glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawMaximizeGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
+            e.Render.DrawRectangle (rectangle, color);
         }
 
         /// <summary>
         /// Draws a restore glyph, as seen on FormTitleBar when the window is maximized.
         /// </summary>
         public static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawRestoreGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            var color = Theme.ForegroundColorOnAccent;
             var offset = e.LogicalToDeviceUnits (2);
 
             var back = new Rectangle (
@@ -150,8 +158,11 @@ namespace Majorsilence.Forms
         /// Draws a minimize glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawMinimizeGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, color);
         }
 
         /// <summary>

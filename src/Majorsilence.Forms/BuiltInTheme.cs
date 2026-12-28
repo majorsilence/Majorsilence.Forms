@@ -43,5 +43,18 @@ public enum BuiltInTheme
     /// Uses the "Hot Dog" built-in theme, a playful bun/mustard/ketchup
     /// color scheme.
     /// </summary>
-    HotDog
+    HotDog,
+
+    /// <summary>
+    /// Uses the "Flat Light" built-in theme: light surfaces, rounded buttons and inputs, and a blue
+    /// accent. Unlike the themes above it also sets control rules, so it appears in
+    /// <see cref="Theme.CurrentStyleSheets"/>.
+    /// </summary>
+    FlatLight,
+
+    /// <summary>
+    /// Uses the "Flat Dark" built-in theme: the dark counterpart of <see cref="FlatLight"/>, with the
+    /// same shapes and spacing.
+    /// </summary>
+    FlatDark
 }

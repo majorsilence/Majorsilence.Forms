@@ -290,6 +290,12 @@ namespace Majorsilence.Forms
             // We always reset the colors, even if we were already using the current theme.
             // This resets any modification the user made, which feels like the expected behavior.
 
+            // The flat themes are stylesheets: each extends Light or Dark, which comes back here for the reset.
+            if (FlatThemes.For (theme) is { } sheet) {
+                ApplyStyleSheet (sheet);
+                return;
+            }
+
             BeginUpdate ();
             try {
 

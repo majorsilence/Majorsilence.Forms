@@ -87,6 +87,8 @@ public class TabControlHotTrackTests : IDisposable
     [InlineData (BuiltInTheme.Aero)]
     [InlineData (BuiltInTheme.PointOfSale)]
     [InlineData (BuiltInTheme.HotDog)]
+    [InlineData (BuiltInTheme.FlatLight)]
+    [InlineData (BuiltInTheme.FlatDark)]
     public void Every_built_in_theme_gives_a_hot_tracked_tab_its_own_background (BuiltInTheme theme)
     {
         Theme.SetBuiltInTheme (theme);
