@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Majorsilence.Forms.Tests
@@ -92,6 +93,32 @@ namespace Majorsilence.Forms.Tests
 
             Assert.Equal (Normalize (reference), Normalize (Section (text, ReferenceBegin, ReferenceEnd)));
             Assert.Equal (Normalize (light), Normalize (Section (text, LightBegin, LightEnd)));
+        }
+
+        [Fact]
+        public void ReferenceTables_KeepTheirColumns ()
+        {
+            // The value syntax is full of '|' and '<name>'. Unescaped, the first splits a cell and the
+            // second is read as an HTML tag and vanishes, so the row no longer matches its header.
+            var columns = 0;
+            var rows = 0;
+
+            foreach (var line in ThemeCssReference.ToMarkdown ().Replace ("\r\n", "\n").Split ('\n')) {
+                if (!line.StartsWith ('|')) {
+                    columns = 0;
+                    continue;
+                }
+
+                var pipes = Regex.Count (line, @"(?<!\\)\|");
+                if (columns == 0)
+                    columns = pipes;
+
+                Assert.True (columns == pipes, $"{pipes - 1} cells under a {columns - 1}-column header: {line}");
+                Assert.DoesNotMatch ("<[a-zA-Z]", Regex.Replace (line, "`[^`]*`", ""));
+                rows++;
+            }
+
+            Assert.True (rows > 0);
         }
 
         [Fact]
