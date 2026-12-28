@@ -6,7 +6,8 @@
 public enum BuiltInTheme
 {
     /// <summary>
-    /// Uses the built-in theme that matches the OS.
+    /// The theme an application starts with. Currently the same as <see cref="Light"/>; it does not follow
+    /// the OS setting, which <see cref="SystemInformation.PrefersDarkColorScheme"/> reports.
     /// </summary>
     Default,
 

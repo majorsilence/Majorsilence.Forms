@@ -90,6 +90,42 @@ error (12:3): Unknown property 'colour'. Did you mean 'color'? Supported propert
 error (20:1): 'TextBox:hover' is not supported: TextBox does not change appearance for that state. ':hover' is available on: Button, LinkLabel, TrackBar.
 ```
 
+## Built-in themes
+
+Six themes ship in the library and need no CSS file. An application that sets nothing gets `Light`.
+
+| `BuiltInTheme` | Look |
+|---|---|
+| `Light` | Light grey surfaces, black text, blue accent. The default. |
+| `Dark` | Dark grey surfaces, light text, blue accent. |
+| `Classic` | Silver and navy, after Windows 95/98/2000. |
+| `Aero` | Pale blue, after Windows 7. |
+| `PointOfSale` | High-contrast navy and amber, for touchscreen terminals. |
+| `HotDog` | Bun, mustard and ketchup. |
+
+```csharp
+Theme.SetBuiltInTheme (BuiltInTheme.Dark);              // at startup, or any time while running
+Theme.AccentColor = System.Drawing.Color.Orange;        // then adjust single tokens
+```
+
+`SetBuiltInTheme` resets every token and clears any CSS control rules, so make adjustments after it. To
+build a stylesheet on one of these themes, name it in [`extends`](#1-theme-header-optional); to theme one
+window or control, use a [scope](#scoped-themes).
+
+`BuiltInTheme.Default` is currently the same as `Light`: it does **not** follow the operating system. To
+follow it, choose the theme yourself, once the platform backend is configured:
+
+```csharp
+void FollowSystem () => Theme.SetBuiltInTheme (
+    SystemInformation.PrefersDarkColorScheme ? BuiltInTheme.Dark : BuiltInTheme.Light);
+
+FollowSystem ();
+SystemInformation.PrefersDarkColorSchemeChanged += (s, e) => FollowSystem ();
+```
+
+A backend that cannot tell answers light and never raises the event; the Avalonia backend can. A
+stylesheet can follow the system by itself with [`@media (prefers-color-scheme)`](#8-media-queries).
+
 ## The language
 
 A stylesheet has three kinds of statement -- a header, tokens, and control rules (which may target a
