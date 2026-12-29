@@ -27,9 +27,12 @@ namespace MajorsilenceFormsApp.Android
                 activityLifetime.MainViewFactory = () => {
                     // MainForm.Show() constructs the single-view host, which registers itself as
                     // ISingleViewApplicationLifetime.MainView -- read it back rather than reaching into
-                    // the internal host type.
+                    // the internal host type. Android's lifetime is both interfaces; it is checked
+                    // rather than cast because Avalonia 12.2's analyzer (AVA2003) flags the cast.
                     MSForms.Application.RunAndroid (() => new MainForm ());
-                    return ((ISingleViewApplicationLifetime) ApplicationLifetime!).MainView!;
+                    return activityLifetime is ISingleViewApplicationLifetime { MainView: { } view }
+                        ? view
+                        : throw new InvalidOperationException ("Showing the form set no single view.");
                 };
             }
 
