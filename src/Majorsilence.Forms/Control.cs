@@ -2661,6 +2661,25 @@ namespace Majorsilence.Forms
             return false;
         }
 
+        // The same for a drop-down that hangs off no menu, a ribbon's: whether this is a drop-down that the
+        // active popup, one of its submenus, was opened from.
+        private bool IsWithinOpenDropDown ()
+        {
+            if (this is not MenuDropDown || FindWindow () is not PopupWindow window)
+                return false;
+
+            var popup = Application.ActivePopupWindow;
+
+            for (var hops = 0; popup is not null && hops < 64; hops++) {
+                if (ReferenceEquals (popup, window))
+                    return true;
+
+                popup = popup.ParentWindow as PopupWindow;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
@@ -2683,8 +2702,8 @@ namespace Majorsilence.Forms
                 // (clicking "Transfer Balances" while its submenu is showing) is a click on the menu,
                 // which upstream leaves open. Closing here hid the submenu's window out from under its
                 // still-"opened" item. The menu decides for itself what a click inside it dismisses.
-                if (FindWindow () != Application.ActivePopupWindow && !IsWithinActiveMenu ())
-                    Application.ClosePopups (false, true);
+                if (FindWindow () != Application.ActivePopupWindow && !IsWithinActiveMenu () && !IsWithinOpenDropDown ())
+                    Application.ClosePopups (false, true, pressed: FindWindow ());
 
                 if (Enabled) {
                     if (TakesFocusOnPress (e.Button)) {

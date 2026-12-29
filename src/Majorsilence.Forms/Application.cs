@@ -86,9 +86,11 @@ namespace Majorsilence.Forms
         /// focus leaving the app and an item click name theirs (TSM-21). A context menu whose
         /// <c>Closing</c> was cancelled is still on screen, and its popup is the active one, so it is
         /// left alone.
+        /// A popup opened from another popup (a submenu) takes that one with it, up to
+        /// <paramref name="pressed"/>, the window a click landed in: a click in a popup is not outside it.
         /// </remarks>
         internal static void ClosePopups (bool closeMenus = true, bool closePopups = true,
-            ToolStripDropDownCloseReason reason = ToolStripDropDownCloseReason.AppClicked)
+            ToolStripDropDownCloseReason reason = ToolStripDropDownCloseReason.AppClicked, WindowBase? pressed = null)
         {
             // Published for the length of the call, for an owner that is not a menu (a Ribbon) and so
             // is not told why through ActiveMenu: it learns that its drop-down closed from the popup
@@ -97,7 +99,7 @@ namespace Majorsilence.Forms
             ClosePopupsReason = reason;
 
             try {
-                ClosePopupsCore (closeMenus, closePopups, reason);
+                ClosePopupsCore (closeMenus, closePopups, reason, pressed);
             } finally {
                 ClosePopupsReason = outer_reason;
             }
@@ -106,7 +108,7 @@ namespace Majorsilence.Forms
         /// <summary>Why <see cref="ClosePopups"/> is closing the popups, while it is doing so; otherwise null.</summary>
         internal static ToolStripDropDownCloseReason? ClosePopupsReason { get; private set; }
 
-        private static void ClosePopupsCore (bool closeMenus, bool closePopups, ToolStripDropDownCloseReason reason)
+        private static void ClosePopupsCore (bool closeMenus, bool closePopups, ToolStripDropDownCloseReason reason, WindowBase? pressed)
         {
             if (closeMenus) {
                 (ActiveMenu as ContextMenu)?.SetCloseReason (reason);
@@ -120,7 +122,30 @@ namespace Majorsilence.Forms
             }
 
             if (closePopups && ActiveMenu is not ContextMenu { IsShownMenu: true })
-                ActivePopupWindow?.Hide ();
+                CloseActivePopupChain (pressed);
+        }
+
+        // Hides the newest popup and those it was opened from. A menu bar or a context menu closes its drop-downs
+        // itself, but the drop-down of a ribbon has no ActiveMenu: hiding only the newest closed the submenu and left
+        // the drop-down it belonged to on screen, where no desktop window is deactivated to close it (a browser).
+        private static void CloseActivePopupChain (WindowBase? pressed)
+        {
+            var popup = ActivePopupWindow;
+
+            // Bounded, as PopupWindow.OwnerWindow is.
+            for (var hops = 0; popup is not null && !ReferenceEquals (popup, pressed) && hops < 64; hops++) {
+                var opened_from = popup.ParentWindow as PopupWindow;
+                popup.Hide ();
+                popup = opened_from is { Visible: true } ? opened_from : null;
+            }
+        }
+
+        // What takes over as the active popup when this one goes: the popup it was opened from, if that is still
+        // on screen. Without it, a submenu that closed by itself left its drop-down with nothing to close it.
+        internal static void ForgetActivePopup (WindowBase window)
+        {
+            if (ActivePopupWindow == window)
+                ActivePopupWindow = window is PopupWindow { ParentWindow: PopupWindow { Visible: true } parent } ? parent : null;
         }
 
         /// <summary>
