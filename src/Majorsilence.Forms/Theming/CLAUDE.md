@@ -10,7 +10,7 @@ User docs: `docs/theming.md` (reference tables generated from `ThemeCssReference
 | `ThemeStyleSheet.cs` | The parser. Never throws; collects `Diagnostics` and keeps the valid rest. Compiles rules to `Action<ControlStyle>` for our renderers **and** builds the public model (`Tokens`, `Rules`) from the same parse. |
 | `ThemeCssModel.cs` | Host-neutral model: `ThemeCssValue` (ARGB / px / families / weight / slant — no Skia types), `ThemeCssDeclaration` (live value when written as `var()`), `ThemeCssRule`, `ThemeCssTokenValue`. |
 | `Theme.Css.cs` | `Theme.RegisterThemeCss`, `LoadFromCss`, `ApplyStyleSheet`, `ExportCss`, `StyleSheetApplied` (raised after `ThemeChanged`, what host bridges subscribe to), `CurrentStyleSheets`. |
-| `FlatThemes.cs` | The `FlatLight` / `FlatDark` built-ins: stylesheets, unlike the token-only built-ins in `Theme.FillBuiltInTheme`. |
+| `BuiltInThemes.cs` | Every built-in theme but `Light` (which stays in `Theme.FillBuiltInTheme`, for startup cost), as CSS: token-only palettes, and `FlatLight` / `FlatDark` with control rules. |
 | `ThemeCssDiagnostic.cs` | `Warning` / `Error` / `Info` + `ThemeCssException`. `Info` is for host appliers ("no WinForms counterpart"), never the parser. |
 | `ThemeCssPart.cs`, `ThemeCssValues.cs`, `ThemeCssTokenizer.cs` | Parts (`Type::part`), value parsing (colours, lengths, fonts, times, timing functions, shadows), tokens. |
 | `ThemeCssCalc.cs` | `calc()`/`min()`/`max()`/`clamp()`, units (`rem` reads `Theme.RootFontSize`), relative-colour channel names. Every unit conversion lives here. |

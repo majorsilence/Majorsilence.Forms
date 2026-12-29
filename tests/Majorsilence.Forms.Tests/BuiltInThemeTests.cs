@@ -6,11 +6,11 @@ using Xunit;
 
 namespace Majorsilence.Forms.Tests
 {
-    // BuiltInTheme.FlatLight / FlatDark: built-ins that carry control rules as well as tokens.
+    // The built-in themes: token-only palettes, and FlatLight / FlatDark, which carry control rules as well.
     [Collection ("Headless")]
-    public class FlatThemeTests : IDisposable
+    public class BuiltInThemeTests : IDisposable
     {
-        public FlatThemeTests () => Theme.SetBuiltInTheme (BuiltInTheme.Light);
+        public BuiltInThemeTests () => Theme.SetBuiltInTheme (BuiltInTheme.Light);
 
         public void Dispose ()
         {
@@ -33,6 +33,29 @@ namespace Majorsilence.Forms.Tests
             Theme.SetBuiltInTheme (BuiltInTheme.Light);
             Assert.Equal (plain, Button.DefaultStyle.Border.GetRadius ());
             Assert.Empty (Theme.CurrentStyleSheets);
+        }
+
+        [Theory]
+        [InlineData (BuiltInTheme.Dark)]
+        [InlineData (BuiltInTheme.Classic)]
+        [InlineData (BuiltInTheme.Aero)]
+        [InlineData (BuiltInTheme.PointOfSale)]
+        [InlineData (BuiltInTheme.HotDog)]
+        public void A_palette_sets_every_colour_and_is_not_a_current_stylesheet (BuiltInTheme theme)
+        {
+            // A colour the palette forgot would keep whatever the previous theme left there.
+            var colours = ThemeCssReference.Tokens.Where (t => t.Kind == ThemeCssValueKind.Color).ToArray ();
+            Theme.LoadFromCss (":root {" + string.Concat (colours.Select (t => $"{t.Name}: #ff01fe;")) + "}");
+
+            Theme.SetBuiltInTheme (theme);
+
+            Assert.All (colours, t => Assert.NotEqual ("#ff01fe", Theme.FormatTokenValue (t)));
+            Assert.Empty (Theme.CurrentStyleSheets);
+
+            var scope = new ThemeScope ();
+            scope.SetBuiltInTheme (theme);
+            Assert.All (colours, t => Assert.True (scope.IsSet (t.PropertyName)));
+            Assert.Empty (scope.CurrentStyleSheets);
         }
 
         [Fact]

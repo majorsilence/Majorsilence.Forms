@@ -161,7 +161,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public void SetBuiltInTheme (BuiltInTheme theme)
         {
-            if (FlatThemes.For (theme) is { } sheet) {
+            if (BuiltInThemes.For (theme) is { } sheet) {
                 ApplyStyleSheet (sheet);
                 return;
             }
@@ -245,7 +245,7 @@ namespace Majorsilence.Forms
         {
             if (!string.IsNullOrEmpty (sheet.BaseName)) {
                 if (Enum.TryParse<BuiltInTheme> (sheet.BaseName, ignoreCase: true, out var builtIn)) {
-                    if (FlatThemes.For (builtIn) is { } flat) {
+                    if (BuiltInThemes.For (builtIn) is { } flat) {
                         ApplyLayer (flat, visiting, chain);
                     } else {
                         values.Clear ();

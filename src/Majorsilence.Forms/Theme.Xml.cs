@@ -258,7 +258,7 @@ namespace Majorsilence.Forms
             // A built-in theme name always wins as a base and resets to its defaults first.
             if (Enum.TryParse<BuiltInTheme> (baseName, ignoreCase: true, out var builtIn)) {
                 // A built-in with control rules joins the chain, so the sheet extending it keeps them.
-                if (FlatThemes.For (builtIn) is { } sheet)
+                if (BuiltInThemes.For (builtIn) is { } sheet)
                     ApplyStyleSheetLayer (sheet, visiting, chain);
                 else
                     SetBuiltInTheme (builtIn);
