@@ -110,6 +110,9 @@ namespace Majorsilence.Forms
         // HandleDestroyed twice and notified ApplicationContext twice.
         private bool in_backend_closed;
 
+        // Whether the window is on its way out; it reads Visible until its FormClosed has run.
+        internal bool IsBackendClosing => in_backend_closed;
+
         internal void OnBackendClosed ()
         {
             if (in_backend_closed)
