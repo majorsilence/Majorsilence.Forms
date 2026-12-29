@@ -143,8 +143,7 @@ namespace Majorsilence.Forms
             // A closed popup is no longer the active one. Hide and Dispose already say so; Close ran
             // neither, so a popup closed through Close() stayed registered until something else took
             // its place (W6; found through an order-dependent test).
-            if (Application.ActivePopupWindow == this)
-                Application.ActivePopupWindow = null;
+            Application.ForgetActivePopup (this);
 
             // Disposing is not closing: upstream raises Closed and FormClosed from WmClose only, and
             // Dispose destroys the handle without one (Form.cs Dispose). A form built, filled and
@@ -600,8 +599,7 @@ namespace Majorsilence.Forms
 
                 ForgetActivation ();
 
-                if (Application.ActivePopupWindow == this)
-                    Application.ActivePopupWindow = null;
+                Application.ForgetActivePopup (this);
 
                 // WinForms destroys the window handle when a form is disposed, so the window leaves the
                 // screen whether or not anything called Close first -- and popups are routinely
@@ -1289,8 +1287,7 @@ namespace Majorsilence.Forms
             else
                 Backend.Hide ();
 
-            if (Application.ActivePopupWindow == this)
-                Application.ActivePopupWindow = null;
+            Application.ForgetActivePopup (this);
 
             OnVisibleChanged (EventArgs.Empty);
 

@@ -177,6 +177,100 @@ namespace Majorsilence.Forms.Tests
             }
         }
 
+        // A ribbon's drop-down with a submenu open, as after hovering its first entry.
+        private static ToolStripMenuItem OpenSubmenu (Ribbon ribbon, ToolStripDropDownButton more)
+        {
+            ribbon.DriveClick (Centre (more.Bounds));
+            var first = (ToolStripMenuItem)more.DropDownItems[0];
+            first.ShowDropDown ();
+            Assert.True (more.OpenDropDown!.Visible);
+            Assert.True (first.OpenDropDown!.Visible);
+            return first;
+        }
+
+        private static MouseEventArgs Press (Point at) => new MouseEventArgs (MouseButtons.Left, 1, at.X, at.Y, Point.Empty);
+
+        private static ToolStripDropDownButton DropDownWithSubmenu ()
+        {
+            var more = DropDown ("More");
+            ((ToolStripMenuItem)more.DropDownItems[0]).DropDownItems.Add (new ToolStripMenuItem ("Nested"));
+            return more;
+        }
+
+        // In a browser no window is deactivated, so the click is all there is to close them. It closed the
+        // submenu, the newest popup, and left the drop-down on screen.
+        [Theory]
+        [InlineData (true)]
+        [InlineData (false)]
+        public void A_click_elsewhere_closes_the_drop_down_and_its_submenu (bool submenu_still_open)
+        {
+            var more = DropDownWithSubmenu ();
+            var ribbon = Build (out var form, more);
+            var elsewhere = new Panel { Top = 200, Width = 100, Height = 50 };
+            form.Controls.Add (elsewhere);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                var popups = new[] { more.OpenDropDown!, first.OpenDropDown! };
+
+                // Moving on to another entry closes the submenu by itself.
+                if (!submenu_still_open)
+                    first.HideDropDown ();
+
+                elsewhere.RaiseMouseDown (Press (new Point (10, 10)));
+
+                Assert.All (popups, popup => Assert.False (popup.FindWindow ()!.Visible));
+                Assert.False (more.IsDropDownOpened);
+                Assert.False (first.IsDropDownOpened);
+                Assert.Null (Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void Choosing_an_entry_of_a_submenu_closes_the_drop_down_too ()
+        {
+            var more = DropDownWithSubmenu ();
+            var ribbon = Build (out var form, more);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                var clicks = 0;
+                first.DropDownItems[0].Click += (sender, e) => clicks++;
+                var submenu = first.OpenDropDown!;
+                PaintSurface.Render (submenu).Dispose ();
+
+                submenu.RaiseClick (Press (Centre (first.DropDownItems[0].Bounds)));
+
+                Assert.Equal (1, clicks);
+                Assert.False (more.IsDropDownOpened);
+                Assert.Null (Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        [Fact]
+        public void A_press_on_the_drop_down_leaves_its_submenu_open ()
+        {
+            var more = DropDownWithSubmenu ();
+            var ribbon = Build (out var form, more);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+
+                more.OpenDropDown!.RaiseMouseDown (Press (Centre (first.Bounds)));
+                more.OpenDropDown!.RaiseClick (Press (Centre (first.Bounds)));
+
+                Assert.True (more.IsDropDownOpened);
+                Assert.True (first.OpenDropDown!.FindWindow ()!.Visible);
+            } finally {
+                form.Close ();
+            }
+        }
+
         [Fact]
         public void Changing_tab_closes_an_open_drop_down ()
         {
