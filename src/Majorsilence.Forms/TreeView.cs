@@ -384,6 +384,7 @@ namespace Majorsilence.Forms
                 return;
 
             EndLabelEdit (commit: true);
+            CancelPendingLabelEdit ();
 
             var before = new NodeLabelEditEventArgs (node);
             OnBeforeLabelEdit (before);
@@ -474,6 +475,98 @@ namespace Majorsilence.Forms
             // the tree here made the editor's focus loss commit that edit as soon as it opened (#720).
             if (editing_node is null)
                 Focus ();
+        }
+
+        // ── click-to-edit (#894) ──────────────────────────────────────────────────────────────────
+        // comctl32's tree (TV_ButtonDown) starts a label edit from the mouse: a left press on the label of
+        // the node that is ALREADY the selection, in a tree that already had the focus, arms a timer of
+        // GetDoubleClickTime (IDT_NAME, fNameEditPending), and the edit begins when it fires. The wait is
+        // what tells this click from the first half of a double-click, which expands the node instead; a
+        // drag, a key, a scroll, a selection change or losing the focus drop it too.
+        private Timer? label_edit_timer;
+        private TreeNode? label_edit_candidate;     // pressed, not yet released
+        private TreeNode? pending_label_edit;       // released, waiting out the double-click time
+        private bool focused_by_this_press;
+
+        /// <summary>Whether a click on the selected node's label is waiting out the double-click time
+        /// before it begins an edit.</summary>
+        internal bool IsLabelEditPending => pending_label_edit is not null;
+
+        private void ArmLabelEdit (MouseEventArgs e)
+        {
+            var took_focus = focused_by_this_press;
+            focused_by_this_press = false;
+
+            CancelPendingLabelEdit ();
+
+            // The second press of a double-click is not a new click on the label.
+            if (!LabelEdit || e.Button != MouseButtons.Left || e.Clicks > 1 || took_focus || editing_node is not null)
+                return;
+
+            if (GetNodeAt (e.Location) is not { } node || !ReferenceEquals (node, selected_item))
+                return;
+
+            // The label only (TVHT_ONITEMLABEL): the glyph, the check box and the image are other targets.
+            var device = new Point (LogicalToDeviceUnits (e.Location.X), LogicalToDeviceUnits (e.Location.Y));
+
+            if (RenderManager.GetRenderer<Renderers.TreeViewRenderer> ()!.TextBoundsFor (this, node).Contains (device))
+                label_edit_candidate = node;
+        }
+
+        private void StartPendingLabelEdit ()
+        {
+            if (label_edit_candidate is not { } node)
+                return;
+
+            label_edit_candidate = null;
+            pending_label_edit = node;
+
+            label_edit_timer ??= new Timer ();
+            label_edit_timer.Interval = SystemInformation.DoubleClickTime;
+            label_edit_timer.Tick -= OnLabelEditTimerTick;
+            label_edit_timer.Tick += OnLabelEditTimerTick;
+            label_edit_timer.Stop ();
+            label_edit_timer.Start ();
+        }
+
+        private void CancelPendingLabelEdit ()
+        {
+            label_edit_candidate = null;
+            pending_label_edit = null;
+            label_edit_timer?.Stop ();
+        }
+
+        private void OnLabelEditTimerTick (object? sender, EventArgs e) => RaiseLabelEditTimerElapsed ();
+
+        // The double-click time has passed (or a test says so) with nothing to cancel the edit.
+        internal void RaiseLabelEditTimerElapsed ()
+        {
+            var node = pending_label_edit;
+            CancelPendingLabelEdit ();
+
+            if (node is null || !LabelEdit || IsDisposed || !ReferenceEquals (node.TreeView, this) || !ReferenceEquals (node, selected_item))
+                return;
+
+            BeginLabelEdit (node);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnLostFocus (EventArgs e)
+        {
+            CancelPendingLabelEdit ();
+            base.OnLostFocus (e);
+        }
+
+        /// <inheritdoc/>
+        protected override void Dispose (bool disposing)
+        {
+            if (disposing) {
+                CancelPendingLabelEdit ();
+                label_edit_timer?.Dispose ();
+                label_edit_timer = null;
+            }
+
+            base.Dispose (disposing);
         }
 
         // Set while AfterLabelEdit runs. Upstream raises it from TVN_ENDLABELEDIT, while comctl32 still has
@@ -572,6 +665,10 @@ namespace Majorsilence.Forms
             if (SelectsTopNodeOnFocus && !FocusingByPress && SelectedNode is null && GetVisibleItems (skipOffscreen: true).FirstOrDefault () is { } top)
                 SelectItem (top, TreeViewAction.Unknown);
 
+            // A press that brings the focus here only selects; it never begins a label edit (#894).
+            if (FocusingByPress)
+                focused_by_this_press = true;
+
             base.OnGotFocus (e);
         }
 
@@ -580,6 +677,7 @@ namespace Majorsilence.Forms
         {
             base.OnMouseDown (e);
 
+            ArmLabelEdit (e);
             drag_candidate = GetNodeAt (e.Location);
             drag_origin = e.Location;
             item_drag_raised = false;
@@ -589,6 +687,12 @@ namespace Majorsilence.Forms
         protected override void OnMouseUp (MouseEventArgs e)
         {
             base.OnMouseUp (e);
+
+            // A press that turned into a drag is not a click on the label.
+            if (item_drag_raised)
+                CancelPendingLabelEdit ();
+            else
+                StartPendingLabelEdit ();
 
             drag_candidate = null;
             item_drag_raised = false;
@@ -690,8 +794,10 @@ namespace Majorsilence.Forms
              : null;
 
         /// <summary>Gets or sets whether in-place label editing is enabled.</summary>
-        /// <remarks>Read as of W6 mechanisms: <see cref="TreeNode.BeginEdit"/> and F2 on the selected node
-        /// open an editor over the label, asking <see cref="BeforeLabelEdit"/> first and reporting
+        /// <remarks>Read as of W6 mechanisms: <see cref="TreeNode.BeginEdit"/>, F2 on the selected node, and
+        /// a click on the label of the node that is already selected (in a tree that already has the focus;
+        /// the edit begins once <see cref="SystemInformation.DoubleClickTime"/> has passed without a second
+        /// click) open an editor over the label, asking <see cref="BeforeLabelEdit"/> first and reporting
         /// through <see cref="AfterLabelEdit"/>.</remarks>
         public bool LabelEdit { get; set; }
 
@@ -805,6 +911,7 @@ namespace Majorsilence.Forms
                 return;
 
             selected_item = root_item;
+            CancelPendingLabelEdit ();
             Invalidate ();
         }
 
@@ -1226,6 +1333,8 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnDoubleClick (MouseEventArgs e)
         {
+            // A double-click expands or collapses; it is never the click that edits the label (#894).
+            CancelPendingLabelEdit ();
             base.OnDoubleClick (e);
 
             if (!e.Button.HasFlag (MouseButtons.Left))
@@ -1333,6 +1442,8 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnKeyDown (KeyEventArgs e)
         {
+            CancelPendingLabelEdit ();
+
             // F2 edits the selected node's label when LabelEdit allows it, as upstream (W6 mechanisms).
             if (e.KeyCode == Keys.F2 && LabelEdit && SelectedNode is { } edit_target) {
                 BeginLabelEdit (edit_target);
@@ -1479,6 +1590,7 @@ namespace Majorsilence.Forms
         protected override void OnMouseWheel (MouseEventArgs e)
         {
             base.OnMouseWheel (e);
+            CancelPendingLabelEdit ();
 
             if (vscrollbar.Visible)
                 vscrollbar.RaiseMouseWheel (e);
@@ -1702,6 +1814,7 @@ namespace Majorsilence.Forms
                 return;
 
             selected_item = value;
+            CancelPendingLabelEdit ();
 
             EnsureItemVisible (value);
             Invalidate ();
