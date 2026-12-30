@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
@@ -27,14 +26,25 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
             => typeof (MF.WindowBase).GetMethod ("HandlePointerExited", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
                 .Invoke (form, new object[] { MF.MouseButtons.None, 0, 0, MF.Keys.None });
 
+        // Counted in polls, not on a clock: when a busy CI runner stalls the process for longer than the
+        // wait, this continuation resumes ahead of the hover timer, which has a lower dispatcher priority,
+        // and a clock would give up on a hover that is due. Each poll lets the dispatcher run the timers.
         private static async Task<bool> WaitFor (System.Func<bool> done, int milliseconds)
         {
-            var clock = Stopwatch.StartNew ();
+            const int Poll = 20;
 
-            while (!done () && clock.ElapsedMilliseconds < milliseconds)
-                await Task.Delay (20);
+            for (var polls = milliseconds / Poll; polls > 0 && !done (); polls--)
+                await Task.Delay (Poll);
 
             return done ();
+        }
+
+        // Tells a hover that is late (still pending) from one that was lost (nothing pending, or a leave).
+        private static string HoverState (MF.TreeView tree, List<string> hovered, int leaves)
+        {
+            var pending = typeof (MF.Control).GetProperty ("IsHoverPending", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue (tree);
+
+            return $"hovered: [{string.Join (", ", hovered)}], leaves: {leaves}, hover pending: {pending}";
         }
 
         private static (MF.Form form, MF.TreeView tree) TreeForm ()
@@ -88,7 +98,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
 
                 for (var i = 0; i < 4; i++) {
                     host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
-                    Assert.True (await WaitFor (() => hovered.Count == i + 1, 3000), $"no NodeMouseHover for node {i}");
+                    Assert.True (await WaitFor (() => hovered.Count == i + 1, 3000), $"no NodeMouseHover for node {i}; {HoverState (tree, hovered, leaves)}");
                 }
 
                 Assert.Equal (new[] { "Node 0", "Node 1", "Node 2", "Node 3" }, hovered);
@@ -125,7 +135,7 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
 
                 for (var i = 0; i < 3; i++) {
                     host.MouseMove (NodeInForm (form, tree, i), RawInputModifiers.None);
-                    Assert.True (await WaitFor (() => hovered.Count == i + 1 && leaves == i + 1, 3000), $"no hover/leave for node {i}");
+                    Assert.True (await WaitFor (() => hovered.Count == i + 1 && leaves == i + 1, 3000), $"no hover/leave for node {i}; {HoverState (tree, hovered, leaves)}");
                 }
 
                 // Each spurious exit is a MouseLeave and pops the tip, as a real one does; the next motion
