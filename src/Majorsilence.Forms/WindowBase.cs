@@ -110,6 +110,16 @@ namespace Majorsilence.Forms
         // HandleDestroyed twice and notified ApplicationContext twice.
         private bool in_backend_closed;
 
+        // Whether the window is on its way out; it reads Visible until its FormClosed has run.
+        internal bool IsBackendClosing => in_backend_closed || backend_teardown_begun;
+
+        // A backend that takes the window down itself raises Deactivate and LostFocus before it reports the close.
+        // A handler of those that closed a popup opened from this one handed the active popup back to it.
+        private bool backend_teardown_begun;
+
+        /// <summary>Called by a backend that tears the window down before <see cref="OnBackendClosed"/>.</summary>
+        internal void BeginBackendClosing () => backend_teardown_begun = true;
+
         internal void OnBackendClosed ()
         {
             if (in_backend_closed)
@@ -121,6 +131,7 @@ namespace Majorsilence.Forms
                 RunBackendClosed ();
             } finally {
                 in_backend_closed = false;
+                backend_teardown_begun = false;
             }
         }
 

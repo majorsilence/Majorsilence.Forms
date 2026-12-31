@@ -243,8 +243,10 @@ namespace Majorsilence.Forms
             Backend.Location = Constrain (wanted);
             Backend.Size = Size;
 
-            if (activates)
+            if (activates) {
+                Application.ClosePopupsBeside (this);
                 Application.ActivePopupWindow = this;
+            }
 
             // Showing the popup deactivates the parent window; that deactivation must NOT dismiss the
             // popup we are opening. WindowBase.Show sets IsActive = true proactively before returning,

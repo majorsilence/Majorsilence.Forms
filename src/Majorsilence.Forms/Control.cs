@@ -2661,21 +2661,31 @@ namespace Majorsilence.Forms
             return false;
         }
 
-        // The same for a drop-down that hangs off no menu, a ribbon's: whether this is a drop-down that the
-        // active popup, one of its submenus, was opened from.
+        // The same for a drop-down that hangs off no menu, a ribbon's: whether this is a drop-down, or a control
+        // hosted in one, that the active popup is a submenu of. Any other popup opened from there, the list of a
+        // hosted combo box, is closed by a press outside it.
         private bool IsWithinOpenDropDown ()
         {
-            if (this is not MenuDropDown || FindWindow () is not PopupWindow window)
+            if (FindWindow () is not PopupWindow window || !HoldsDropDown (window))
                 return false;
 
             var popup = Application.ActivePopupWindow;
 
-            for (var hops = 0; popup is not null && hops < 64; hops++) {
+            for (var hops = 0; popup is not null && HoldsDropDown (popup) && hops < 64; hops++) {
                 if (ReferenceEquals (popup, window))
                     return true;
 
                 popup = popup.ParentWindow as PopupWindow;
             }
+
+            return false;
+        }
+
+        private static bool HoldsDropDown (PopupWindow popup)
+        {
+            foreach (var control in popup.Controls)
+                if (control is MenuDropDown)
+                    return true;
 
             return false;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Drawing;
 using Majorsilence.Forms.Headless;
 using SkiaSharp;
@@ -269,6 +270,177 @@ namespace Majorsilence.Forms.Tests
             } finally {
                 form.Close ();
             }
+        }
+
+        [Fact]
+        public void A_press_on_a_control_hosted_in_the_drop_down_leaves_its_submenu_open ()
+        {
+            var more = DropDownWithSubmenu ();
+            var hosted = new Panel { Size = new Size (80, 20) };
+            more.DropDownItems.Add (new ToolStripControlHost (hosted));
+            var ribbon = Build (out var form, more);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                Assert.Same (more.OpenDropDown!.FindWindow (), hosted.FindWindow ());
+
+                hosted.RaiseMouseDown (Press (new Point (5, 5)));
+
+                Assert.True (more.IsDropDownOpened);
+                Assert.True (first.OpenDropDown!.FindWindow ()!.Visible);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        // The list is not a submenu: a press beside it closes it, and only it.
+        [Fact]
+        public void A_press_on_the_drop_down_closes_the_list_of_a_hosted_combo_box ()
+        {
+            var more = DropDown ("More");
+            var combo = new ComboBox { Size = new Size (80, 24) };
+            combo.Items.Add ("One");
+            more.DropDownItems.Add (new ToolStripControlHost (combo));
+            var ribbon = Build (out var form, more);
+
+            try {
+                ribbon.DriveClick (Centre (more.Bounds));
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                combo.DroppedDown = true;
+                Assert.NotSame (more.OpenDropDown!.FindWindow (), Application.ActivePopupWindow);
+
+                more.OpenDropDown!.RaiseMouseDown (Press (Centre (more.DropDownItems[0].Bounds)));
+
+                Assert.False (combo.DroppedDown);
+                Assert.True (more.IsDropDownOpened);
+                Assert.Same (more.OpenDropDown!.FindWindow (), Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        // The press leaves the submenu open, and what the control opens takes over as the active popup: the
+        // submenu was then left on screen with nothing to close it.
+        [Theory]
+        [InlineData (true)]
+        [InlineData (false)]
+        public void A_control_hosted_in_the_drop_down_closes_the_submenu_when_it_opens_its_own_popup (bool combo_box)
+        {
+            var more = DropDownWithSubmenu ();
+            var combo = new ComboBox { Size = new Size (80, 24) };
+            combo.Items.Add ("One");
+            var picker = new DateTimePicker { Size = new Size (80, 24) };
+            Control hosted = combo_box ? combo : picker;
+            more.DropDownItems.Add (new ToolStripControlHost (hosted));
+            var ribbon = Build (out var form, more);
+            var elsewhere = new Panel { Top = 200, Width = 100, Height = 50 };
+            form.Controls.Add (elsewhere);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                var drop_down = more.OpenDropDown!.FindWindow ()!;
+                var submenu = first.OpenDropDown!.FindWindow ()!;
+
+                hosted.RaiseMouseDown (Press (new Point (5, 5)));
+                if (combo_box)
+                    combo.DroppedDown = true;
+                else
+                    picker.DroppedDown = true;
+
+                var opened = Application.ActivePopupWindow!;
+                Assert.NotSame (drop_down, opened);
+                Assert.NotSame (submenu, opened);
+                Assert.True (opened.Visible);
+                Assert.False (submenu.Visible);
+                Assert.False (first.IsDropDownOpened);
+                Assert.True (more.IsDropDownOpened);
+
+                elsewhere.RaiseMouseDown (Press (new Point (10, 10)));
+
+                Assert.All (new[] { drop_down, submenu, opened }, popup => Assert.False (popup.Visible));
+                Assert.Null (Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        // An app rebuilding a menu from its DropDownClosed changes the items the submenu is being closed from.
+        [Fact]
+        public void A_submenu_closed_by_a_hosted_controls_popup_may_change_the_drop_down_it_was_in ()
+        {
+            var more = DropDownWithSubmenu ();
+            var combo = new ComboBox { Size = new Size (80, 24) };
+            combo.Items.Add ("One");
+            more.DropDownItems.Add (new ToolStripControlHost (combo));
+            var ribbon = Build (out var form, more);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                var submenu = first.OpenDropDown!.FindWindow ()!;
+                var added = new ToolStripMenuItem ("Added");
+                first.DropDownClosed += (sender, e) => more.DropDownItems.Add (added);
+
+                combo.DroppedDown = true;
+
+                Assert.Contains (added, more.DropDownItems.Cast<MenuItem> ());
+                Assert.True (combo.DroppedDown);
+                Assert.False (submenu.Visible);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        // A backend that takes a popup down itself raises its Deactivated before reporting the close.
+        [Fact]
+        public void A_popup_its_backend_is_taking_down_is_not_handed_the_active_popup ()
+        {
+            using var form = new Form { Width = 300, Height = 200 };
+            form.Show ();
+            var outer = new PopupWindow (form) { Size = new Size (50, 50) };
+            var inner = new PopupWindow (outer) { Size = new Size (50, 50) };
+            outer.Show (0, 0);
+            inner.Show (10, 10);
+            PopupWindow? active_after_inner_closed = inner;
+            outer.Deactivated += (sender, e) => {
+                inner.Close ();
+                active_after_inner_closed = Application.ActivePopupWindow;
+            };
+
+            outer.BeginBackendClosing ();
+            outer.DeactivateHidden ();
+            outer.OnBackendClosed ();
+
+            Assert.Null (active_after_inner_closed);
+            Assert.Null (Application.ActivePopupWindow);
+            Assert.False (outer.IsBackendClosing);
+        }
+
+        [Fact]
+        public void A_popup_closed_with_the_one_opened_from_it_is_not_left_as_the_active_popup ()
+        {
+            using var form = new Form { Width = 300, Height = 200 };
+            form.Show ();
+            var outer = new PopupWindow (form) { Size = new Size (50, 50) };
+            var middle = new PopupWindow (outer) { Size = new Size (50, 50) };
+            var inner = new PopupWindow (middle) { Size = new Size (50, 50) };
+            outer.Show (0, 0);
+            middle.Show (10, 10);
+            inner.Show (20, 20);
+
+            middle.Close ();
+
+            Assert.False (inner.Visible);
+            Assert.Same (outer, Application.ActivePopupWindow);
+
+            inner = new PopupWindow (outer) { Size = new Size (50, 50) };
+            inner.Show (20, 20);
+            outer.Close ();
+
+            Assert.False (inner.Visible);
+            Assert.Null (Application.ActivePopupWindow);
         }
 
         [Fact]

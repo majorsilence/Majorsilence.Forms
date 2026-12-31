@@ -165,6 +165,9 @@ namespace Majorsilence.Forms
                 return;
 
             _closed = true;
+
+            // Take raises the window's Deactivate; it is closing from here on, not from OnBackendClosed.
+            _window.BeginBackendClosing ();
             Take ();
             _window.OnBackendClosed ();
         }

@@ -134,18 +134,67 @@ namespace Majorsilence.Forms
 
             // Bounded, as PopupWindow.OwnerWindow is.
             for (var hops = 0; popup is not null && !ReferenceEquals (popup, pressed) && hops < 64; hops++) {
-                var opened_from = popup.ParentWindow as PopupWindow;
                 popup.Hide ();
-                popup = opened_from is { Visible: true } ? opened_from : null;
+                popup = OpenAncestor (popup);
             }
         }
 
-        // What takes over as the active popup when this one goes: the popup it was opened from, if that is still
+        // Closes what is open from the popup that this one is about to open from: a submenu, when a combo box hosted
+        // in the same drop-down opens its list. Only one chain of popups is tracked, so the submenu was left on
+        // screen with nothing to close it. The popups of an active menu are the menu's to close, and it does.
+        internal static void ClosePopupsBeside (PopupWindow opening)
+        {
+            if (ActiveMenu is not null || opening.ParentWindow is not PopupWindow parent)
+                return;
+
+            var popup = ActivePopupWindow;
+
+            for (var hops = 0; popup is not null && hops < 64; hops++) {
+                if (ReferenceEquals (popup, opening))
+                    return;
+
+                if (ReferenceEquals (popup, parent)) {
+                    // Through its item, which otherwise still says its submenu is open and is drawn so. Over
+                    // copies: DropDownClosed runs in here, and its handler may change the menu.
+                    foreach (var control in parent.Controls.ToArray ())
+                        if (control is MenuDropDown drop_down) {
+                            foreach (var item in drop_down.Items.ToArray ())
+                                if (item.IsDropDownOpened)
+                                    item.HideDropDown ();
+
+                            drop_down.Invalidate ();
+                        }
+
+                    CloseActivePopupChain (parent);
+                    return;
+                }
+
+                popup = popup.ParentWindow as PopupWindow;
+            }
+        }
+
+        // What takes over as the active popup when this one goes: the nearest popup it was opened from that stays
         // on screen. Without it, a submenu that closed by itself left its drop-down with nothing to close it.
         internal static void ForgetActivePopup (WindowBase window)
         {
             if (ActivePopupWindow == window)
-                ActivePopupWindow = window is PopupWindow { ParentWindow: PopupWindow { Visible: true } parent } ? parent : null;
+                ActivePopupWindow = OpenAncestor (window);
+        }
+
+        // A popup being closed still reads Visible while it takes the popups opened from it along, so it is asked
+        // for that too: it stayed registered as the active popup after it was gone.
+        private static PopupWindow? OpenAncestor (WindowBase window)
+        {
+            var popup = (window as PopupWindow)?.ParentWindow as PopupWindow;
+
+            for (var hops = 0; popup is not null && hops < 64; hops++) {
+                if (popup.Visible && !popup.IsBackendClosing)
+                    return popup;
+
+                popup = popup.ParentWindow as PopupWindow;
+            }
+
+            return null;
         }
 
         /// <summary>
