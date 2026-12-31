@@ -362,6 +362,7 @@ namespace Majorsilence.Forms
                 set {
                     if (glyph != value) {
                         glyph = value;
+                        AccessibleName = value.ToString ();
                         Invalidate ();
                     }
                 }
@@ -370,6 +371,7 @@ namespace Majorsilence.Forms
             public TitleBarButton (TitleBarButtonGlyph glyph)
             {
                 this.glyph = glyph;
+                AccessibleName = glyph.ToString ();
                 Width = 46;
                 Dock = DockStyle.Right;
 

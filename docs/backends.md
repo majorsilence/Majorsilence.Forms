@@ -598,6 +598,28 @@ those builds, so they are not expected to differ -- but they have not been run. 
 (`MFB001`-`MFB003`) is still browser-only, so a blocking call in Android or iOS code is not flagged at
 build time; it fails at run time with the message above.
 
+### Screen readers (desktop)
+
+The Avalonia backend gives each window's painted controls to the platform's accessibility API through
+Avalonia's automation peers: UI Automation on Windows, NSAccessibility on macOS and AT-SPI on Linux.
+The peers are read from the same automation tree as tests and the browser mirror, so what a test can
+find, a screen reader can find. There is nothing to switch on, nothing is built until an assistive
+technology asks, and it is all managed code, so it works under Native AOT. `AccessibleName`,
+`AccessibleRole` and `IAutomationStateProvider` are how a control says more.
+
+- Names, roles, values, states and bounds; buttons and menu items can be pressed, boxes ticked, text
+  filled in and items selected. Password text is not given out.
+- **Focus.** Avalonia reports only its own focused control, so while an assistive technology is
+  attached the painted control with the focus is given an invisible stand-in that holds Avalonia's
+  focus. Keys and composed text bubble from it to the window as before.
+- **Announcements** (`RaiseAutomationNotification`, live labels) become a live-region element.
+
+**Limits.** Avalonia has no text-pattern provider, so a reader cannot walk a text box by character or
+follow its caret. Its Linux bridge (AT-SPI, as of 12.2.2) raises neither caret nor live-region events,
+so announcements are not spoken there. Checked on Linux by reading a running app over the AT-SPI bus
+and with headless Avalonia tests; **no screen reader has been listened to**, and Windows and macOS are
+untried.
+
 ### Accessibility DOM (browser)
 
 Majorsilence.Forms draws every control into one canvas, which a screen reader, the browser's

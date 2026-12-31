@@ -43,7 +43,8 @@ sees on Avalonia.** Three things consume that one model:
 |---|---|---|
 | In-process UI tests | `Majorsilence.Forms.Automation` (in the core package) | Drive a form from C#/VB without pixel math |
 | Remote automation | `Majorsilence.Forms.WebDriver` | A W3C WebDriver server any Selenium client can drive |
-| Screen readers & magnifiers | `Majorsilence.Forms.WindowsUIAutomation` | Narrator / NVDA / JAWS on Windows |
+| Screen readers & magnifiers | `Majorsilence.Forms.Avalonia` (built in) | Narrator / NVDA / JAWS, VoiceOver, Orca: see [Screen readers (desktop)](backends.md#screen-readers-desktop) |
+| Screen readers without Avalonia | `Majorsilence.Forms.WindowsUIAutomation` | Narrator / NVDA / JAWS on Windows |
 
 Every one of them sees the same thing, and that thing is **text**. `session.GetPageSource()` renders the
 live UI as XML — which is what makes locators recordable, snapshots diffable, and

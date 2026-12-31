@@ -35,6 +35,9 @@ namespace Majorsilence.Forms
     {
         private readonly WindowBase _owner;
 
+        // Screen readers are given the painted controls: see AvaloniaAccessibility.cs.
+        protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer () => new FormsWindowAutomationPeer (this, _owner, _overlay!);
+
         internal AvPointerPressedEventArgs? LastPointerPressed;
 
         // The bitmap is the "framebuffer". We create it at physical pixel size;

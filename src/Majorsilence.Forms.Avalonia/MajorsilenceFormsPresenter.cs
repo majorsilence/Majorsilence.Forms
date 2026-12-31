@@ -61,6 +61,9 @@ namespace Majorsilence.Forms
         {
         }
 
+        /// <inheritdoc/>
+        protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer () => new FormsPresenterAutomationPeer (this, _target);
+
         private protected MajorsilenceFormsPresenter (WindowBase? window)
         {
             Focusable = true;
