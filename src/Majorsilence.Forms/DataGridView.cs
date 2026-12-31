@@ -180,6 +180,9 @@ namespace Majorsilence.Forms
             edit_control = editor;
             editor.Style.Border.Width = 0;
 
+            // Square, whatever a theme gives text boxes: rounded corners would let the cell show through at them.
+            editor.Style.Border.Radius = 0;
+
             // The editor's text in the font the cell's is drawn in (#847). Upstream's editing control takes the cell
             // style's Font, which there is never unset: DefaultCellStyle.Font is the grid's Font until one is assigned.
             // Here an unset style font stays unset and painting falls back as it goes (CellFont), so the style handed

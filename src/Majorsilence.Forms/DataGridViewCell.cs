@@ -96,6 +96,9 @@ namespace Majorsilence.Forms
                 text.EditingControlFormattedValue = initialFormattedValue;
                 text.EditingControlValueChanged = false;
 
+                // As upstream's DataGridViewTextBoxCell.InitializeEditingControl: the cell draws the only frame.
+                text.BorderStyle = BorderStyle.None;
+
                 if (dataGridViewCellStyle is not null)
                     text.ApplyCellStyleToEditingControl (dataGridViewCellStyle);
 

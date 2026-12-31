@@ -32,7 +32,7 @@ namespace Majorsilence.Forms.Renderers
             control.UpdateScrollBars (laid_out.MeasuredWidth, laid_out.MeasuredHeight);
 
             e.Render.Save ();
-            e.Render.Clip (control.PaddedClientRectangle);
+            e.Render.Clip (control.TextClipRectangle);
 
             if (text.Length > 0)
                 laid_out.Paint (e.Render, GetTextOrigin (control), GetTextSelection (control));

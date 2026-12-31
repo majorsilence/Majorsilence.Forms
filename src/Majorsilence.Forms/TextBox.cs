@@ -758,10 +758,14 @@ namespace Majorsilence.Forms
             var dy = 0;
             var viewport = TextViewport;
 
-            if (caret.Top < viewport.Top)
-                dy = caret.Top - viewport.Top - 1;
-            else if (caret.Bottom > viewport.Bottom)
-                dy = caret.Bottom - viewport.Bottom + 3;
+            // One line has nowhere to scroll to, as a native single-line edit does not: in a box shorter than its line the
+            // caret never fits, and scrolling to it only pushed the text up out of view (#896).
+            if (Multiline) {
+                if (caret.Top < viewport.Top)
+                    dy = caret.Top - viewport.Top - 1;
+                else if (caret.Bottom > viewport.Bottom)
+                    dy = caret.Bottom - viewport.Bottom + 3;
+            }
 
             if (caret.Left < viewport.Left)
                 dx = caret.Left - viewport.Left - 1;
@@ -1261,12 +1265,20 @@ namespace Majorsilence.Forms
                 // An empty box has no measured text, so centre the one line it will have when typed into.
                 var measured = (int)document.GetLayout ().MeasuredHeight;
                 var slack = PaddedClientRectangle.Height - (measured > 0 ? measured : document.EmptyLineHeight);
-                return slack > 0 ? slack / 2 : 0;
+                return VerticalTextOffset (slack);
             }
         }
 
+        // Where a single line starts, given the height left over beside it (negative when the line is taller than the box).
+        // Virtual so a grid's cell editor can place its text where the cell draws it.
+        internal virtual int VerticalTextOffset (int slack) => slack > 0 ? slack / 2 : 0;
+
         // The virtual bounds of what is currently shown to the user.
-        private Rectangle TextViewport => new Rectangle (new Point (PaddedClientRectangle.Location.X + scroll_x, PaddedClientRectangle.Location.Y + scroll_y), PaddedClientRectangle.Size);
+        private Rectangle TextViewport => new Rectangle (new Point (TextClipRectangle.Location.X + scroll_x, TextClipRectangle.Location.Y + scroll_y), TextClipRectangle.Size);
+
+        // What the text and caret are clipped to, and scrolled to stay within. Virtual so a box with room beside its text can
+        // let the caret stand there instead of scrolling the text to fit it.
+        internal virtual Rectangle TextClipRectangle => PaddedClientRectangle;
 
         // Enables and recalculates scrollbars as needed.
         internal void UpdateScrollBars (float measured_width, float measured_height)

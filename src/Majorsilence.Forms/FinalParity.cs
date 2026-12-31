@@ -494,6 +494,8 @@ namespace Majorsilence.Forms
                 WordWrap = true;
 
             TextAlign = TranslateAlignment (dataGridViewCellStyle.Alignment);
+            cell_alignment = dataGridViewCellStyle.Alignment;
+            cell_padding = dataGridViewCellStyle.Padding;
         }
 
         // The style's colours on an editing control. An editing control cannot draw a translucent background, so
