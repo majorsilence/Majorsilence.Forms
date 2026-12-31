@@ -232,6 +232,111 @@ public class TreeViewClickToEditTests
         });
     }
 
+    // A MouseDown handler that selects the pressed node -- the right-click pattern, written for any button
+    // -- must not make the node look as if it had been selected before the press.
+    [Fact]
+    public void A_MouseDown_handler_that_selects_the_pressed_node_does_not_make_the_click_an_edit ()
+    {
+        Shown ((_, tree, _) => {
+            tree.SelectedNode = tree.Nodes[0];
+            tree.MouseDown += (_, e) => tree.SelectedNode = tree.GetNodeAt (e.Location);
+
+            Click (tree, OnLabel (tree, tree.Nodes[1]));
+
+            Assert.Same (tree.Nodes[1], tree.SelectedNode);
+            Assert.False (tree.IsLabelEditPending);
+        });
+    }
+
+    // With no glyph and no image the themed label rectangle starts where the check column does.
+    [Fact]
+    public void A_click_on_the_selected_nodes_check_box_toggles_it_and_does_not_edit ()
+    {
+        Shown ((_, tree, _) => {
+            tree.CheckBoxes = true;
+            tree.ShowDropdownGlyph = false;
+            tree.ShowItemImages = false;
+            PaintSurface.Render (tree).Dispose ();
+
+            var node = tree.Nodes[1];
+            tree.SelectedNode = node;
+            var box = tree.CheckBounds (node);
+
+            Click (tree, new Point (tree.DeviceToLogicalUnits (box.Left + box.Width / 2), tree.DeviceToLogicalUnits (box.Top + box.Height / 2)));
+
+            Assert.True (node.Checked);
+            Assert.False (tree.IsLabelEditPending);
+
+            // The label beside it still edits.
+            var label = RenderManager.GetRenderer<TreeViewRenderer> ()!.TextBoundsFor (tree, node);
+            Click (tree, new Point (tree.DeviceToLogicalUnits (box.Right + (label.Right - box.Right) / 2), tree.DeviceToLogicalUnits (label.Top + label.Height / 2)));
+            Assert.True (tree.IsLabelEditPending);
+        });
+    }
+
+    // Enter goes to the form's accept button in dialog processing, so no KeyDown is raised on the tree.
+    [Fact]
+    public void Enter_taken_by_the_accept_button_drops_the_pending_edit ()
+    {
+        Shown ((form, tree, other) => {
+            var accepted = 0;
+            other.Click += (_, _) => accepted++;
+            form.AcceptButton = other;
+
+            var node = tree.Nodes[1];
+            tree.SelectedNode = node;
+            Click (tree, OnLabel (tree, node));
+            Assert.True (tree.IsLabelEditPending);
+
+            form.HandleKeyDown (Keys.Enter);
+
+            Assert.Equal (1, accepted);
+            Assert.False (tree.IsLabelEditPending);
+        });
+    }
+
+    // The scroll bar is its own control: a wheel or drag over it never reaches the tree's OnMouseWheel.
+    [Fact]
+    public void Scrolling_by_the_bar_drops_the_pending_edit ()
+    {
+        Shown ((_, tree, _) => {
+            for (var i = 0; i < 60; i++)
+                tree.Nodes.Add ("row " + i);
+
+            PaintSurface.Render (tree).Dispose ();
+            Assert.True (tree.VerticalScrollBarVisible);
+
+            var node = tree.Nodes[1];
+            tree.SelectedNode = node;
+            Click (tree, OnLabel (tree, node));
+            Assert.True (tree.IsLabelEditPending);
+
+            var top = tree.TopNode;
+            tree.RaiseMouseWheel (new MouseEventArgs (MouseButtons.None, 0, tree.ClientSize.Width - 4, tree.ClientSize.Height / 2, -120));
+            Assert.NotSame (top, tree.TopNode);
+
+            Assert.False (tree.IsLabelEditPending);
+        });
+    }
+
+    // Another control's Validating can refuse to give the focus up; the press still reaches the tree.
+    [Fact]
+    public void A_press_on_a_tree_that_was_refused_the_focus_does_not_edit ()
+    {
+        Shown ((_, tree, other) => {
+            var node = tree.Nodes[1];
+            tree.SelectedNode = node;
+            other.Focus ();
+            other.Validating += (_, e) => e.Cancel = true;
+
+            Click (tree, OnLabel (tree, node));
+            Assert.False (tree.Focused);
+            Click (tree, OnLabel (tree, node));
+
+            Assert.False (tree.IsLabelEditPending);
+        });
+    }
+
     [Fact]
     public void BeforeLabelEdit_can_refuse_the_click ()
     {

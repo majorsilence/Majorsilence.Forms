@@ -499,8 +499,10 @@ namespace Majorsilence.Forms
 
             CancelPendingLabelEdit ();
 
-            // The second press of a double-click is not a new click on the label.
-            if (!LabelEdit || e.Button != MouseButtons.Left || e.Clicks > 1 || took_focus || editing_node is not null)
+            // The second press of a double-click is not a new click on the label. Focused is asked as well
+            // as took_focus: a press whose focus change another control's Validating refused never raised
+            // GotFocus here, and must not open an editor in a tree that does not have the focus.
+            if (!LabelEdit || e.Button != MouseButtons.Left || e.Clicks > 1 || took_focus || !Focused || editing_node is not null)
                 return;
 
             if (GetNodeAt (e.Location) is not { } node || !ReferenceEquals (node, selected_item))
@@ -508,6 +510,11 @@ namespace Majorsilence.Forms
 
             // The label only (TVHT_ONITEMLABEL): the glyph, the check box and the image are other targets.
             var device = new Point (LogicalToDeviceUnits (e.Location.X), LogicalToDeviceUnits (e.Location.Y));
+
+            // The themed look's label rectangle can start where the check column does, and a click on the
+            // box toggles it without moving the selection, so the box is excluded by name.
+            if (CheckBoxes && CheckBounds (node).Contains (device))
+                return;
 
             if (RenderManager.GetRenderer<Renderers.TreeViewRenderer> ()!.TextBoundsFor (this, node).Contains (device))
                 label_edit_candidate = node;
@@ -544,7 +551,7 @@ namespace Majorsilence.Forms
             var node = pending_label_edit;
             CancelPendingLabelEdit ();
 
-            if (node is null || !LabelEdit || IsDisposed || !ReferenceEquals (node.TreeView, this) || !ReferenceEquals (node, selected_item))
+            if (node is null || !LabelEdit || IsDisposed || !Focused || !ReferenceEquals (node.TreeView, this) || !ReferenceEquals (node, selected_item))
                 return;
 
             BeginLabelEdit (node);
@@ -555,6 +562,16 @@ namespace Majorsilence.Forms
         {
             CancelPendingLabelEdit ();
             base.OnLostFocus (e);
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>Any key drops a pending click-to-edit, and here rather than only in
+        /// <see cref="OnKeyDown"/>: Enter and Escape are taken by the form's accept and cancel buttons in
+        /// dialog processing, before a KeyDown is raised.</remarks>
+        protected override bool ProcessCmdKey (ref Message msg, Keys keyData)
+        {
+            CancelPendingLabelEdit ();
+            return base.ProcessCmdKey (ref msg, keyData);
         }
 
         /// <inheritdoc/>
@@ -675,9 +692,13 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         protected override void OnMouseDown (MouseEventArgs e)
         {
+            // Ahead of the MouseDown handlers: one that selects the pressed node (the usual right-click
+            // pattern, also written for the left button) would otherwise make it look already selected.
+            // The selection change it makes then drops what was armed here.
+            ArmLabelEdit (e);
+
             base.OnMouseDown (e);
 
-            ArmLabelEdit (e);
             drag_candidate = GetNodeAt (e.Location);
             drag_origin = e.Location;
             item_drag_raised = false;
@@ -1913,6 +1934,10 @@ namespace Majorsilence.Forms
         private void VerticalScrollBar_ValueChanged (object? sender, EventArgs e)
         {
             top_index = vscrollbar.Value;
+
+            // Every way of scrolling ends here -- the bar, a wheel over the bar, a touch drag -- and the
+            // wheel over the bar never passes through OnMouseWheel.
+            CancelPendingLabelEdit ();
 
             // A thumb drag, wheel notch or programmatic scroll snaps to a whole row; only a touch
             // drag (which sets the value through ScrollByDevicePixels) keeps a sub-row offset.
