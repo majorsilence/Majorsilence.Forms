@@ -202,12 +202,13 @@ For build and run details, see [Samples](docs/samples.md).
 
 Open-source projects outside this repository that use it:
 
-- [Majorsilence Reporting](https://github.com/majorsilence/Reporting) — an RDL reporting framework; its report designer and viewer run on Linux, macOS and Windows.
+- [Majorsilence Reporting](https://github.com/majorsilence/Reporting) — an RDL reporting framework; its report designer and viewer run on Linux, macOS and Windows ([website](https://reporting.majorsilence.com/)).
 - [Majorsilence.WP](https://github.com/majorsilence/wp) — a word processor in the style of WordPerfect, with Reveal Codes, that opens `.wpd`, `.docx` and `.odt` files.
 - [Recital](https://github.com/majorsilence/Recital) — an EPUB reader with text-to-speech that syncs through your own cloud storage.
 - [P2PShare](https://github.com/majorsilence/p2pshare) — a file-sharing client that searches the BitTorrent DHT, on the desktop or in a browser ([website](https://majorsilence.github.io/p2pshare/)).
 - [Alert Buddy](https://github.com/majorsilence/alert-buddy) — a family-friendly alert receiver for [ntfy](https://ntfy.sh), for desktop and Android.
-- [Majorsilence.Wayland](https://github.com/majorsilence/Majorsilence.Wayland) — a Wayland desktop for Linux and the libraries under it, including a Majorsilence.Forms backend.
+- [Majorsilence.Wayland](https://github.com/majorsilence/Majorsilence.Wayland) — a Wayland desktop for Linux and the libraries under it, including a Majorsilence.Forms backend ([website](https://majorsilence.github.io/Majorsilence.Wayland/)).
+- [Paint](https://github.com/majorsilence/paint) — a picture editor in the style of the mid-1990s Paint program, for desktop, the browser and phones ([website](https://majorsilence.github.io/paint/)).
 
 For existing WinForms apps being ported, see [Migrated Project Examples](#migrated-project-examples).
 
