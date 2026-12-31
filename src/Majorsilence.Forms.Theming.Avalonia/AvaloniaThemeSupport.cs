@@ -322,7 +322,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
                 "ButtonBorderBrushPointerOver", "ButtonBorderBrushPressed", "ToggleButtonBorderBrushPointerOver", "ToggleButtonBorderBrushPressed");
             Fill ("Button", null, true, HoverColoursOnly);
 
-            Map ("CheckBox", "CheckBox", "Text colour and backdrop through the CheckBox* resources; the box glyph follows --accent-color.");
+            Map ("CheckBox", "CheckBox", "Text colour and backdrop through the CheckBox* resources; the box glyph follows ::indicator, else --accent-color.");
             Res ("CheckBox", null, false, "background-color", AvaloniaThemeSupportLevel.Native, "The backdrop behind the box and caption, in every check state.",
                 "CheckBoxBackgroundUnchecked", "CheckBoxBackgroundChecked", "CheckBoxBackgroundIndeterminate");
             Res ("CheckBox", null, false, "color", AvaloniaThemeSupportLevel.Native, "The caption, in every check state (pointer-over included).",
@@ -332,6 +332,15 @@ namespace Majorsilence.Forms.Theming.Avalonia
                 "CheckBoxCheckBackgroundStrokeUnchecked");
             Styled ("CheckBox", null, false, font_properties, StyleNote, S.CheckBox);
             Fill ("CheckBox", null, false, "The box glyph has a fixed Fluent geometry.");
+            Add ("CheckBox", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked or indeterminate box, at rest, pointer-over and pressed.",
+                Targets.Exact ("CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",
+                    "CheckBoxCheckBackgroundFillIndeterminate", "CheckBoxCheckBackgroundFillIndeterminatePointerOver", "CheckBoxCheckBackgroundFillIndeterminatePressed"));
+            Res ("CheckBox", "indicator", false, "color", AvaloniaThemeSupportLevel.Native, "The tick and the indeterminate mark, at rest, pointer-over and pressed.",
+                "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed",
+                "CheckBoxCheckGlyphForegroundIndeterminate", "CheckBoxCheckGlyphForegroundIndeterminatePointerOver", "CheckBoxCheckGlyphForegroundIndeterminatePressed");
+            Res ("CheckBox", "indicator", false, "border-color", AvaloniaThemeSupportLevel.Native, "The outline of a clear box, at rest, pointer-over and pressed.",
+                "CheckBoxCheckBackgroundStrokeUnchecked", "CheckBoxCheckBackgroundStrokeUncheckedPointerOver", "CheckBoxCheckBackgroundStrokeUncheckedPressed");
+            Fill ("CheckBox", "indicator", false, "The box glyph has a fixed Fluent geometry.");
 
             Map ("RadioButton", "RadioButton", "Text colour, backdrop and the ring outline through the RadioButton* resources.");
             Res ("RadioButton", null, false, "background-color", AvaloniaThemeSupportLevel.Native, "The backdrop behind the ring and caption.", "RadioButtonBackground");
@@ -339,6 +348,14 @@ namespace Majorsilence.Forms.Theming.Avalonia
             Res ("RadioButton", null, false, "border-color", AvaloniaThemeSupportLevel.Approximate, "The outer ring's stroke.", "RadioButtonOuterEllipseStroke");
             Styled ("RadioButton", null, false, font_properties, StyleNote, S.RadioButton);
             Fill ("RadioButton", null, false, "The ring glyph has a fixed Fluent geometry.");
+            Add ("RadioButton", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked circle, at rest, pointer-over and pressed.",
+                Targets.Exact ("RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedFillPressed",
+                    "RadioButtonOuterEllipseCheckedStroke", "RadioButtonOuterEllipseCheckedStrokePointerOver", "RadioButtonOuterEllipseCheckedStrokePressed"));
+            Res ("RadioButton", "indicator", false, "color", AvaloniaThemeSupportLevel.Native, "The dot, at rest, pointer-over and pressed.",
+                "RadioButtonCheckGlyphFill", "RadioButtonCheckGlyphFillPointerOver", "RadioButtonCheckGlyphFillPressed");
+            Res ("RadioButton", "indicator", false, "border-color", AvaloniaThemeSupportLevel.Native, "The outline of a clear circle, at rest, pointer-over and pressed.",
+                "RadioButtonOuterEllipseStroke", "RadioButtonOuterEllipseStrokePointerOver", "RadioButtonOuterEllipseStrokePressed");
+            Fill ("RadioButton", "indicator", false, "The ring glyph has a fixed Fluent geometry.");
 
             Map ("LinkLabel", "HyperlinkButton", "The HyperlinkButton* resources; :hover is pointer-over (and pressed).");
             Res ("LinkLabel", null, false, "color", AvaloniaThemeSupportLevel.Native, "HyperlinkButtonForeground.", "HyperlinkButtonForeground");
@@ -384,11 +401,14 @@ namespace Majorsilence.Forms.Theming.Avalonia
                 "FlyoutBorderThemeBrush", "ToolTipBorderBrush");
             Res ("PopupWindow", null, false, "color", AvaloniaThemeSupportLevel.Approximate, "A tool tip's text (ToolTipForeground); a flyout presenter draws no text of its own.", "ToolTipForeground");
 
-            Map ("ProgressBar", "ProgressBar", "Style setters on the bar: Background is the track, Foreground the fill (--accent-color-2).");
+            Map ("ProgressBar", "ProgressBar", "Style setters on the bar: Background is the track, Foreground the fill (::fill, else --accent-color-2).");
             Styled ("ProgressBar", null, false, all_properties.Where (p => p != "color"), StyleNote, S.ProgressBar);
             Target ("ProgressBar", null, false, "color", AvaloniaThemeSupportLevel.Approximate,
-                "ProgressBar.Foreground is the fill; Majorsilence.Forms fills with --accent-color-2 and does not read color, so this is an Avalonia-only way to recolour the fill.",
+                "ProgressBar.Foreground is the fill; Majorsilence.Forms recolours it with ::fill, so prefer that; this is an Avalonia-only alias.",
                 new StyleTarget (S.ProgressBar, P.Foreground));
+            Target ("ProgressBar", "fill", false, "background-color", AvaloniaThemeSupportLevel.Native, "ProgressBar.Foreground is the fill.",
+                new StyleTarget (S.ProgressBar, P.Foreground));
+            Fill ("ProgressBar", "fill", false, "The Fluent fill follows the bar's own corner radius.");
 
             // ---- Lists and trees ---------------------------------------------------------------------
             Map ("ListBox", "ListBox", "The control is style setters; ::selection writes Fluent's shared list-accent resources.");

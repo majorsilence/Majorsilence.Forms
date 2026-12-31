@@ -290,6 +290,12 @@ namespace Majorsilence.Forms
             // We always reset the colors, even if we were already using the current theme.
             // This resets any modification the user made, which feels like the expected behavior.
 
+            // The flat themes are whole stylesheets: each extends Light or Dark, which comes back here for the reset.
+            if (BuiltInThemes.For (theme) is { } sheet) {
+                ApplyStyleSheet (sheet);
+                return;
+            }
+
             BeginUpdate ();
             try {
 
@@ -317,135 +323,34 @@ namespace Majorsilence.Forms
             values[nameof (ItemFontSize)] = default_item_font_size;
             values[nameof (RootFontSize)] = default_root_font_size;
 
-            // TODO: BuiltInTheme.Default should detect the OS setting. Currently it just uses Light.
-            switch (theme) {
-                case BuiltInTheme.Dark:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF282828));
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFA0A0A0));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF282828));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF686868));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFEFEBEF));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFA8A8A8));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF828282));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF505050));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDEDEDE));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (150, 150, 150);
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF096085));
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (0, 120, 212);
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
-                    break;
-                case BuiltInTheme.Classic:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF404040));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDFDFDF));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF404040));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0C0C0));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000080));
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0000FF));
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000080));
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFF0000));
-                    break;
-                case BuiltInTheme.Aero:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE8EEF4));
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF9EB6CE));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF5A7EA8));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3C556E));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDCE9F7));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFBFD8F2));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF9AC0E8));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF5A7EA8));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFDDF0FE));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB8E0FB));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3C7FB1));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (160, 160, 160);
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF1C7CC7));
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0058A8));
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
-                    break;
-                case BuiltInTheme.PointOfSale:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF002147));
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0059B3));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3385FF));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF002147));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0059B3));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF0072C6));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF3385FF));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFA000));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFF6F00));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (140, 160, 190);
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF43A047));
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC107));
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE53935));
-                    break;
-                case BuiltInTheme.HotDog:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3D18B));
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF7B3F00));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFF3D6));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3D18B));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE8B04B));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC0722A));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF7B3F00));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFDD57));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF4A2C0F));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (180, 150, 110);
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFD62828));
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFC72C));
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (124, 181, 24);
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB00020));
-                    break;
-                default:
-                    values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (240, 240, 240);
-                    values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFABABAB));
-                    values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF333333));
-                    values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFBFBFB));
-                    values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3F3F3));
-                    values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE1E1E1));
-                    values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC2C3C9));
-                    values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF686868));
-                    values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC6C6C6));
-                    values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB0B0B0));
-                    values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
-                    values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
-                    values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (170, 170, 170);
-                    values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
-                    values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (42, 138, 208);
-                    values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (0, 120, 212);
-                    values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
-                    values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
-                    break;
+            if (BuiltInThemes.Palette (theme) is { } palette) {
+                foreach (var declaration in palette.TokenDeclarations)
+                    values[declaration.Token.PropertyName] = declaration.Resolve ();
+                return;
             }
+
+            // Light stays in code while the other palettes are CSS (BuiltInThemes): it is what the static
+            // constructor applies, and the first parse would add tens of milliseconds to every application's start.
+            // TODO: BuiltInTheme.Default should detect the OS setting. Currently it just uses Light.
+            values[nameof (BackgroundColor)] = System.Drawing.Color.FromArgb (240, 240, 240);
+            values[nameof (BorderLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFABABAB));
+            values[nameof (BorderMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+            values[nameof (BorderHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF333333));
+            values[nameof (ControlLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFBFBFB));
+            values[nameof (ControlMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFF3F3F3));
+            values[nameof (ControlMidHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFE1E1E1));
+            values[nameof (ControlHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC2C3C9));
+            values[nameof (ControlVeryHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF686868));
+            values[nameof (ControlHighlightLowColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFC6C6C6));
+            values[nameof (ControlHighlightMidColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFB0B0B0));
+            values[nameof (ControlHighlightHighColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF808080));
+            values[nameof (ForegroundColor)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFF000000));
+            values[nameof (ForegroundDisabledColor)] = System.Drawing.Color.FromArgb (170, 170, 170);
+            values[nameof (ForegroundColorOnAccent)] = System.Drawing.Color.FromArgb (unchecked ((int) 0xFFFFFFFF));
+            values[nameof (AccentColor)] = System.Drawing.Color.FromArgb (42, 138, 208);
+            values[nameof (AccentColor2)] = System.Drawing.Color.FromArgb (0, 120, 212);
+            values[nameof (TextSelectionBackgroundColor)] = System.Drawing.Color.FromArgb (153, 201, 239);
+            values[nameof (WarningHighlightColor)] = System.Drawing.Color.FromArgb (232, 17, 35);
         }
 
         private static void InvokeThemeChanged ()

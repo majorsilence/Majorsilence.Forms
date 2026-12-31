@@ -98,6 +98,16 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
         });
 
         [Fact]
+        public Task Apply_IndicatorFill_IsTheDeclaredColourWhenPressedToo () => Headless.Run (() => {
+            AvaloniaCssTheme.Apply (ThemeStyleSheet.Parse ("CheckBox::indicator, RadioButton::indicator { background-color: #4080c0; }"));
+
+            foreach (var key in new[] { "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillIndeterminate", "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke" }) {
+                Assert.Equal (Color.Parse ("#4080c0"), BrushColor (Resource (key)));
+                Assert.Equal (Color.Parse ("#4080c0"), BrushColor (Resource (key + "Pressed")));
+            }
+        });
+
+        [Fact]
         public Task Apply_PublishesTokensAndVariablesUnderPascalCaseKeys () => Headless.Run (() => {
             AvaloniaCssTheme.Apply (Sheet);
 

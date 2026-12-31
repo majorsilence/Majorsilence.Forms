@@ -138,6 +138,13 @@ namespace Majorsilence.Forms
         public new static readonly ControlStyle DefaultStyle = new ControlStyle (Control.DefaultStyle);
 
         /// <summary>
+        /// The default style of the circle: its fill when checked, the dot (foreground), and the outline
+        /// colour of a clear one. Empty unless a theme sets it, and the circle is then drawn as it always
+        /// was; any value here draws a filled circle with a dot instead. CSS: <c>RadioButton::indicator</c>.
+        /// </summary>
+        public static readonly ControlStyle DefaultIndicatorStyle = new ControlStyle (null, _ => { });
+
+        /// <summary>
         /// Gets or sets the image displayed on the <see cref='RadioButton'/>.
         /// </summary>
 #pragma warning disable CA1416

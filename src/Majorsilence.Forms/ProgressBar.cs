@@ -29,6 +29,14 @@ namespace Majorsilence.Forms
         public new static ControlStyle DefaultStyle = new ControlStyle (Control.DefaultStyle,
             (style) => style.Border.Width = 1);
 
+        /// <summary>
+        /// The default style of the filled part of the bar: its colour, and its corner radius. Empty unless a
+        /// theme sets it. A radius, 0 included, draws the fill as one solid bar rather than the row of blocks
+        /// <see cref="ProgressBarStyle.Blocks"/> has by default. A bar's own ForeColor still wins over the
+        /// colour. CSS: <c>ProgressBar::fill</c>.
+        /// </summary>
+        public static readonly ControlStyle DefaultFillStyle = new ControlStyle (null, _ => { });
+
         // The public Style is WinForms' ProgressBarStyle, so the ControlStyle chain is reached through
         // the hook rather than an override (#100).
         internal override ControlStyle TypeDefaultStyle => DefaultStyle;

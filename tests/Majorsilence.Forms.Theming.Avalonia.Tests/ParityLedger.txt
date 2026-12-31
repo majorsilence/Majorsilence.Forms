@@ -1,5 +1,5 @@
 # Avalonia theming parity ledger. Rewrite with MAJORSILENCE_WRITE_THEMING_PARITY_LEDGER=1.
-# native=502 approximate=374 unsupported=1098
+# native=509 approximate=374 unsupported=1100
 Button animation-delay = Approximate
 Button animation-direction = Approximate
 Button animation-duration = Approximate
@@ -287,6 +287,10 @@ CheckBox transition-delay = Unsupported
 CheckBox transition-duration = Unsupported
 CheckBox transition-property = Unsupported
 CheckBox transition-timing-function = Unsupported
+CheckBox::indicator background-color = Native
+CheckBox::indicator border-color = Native
+CheckBox::indicator border-radius = Unsupported
+CheckBox::indicator color = Native
 ComboBox animation-delay = Approximate
 ComboBox animation-direction = Approximate
 ComboBox animation-duration = Approximate
@@ -1174,6 +1178,8 @@ ProgressBar transition-delay = Unsupported
 ProgressBar transition-duration = Unsupported
 ProgressBar transition-property = Unsupported
 ProgressBar transition-timing-function = Unsupported
+ProgressBar::fill background-color = Native
+ProgressBar::fill border-radius = Unsupported
 RadioButton animation-delay = Unsupported
 RadioButton animation-direction = Unsupported
 RadioButton animation-duration = Unsupported
@@ -1215,6 +1221,9 @@ RadioButton transition-delay = Unsupported
 RadioButton transition-duration = Unsupported
 RadioButton transition-property = Unsupported
 RadioButton transition-timing-function = Unsupported
+RadioButton::indicator background-color = Native
+RadioButton::indicator border-color = Native
+RadioButton::indicator color = Native
 ScrollBar animation-delay = Unsupported
 ScrollBar animation-direction = Unsupported
 ScrollBar animation-duration = Unsupported

@@ -60,6 +60,12 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawCheckBox (PaintEventArgs e, Rectangle rectangle, CheckState state, bool disabled = false)
         {
+            // Before the upstream look, which a theme's rule overrides as a ScrollBar::thumb rule does.
+            if (IndicatorColors.From (CheckBox.DefaultIndicatorStyle, disabled) is { } themed) {
+                DrawFilledCheckBox (e, rectangle, state, themed, CheckBox.DefaultIndicatorStyle.Border.GetRadius ());
+                return;
+            }
+
             if (UsesUpstreamGlyphs) {
                 DrawUpstreamCheckBox (e, rectangle, state, disabled);
                 return;
@@ -98,25 +104,33 @@ namespace Majorsilence.Forms
         /// Draws a close glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawCloseGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
-            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, color);
+            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, color);
         }
 
         /// <summary>
         /// Draws a maximize glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawMaximizeGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
+            e.Render.DrawRectangle (rectangle, color);
         }
 
         /// <summary>
         /// Draws a restore glyph, as seen on FormTitleBar when the window is maximized.
         /// </summary>
         public static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawRestoreGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawRestoreGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            var color = Theme.ForegroundColorOnAccent;
             var offset = e.LogicalToDeviceUnits (2);
 
             var back = new Rectangle (
@@ -150,8 +164,11 @@ namespace Majorsilence.Forms
         /// Draws a minimize glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
+            => DrawMinimizeGlyph (e, rectangle, Theme.ForegroundColorOnAccent);
+
+        internal static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle, Color color)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, color);
         }
 
         /// <summary>
@@ -159,6 +176,11 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawRadioButton (PaintEventArgs e, Point origin, CheckState state, bool disabled = false)
         {
+            if (IndicatorColors.From (RadioButton.DefaultIndicatorStyle, disabled) is { } themed) {
+                DrawFilledRadioButton (e, origin, state, themed);
+                return;
+            }
+
             if (UsesUpstreamGlyphs) {
                 DrawUpstreamRadioButton (e, origin, state, disabled);
                 return;
@@ -195,33 +217,66 @@ namespace Majorsilence.Forms
 
         internal static bool UsesUpstreamGlyphs => SystemFonts.HasDefaultFontOverride;
 
+        // Whether the theme has a CheckBox::indicator rule, for a caller that otherwise draws a box of its own.
+        internal static bool HasThemedCheckBox => IndicatorColors.From (CheckBox.DefaultIndicatorStyle, disabled: false) is not null;
+
+        // The colours of a glyph drawn as a filled shape: the fill and mark of a set one, the face and outline
+        // of a clear one.
+        private readonly record struct IndicatorColors (Color Fill, Color Mark, Color ClearFill, Color Outline)
+        {
+            public static IndicatorColors Upstream (bool disabled) => new (
+                disabled ? UpstreamDisabled : UpstreamAccent, Color.FromArgb (255, 255, 255),
+                disabled ? UpstreamDisabledClearFill : UpstreamClearFill, disabled ? UpstreamDisabled : UpstreamOutline);
+
+            // What a theme's ::indicator rule asks for, or null when it has none. Any value counts, so that no
+            // declaration the grammar accepts is ignored.
+            public static IndicatorColors? From (ControlStyle style, bool disabled)
+            {
+                var fill = style.BackgroundPaintColor;
+                var mark = style.ForegroundPaintColor;
+                var outline = style.Border.Color;
+
+                if (fill is null && mark is null && outline is null && style.Border.Radius is null)
+                    return null;
+
+                // A disabled mark takes the face colour: the on-accent colour is chosen against the accent, and
+                // is dark in a dark theme, where the disabled fill is a mid grey.
+                return disabled
+                    ? new (Theme.ForegroundDisabledColor, Theme.ControlLowColor, Theme.ControlMidColor, Theme.ForegroundDisabledColor)
+                    : new (fill ?? Theme.AccentColor, mark ?? Theme.ForegroundColorOnAccent, Theme.ControlLowColor,
+                        outline is null ? Theme.BorderLowColor : style.Border.GetColor ());
+            }
+        }
+
         private static void DrawUpstreamCheckBox (PaintEventArgs e, Rectangle rectangle, CheckState state, bool disabled)
+            => DrawFilledCheckBox (e, rectangle, state, IndicatorColors.Upstream (disabled), 3);
+
+        private static void DrawFilledCheckBox (PaintEventArgs e, Rectangle rectangle, CheckState state, in IndicatorColors colors, int cornerRadius)
         {
             var scale = (float) e.Scaling;
             var box = (Left: (float) rectangle.X, Top: (float) rectangle.Y, Right: (float) rectangle.Right, Bottom: (float) rectangle.Bottom);
-            var radius = 3f * scale;
+            var radius = cornerRadius * scale;
             var canvas = e.Render;
 
             if (state == CheckState.Unchecked) {
-                canvas.FillRoundRectangle (disabled ? UpstreamDisabledClearFill : UpstreamClearFill, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
+                canvas.FillRoundRectangle (colors.ClearFill, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
 
                 // The outline inside the box, on pixel centres, so a 1px line stays crisp.
                 var half = 0.5f * scale;
-                canvas.StrokeRoundRectangle (disabled ? UpstreamDisabled : UpstreamOutline, new RenderStroke (scale),
-                    box.Left + half, box.Top + half, box.Right - half, box.Bottom - half, radius - half, radius - half, antialias: true);
+                canvas.StrokeRoundRectangle (colors.Outline, new RenderStroke (scale),
+                    box.Left + half, box.Top + half, box.Right - half, box.Bottom - half, Math.Max (0, radius - half), Math.Max (0, radius - half), antialias: true);
                 return;
             }
 
-            canvas.FillRoundRectangle (disabled ? UpstreamDisabled : UpstreamAccent, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
+            canvas.FillRoundRectangle (colors.Fill, box.Left, box.Top, box.Right, box.Bottom, radius, radius, antialias: true);
 
-            var white = Color.FromArgb (255, 255, 255);
             var stroke = new RenderStroke (1.2f * scale, RenderStrokeCap.Round, RenderStrokeJoin.Round);
 
             float X (float logical) => box.Left + logical * scale;
             float Y (float logical) => box.Top + logical * scale;
 
             if (state == CheckState.Indeterminate) {
-                canvas.StrokeLine (white, stroke, X (3.5f), Y (6.5f), X (9.5f), Y (6.5f), antialias: true);
+                canvas.StrokeLine (colors.Mark, stroke, X (3.5f), Y (6.5f), X (9.5f), Y (6.5f), antialias: true);
                 return;
             }
 
@@ -229,10 +284,13 @@ namespace Majorsilence.Forms
             tick.MoveTo (X (3.5f), Y (6.5f));
             tick.LineTo (X (5.5f), Y (8.5f));
             tick.LineTo (X (9.5f), Y (4.5f));
-            canvas.StrokePath (white, stroke, tick, antialias: true);
+            canvas.StrokePath (colors.Mark, stroke, tick, antialias: true);
         }
 
         private static void DrawUpstreamRadioButton (PaintEventArgs e, Point origin, CheckState state, bool disabled)
+            => DrawFilledRadioButton (e, origin, state, IndicatorColors.Upstream (disabled));
+
+        private static void DrawFilledRadioButton (PaintEventArgs e, Point origin, CheckState state, in IndicatorColors colors)
         {
             // origin is the centre pixel of the 13px glyph box; the circle is centred on that pixel's
             // middle so its 13px span is symmetric.
@@ -244,13 +302,13 @@ namespace Majorsilence.Forms
             var canvas = e.Render;
 
             if (state == CheckState.Checked) {
-                canvas.FillCircle (disabled ? UpstreamDisabled : UpstreamAccent, cx, cy, radius, antialias: true);
-                canvas.FillCircle (Color.FromArgb (255, 255, 255), cx, cy, 2.75f * scale, antialias: true);
+                canvas.FillCircle (colors.Fill, cx, cy, radius, antialias: true);
+                canvas.FillCircle (colors.Mark, cx, cy, 2.75f * scale, antialias: true);
                 return;
             }
 
-            canvas.FillCircle (disabled ? UpstreamDisabledClearFill : UpstreamClearFill, cx, cy, radius, antialias: true);
-            canvas.StrokeCircle (disabled ? UpstreamDisabled : UpstreamOutline, new RenderStroke (scale), cx, cy, radius - 0.5f * scale, antialias: true);
+            canvas.FillCircle (colors.ClearFill, cx, cy, radius, antialias: true);
+            canvas.StrokeCircle (colors.Outline, new RenderStroke (scale), cx, cy, radius - 0.5f * scale, antialias: true);
         }
 
         // --- WinForms compatibility overloads taking Majorsilence.Forms.Drawing.Graphics ---

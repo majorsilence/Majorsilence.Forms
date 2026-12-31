@@ -401,6 +401,12 @@ namespace Majorsilence.Forms
                 if (IsHovering && Enabled)
                     e.Render.Clear ((glyph == TitleBarButtonGlyph.Close ? Theme.WarningHighlightColor : Theme.AccentColor));
 
+                // The bar's own text colour, which a FormTitleBar { color } rule sets; a hovered button is
+                // filled with the accent (or the warning colour) instead.
+                var color = IsHovering && Enabled
+                    ? Theme.ForegroundColorOnAccent
+                    : (Parent as FormTitleBar)?.Style.TryGetForegroundColor () ?? Theme.ForegroundColorOnAccent;
+
                 // A disabled caption button (MaximizeBox = false beside a live MinimizeBox, as upstream
                 // draws it) keeps its slot but greys its glyph.
                 var dim = !Enabled;
@@ -414,20 +420,20 @@ namespace Majorsilence.Forms
 
                 switch (glyph) {
                     case TitleBarButtonGlyph.Close:
-                        ControlPaint.DrawCloseGlyph (e, glyph_bounds);
+                        ControlPaint.DrawCloseGlyph (e, glyph_bounds, color);
                         break;
                     case TitleBarButtonGlyph.Minimize:
-                        ControlPaint.DrawMinimizeGlyph (e, glyph_bounds);
+                        ControlPaint.DrawMinimizeGlyph (e, glyph_bounds, color);
                         break;
                     case TitleBarButtonGlyph.Maximize:
-                        ControlPaint.DrawMaximizeGlyph (e, glyph_bounds);
+                        ControlPaint.DrawMaximizeGlyph (e, glyph_bounds, color);
                         break;
                     case TitleBarButtonGlyph.Restore:
-                        ControlPaint.DrawRestoreGlyph (e, glyph_bounds);
+                        ControlPaint.DrawRestoreGlyph (e, glyph_bounds, color);
                         break;
                     case TitleBarButtonGlyph.Help:
                         e.Render.DrawText ("?", Theme.UIFont, e.LogicalToDeviceUnits (Theme.FontSize + 2), DeviceClientRectangle,
-                            Theme.ForegroundColorOnAccent, ContentAlignment.MiddleCenter);
+                            color, ContentAlignment.MiddleCenter);
                         break;
                 }
 

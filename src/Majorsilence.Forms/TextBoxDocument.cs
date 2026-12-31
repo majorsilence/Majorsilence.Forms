@@ -55,7 +55,7 @@ namespace Majorsilence.Forms
 
         // The margin centre- and right-aligned text keeps from the right edge, in logical pixels: what the
         // left edge's padding and the glyph's side bearing leave left-aligned text.
-        private const int RightMargin = 2;
+        internal const int RightMargin = 2;
 
         internal TextBoxDocument (TextBox textbox)
         {

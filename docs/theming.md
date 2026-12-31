@@ -81,7 +81,14 @@ DataGridView::selection { background-color: var(--accent-color); color: var(--fo
 TabStrip::selected      { border-bottom-color: #f2a93b; border-bottom-width: 2px; }
 Menu::item:hover        { background-color: #34343a; }
 ScrollBar::thumb        { background-color: #55555c; border-radius: 4px; }
+CheckBox::indicator     { background-color: var(--accent-color); border-radius: 3px; }
+ProgressBar::fill       { background-color: var(--accent-color); border-radius: 4px; }
 ```
+
+Three parts change a shape as well as its colours, so nothing changes until a theme uses them.
+`CheckBox::indicator` and `RadioButton::indicator` replace the square mark and the ring with a filled box and
+tick or a filled circle and dot, and a `border-radius` on `ProgressBar::fill` replaces the blocks with one solid
+bar.
 
 Errors are reported with a line, a column, and what to write instead:
 
@@ -92,12 +99,16 @@ error (20:1): 'TextBox:hover' is not supported: TextBox does not change appearan
 
 ## Built-in themes
 
-Six themes ship in the library and need no CSS file. An application that sets nothing gets `Light`.
+Eight themes ship in the library and need no CSS file. An application that sets nothing gets `Light`; the
+rest are opt-in. For a new look choose `SoftLight` or `SoftDark`, and for the look of an older Windows
+application choose `Classic`.
 
 | `BuiltInTheme` | Look |
 |---|---|
 | `Light` | Light grey surfaces, black text, blue accent. The default. |
 | `Dark` | Dark grey surfaces, light text, blue accent. |
+| `SoftLight` | Light surfaces, rounded buttons, inputs and check boxes, solid progress bars, blue accent. |
+| `SoftDark` | The dark counterpart of `SoftLight`, with the same shapes and spacing. |
 | `Classic` | Silver and navy, after Windows 95/98/2000. |
 | `Aero` | Pale blue, after Windows 7. |
 | `PointOfSale` | High-contrast navy and amber, for touchscreen terminals. |
@@ -108,7 +119,9 @@ Theme.SetBuiltInTheme (BuiltInTheme.Dark);              // at startup, or any ti
 Theme.AccentColor = System.Drawing.Color.Orange;        // then adjust single tokens
 ```
 
-`SetBuiltInTheme` resets every token and clears any CSS control rules, so make adjustments after it. To
+`SetBuiltInTheme` resets every token and clears any CSS control rules, so make adjustments after it.
+`SoftLight` and `SoftDark` are stylesheets themselves: they set control rules as well as tokens, and are
+listed in `Theme.CurrentStyleSheets`. To
 build a stylesheet on one of these themes, name it in [`extends`](#1-theme-header-optional); to theme one
 window or control, use a [scope](#scoped-themes).
 
@@ -117,7 +130,7 @@ follow it, choose the theme yourself, once the platform backend is configured:
 
 ```csharp
 void FollowSystem () => Theme.SetBuiltInTheme (
-    SystemInformation.PrefersDarkColorScheme ? BuiltInTheme.Dark : BuiltInTheme.Light);
+    SystemInformation.PrefersDarkColorScheme ? BuiltInTheme.SoftDark : BuiltInTheme.SoftLight);
 
 FollowSystem ();
 SystemInformation.PrefersDarkColorSchemeChanged += (s, e) => FollowSystem ();
@@ -141,7 +154,7 @@ part of a control). Whitespace and `/* comments */` are free.
 - The name is required to **register** a theme (`Theme.RegisterThemeCss`); `Theme.LoadFromCss` and the
   Theme Studio accept a sheet without one.
 - `extends` names the theme to start from: a built-in (`Light`, `Dark`, `Classic`, `Aero`,
-  `PointOfSale`, `HotDog`) or any registered theme (CSS or XML). Applying the theme applies the base
+  `PointOfSale`, `HotDog`, `SoftLight`, `SoftDark`) or any registered theme (CSS or XML). Applying the theme applies the base
   first, then this sheet. Without `extends`, the sheet layers onto whatever theme is current.
 - Names may be quoted or bare identifiers. Only one `@theme` per file, and it is the only at-rule.
 
@@ -628,7 +641,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | Selector | `:hover` | `:active` | `:disabled` | `:focus` | `:focus-visible` | Also styles | Notes |
 |---|---|---|---|---|---|---|---|
 | `Button` | yes | yes | yes | yes | yes | `RadButton`, `RadDropDownButton` | Push buttons. Hovering applies the :hover rule on top of the normal one. Supports :active, :disabled, :focus and :focus-visible. |
-| `CheckBox` | no | no | no | no | no | `RadCheckBox`, `RadToggleSwitch` | Check boxes: the text and the box glyph's surround. |
+| `CheckBox` | no | no | no | no | no | `RadCheckBox`, `RadToggleSwitch` | Check boxes: the text and the box glyph's surround. The box itself is the ::indicator part. |
 | `ComboBox` | no | no | no | no | no | `CompatComboBox`, `DataGridViewComboBoxEditingControl`, `RadCheckedDropDownList`, `RadDropDownList` | Drop-down selectors (the closed box; the open list is a ListBox). |
 | `DataGridView` | no | no | no | no | no | `RadGridView` | Data grids: the control background and border. Cells follow the tokens (--control-low-color, --border-low-color); headers, selection and alternating rows are parts. |
 | `DateTimePicker` | no | no | no | no | no | `RadDateTimePicker` | Date pickers: background-color is behind the date text; the drop button and the check box follow the tokens. |
@@ -650,9 +663,9 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `PictureBox` | no | no | no | no | no |  | Image boxes. |
 | `PopupWindow` | no | no | no | no | no |  | Floating popup windows -- a combo box's list, a tool tip, a menu host: background-color is the popup behind its content. |
 | `PrintPreviewControl` | no | no | no | no | no |  | Print previews: background-color is the surround the pages sit on; the pages themselves are paper and stay white. |
-| `ProgressBar` | no | no | no | no | no | `RadWaitingBar` | Progress bars: background-color is the track and border its frame; the fill is --accent-color-2. |
+| `ProgressBar` | no | no | no | no | no | `RadWaitingBar` | Progress bars: background-color is the track and border its frame; the fill is the ::fill part. |
 | `PropertyGrid` | no | no | no | no | no | `RadPropertyGrid` | Property editors. |
-| `RadioButton` | no | no | no | no | no | `RadRadioButton` | Radio buttons. |
+| `RadioButton` | no | no | no | no | no | `RadRadioButton` | Radio buttons. The circle is the ::indicator part. |
 | `Ribbon` | no | no | no | no | no |  | The ribbon: background-color is the band its tabs and commands sit on, border-bottom its seam with the window below. Commands are the ::item part (with :hover) and a latched one the ::checked part; ::group is a group's caption and divider, ::application-button the File button. |
 | `ScrollBar` | no | no | no | no | no | `HScrollBar`, `HorizontalScrollBar`, `VScrollBar`, `VerticalScrollBar` | Scroll bars: background-color is the track; the grip and the arrow buttons are the ::thumb and ::arrow parts. |
 | `SplitContainer` | no | no | no | no | no |  | Split containers (the splitter bar between the two panels). |
@@ -774,6 +787,7 @@ A rule for the selector these follow styles their background and border; the con
 
 | Part | `:hover` | Accepts | What it is |
 |---|---|---|---|
+| `CheckBox::indicator` | no | `background-color`, `color`, `border-color`, `border-radius` | The box, here and wherever a check box is drawn (checked lists, grids, trees, menus): background-color is its fill when checked (default --accent-color), color the tick (default --foreground-color-on-accent), border-color the outline when clear (default --border-low-color). Any of these replaces the default square mark with a filled box and a tick. |
 | `DataGridView::header` | no | `background-color`, `color`, `border-color`, `border-bottom-color`, `font-family`, `font-size`, `font-weight`, `font-style` | Column headers: background, text colour, font; border-color is the separator between headers, border-bottom-color the line under the header row. |
 | `DataGridView::row-header` | no | `background-color`, `color`, `border-color` | Row headers: background, the current-row indicator (color) and the separator (border-color). |
 | `DataGridView::selection` | no | `background-color`, `color`, `border-color`, `border-width` | The selected row's background and text colour, and the outline of the selected cell in cell-select mode (border-color, border-width). |
@@ -782,6 +796,8 @@ A rule for the selector these follow styles their background and border; the con
 | `ListView::selection` | no | `background-color`, `color` | The selected item's background and, when set, its text colour. |
 | `Menu::item` | yes | `background-color`, `color` | A menu bar item: text colour and optional background; :hover is the hovered or open item. |
 | `MenuDropDown::item` | yes | `background-color`, `color` | A drop-down item: background and text colour; :hover is the hovered or open item. |
+| `ProgressBar::fill` | no | `background-color`, `border-radius` | The filled part: background-color is its colour (default --accent-color-2; the bar's own ForeColor wins). Setting border-radius, even to 0, draws it as one solid bar instead of blocks. |
+| `RadioButton::indicator` | no | `background-color`, `color`, `border-color` | The circle: background-color is its fill when checked (default --accent-color), color the dot (default --foreground-color-on-accent), border-color the outline when clear (default --border-low-color). Any of these replaces the default ring and dot with a filled circle. |
 | `Ribbon::item` | yes | `background-color`, `color` | A command, large or small: text colour and optional background; :hover is the command under the pointer (default --control-highlight-low-color). |
 | `Ribbon::checked` | no | `background-color`, `color`, `border-color`, `border-width` | A checked (latched) command, and one whose drop-down is open: fill (default --control-highlight-mid-color), text colour, and the outline a checked command gets (border-color, border-width; default --accent-color, 1px). |
 | `Ribbon::group` | no | `color`, `border-right-color`, `border-right-width` | A group of commands: color is the caption under it (default: the text colour toned down), border-right-color and border-right-width the divider after it (default --border-low-color, 1px). |

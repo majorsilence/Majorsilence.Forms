@@ -305,6 +305,61 @@ namespace Majorsilence.Forms
     /// <summary>The text box a <see cref="DataGridView"/> hosts while a text cell is edited.</summary>
     public partial class DataGridViewTextBoxEditingControl : TextBox
     {
+        // The cell is the field; this is only its text (#896). As a text box of its own it painted the Windows 11 field
+        // and took its font's height, computed before the cell's font was applied, so it neither covered the cell nor
+        // had room to centre its text.
+        internal override bool IsEmbeddedEdit => true;
+
+        // Focused the whole time it exists, so a TextBox:focus rule would only outline the cell. See LabelEditBox.
+        internal override bool UsesFocusStyle => false;
+
+        // The alignment the cell draws its text with, whose vertical half a text box has no property for.
+        private DataGridViewContentAlignment cell_alignment = DataGridViewContentAlignment.NotSet;
+
+        private Padding cell_padding;
+
+        // Where the cell draws its line; unset is the middle, as the renderer has it.
+        internal override int VerticalTextOffset (int slack) => cell_alignment switch {
+            DataGridViewContentAlignment.TopLeft or DataGridViewContentAlignment.TopCenter or DataGridViewContentAlignment.TopRight => 0,
+            DataGridViewContentAlignment.BottomLeft or DataGridViewContentAlignment.BottomCenter or DataGridViewContentAlignment.BottomRight => Math.Max (0, slack),
+            _ => base.VerticalTextOffset (slack),
+        };
+
+        /// <inheritdoc/>
+        /// <remarks>The area the cell draws its text in, so the text does not move as an edit begins or ends.</remarks>
+        public override Rectangle PaddedClientRectangle {
+            get {
+                // The grid places the editor one logical pixel inside the cell. The renderer's insets are device pixels
+                // (DataGridViewRenderer.RenderCell). The editor covers the whole cell, over the text the cell still draws
+                // under it, so the cell's padding insets the editor's text rather than the editor.
+                var client = DeviceClientRectangle;
+                var edge = LogicalToDeviceUnits (1);
+                var inset = Renderers.DataGridViewRenderer.CellTextInset;
+
+                // A padding a handler gave the editor itself still counts, on top of the cell's.
+                var own = LogicalToDeviceUnits (Padding - DefaultPadding);
+
+                return new Rectangle (
+                    client.X - edge + inset + cell_padding.Left + own.Left,
+                    client.Y - edge + cell_padding.Top + own.Top,
+                    Math.Max (0, client.Width + 2 * edge - 2 * inset - cell_padding.Horizontal - own.Horizontal),
+                    Math.Max (0, client.Height + 2 * edge - cell_padding.Vertical - own.Vertical));
+            }
+        }
+
+        // A text box keeps a margin at the right of a centred or right-aligned line, clear of its border. The cell has none, and the
+        // caret has the cell's inset to stand in (TextClipRectangle), so the margin is given back.
+        internal override int WrapWidth => base.WrapWidth + (Multiline ? 0 : LogicalToDeviceUnits (TextBoxDocument.RightMargin));
+
+        // The text's area and the cell's inset after it, so the caret at the end of right-aligned text is neither clipped
+        // nor scrolled to.
+        internal override Rectangle TextClipRectangle {
+            get {
+                var text = PaddedClientRectangle;
+                return Rectangle.FromLTRB (text.Left, text.Top, Math.Max (text.Right, DeviceClientRectangle.Right), text.Bottom);
+            }
+        }
+
         /// <summary>Gets or sets the grid this control is editing in.</summary>
         public DataGridView? EditingControlDataGridView { get; set; }
 

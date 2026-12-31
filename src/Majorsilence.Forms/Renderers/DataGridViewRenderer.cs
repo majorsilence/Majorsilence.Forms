@@ -7,6 +7,9 @@ namespace Majorsilence.Forms.Renderers
     /// </summary>
     public class DataGridViewRenderer : Renderer<DataGridView>
     {
+        // How far a cell's text is inset from its left and right edges, in device pixels. The editing control matches it.
+        internal const int CellTextInset = 4;
+
         // Stands in for a trailing space so the layout counts it (see RenderCell).
         private const char NoBreakSpace = '\u00A0';
 
@@ -744,7 +747,7 @@ namespace Majorsilence.Forms.Renderers
                 return;
 
             var text_bounds = bounds;
-            text_bounds.Inflate (-4, 0);
+            text_bounds.Inflate (-CellTextInset, 0);
             // Reserve room on the left for any glyph a subclass draws (e.g. a master-detail expander).
             var left_inset = CellLeftInset (control, column);
             if (left_inset > 0) {
@@ -1051,8 +1054,8 @@ namespace Majorsilence.Forms.Renderers
         private static void RenderCheckBoxCell (PaintEventArgs e, Rectangle bounds, CheckState state, bool flat = false)
         {
             // Under the upstream look a cell shows the check box glyph a CheckBox does, as upstream's cell
-            // draws the system check box.
-            if (!flat && ControlPaint.UsesUpstreamGlyphs) {
+            // draws the system check box. Likewise when the theme says how check boxes look.
+            if (!flat && (ControlPaint.UsesUpstreamGlyphs || ControlPaint.HasThemedCheckBox)) {
                 var glyph = e.LogicalToDeviceUnits (13);
                 ControlPaint.DrawCheckBox (e, new Rectangle (bounds.Left + (bounds.Width - glyph) / 2, bounds.Top + (bounds.Height - glyph) / 2, glyph, glyph), state);
                 return;

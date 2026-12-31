@@ -10,13 +10,15 @@ namespace ControlGallery.Panels
 
         public RadioButtonPanel ()
         {
+            AutoScroll = true;   // the theme list is taller than a short window
+
             Controls.Add (new RadioButton { Text = "Option 1", Left = 10, Top = 10, Width = 150 });
             Controls.Add (new RadioButton { Text = "Option 2", Left = 10, Top = 45, Width = 150 });
             Controls.Add (new RadioButton { Text = "Disabled", Left = 10, Top = 80, Width = 150, Enabled = false, Checked = true });
             Controls.Add (new RadioButton { Text = "AutoCheck Off", Left = 10, Top = 115, Width = 150, AutoCheck = false });
             Controls.Add (new RadioButton { Text = "Text that is too long to fit", Left = 10, Top = 150, Width = 150, AutoEllipsis = true });
 
-            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 240 });
+            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 310 });
             panel.Style.Border.Width = 1;
 
             var light = panel.Controls.Add (new RadioButton { Text = "Light", Left = 10, Top = 10, Checked = true });
@@ -25,6 +27,8 @@ namespace ControlGallery.Panels
             var aero = panel.Controls.Add (new RadioButton { Text = "Aero", Left = 10, Top = 115 });
             var pos = panel.Controls.Add (new RadioButton { Text = "Point of Sale", Left = 10, Top = 150 });
             var hotdog = panel.Controls.Add (new RadioButton { Text = "Hot Dog", Left = 10, Top = 185 });
+            var soft_light = panel.Controls.Add (new RadioButton { Text = "Soft Light", Left = 10, Top = 220 });
+            var soft_dark = panel.Controls.Add (new RadioButton { Text = "Soft Dark", Left = 10, Top = 255 });
 
             light.CheckedChanged += (s, e) => {
                 if (light.Checked)
@@ -54,6 +58,16 @@ namespace ControlGallery.Panels
             hotdog.CheckedChanged += (s, e) => {
                 if (hotdog.Checked)
                     Theme.SetBuiltInTheme (BuiltInTheme.HotDog);
+            };
+
+            soft_light.CheckedChanged += (s, e) => {
+                if (soft_light.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.SoftLight);
+            };
+
+            soft_dark.CheckedChanged += (s, e) => {
+                if (soft_dark.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
             };
 
             AddConfigurableRadioButton ();

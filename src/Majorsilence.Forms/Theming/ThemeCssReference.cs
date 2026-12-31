@@ -357,7 +357,10 @@ namespace Majorsilence.Forms
             new ThemeCssSelector ("Button", "Push buttons. Hovering applies the :hover rule on top of the normal one. Supports :active, :disabled, :focus and :focus-visible.",
                 () => Button.DefaultStyle, () => Button.DefaultStyleHover, () => Button.DefaultStyleActive, () => Button.DefaultStyleDisabled, () => Button.DefaultStyleFocus,
                 () => Button.DefaultStyleFocusVisible),
-            new ThemeCssSelector ("CheckBox", "Check boxes: the text and the box glyph's surround.", () => CheckBox.DefaultStyle),
+            new ThemeCssSelector ("CheckBox", "Check boxes: the text and the box glyph's surround. The box itself is the ::indicator part.", () => CheckBox.DefaultStyle)
+                .WithParts (
+                    new ThemeCssPart ("indicator", "The box, here and wherever a check box is drawn (checked lists, grids, trees, menus): background-color is its fill when checked (default --accent-color), color the tick (default --foreground-color-on-accent), border-color the outline when clear (default --border-low-color). Any of these replaces the default square mark with a filled box and a tick.",
+                        () => CheckBox.DefaultIndicatorStyle, null, "background-color", "color", "border-color", "border-radius")),
             new ThemeCssSelector ("ComboBox", "Drop-down selectors (the closed box; the open list is a ListBox).", () => ComboBox.DefaultStyle),
             new ThemeCssSelector ("DataGridView", "Data grids: the control background and border. Cells follow the tokens (--control-low-color, --border-low-color); headers, selection and alternating rows are parts.", () => DataGridView.DefaultStyle)
                 .WithParts (
@@ -408,9 +411,15 @@ namespace Majorsilence.Forms
             new ThemeCssSelector ("PictureBox", "Image boxes.", () => PictureBox.DefaultStyle),
             new ThemeCssSelector ("PopupWindow", "Floating popup windows -- a combo box's list, a tool tip, a menu host: background-color is the popup behind its content.", () => PopupWindow.DefaultStyle),
             new ThemeCssSelector ("PrintPreviewControl", "Print previews: background-color is the surround the pages sit on; the pages themselves are paper and stay white.", () => PrintPreviewControl.DefaultStyle),
-            new ThemeCssSelector ("ProgressBar", "Progress bars: background-color is the track and border its frame; the fill is --accent-color-2.", () => ProgressBar.DefaultStyle),
+            new ThemeCssSelector ("ProgressBar", "Progress bars: background-color is the track and border its frame; the fill is the ::fill part.", () => ProgressBar.DefaultStyle)
+                .WithParts (
+                    new ThemeCssPart ("fill", "The filled part: background-color is its colour (default --accent-color-2; the bar's own ForeColor wins). Setting border-radius, even to 0, draws it as one solid bar instead of blocks.",
+                        () => ProgressBar.DefaultFillStyle, null, "background-color", "border-radius")),
             new ThemeCssSelector ("PropertyGrid", "Property editors.", () => PropertyGrid.DefaultStyle),
-            new ThemeCssSelector ("RadioButton", "Radio buttons.", () => RadioButton.DefaultStyle),
+            new ThemeCssSelector ("RadioButton", "Radio buttons. The circle is the ::indicator part.", () => RadioButton.DefaultStyle)
+                .WithParts (
+                    new ThemeCssPart ("indicator", "The circle: background-color is its fill when checked (default --accent-color), color the dot (default --foreground-color-on-accent), border-color the outline when clear (default --border-low-color). Any of these replaces the default ring and dot with a filled circle.",
+                        () => RadioButton.DefaultIndicatorStyle, null, "background-color", "color", "border-color")),
             new ThemeCssSelector ("Ribbon", "The ribbon: background-color is the band its tabs and commands sit on, border-bottom its seam with the window below. Commands are the ::item part (with :hover) and a latched one the ::checked part; ::group is a group's caption and divider, ::application-button the File button.", () => Ribbon.DefaultStyle)
                 .WithParts (
                     new ThemeCssPart ("item", "A command, large or small: text colour and optional background; :hover is the command under the pointer (default --control-highlight-low-color).",

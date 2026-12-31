@@ -44,23 +44,61 @@ namespace Majorsilence.Forms.Renderers
 
         private static void RenderTitle (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize)
         {
-            e.Render.FillRectangle (geometry.Title, Resolve (control.TitleBackColor, Theme.ControlHighlightLowColor));
+            var background = Resolve (control.TitleBackColor, Theme.ControlHighlightLowColor);
+            var title_colour = Resolve (control.TitleForeColor, ReadableOn (Over (background, control.GetEffectiveBackgroundColor ())));
+
+            e.Render.FillRectangle (geometry.Title, background);
 
             // Shared with HitTest, which finds the month and year runs inside this same caption.
             var caption = MonthCalendar.TitleCaptionOf (geometry.Month);
             var text_area = MonthCalendar.TitleTextArea (geometry);
 
             e.Render.DrawText (caption, font, fontSize, text_area,
-                               Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccent),
+                               title_colour,
                                ContentAlignment.MiddleCenter, maxLines: 1);
 
-            var arrow_colour = Resolve (control.TitleForeColor, Theme.ForegroundColorOnAccent);
-
             if (!geometry.PrevButton.IsEmpty)
-                ControlPaint.DrawArrowGlyph (e, Glyph (geometry.PrevButton, e), arrow_colour, ArrowDirection.Left);
+                ControlPaint.DrawArrowGlyph (e, Glyph (geometry.PrevButton, e), title_colour, ArrowDirection.Left);
 
             if (!geometry.NextButton.IsEmpty)
-                ControlPaint.DrawArrowGlyph (e, Glyph (geometry.NextButton, e), arrow_colour, ArrowDirection.Right);
+                ControlPaint.DrawArrowGlyph (e, Glyph (geometry.NextButton, e), title_colour, ArrowDirection.Right);
+        }
+
+        // The heading's fill is a highlight, not the accent, and a theme may make that a pale tint (Classic's is
+        // white) or a strong colour (PointOfSale's amber). So take whichever of the theme's two text colours
+        // reads better on it.
+        private static Color ReadableOn (Color background)
+            => Contrast (Theme.ForegroundColor, background) > Contrast (Theme.ForegroundColorOnAccent, background)
+                ? Theme.ForegroundColor
+                : Theme.ForegroundColorOnAccent;
+
+        // What a translucent fill looks like once painted: an application can give the heading one, and its own
+        // colour says nothing then about which text reads on it.
+        private static Color Over (Color top, Color bottom)
+        {
+            if (top.A == 255)
+                return top;
+
+            int Mix (byte over, byte under) => (over * top.A + under * (255 - top.A) + 127) / 255;
+            return Color.FromArgb (Mix (top.R, bottom.R), Mix (top.G, bottom.G), Mix (top.B, bottom.B));
+        }
+
+        // WCAG 2 contrast ratio.
+        private static double Contrast (Color a, Color b)
+        {
+            var (x, y) = (Luminance (a), Luminance (b));
+            return (Math.Max (x, y) + 0.05) / (Math.Min (x, y) + 0.05);
+        }
+
+        private static double Luminance (Color color)
+        {
+            static double Channel (byte value)
+            {
+                var c = value / 255.0;
+                return c <= 0.04045 ? c / 12.92 : Math.Pow ((c + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Channel (color.R) + 0.7152 * Channel (color.G) + 0.0722 * Channel (color.B);
         }
 
         private static void RenderDayHeader (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize, Color foreground)

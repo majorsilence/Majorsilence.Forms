@@ -296,11 +296,13 @@ namespace Majorsilence.Forms.Theming.WinForms
             Add ("CheckBox", null, false, P ("background-color", "color"), WinFormsThemeSupportLevel.Native, "CheckBox.BackColor / ForeColor (the glyph stays native-drawn).");
             Add ("CheckBox", null, false, font_properties, WinFormsThemeSupportLevel.Native, "CheckBox.Font.");
             Fill ("CheckBox", null, false, WinFormsThemeSupportLevel.Unsupported, "The check glyph is native-drawn.");
+            Add ("CheckBox", "indicator", false, all_properties, WinFormsThemeSupportLevel.Unsupported, "The check glyph is native-drawn.");
 
             Map ("RadioButton", "RadioButton", "BackColor / ForeColor / Font; the glyph stays native-drawn.");
             Add ("RadioButton", null, false, P ("background-color", "color"), WinFormsThemeSupportLevel.Native, "RadioButton.BackColor / ForeColor (the glyph stays native-drawn).");
             Add ("RadioButton", null, false, font_properties, WinFormsThemeSupportLevel.Native, "RadioButton.Font.");
             Fill ("RadioButton", null, false, WinFormsThemeSupportLevel.Unsupported, "The radio glyph is native-drawn.");
+            Add ("RadioButton", "indicator", false, all_properties, WinFormsThemeSupportLevel.Unsupported, "The radio glyph is native-drawn.");
 
             // ---- Containers --------------------------------------------------------------------
             Map ("Panel", "Panel, FlowLayoutPanel, TableLayoutPanel, TabPage, SplitterPanel", "BackColor / ForeColor.");
@@ -341,11 +343,13 @@ namespace Majorsilence.Forms.Theming.WinForms
             Add ("DateTimePicker", null, false, font_properties, WinFormsThemeSupportLevel.Native, "DateTimePicker.Font.");
             Fill ("DateTimePicker", null, false, WinFormsThemeSupportLevel.Unsupported, noBorderSeam + " The drop button and check box are native-drawn.");
 
-            Map ("ProgressBar", "ProgressBar", "BackColor is the track and ForeColor the fill (--accent-color-2); visual styles are switched off for the bar's window so they are honoured.");
+            Map ("ProgressBar", "ProgressBar", "BackColor is the track and ForeColor the fill (::fill, else --accent-color-2); visual styles are switched off for the bar's window so they are honoured.");
             Add ("ProgressBar", null, false, P ("background-color"), WinFormsThemeSupportLevel.Native, "ProgressBar.BackColor — the track.");
             Add ("ProgressBar", null, false, P ("border-color"), WinFormsThemeSupportLevel.Approximate,
                 "The outer ring of the bar is repainted in this colour after it paints (inside the bar, over the track). Off with WinFormsCssTheme.PaintBorders = false.", WinFormsThemeGate.PaintBorders);
-            Fill ("ProgressBar", null, false, WinFormsThemeSupportLevel.Unsupported, "The fill follows --accent-color-2, the bar draws no text and its frame is only repainted in a colour.");
+            Fill ("ProgressBar", null, false, WinFormsThemeSupportLevel.Unsupported, "The fill is the ::fill part, the bar draws no text and its frame is only repainted in a colour.");
+            Add ("ProgressBar", "fill", false, P ("background-color"), WinFormsThemeSupportLevel.Native, "ProgressBar.ForeColor — the fill.");
+            Fill ("ProgressBar", "fill", false, WinFormsThemeSupportLevel.Unsupported, "The fill is native-drawn, always solid and square.");
 
             // ---- Lists and trees ----------------------------------------------------------------
             Map ("ListBox", "ListBox, CheckedListBox", "BackColor / ForeColor / Font; 'border: none' maps to BorderStyle.None. Items are owner-drawn (DrawMode.OwnerDrawFixed) so the selection takes the ::selection colours; CheckedListBox and lists the app already owner-draws stay as they are.");

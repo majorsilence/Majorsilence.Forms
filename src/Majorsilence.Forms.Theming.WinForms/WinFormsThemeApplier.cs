@@ -832,8 +832,8 @@ namespace Majorsilence.Forms.Theming.WinForms
 
         // ---- progress bars ----------------------------------------------------------------------
 
-        // The fill follows --accent-color-2 and the track --control-mid-high-color unless a ProgressBar
-        // rule sets background-color, as the Majorsilence.Forms renderer reads them. WinForms forwards ForeColor / BackColor to PBM_SETBARCOLOR / PBM_SETBKCOLOR
+        // The fill follows --accent-color-2 and the track --control-mid-high-color unless a ProgressBar::fill or
+        // ProgressBar rule sets background-color, as the Majorsilence.Forms renderer reads them. WinForms forwards ForeColor / BackColor to PBM_SETBARCOLOR / PBM_SETBKCOLOR
         // itself, on every handle creation, so the colours are ordinary pinned properties here --
         // sending the messages directly from HandleCreated is futile, ProgressBar.OnHandleCreated
         // runs after the event and re-sends its own. The bar only honours them with visual styles
@@ -846,7 +846,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             if (bar.Style == WF.ProgressBarStyle.Blocks)
                 bar.Style = WF.ProgressBarStyle.Continuous;
 
-            SetForeColor (bar, TokenSnapshot.Flatten (ctx.Tokens.Accent2, ctx.Tokens.Background));
+            SetForeColor (bar, Resolve (ctx, "ProgressBar", "background-color", ctx.Tokens.Accent2, part: "fill"));
             SetBackColor (bar, Resolve (ctx, "ProgressBar", "background-color", ctx.Tokens.ControlMidHigh));
 
             var state = states.GetOrCreateValue (bar);

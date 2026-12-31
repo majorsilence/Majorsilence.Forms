@@ -99,7 +99,7 @@ namespace Majorsilence.Forms.Tests
 
         [Theory]
         [InlineData ("Button::icon { color: red; }", "Button has no separately styleable parts")]
-        [InlineData ("Button::icon { color: red; }", "Controls with parts: DataGridView, ListBox, ListView, Menu, MenuDropDown, Ribbon, ScrollBar, TabStrip, ToolBar, TreeView")]
+        [InlineData ("Button::icon { color: red; }", "Controls with parts: CheckBox, DataGridView, ListBox, ListView, Menu, MenuDropDown, ProgressBar, RadioButton, Ribbon, ScrollBar, TabStrip, ToolBar, TreeView")]
         [InlineData ("DataGridView::heading { color: red; }", "'DataGridView::heading' is not a part of DataGridView. Did you mean 'header'?")]
         [InlineData ("DataGridView::heading { color: red; }", "DataGridView parts: ::header, ::row-header, ::selection, ::alternating-row")]
         [InlineData ("DataGridView::header:hover { color: red; }", "'DataGridView::header:hover' is not supported: the header does not change when hovered")]

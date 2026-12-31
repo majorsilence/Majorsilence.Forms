@@ -63,7 +63,8 @@ namespace Majorsilence.Forms
         /// System.Windows.Forms or Avalonia controls -- subscribe here and read the sheet through
         /// <see cref="ThemeStyleSheet.Tokens"/> / <see cref="ThemeStyleSheet.Rules"/>. Not raised by
         /// <see cref="SetBuiltInTheme"/>, which clears the stylesheets; watch <see cref="ThemeChanged"/>
-        /// and <see cref="CurrentStyleSheets"/> for that.
+        /// and <see cref="CurrentStyleSheets"/> for that. The exceptions are <see cref="BuiltInTheme.SoftLight"/>
+        /// and <see cref="BuiltInTheme.SoftDark"/>, which are stylesheets themselves.
         /// </summary>
         public static event EventHandler<ThemeStyleSheetEventArgs>? StyleSheetApplied;
 
@@ -102,7 +103,8 @@ namespace Majorsilence.Forms
         /// <summary>
         /// The CSS stylesheets whose control rules are currently installed, base first (the last is the
         /// one applied). Empty when no CSS theme is in effect, including after
-        /// <see cref="SetBuiltInTheme"/>.
+        /// <see cref="SetBuiltInTheme"/>, unless it set <see cref="BuiltInTheme.SoftLight"/> or
+        /// <see cref="BuiltInTheme.SoftDark"/>, which are stylesheets themselves.
         /// </summary>
         public static IReadOnlyList<ThemeStyleSheet> CurrentStyleSheets {
             get {
