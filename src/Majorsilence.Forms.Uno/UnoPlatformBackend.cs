@@ -15,7 +15,7 @@ namespace Majorsilence.Forms.Uno
     /// <c>Microsoft.UI.Xaml.Application.Start(...)</c>. This backend runs inside that app and drives
     /// work through the <see cref="DispatcherQueue"/>. See docs/backends.md.
     /// </summary>
-    public sealed class UnoPlatformBackend : IPlatformBackend, IWebViewFactory, IDisposable
+    public sealed class UnoPlatformBackend : IPlatformBackend, IWebViewFactory, IColorSchemeSource, IDisposable
     {
         private DispatcherQueue? _dispatcher;
         private readonly ManualResetEventSlim _stop = new (false);
@@ -97,6 +97,57 @@ namespace Majorsilence.Forms.Uno
             } catch {
                 return null;
             }
+        }
+
+        // ── IColorSchemeSource ───────────────────────────────────────────────────────────────────────
+        // UISettings and not Application.RequestedTheme, which an application can set for itself. Uno's Linux head reads
+        // the desktop portal asynchronously, so there the first answer after startup can be light and the event follows.
+
+        private Windows.UI.ViewManagement.UISettings? _uiSettings;   // kept: Uno holds its instances weakly
+        private EventHandler? _prefersDarkColorSchemeChanged;
+        private bool _prefersDark;
+
+        private Windows.UI.ViewManagement.UISettings UISettings {
+            get {
+                if (_uiSettings is null) {
+                    _uiSettings = new Windows.UI.ViewManagement.UISettings ();
+                    _prefersDark = IsDark (_uiSettings);
+                    _uiSettings.ColorValuesChanged += (_, _) => Post (OnColorValuesChanged);
+                }
+
+                return _uiSettings;
+            }
+        }
+
+        // The system's background colour, by the luminance test Windows documents for telling dark mode: high contrast has
+        // backgrounds that are neither black nor white.
+        private static bool IsDark (Windows.UI.ViewManagement.UISettings settings)
+        {
+            var background = settings.GetColorValue (Windows.UI.ViewManagement.UIColorType.Background);
+            return 5 * background.G + 2 * background.R + background.B <= 8 * 128;
+        }
+
+        // Also raised for the accent colour, which is not a change of scheme.
+        private void OnColorValuesChanged ()
+        {
+            var dark = IsDark (UISettings);
+            if (dark == _prefersDark)
+                return;
+
+            _prefersDark = dark;
+            _prefersDarkColorSchemeChanged?.Invoke (this, EventArgs.Empty);
+        }
+
+        /// <inheritdoc/>
+        public bool PrefersDarkColorScheme => Invoke (() => IsDark (UISettings));
+
+        /// <inheritdoc/>
+        public event EventHandler? PrefersDarkColorSchemeChanged {
+            add {
+                _prefersDarkColorSchemeChanged += value;
+                Invoke (() => { _ = UISettings; });
+            }
+            remove => _prefersDarkColorSchemeChanged -= value;
         }
 
         /// <inheritdoc/>
