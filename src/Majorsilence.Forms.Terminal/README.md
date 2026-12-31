@@ -81,6 +81,5 @@ once before the arrow keys: a gallery's tree, for example, ignores Down until it
 **Diagnosing a terminal.** Set `MF_TERMINAL_TRACE=/path/to/file` to log the raw bytes the terminal sends, what the
 probe concluded, the mode and cell size chosen, and every decoded input event. It is off by default.
 
-**Not implemented yet:** asking the terminal what it supports (DA1/Kitty query) instead of reading the environment, dirty-rectangle updates for Kitty, the Kitty keyboard protocol (key releases, exact
-modifiers), and a terminal-sized layout story. Native file pickers, `NativeControlHost` and web views
+**Not implemented yet:** a terminal-sized layout story. Native file pickers, `NativeControlHost` and web views
 have no terminal equivalent.

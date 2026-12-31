@@ -437,8 +437,9 @@ headless test suite exercises the shared core, not a real head.
   crash was found and fixed on-device), and tap hit-testing, render scaling, and touch scroll / flick
   gestures are confirmed working on hardware. The on-screen keyboard, safe-area insets, and rotation
   are unit-tested on the Headless backend but not yet exercised on a device.
-- **iOS** compiles, and CI launches it in a simulator as a smoke check, but nobody has run it
-  interactively on a simulator or device.
+- **iOS** compiles in CI, and a simulator launch check runs when the workflow is started by hand. The
+  [blocking-dialog checks](#blocking-modal-calls-on-android-and-ios) have been run on a simulator, but
+  nobody has run the gallery interactively on a simulator or device.
 
 See [`samples.md`](samples.md) for how to build and run each.
 

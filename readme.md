@@ -17,7 +17,7 @@
 Majorsilence.Forms is a **ready-to-use, open-source (MIT) cross-platform WinForms framework for .NET**.
 You write the `System.Windows.Forms` programming model you already know — `Form`s, controls, event
 handlers, even `*.Designer.cs` files — and it runs natively on **Windows, macOS and Linux** from one
-build, with **Android, iOS and WebAssembly** support growing release by release. It works for new
+build. **Android and WebAssembly** work too, and **iOS** is at an early stage. It works for new
 cross-platform apps and for moving existing WinForms apps off the Windows-only desktop.
 
 > **Status: beta, and shipping.** Releases are frequent and versioned, the desktop backends are what
@@ -32,8 +32,8 @@ cross-platform apps and for moving existing WinForms apps off the Windows-only d
 | **macOS** | ✅ Supported | Native `NSWindow` on Apple Silicon and Intel, Retina, trackpad gestures, `WKWebView`, Keychain |
 | **Windows** | ✅ Supported | Avalonia or Uno; also WinForms/WPF backends to adopt it one control at a time, incl. .NET Framework 4.8 |
 | **WebAssembly** | 🟢 Working | Whole control gallery runs in the browser; async dialogs, ARIA mirror for screen readers |
-| **Android** | 🟡 Growing | Boots, taps, scaling, touch scrolling and soft keyboard confirmed on device; rotation and full control coverage still being exercised |
-| **iOS** | 🟠 Early | Compiles and launches in a CI simulator smoke check; not yet run interactively on a device |
+| **Android** | 🟢 Working | Boots, taps, scaling, touch scrolling and soft keyboard confirmed on device; rotation and full control coverage still being exercised |
+| **iOS** | 🟠 Early | Compiles in CI and ships in the NuGet package; only blocking-dialog checks have been run, on a simulator, and nothing yet on a device |
 | **Terminal** | 🟡 Experimental | Kitty graphics / Sixel / Unicode blocks; verified in xterm and WezTerm on Linux |
 
 Where each control stands is tracked, member by member, in [`COMPATIBILITY_MATRIX.md`](COMPATIBILITY_MATRIX.md) —
@@ -73,7 +73,7 @@ churn — then runs everywhere on top of best-in-class hosts:
   No XAML, no forced MVVM rewrite, no relearning the framework.
 - **Desktop is first-class.** Everything is drawn with [SkiaSharp](https://github.com/mono/SkiaSharp)
   and runs on a swappable host backend — [Avalonia](https://avaloniaui.net) by default, a real GTK 4
-  window on Linux, or [Uno Platform](https://platform.uno). Linux and macOS are exercised in CI on every change, not an afterthought.
+  window on Linux, or [Uno Platform](https://platform.uno). Linux and Windows run the full test suite in CI on every code change.
 - **Mobile and web are growing fast.** Android, iOS and WebAssembly ride on Avalonia's and Uno's
   targets, with soft-keyboard, safe-area and touch work landing in each release, and async dialogs
   (`ShowDialogAsync`, `MessageBox.ShowAsync`) so the same code runs where a blocking loop can't.
@@ -110,6 +110,8 @@ Majorsilence.Forms, which descends from Modern.Forms, both are forks of
    ├─ Uno         → desktop · iOS · Android · WebAssembly
    ├─ GTK 4       → Linux-first real GTK window (gir.core), also Windows/macOS with the GTK runtime
    ├─ WinForms    → Windows-only migration bridge: embed in an existing WinForms app, port in steps
+   ├─ WPF         → Windows-only: the same bridge for an existing WPF app
+   ├─ Terminal    → Kitty graphics, Sixel or Unicode blocks (experimental)
    └─ Headless    → offscreen rendering for tests / CI
 ```
 
@@ -167,20 +169,27 @@ A form looks exactly like you'd expect:
 
 Explore real apps built with Majorsilence.Forms in the [`samples/`](samples) folder:
 
-- [`ControlGallery`](samples/ControlGallery) — every built-in control, live. A backend-agnostic library (shared `MainForm`/panels) run by the `Gallery.Avalonia`, `Gallery.Uno`, `Gallery.Gtk4`, `Gallery.Wasm`, `Gallery.Android` and `Gallery.iOS` heads below.
+- [`ControlGallery`](samples/ControlGallery) — every built-in control, live. A backend-agnostic library (shared `MainForm`/panels) run by the `Gallery.Avalonia`, `Gallery.Uno`, `Gallery.Gtk4`, `Gallery.Wpf`, `Gallery.Terminal`, `Gallery.Wasm`, `Gallery.Android` and `Gallery.iOS` heads below.
 - [`Gallery.Avalonia`](samples/Gallery.Avalonia) — the control gallery running on the **Avalonia** backend.
 - [`Gallery.Uno`](samples/Gallery.Uno) — the control gallery running on the **Uno** backend.
 - [`Gallery.Gtk4`](samples/Gallery.Gtk4) — the control gallery running on the **GTK 4** backend (gir.core). Needs a desktop session and the GTK 4 native libraries; `MF_GTK4_DEMO=1` shows a small smoke form, `MF_GTK4_WEBVIEW=1` a `WebBrowser` on WebKitGTK 6.0.
+- [`Gallery.Wpf`](samples/Gallery.Wpf) — the control gallery running on the **WPF** backend (Windows-only).
+- [`Gallery.Terminal`](samples/Gallery.Terminal) — the control gallery running in a **terminal**. See [its backend's README](src/Majorsilence.Forms.Terminal/README.md) for the terminals tested.
 - [`Gallery.Wasm`](samples/Gallery.Wasm) — the control gallery running on **Avalonia in the browser** (WebAssembly).
 - [`Gallery.Android`](samples/Gallery.Android) — the control gallery running on **Avalonia on Android**. Requires the `android` workload (`dotnet workload install android`); in the solution, but compiles as an empty stub until the workload is present (see that project's own comment). ⚠️ Work in progress: it has had an initial real-device pass (boots, taps, render scaling and touch scroll all confirmed), but keyboard, safe-area, rotation and full control coverage are not yet as exercised as the desktop/browser backends.
-- [`Gallery.iOS`](samples/Gallery.iOS) — the control gallery running on **Avalonia on iOS**. Requires a Mac with the `ios` workload (`dotnet workload install ios`) — that workload doesn't install on Linux/Windows at all, so this can only be built on macOS or in the `ios` CI job; elsewhere it is an empty stub. ⚠️ Unverified: written from Avalonia.iOS's decompiled API and standard .NET-for-iOS conventions. CI now compiles the real head and launches it in a simulator smoke check, but nobody has run it interactively on a device — expect a shakeout.
+- [`Gallery.iOS`](samples/Gallery.iOS) — the control gallery running on **Avalonia on iOS**. Build and run it on a Mac with the `ios` workload (`dotnet workload install ios`); without the workload it is an empty stub. ⚠️ Unverified: written from Avalonia.iOS's decompiled API and standard .NET-for-iOS conventions. CI compiles the real head on Linux, and a simulator launch check runs only when the workflow is started by hand. Nobody has run it interactively on a device — expect a shakeout.
 - [`Explorer`](samples/Explorer) — a Windows Explorer clone.
 - [`Outlaw`](samples/Outlaw) — a Microsoft Outlook clone.
 - [`ThemeStudio`](samples/ThemeStudio) — write a CSS theme and watch it apply live to every control, with the parser's diagnostics beside the editor. See [Theming with CSS](docs/theming.md).
 - [`ThemeStudio.WinForms`](samples/ThemeStudio.WinForms) — the same Studio against **real `System.Windows.Forms` controls**, themed from the same stylesheet through `Majorsilence.Forms.Theming.WinForms`, with WinForms' gaps listed as diagnostics (Windows-only). See [CSS theming for WinForms apps](docs/theming-winforms.md).
+- [`PointOfSale`](samples/PointOfSale) — a full client/server line-of-business app.
+- [`Charts`](samples/Charts) — the chart types in `Majorsilence.Forms.Charting`, with live data, zooming and printing. See [Charting](docs/charting.md).
+- [`MediaPlayer`](samples/MediaPlayer) — a video player built on `MediaPlayerControl`, through the system's own player or LibVLC.
+- [`CssShowcase`](samples/CssShowcase) — one small window styled by the newer theme CSS: transitions, gradients, shadows, `@media` and `@keyframes`.
 - [`WinFormsInterop`](samples/WinFormsInterop) — bi-directional WinForms ↔ Majorsilence.Forms interop (Windows-only). See [WinForms Interop](docs/winforms-interop.md).
 - [`WinFormsCompatDemo`](samples/WinFormsCompatDemo) — unmodified `System.Windows.Forms` designer-generated source compiling and running against a generated `System.Windows.Forms` build of Majorsilence.Forms, no real WinForms assembly involved. A Visual Basic twin is [`WinFormsCompatDemoVb`](samples/WinFormsCompatDemoVb). See [`Majorsilence.Forms.WinFormsShims.Compat`](src/Majorsilence.Forms.WinFormsShims.Compat).
 - [`EmbeddingWinForms`](samples/EmbeddingWinForms) — Majorsilence.Forms controls embedded inside a classic WinForms app via the **WinForms backend** (`MajorsilenceFormsPresenter`/`ToWinFormsControl()`), the port-one-control-at-a-time migration path (Windows-only). See [Platform backends](docs/backends.md).
+- [`EmbeddingAvalonia`](samples/EmbeddingAvalonia) and [`EmbeddingUno`](samples/EmbeddingUno) — Majorsilence.Forms controls embedded inside a native Avalonia or Uno app. See [Platform backends](docs/backends.md).
 - [`EmbeddingGtk4`](samples/EmbeddingGtk4) — Majorsilence.Forms controls embedded inside a host **GTK 4** app via `MajorsilenceFormsPresenter` / `ToGtkWidget()`, with `ToGtkWindow()` handing an MF `Form` back as a `Gtk.Window`. Needs a display session and GTK 4. See [Platform backends](docs/backends.md).
 - [`AutomationTarget`](samples/AutomationTarget) — a small app that exposes its own automation endpoint, so you have something real to drive from the [MCP server](tools/Majorsilence.Forms.Mcp), Selenium, or `curl`. See [Automation & UI testing](docs/automation.md).
 
