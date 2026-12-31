@@ -54,6 +54,7 @@ namespace Majorsilence.Forms
         private void HorizontalScrollBar_ValueChanged (object? sender, EventArgs e)
         {
             h_offset = System.Math.Max (0, hscrollbar.Value);
+            CancelPendingLabelEdit ();
             Invalidate ();
         }
 
