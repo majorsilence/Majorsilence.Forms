@@ -769,7 +769,7 @@ dotnet run --project samples/Gallery.Avalonia -- --render-headless out.png 1100 
 
 `Majorsilence.Forms.Uno` implements the seam on Uno Platform's Skia target:
 
-- `UnoPlatformBackend : IPlatformBackend` — drives the Uno `DispatcherQueue`
+- `UnoPlatformBackend : IPlatformBackend, IWebViewFactory, IColorSchemeSource` — drives the Uno `DispatcherQueue`
   (`Post`/`Invoke`/`CheckAccess`), a `DispatcherTimer`, the WinUI clipboard, and `RunModalLoop`.
 - `UnoWindowHost : IWindowBackend` — hosts a `SkiaSharp.Views.Windows.SKXamlCanvas`; its
   `PaintSurface` calls `owner.RenderFrame(canvas, physW, physH, scaling)`, and Uno pointer/key/character
@@ -854,12 +854,16 @@ Gdk/Gsk/Pango/Cairo/Gio/GObject/GLib transitively). It is a real-window desktop 
 Linux first (Wayland/X11), and also compiles and runs on Windows/macOS wherever the GTK 4
 runtime is installed.
 
-- `Gtk4PlatformBackend : IPlatformBackend, IWebViewFactory` — initializes GTK
+- `Gtk4PlatformBackend : IPlatformBackend, IWebViewFactory, IColorSchemeSource` — initializes GTK
   (`Gtk.Functions.InitCheck`), owns the loop by iterating `GLib.MainContext.Default()` on the calling
   thread (the same shape as the Headless work-queue loop), a `GLib.Functions.TimeoutAdd` timer,
   `Post`/`Invoke` via `GLib.Functions.IdleAdd`, the GDK clipboard (async read pumped against the loop
   we own), and `Gdk.Display` monitor enumeration. `RunModalLoop` nests another iteration loop. The
   `IWebViewFactory` side is below.
+- `Gtk4ColorScheme` — `IColorSchemeSource`: the light or dark preference from the XDG desktop portal
+  (`org.freedesktop.appearance color-scheme`), read once with a one-second limit and then followed by its
+  `SettingChanged` signal. Without a portal, `GtkSettings` answers: `gtk-interface-color-scheme` from GTK 4.20,
+  `gtk-application-prefer-dark-theme` before it.
 - `Gtk4SkiaSurface` — the shared `Gtk.DrawingArea` both hosts draw and receive input through. The
   draw func renders `owner.RenderFrame` straight into a **fresh per-frame** `Cairo.ImageSurface`
   buffer (a persistent one trips `cairo_surface_mark_dirty` once cairo snapshots it as a paint

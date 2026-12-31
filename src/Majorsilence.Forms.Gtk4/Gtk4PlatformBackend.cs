@@ -16,7 +16,7 @@ namespace Majorsilence.Forms.Gtk4
     /// The message loop is GLib's — <see cref="RunMainLoop"/> iterates <c>GLib.MainContext.Default()</c>
     /// on the calling thread, the same shape as the Headless backend's work-queue loop.
     /// </summary>
-    public sealed class Gtk4PlatformBackend : IPlatformBackend, IWebViewFactory, IDisposable
+    public sealed class Gtk4PlatformBackend : IPlatformBackend, IWebViewFactory, IColorSchemeSource, IDisposable
     {
         private static bool s_gtkInitialized;
         private static bool? s_webViewSupported;
@@ -154,6 +154,38 @@ namespace Majorsilence.Forms.Gtk4
         /// <inheritdoc/>
         public IPlatformTimer CreateTimer () => new Gtk4Timer ();
 
+        // ── IColorSchemeSource ───────────────────────────────────────────────────
+        // Created the first time anyone asks: it talks to the desktop portal, and most applications never do.
+
+        private Gtk4ColorScheme? _colorScheme;
+        private EventHandler? _prefersDarkColorSchemeChanged;
+
+        private Gtk4ColorScheme ColorScheme {
+            get {
+                if (_colorScheme is null) {
+                    Initialize ();
+                    _colorScheme = new Gtk4ColorScheme ();
+                    // Through the queue, so that an exception in a handler reaches Application.ThreadException
+                    // instead of unwinding through GLib's signal emission.
+                    _colorScheme.Changed += () => Post (() => _prefersDarkColorSchemeChanged?.Invoke (this, EventArgs.Empty));
+                }
+
+                return _colorScheme;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool PrefersDarkColorScheme => Invoke (() => ColorScheme.IsDark);
+
+        /// <inheritdoc/>
+        public event EventHandler? PrefersDarkColorSchemeChanged {
+            add {
+                _prefersDarkColorSchemeChanged += value;
+                Invoke (() => { _ = ColorScheme; });
+            }
+            remove => _prefersDarkColorSchemeChanged -= value;
+        }
+
         // ── WebView (WebKitGTK 6.0 via GirCore.WebKit-6.0) ───────────────────────
 
         /// <inheritdoc/>
@@ -271,7 +303,12 @@ namespace Majorsilence.Forms.Gtk4
         }
 
         /// <summary>Requests the loop to stop; does not tear down the GTK library (process-global).</summary>
-        public void Dispose () => _running = false;
+        public void Dispose ()
+        {
+            _running = false;
+            _colorScheme?.Dispose ();
+            _colorScheme = null;
+        }
 
         private sealed class Gtk4Timer : IPlatformTimer
         {

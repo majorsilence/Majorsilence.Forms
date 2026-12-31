@@ -123,7 +123,8 @@ FollowSystem ();
 SystemInformation.PrefersDarkColorSchemeChanged += (s, e) => FollowSystem ();
 ```
 
-A backend that cannot tell answers light and never raises the event; the Avalonia backend can. A
+The Avalonia, Uno and GTK 4 backends can tell; any other answers light and never raises the event. Subscribe as well
+as reading once: Uno's Linux head learns the setting shortly after startup, so its first answer can be light. A
 stylesheet can follow the system by itself with [`@media (prefers-color-scheme)`](#8-media-queries).
 
 ## The language
@@ -443,7 +444,7 @@ Form { background-color: var(--page); }
   `prefers-color-scheme` answers (a user's Light / Dark setting, or a host such as a real System.Windows.Forms app that has no
   backend to ask), and `System` -- the default -- follows the operating system. Changing it applies the current sheet again,
   so the theme and the host appliers switch at once.
-- The operating system's appearance is read by the Avalonia backend (`SystemInformation.PrefersDarkColorScheme`,
+- The operating system's appearance is read by the Avalonia, Uno and GTK 4 backends (`SystemInformation.PrefersDarkColorScheme`,
   which `Application.SystemColorMode` now reports as well); a backend that cannot tell answers light. A
   `ThemeScope` evaluates its sheet's queries when it is applied, but does not re-apply on a change.
 

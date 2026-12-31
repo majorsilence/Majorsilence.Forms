@@ -227,8 +227,9 @@ namespace Majorsilence.Forms
         /// Gets whether the operating system's appearance is dark -- what a CSS theme's <c>@media (prefers-color-scheme: dark)</c>
         /// asks. False when the active backend cannot answer or no backend is configured.
         /// </summary>
-        /// <remarks>The Headless backend answers through its <c>HeadlessRenderer.PrefersDarkColorScheme</c> test hook and the Avalonia
-        /// backend from Avalonia's platform colour values; a backend that does not implement <see cref="Backends.IColorSchemeSource"/>
+        /// <remarks>The Headless backend answers through its <c>HeadlessRenderer.PrefersDarkColorScheme</c> test hook, the Avalonia
+        /// backend from Avalonia's platform colour values, the Uno backend from <c>UISettings</c> and the GTK 4 backend from the desktop
+        /// portal or GTK's settings; a backend that does not implement <see cref="Backends.IColorSchemeSource"/>
         /// answers false.</remarks>
         public static bool PrefersDarkColorScheme
             => Backends.Platform.TryGetBackend () is Backends.IColorSchemeSource source && source.PrefersDarkColorScheme;
