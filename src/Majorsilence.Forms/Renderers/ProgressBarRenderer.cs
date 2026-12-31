@@ -25,7 +25,7 @@ namespace Majorsilence.Forms.Renderers
             // counts: ForeColor is ambient here, and inheriting a parent's black text colour would turn
             // every bar black. BackColor needs nothing -- the trough is the control's background.
             var fill = control.Enabled
-                ? control.CurrentStyle.TryGetForegroundColor () ?? Theme.AccentColor2
+                ? control.CurrentStyle.TryGetForegroundColor () ?? ProgressBar.DefaultFillStyle.BackgroundPaintColor ?? Theme.AccentColor2
                 : Theme.ForegroundDisabledColor;
 
             // SMP-26: Marquee is indeterminate -- it says "working", not "this far through", so it is
@@ -46,12 +46,37 @@ namespace Majorsilence.Forms.Renderers
             if (filled_pixels <= 0)
                 return;
 
+            if (SolidFillRadius is { } radius) {
+                RenderSolid (e, client_area, new Rectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height), radius, fill);
+                return;
+            }
+
             if (control.Style == ProgressBarStyle.Continuous) {
                 e.Render.FillRectangle (client_area.X, client_area.Y, filled_pixels, client_area.Height, fill);
                 return;
             }
 
             RenderBlocks (control, e, client_area, filled_pixels, fill);
+        }
+
+        // The radius a theme's ProgressBar::fill rule gives the fill, which also asks for one solid bar in place
+        // of blocks; null without one.
+        private static int? SolidFillRadius => ProgressBar.DefaultFillStyle.Border.Radius;
+
+        // Clipped to the rounded track as well as rounded itself: a fill narrower than two radii would otherwise
+        // show square corners outside the track's.
+        private static void RenderSolid (PaintEventArgs e, Rectangle track, Rectangle bar, int radius, System.Drawing.Color fill)
+        {
+            var corner = e.LogicalToDeviceUnits (radius);
+
+            if (corner <= 0) {
+                e.Render.FillRectangle (bar, fill);
+                return;
+            }
+
+            e.Render.SaveAndClipRoundRectangle (track.X, track.Y, track.Width, track.Height, new RenderCornerRadii (corner, corner, corner, corner));
+            e.Render.FillRoundRectangle (fill, bar.Left, bar.Top, bar.Right, bar.Bottom, corner, corner, antialias: true);
+            e.Render.Restore ();
         }
 
         // Blocks -- the WinForms default -- is a row of discrete chunks, not a solid fill. Drawing it
@@ -88,7 +113,12 @@ namespace Majorsilence.Forms.Renderers
             var visible_left = left;
             var visible_right = Math.Min (left + block_width, clientArea.Right);
 
-            if (visible_right > visible_left)
+            if (visible_right <= visible_left)
+                return;
+
+            if (SolidFillRadius is { } radius)
+                RenderSolid (e, clientArea, new Rectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height), radius, fill);
+            else
                 e.Render.FillRectangle (visible_left, clientArea.Y, visible_right - visible_left, clientArea.Height, fill);
         }
     }

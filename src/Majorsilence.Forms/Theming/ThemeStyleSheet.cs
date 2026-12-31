@@ -401,7 +401,7 @@ namespace Majorsilence.Forms
                     Advance ();
 
                     if (!TryReadName (out var baseName)) {
-                        Error (Current, "'extends' must be followed by the base theme's name: a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, FlatLight, FlatDark) or a registered theme, e.g. @theme \"Ocean\" extends Dark;");
+                        Error (Current, "'extends' must be followed by the base theme's name: a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, SoftLight, SoftDark) or a registered theme, e.g. @theme \"Ocean\" extends Dark;");
                         SkipAtRuleBody ();
                         return;
                     }

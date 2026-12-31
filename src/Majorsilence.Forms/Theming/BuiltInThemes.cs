@@ -7,7 +7,7 @@ namespace Majorsilence.Forms
     // Theme.CurrentStyleSheets. That matters beyond tidiness -- a sheet listed there is applied again over the
     // host's light or dark variant (MajorsilenceFormsTheme), which would stop Dark giving way to Light.
     //
-    // FlatLight and FlatDark are whole stylesheets, because rounded corners and tinted selections need control
+    // SoftLight and SoftDark are whole stylesheets, because rounded corners and tinted selections need control
     // rules. They are applied through the same path as an application's own CSS theme, so the WinForms and
     // Avalonia theme appliers follow them. Both share one set of rules, which name tokens only, so switching
     // between them changes no shape or spacing, and setting a token (Theme.AccentColor) afterwards still reaches
@@ -19,8 +19,8 @@ namespace Majorsilence.Forms
         private static readonly Lazy<ThemeStyleSheet> aero = new (() => Parse (AeroPalette));
         private static readonly Lazy<ThemeStyleSheet> point_of_sale = new (() => Parse (PointOfSalePalette));
         private static readonly Lazy<ThemeStyleSheet> hot_dog = new (() => Parse (HotDogPalette));
-        private static readonly Lazy<ThemeStyleSheet> flat_light = new (() => Parse (FlatLightTokens + FlatRules));
-        private static readonly Lazy<ThemeStyleSheet> flat_dark = new (() => Parse (FlatDarkTokens + FlatRules));
+        private static readonly Lazy<ThemeStyleSheet> soft_light = new (() => Parse (SoftLightTokens + SoftRules));
+        private static readonly Lazy<ThemeStyleSheet> soft_dark = new (() => Parse (SoftDarkTokens + SoftRules));
 
         /// <summary>The CSS palette of a built-in theme that sets tokens only, else null.</summary>
         internal static ThemeStyleSheet? Palette (BuiltInTheme theme) => theme switch {
@@ -34,8 +34,8 @@ namespace Majorsilence.Forms
 
         /// <summary>The stylesheet of a built-in theme that has control rules, else null.</summary>
         internal static ThemeStyleSheet? For (BuiltInTheme theme) => theme switch {
-            BuiltInTheme.FlatLight => flat_light.Value,
-            BuiltInTheme.FlatDark => flat_dark.Value,
+            BuiltInTheme.SoftLight => soft_light.Value,
+            BuiltInTheme.SoftDark => soft_dark.Value,
             _ => null
         };
 
@@ -166,8 +166,8 @@ namespace Majorsilence.Forms
 }
 ";
 
-        private const string FlatLightTokens = @"
-@theme ""FlatLight"" extends Light;
+        private const string SoftLightTokens = @"
+@theme ""SoftLight"" extends Light;
 
 :root {
   --accent-color: #1a6fd4;
@@ -192,8 +192,8 @@ namespace Majorsilence.Forms
 }
 ";
 
-        private const string FlatDarkTokens = @"
-@theme ""FlatDark"" extends Dark;
+        private const string SoftDarkTokens = @"
+@theme ""SoftDark"" extends Dark;
 
 :root {
   --accent-color: #4c9aff;
@@ -218,7 +218,7 @@ namespace Majorsilence.Forms
 }
 ";
 
-        private const string FlatRules = @"
+        private const string SoftRules = @"
 Form {
   border-color: var(--border-mid-color);
 }
@@ -235,8 +235,8 @@ Button {
 }
 
 Button:hover {
-  background-color: var(--control-highlight-low-color);
-  border-color: var(--accent-color);
+  background-color: var(--control-mid-color);
+  border-color: var(--border-mid-color);
   color: var(--foreground-color);
 }
 
@@ -278,6 +278,30 @@ DataGridView::header {
 
 GroupBox {
   border-color: var(--border-low-color);
+}
+
+CheckBox::indicator {
+  background-color: var(--accent-color);
+  color: var(--foreground-color-on-accent);
+  border-color: var(--border-high-color);
+  border-radius: 3px;
+}
+
+RadioButton::indicator {
+  background-color: var(--accent-color);
+  color: var(--foreground-color-on-accent);
+  border-color: var(--border-high-color);
+}
+
+ProgressBar {
+  background-color: var(--control-mid-high-color);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+ProgressBar::fill {
+  background-color: var(--accent-color);
+  border-radius: 4px;
 }
 
 LinkLabel {

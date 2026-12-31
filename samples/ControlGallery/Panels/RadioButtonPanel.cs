@@ -25,8 +25,8 @@ namespace ControlGallery.Panels
             var aero = panel.Controls.Add (new RadioButton { Text = "Aero", Left = 10, Top = 115 });
             var pos = panel.Controls.Add (new RadioButton { Text = "Point of Sale", Left = 10, Top = 150 });
             var hotdog = panel.Controls.Add (new RadioButton { Text = "Hot Dog", Left = 10, Top = 185 });
-            var flat_light = panel.Controls.Add (new RadioButton { Text = "Flat Light", Left = 10, Top = 220 });
-            var flat_dark = panel.Controls.Add (new RadioButton { Text = "Flat Dark", Left = 10, Top = 255 });
+            var soft_light = panel.Controls.Add (new RadioButton { Text = "Soft Light", Left = 10, Top = 220 });
+            var soft_dark = panel.Controls.Add (new RadioButton { Text = "Soft Dark", Left = 10, Top = 255 });
 
             light.CheckedChanged += (s, e) => {
                 if (light.Checked)
@@ -58,14 +58,14 @@ namespace ControlGallery.Panels
                     Theme.SetBuiltInTheme (BuiltInTheme.HotDog);
             };
 
-            flat_light.CheckedChanged += (s, e) => {
-                if (flat_light.Checked)
-                    Theme.SetBuiltInTheme (BuiltInTheme.FlatLight);
+            soft_light.CheckedChanged += (s, e) => {
+                if (soft_light.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.SoftLight);
             };
 
-            flat_dark.CheckedChanged += (s, e) => {
-                if (flat_dark.Checked)
-                    Theme.SetBuiltInTheme (BuiltInTheme.FlatDark);
+            soft_dark.CheckedChanged += (s, e) => {
+                if (soft_dark.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
             };
 
             AddConfigurableRadioButton ();

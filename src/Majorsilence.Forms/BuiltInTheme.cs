@@ -46,15 +46,15 @@ public enum BuiltInTheme
     HotDog,
 
     /// <summary>
-    /// Uses the "Flat Light" built-in theme: light surfaces, rounded buttons and inputs, and a blue
+    /// Uses the "Soft Light" built-in theme: light surfaces, rounded buttons and inputs, and a blue
     /// accent. Unlike the themes above it also sets control rules, so it appears in
     /// <see cref="Theme.CurrentStyleSheets"/>.
     /// </summary>
-    FlatLight,
+    SoftLight,
 
     /// <summary>
-    /// Uses the "Flat Dark" built-in theme: the dark counterpart of <see cref="FlatLight"/>, with the
+    /// Uses the "Soft Dark" built-in theme: the dark counterpart of <see cref="SoftLight"/>, with the
     /// same shapes and spacing.
     /// </summary>
-    FlatDark
+    SoftDark
 }

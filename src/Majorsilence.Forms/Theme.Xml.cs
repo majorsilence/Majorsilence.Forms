@@ -271,7 +271,7 @@ namespace Majorsilence.Forms
                 registered_themes.TryGetValue (baseName, out definition);
 
             if (definition is null)
-                throw error ($"Base theme '{baseName}' is not a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, FlatLight, FlatDark) or a registered theme.");
+                throw error ($"Base theme '{baseName}' is not a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, SoftLight, SoftDark) or a registered theme.");
 
             var name = definition is XElement baseElement
                 ? ((string?) baseElement.Attribute ("name"))?.Trim () ?? baseName

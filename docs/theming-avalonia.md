@@ -215,7 +215,7 @@ with `MAJORSILENCE_WRITE_THEMING_AVALONIA_DOC=1 dotnet test tests/Majorsilence.F
 |---|---|---|
 | `Button` | `Button, ToggleButton` | Colours go to the Fluent Button*/ToggleButton* resources (so every state follows); geometry and fonts are style setters. |
 | `Chart` | — | A Majorsilence.Forms.Charting control with no Avalonia counterpart. |
-| `CheckBox` | `CheckBox` | Text colour and backdrop through the CheckBox* resources; the box glyph follows --accent-color. |
+| `CheckBox` | `CheckBox` | Text colour and backdrop through the CheckBox* resources; the box glyph follows ::indicator, else --accent-color. |
 | `ComboBox` | `ComboBox` | The closed box through the ComboBox* resources; the open list follows the ListBox rules. |
 | `DataGridView` | `DataGrid (Avalonia.Controls.DataGrid)` | The grid is style setters; headers, rows and selection are the DataGrid* resources and row styles. |
 | `DateTimePicker` | `DatePicker, TimePicker` | The DatePicker*/TimePicker* button resources and fonts; the drop-down flyout follows the PopupWindow rules. CalendarDatePicker follows the TextBox rule. |
@@ -239,7 +239,7 @@ with `MAJORSILENCE_WRITE_THEMING_AVALONIA_DOC=1 dotnet test tests/Majorsilence.F
 | `PictureBox` | `Border, Panel or templated control marked with CssTheme.Selector="PictureBox"` | Avalonia's Image has no background or border; mark the Border around it with CssTheme.Selector="PictureBox". |
 | `PopupWindow` | `FlyoutPresenter, ToolTip` | FlyoutPresenterBackground / FlyoutBorderThemeBrush and the ToolTip* resources. |
 | `PrintPreviewControl` | — | No counterpart: Avalonia has no print preview control. |
-| `ProgressBar` | `ProgressBar` | Style setters on the bar: Background is the track, Foreground the fill (--accent-color-2). |
+| `ProgressBar` | `ProgressBar` | Style setters on the bar: Background is the track, Foreground the fill (::fill, else --accent-color-2). |
 | `PropertyGrid` | — | Avalonia has no PropertyGrid. |
 | `RadCommandBar` | — | A Majorsilence.Forms.Telerik control with no Avalonia counterpart. |
 | `RadPdfViewerNavigator` | — | A Majorsilence.Forms.Telerik control with no Avalonia counterpart. |
@@ -295,6 +295,9 @@ Unsupported rows are reported as diagnostics when a stylesheet uses them — nev
 | `CheckBox` | `font-size` | native | `CheckBox { FontSize }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `CheckBox` | `font-weight` | native | `CheckBox { FontWeight }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `CheckBox` | `font-style` | native | `CheckBox { FontStyle }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
+| `CheckBox::indicator` | `background-color` | native | `CheckBoxCheckBackgroundFillChecked`<br>`CheckBoxCheckBackgroundFillCheckedPointerOver`<br>`CheckBoxCheckBackgroundFillCheckedPressed`<br>`CheckBoxCheckBackgroundFillIndeterminate`<br>`CheckBoxCheckBackgroundFillIndeterminatePointerOver`<br>`CheckBoxCheckBackgroundFillIndeterminatePressed` | The fill of a checked or indeterminate box, at rest, pointer-over and pressed. |
+| `CheckBox::indicator` | `color` | native | `CheckBoxCheckGlyphForegroundChecked`<br>`CheckBoxCheckGlyphForegroundCheckedPointerOver`<br>`CheckBoxCheckGlyphForegroundCheckedPressed`<br>`CheckBoxCheckGlyphForegroundIndeterminate`<br>`CheckBoxCheckGlyphForegroundIndeterminatePointerOver`<br>`CheckBoxCheckGlyphForegroundIndeterminatePressed` | The tick and the indeterminate mark, at rest, pointer-over and pressed. |
+| `CheckBox::indicator` | `border-color` | native | `CheckBoxCheckBackgroundStrokeUnchecked`<br>`CheckBoxCheckBackgroundStrokeUncheckedPointerOver`<br>`CheckBoxCheckBackgroundStrokeUncheckedPressed` | The outline of a clear box, at rest, pointer-over and pressed. |
 | `RadioButton` | `background-color` | native | `RadioButtonBackground` | The backdrop behind the ring and caption. |
 | `RadioButton` | `color` | native | `RadioButtonForeground`<br>`RadioButtonForegroundPointerOver` | The caption (pointer-over included). |
 | `RadioButton` | `border-color` | approximate | `RadioButtonOuterEllipseStroke` | The outer ring's stroke. |
@@ -302,6 +305,9 @@ Unsupported rows are reported as diagnostics when a stylesheet uses them — nev
 | `RadioButton` | `font-size` | native | `RadioButton { FontSize }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `RadioButton` | `font-weight` | native | `RadioButton { FontWeight }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `RadioButton` | `font-style` | native | `RadioButton { FontStyle }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
+| `RadioButton::indicator` | `background-color` | native | `RadioButtonOuterEllipseCheckedFill`<br>`RadioButtonOuterEllipseCheckedFillPointerOver`<br>`RadioButtonOuterEllipseCheckedFillPressed`<br>`RadioButtonOuterEllipseCheckedStroke`<br>`RadioButtonOuterEllipseCheckedStrokePointerOver`<br>`RadioButtonOuterEllipseCheckedStrokePressed` | The fill of a checked circle, at rest, pointer-over and pressed. |
+| `RadioButton::indicator` | `color` | native | `RadioButtonCheckGlyphFill`<br>`RadioButtonCheckGlyphFillPointerOver`<br>`RadioButtonCheckGlyphFillPressed` | The dot, at rest, pointer-over and pressed. |
+| `RadioButton::indicator` | `border-color` | native | `RadioButtonOuterEllipseStroke`<br>`RadioButtonOuterEllipseStrokePointerOver`<br>`RadioButtonOuterEllipseStrokePressed` | The outline of a clear circle, at rest, pointer-over and pressed. |
 | `LinkLabel` | `color` | native | `HyperlinkButtonForeground` | HyperlinkButtonForeground. |
 | `LinkLabel` | `background-color` | native | `HyperlinkButtonBackground` | HyperlinkButtonBackground. |
 | `LinkLabel` | `border-color` | native | `HyperlinkButtonBorderBrush` | HyperlinkButtonBorderBrush. |
@@ -416,7 +422,8 @@ Unsupported rows are reported as diagnostics when a stylesheet uses them — nev
 | `ProgressBar` | `font-size` | native | `ProgressBar { FontSize }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `ProgressBar` | `font-weight` | native | `ProgressBar { FontWeight }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `ProgressBar` | `font-style` | native | `ProgressBar { FontStyle }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
-| `ProgressBar` | `color` | approximate | `ProgressBar { Foreground }` | ProgressBar.Foreground is the fill; Majorsilence.Forms fills with --accent-color-2 and does not read color, so this is an Avalonia-only way to recolour the fill. |
+| `ProgressBar` | `color` | approximate | `ProgressBar { Foreground }` | ProgressBar.Foreground is the fill; Majorsilence.Forms recolours it with ::fill, so prefer that; this is an Avalonia-only alias. |
+| `ProgressBar::fill` | `background-color` | native | `ProgressBar { Foreground }` | ProgressBar.Foreground is the fill. |
 | `ListBox` | `background-color` | native | `ListBox { Background }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `ListBox` | `color` | native | `ListBox { Foreground }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
 | `ListBox` | `border-width` | native | `ListBox { BorderThickness }` | A setter in the generated Styles (application styles outrank the Fluent control theme). |
@@ -1151,8 +1158,10 @@ Unsupported rows are reported as diagnostics when a stylesheet uses them — nev
 |---|---|---|
 | `Button:hover` | `border-width`, `border-radius`, `border-top-width`, `border-right-width`, `border-bottom-width`, `border-left-width`, `border-top-color`, `border-right-color`, `border-bottom-color`, `border-left-color`, `font-family`, `font-size`, `font-weight`, `font-style` | Fluent's pointer-over state only swaps colours; the rest comes from the normal rule. |
 | `CheckBox` | `border-width`, `border-radius`, `border-top-width`, `border-right-width`, `border-bottom-width`, `border-left-width`, `border-top-color`, `border-right-color`, `border-bottom-color`, `border-left-color` | The box glyph has a fixed Fluent geometry. |
+| `CheckBox::indicator` | `border-radius` | The box glyph has a fixed Fluent geometry. |
 | `RadioButton` | `border-width`, `border-radius`, `border-top-width`, `border-right-width`, `border-bottom-width`, `border-left-width`, `border-top-color`, `border-right-color`, `border-bottom-color`, `border-left-color` | The ring glyph has a fixed Fluent geometry. |
 | `LinkLabel:hover` | `border-width`, `border-radius`, `border-top-width`, `border-right-width`, `border-bottom-width`, `border-left-width`, `border-top-color`, `border-right-color`, `border-bottom-color`, `border-left-color`, `font-family`, `font-size`, `font-weight`, `font-style` | Fluent's pointer-over state only swaps colours; the rest comes from the normal rule. |
+| `ProgressBar::fill` | `border-radius` | The Fluent fill follows the bar's own corner radius. |
 | `DataGridView::header` | `border-color`, `border-bottom-color` | The header separators are filled with the grid-lines brush (shared with the cells) as a local value in the template, which no style or resource of their own reaches. |
 | `DataGridView::row-header` | `border-color` | The row-header separator has no brush of its own. |
 | `DataGridView::selection` | `border-width` | The focus outline has a fixed width. |

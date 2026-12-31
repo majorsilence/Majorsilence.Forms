@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Majorsilence.Forms.Tests
 {
-    // The built-in themes: token-only palettes, and FlatLight / FlatDark, which carry control rules as well.
+    // The built-in themes: token-only palettes, and SoftLight / SoftDark, which carry control rules as well.
     [Collection ("Headless")]
     public class BuiltInThemeTests : IDisposable
     {
@@ -19,8 +19,8 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Theory]
-        [InlineData (BuiltInTheme.FlatLight)]
-        [InlineData (BuiltInTheme.FlatDark)]
+        [InlineData (BuiltInTheme.SoftLight)]
+        [InlineData (BuiltInTheme.SoftDark)]
         public void Sets_control_rules_and_the_next_built_in_clears_them (BuiltInTheme theme)
         {
             var plain = Button.DefaultStyle.Border.GetRadius ();
@@ -68,20 +68,20 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void The_two_share_every_rule_and_differ_in_colour ()
         {
-            Theme.SetBuiltInTheme (BuiltInTheme.FlatLight);
+            Theme.SetBuiltInTheme (BuiltInTheme.SoftLight);
             var light = Theme.CurrentStyleSheets[0].Rules.Select (r => r.Selector.ToString ()).ToArray ();
             var lightBackground = Theme.BackgroundColor;
             var lightText = Theme.ForegroundColor;
 
-            Theme.SetBuiltInTheme (BuiltInTheme.FlatDark);
+            Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
             Assert.Equal (light, Theme.CurrentStyleSheets[0].Rules.Select (r => r.Selector.ToString ()));
             Assert.True (Luminance (lightBackground) > Luminance (lightText));
             Assert.True (Luminance (Theme.BackgroundColor) < Luminance (Theme.ForegroundColor));
         }
 
         [Theory]
-        [InlineData (BuiltInTheme.FlatLight)]
-        [InlineData (BuiltInTheme.FlatDark)]
+        [InlineData (BuiltInTheme.SoftLight)]
+        [InlineData (BuiltInTheme.SoftDark)]
         public void Text_meets_WCAG_AA_contrast (BuiltInTheme theme)
         {
             Theme.SetBuiltInTheme (theme);
@@ -96,7 +96,7 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void A_token_set_afterwards_reaches_the_rules ()
         {
-            Theme.SetBuiltInTheme (BuiltInTheme.FlatLight);
+            Theme.SetBuiltInTheme (BuiltInTheme.SoftLight);
             Theme.AccentColor = Color.FromArgb (1, 2, 3);
             Assert.Equal (Color.FromArgb (1, 2, 3).ToArgb (), LinkLabel.DefaultStyle.GetForegroundColor ().ToArgb ());
         }
@@ -104,22 +104,22 @@ namespace Majorsilence.Forms.Tests
         [Fact]
         public void A_stylesheet_extending_one_keeps_its_rules_and_overrides_them ()
         {
-            Theme.SetBuiltInTheme (BuiltInTheme.FlatDark);
+            Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
             var background = Theme.BackgroundColor;
             Theme.SetBuiltInTheme (BuiltInTheme.Light);
 
-            Theme.LoadFromCss ("@theme Mine extends FlatDark; Button { border-radius: 11px; }");
+            Theme.LoadFromCss ("@theme Mine extends SoftDark; Button { border-radius: 11px; }");
 
             Assert.Equal (background, Theme.BackgroundColor);
             Assert.Equal (11, Button.DefaultStyle.Border.GetRadius ());
             Assert.Equal (4, TextBox.DefaultStyle.Border.GetRadius ());
-            Assert.Equal (new[] { "FlatDark", "Mine" }, Theme.CurrentStyleSheets.Select (s => s.Name));
+            Assert.Equal (new[] { "SoftDark", "Mine" }, Theme.CurrentStyleSheets.Select (s => s.Name));
         }
 
         [Fact]
         public void An_XML_theme_can_be_based_on_one ()
         {
-            Theme.LoadFromXml ("<Theme base='FlatLight'><AccentColor>4,4,4</AccentColor></Theme>");
+            Theme.LoadFromXml ("<Theme base='SoftLight'><AccentColor>4,4,4</AccentColor></Theme>");
             Assert.Equal (4, TextBox.DefaultStyle.Border.GetRadius ());
             Assert.Equal (Color.FromArgb (4, 4, 4).ToArgb (), Theme.AccentColor.ToArgb ());
         }
@@ -130,14 +130,14 @@ namespace Majorsilence.Forms.Tests
             var scope = new ThemeScope ();
             var application = Theme.BackgroundColor;
 
-            scope.SetBuiltInTheme (BuiltInTheme.FlatDark);
-            Assert.Equal ("FlatDark", Assert.Single (scope.CurrentStyleSheets).Name);
+            scope.SetBuiltInTheme (BuiltInTheme.SoftDark);
+            Assert.Equal ("SoftDark", Assert.Single (scope.CurrentStyleSheets).Name);
             Assert.NotEqual (application, scope.BackgroundColor);
             Assert.Equal (application, Theme.BackgroundColor);
             var background = scope.BackgroundColor;
 
-            scope.LoadFromCss ("@theme Mine extends FlatDark; Button { border-radius: 11px; }");
-            Assert.Equal (new[] { "FlatDark", "Mine" }, scope.CurrentStyleSheets.Select (s => s.Name));
+            scope.LoadFromCss ("@theme Mine extends SoftDark; Button { border-radius: 11px; }");
+            Assert.Equal (new[] { "SoftDark", "Mine" }, scope.CurrentStyleSheets.Select (s => s.Name));
             Assert.Equal (background, scope.BackgroundColor);
 
             scope.SetBuiltInTheme (BuiltInTheme.Dark);
@@ -154,8 +154,8 @@ namespace Majorsilence.Forms.Tests
 
         [Theory]
         [InlineData (BuiltInTheme.Classic, true)]       // the heading is white, as text on the accent is
-        [InlineData (BuiltInTheme.FlatLight, true)]
-        [InlineData (BuiltInTheme.FlatDark, true)]
+        [InlineData (BuiltInTheme.SoftLight, true)]
+        [InlineData (BuiltInTheme.SoftDark, true)]
         [InlineData (BuiltInTheme.PointOfSale, false)]  // amber: text on the accent (black) is the readable one
         public void The_month_calendar_heading_takes_the_readable_text_colour (BuiltInTheme theme, bool usesForeground)
         {
