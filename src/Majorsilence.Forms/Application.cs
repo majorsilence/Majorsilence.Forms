@@ -154,10 +154,11 @@ namespace Majorsilence.Forms
                     return;
 
                 if (ReferenceEquals (popup, parent)) {
-                    // Through its item, which otherwise still says its submenu is open and is drawn so.
-                    foreach (var control in parent.Controls)
+                    // Through its item, which otherwise still says its submenu is open and is drawn so. Over
+                    // copies: DropDownClosed runs in here, and its handler may change the menu.
+                    foreach (var control in parent.Controls.ToArray ())
                         if (control is MenuDropDown drop_down) {
-                            foreach (var item in drop_down.Items)
+                            foreach (var item in drop_down.Items.ToArray ())
                                 if (item.IsDropDownOpened)
                                     item.HideDropDown ();
 

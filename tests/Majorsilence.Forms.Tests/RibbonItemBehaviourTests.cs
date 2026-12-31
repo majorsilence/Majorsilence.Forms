@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Drawing;
 using Majorsilence.Forms.Headless;
 using SkiaSharp;
@@ -360,6 +361,33 @@ namespace Majorsilence.Forms.Tests
 
                 Assert.All (new[] { drop_down, submenu, opened }, popup => Assert.False (popup.Visible));
                 Assert.Null (Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
+        // An app rebuilding a menu from its DropDownClosed changes the items the submenu is being closed from.
+        [Fact]
+        public void A_submenu_closed_by_a_hosted_controls_popup_may_change_the_drop_down_it_was_in ()
+        {
+            var more = DropDownWithSubmenu ();
+            var combo = new ComboBox { Size = new Size (80, 24) };
+            combo.Items.Add ("One");
+            more.DropDownItems.Add (new ToolStripControlHost (combo));
+            var ribbon = Build (out var form, more);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                var submenu = first.OpenDropDown!.FindWindow ()!;
+                var added = new ToolStripMenuItem ("Added");
+                first.DropDownClosed += (sender, e) => more.DropDownItems.Add (added);
+
+                combo.DroppedDown = true;
+
+                Assert.Contains (added, more.DropDownItems.Cast<MenuItem> ());
+                Assert.True (combo.DroppedDown);
+                Assert.False (submenu.Visible);
             } finally {
                 form.Close ();
             }
