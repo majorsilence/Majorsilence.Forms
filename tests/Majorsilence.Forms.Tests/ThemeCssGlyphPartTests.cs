@@ -142,6 +142,30 @@ namespace Majorsilence.Forms.Tests
         }
 
         [Fact]
+        public void A_grid_cell_shows_the_same_box ()
+        {
+            static DataGridView Grid ()
+            {
+                var grid = new DataGridView { Size = new Size (240, 100), AllowUserToAddRows = false };
+                grid.Columns.Add (new DataGridViewCheckBoxColumn { Width = 80 });
+                grid.Rows.Add (true);
+                grid.Rows.Add (false);
+                return grid;
+            }
+
+            using var plain = Render (Grid ());
+            Assert.Equal (0, Count (plain, Fill));
+
+            Theme.LoadFromCss ("CheckBox::indicator { background-color: #fe017f; color: #01fe7f; border-color: #017ffe; }");
+            using var themed = Render (Grid ());
+            using var box = Render (Check ());
+
+            // Exactly the fill a CheckBox has, so the same shape and size and not only the colour.
+            Assert.Equal (Count (box, Fill), Count (themed, Fill));
+            Assert.True (Count (themed, Outline) > 0);
+        }
+
+        [Fact]
         public void A_scope_draws_its_own ()
         {
             var scope = new ThemeScope ();

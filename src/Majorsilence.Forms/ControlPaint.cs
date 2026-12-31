@@ -217,6 +217,9 @@ namespace Majorsilence.Forms
 
         internal static bool UsesUpstreamGlyphs => SystemFonts.HasDefaultFontOverride;
 
+        // Whether the theme has a CheckBox::indicator rule, for a caller that otherwise draws a box of its own.
+        internal static bool HasThemedCheckBox => IndicatorColors.From (CheckBox.DefaultIndicatorStyle, disabled: false) is not null;
+
         // The colours of a glyph drawn as a filled shape: the fill and mark of a set one, the face and outline
         // of a clear one.
         private readonly record struct IndicatorColors (Color Fill, Color Mark, Color ClearFill, Color Outline)

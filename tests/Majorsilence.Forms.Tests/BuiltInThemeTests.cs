@@ -162,31 +162,54 @@ namespace Majorsilence.Forms.Tests
             HeadlessRenderer.Use ();
             Theme.SetBuiltInTheme (theme);
 
-            // Nothing else in the calendar paints in the on-accent colour, once it is made unmistakable by a hair.
-            var onAccent = Nudge (Theme.ForegroundColorOnAccent);
-            Theme.ForegroundColorOnAccent = onAccent;
-            var painted = CountPixels (new MonthCalendar (), onAccent) > 0;
+            // Told apart from the heading's fill, which can be the same white or black, by a hair.
+            var foreground = Theme.ForegroundColor = Nudge (Theme.ForegroundColor);
+            var onAccent = Theme.ForegroundColorOnAccent = Nudge (Theme.ForegroundColorOnAccent);
 
-            Assert.Equal (!usesForeground, painted);
+            Assert.Equal (usesForeground, CountPixels (new MonthCalendar (), foreground) > 0);
+            Assert.Equal (!usesForeground, CountPixels (new MonthCalendar (), onAccent) > 0);
+        }
+
+        [Theory]
+        [InlineData (0, 0, 0, 255, 255, 255)]    // a clear white heading on a black calendar is black: white text
+        [InlineData (255, 255, 255, 0, 0, 0)]    // and a clear black one on a white calendar is white: black text
+        public void The_month_calendar_heading_text_reads_on_what_a_translucent_fill_shows (int back, int g, int b, int title, int tg, int tb)
+        {
+            HeadlessRenderer.Use ();
+            Theme.SetBuiltInTheme (BuiltInTheme.Classic);   // black text, white on the accent
+            var foreground = Theme.ForegroundColor = Nudge (Theme.ForegroundColor);
+            var onAccent = Theme.ForegroundColorOnAccent = Nudge (Theme.ForegroundColorOnAccent);
+
+            MonthCalendar Calendar () => new () { BackColor = Color.FromArgb (back, g, b), TitleBackColor = Color.FromArgb (0, title, tg, tb) };
+
+            Assert.Equal (back == 0, CountPixels (Calendar (), onAccent) > 0);
+            Assert.Equal (back == 255, CountPixels (Calendar (), foreground) > 0);
         }
 
         private static Color Nudge (Color c) => Color.FromArgb (c.R, c.G < 128 ? c.G + 1 : c.G - 1, c.B);
 
-        // The colour's pixels in the title-bar-less rows for a calendar, or in the caption for a bare control.
+        // The colour's pixels in the heading for a calendar (the days are in the text colour too), or in the form's
+        // caption for a bare control.
         private static int CountPixels (Control control, Color color)
         {
-            using var form = new Form { Size = new Size (400, 320) };
+            using var form = new Form { Size = new Size (400, 320), UseSystemDecorations = false };   // macOS draws its own caption
             control.SetBounds (20, 40, 260, 220);
             form.Controls.Add (control);
 
             HeadlessRenderer.CapturePng (form, 400, 320);
             using var bitmap = SkiaSharp.SKBitmap.Decode (HeadlessRenderer.CapturePng (form, 400, 320));
             var wanted = new SkiaSharp.SKColor (color.R, color.G, color.B);
-            var (top, bottom) = control is MonthCalendar ? (60, bitmap.Height) : (0, 40);
+            var area = new Rectangle (0, 0, bitmap.Width, 40);
+            if (control is MonthCalendar calendar) {
+                area = calendar.Geometry.Title;
+                var position = calendar.GetPositionInForm ();
+                area.Offset (calendar.LogicalToDeviceUnits (position.X), calendar.LogicalToDeviceUnits (position.Y));
+            }
+
             var count = 0;
 
-            for (var y = top; y < bottom; y++)
-                for (var x = 0; x < bitmap.Width; x++)
+            for (var y = area.Top; y < area.Bottom; y++)
+                for (var x = area.Left; x < area.Right; x++)
                     if (bitmap.GetPixel (x, y) == wanted)
                         count++;
 

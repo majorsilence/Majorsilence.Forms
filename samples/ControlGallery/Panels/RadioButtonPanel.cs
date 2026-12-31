@@ -10,6 +10,8 @@ namespace ControlGallery.Panels
 
         public RadioButtonPanel ()
         {
+            AutoScroll = true;   // the theme list is taller than a short window
+
             Controls.Add (new RadioButton { Text = "Option 1", Left = 10, Top = 10, Width = 150 });
             Controls.Add (new RadioButton { Text = "Option 2", Left = 10, Top = 45, Width = 150 });
             Controls.Add (new RadioButton { Text = "Disabled", Left = 10, Top = 80, Width = 150, Enabled = false, Checked = true });

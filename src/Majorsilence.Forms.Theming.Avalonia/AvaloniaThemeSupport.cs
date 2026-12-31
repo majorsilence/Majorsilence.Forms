@@ -332,9 +332,9 @@ namespace Majorsilence.Forms.Theming.Avalonia
                 "CheckBoxCheckBackgroundStrokeUnchecked");
             Styled ("CheckBox", null, false, font_properties, StyleNote, S.CheckBox);
             Fill ("CheckBox", null, false, "The box glyph has a fixed Fluent geometry.");
-            Res ("CheckBox", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked or indeterminate box, at rest, pointer-over and pressed.",
-                "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",
-                "CheckBoxCheckBackgroundFillIndeterminate", "CheckBoxCheckBackgroundFillIndeterminatePointerOver", "CheckBoxCheckBackgroundFillIndeterminatePressed");
+            Add ("CheckBox", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked or indeterminate box, at rest, pointer-over and pressed.",
+                Targets.Exact ("CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",
+                    "CheckBoxCheckBackgroundFillIndeterminate", "CheckBoxCheckBackgroundFillIndeterminatePointerOver", "CheckBoxCheckBackgroundFillIndeterminatePressed"));
             Res ("CheckBox", "indicator", false, "color", AvaloniaThemeSupportLevel.Native, "The tick and the indeterminate mark, at rest, pointer-over and pressed.",
                 "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed",
                 "CheckBoxCheckGlyphForegroundIndeterminate", "CheckBoxCheckGlyphForegroundIndeterminatePointerOver", "CheckBoxCheckGlyphForegroundIndeterminatePressed");
@@ -348,9 +348,9 @@ namespace Majorsilence.Forms.Theming.Avalonia
             Res ("RadioButton", null, false, "border-color", AvaloniaThemeSupportLevel.Approximate, "The outer ring's stroke.", "RadioButtonOuterEllipseStroke");
             Styled ("RadioButton", null, false, font_properties, StyleNote, S.RadioButton);
             Fill ("RadioButton", null, false, "The ring glyph has a fixed Fluent geometry.");
-            Res ("RadioButton", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked circle, at rest, pointer-over and pressed.",
-                "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedFillPressed",
-                "RadioButtonOuterEllipseCheckedStroke", "RadioButtonOuterEllipseCheckedStrokePointerOver", "RadioButtonOuterEllipseCheckedStrokePressed");
+            Add ("RadioButton", "indicator", false, "background-color", AvaloniaThemeSupportLevel.Native, "The fill of a checked circle, at rest, pointer-over and pressed.",
+                Targets.Exact ("RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedFillPressed",
+                    "RadioButtonOuterEllipseCheckedStroke", "RadioButtonOuterEllipseCheckedStrokePointerOver", "RadioButtonOuterEllipseCheckedStrokePressed"));
             Res ("RadioButton", "indicator", false, "color", AvaloniaThemeSupportLevel.Native, "The dot, at rest, pointer-over and pressed.",
                 "RadioButtonCheckGlyphFill", "RadioButtonCheckGlyphFillPointerOver", "RadioButtonCheckGlyphFillPressed");
             Res ("RadioButton", "indicator", false, "border-color", AvaloniaThemeSupportLevel.Native, "The outline of a clear circle, at rest, pointer-over and pressed.",

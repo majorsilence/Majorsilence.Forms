@@ -45,7 +45,7 @@ namespace Majorsilence.Forms.Renderers
         private static void RenderTitle (MonthCalendar control, PaintEventArgs e, MonthCalendarGeometry geometry, RenderTypeface font, int fontSize)
         {
             var background = Resolve (control.TitleBackColor, Theme.ControlHighlightLowColor);
-            var title_colour = Resolve (control.TitleForeColor, ReadableOn (background));
+            var title_colour = Resolve (control.TitleForeColor, ReadableOn (Over (background, control.GetEffectiveBackgroundColor ())));
 
             e.Render.FillRectangle (geometry.Title, background);
 
@@ -71,6 +71,17 @@ namespace Majorsilence.Forms.Renderers
             => Contrast (Theme.ForegroundColor, background) > Contrast (Theme.ForegroundColorOnAccent, background)
                 ? Theme.ForegroundColor
                 : Theme.ForegroundColorOnAccent;
+
+        // What a translucent fill looks like once painted: an application can give the heading one, and its own
+        // colour says nothing then about which text reads on it.
+        private static Color Over (Color top, Color bottom)
+        {
+            if (top.A == 255)
+                return top;
+
+            int Mix (byte over, byte under) => (over * top.A + under * (255 - top.A) + 127) / 255;
+            return Color.FromArgb (Mix (top.R, bottom.R), Mix (top.G, bottom.G), Mix (top.B, bottom.B));
+        }
 
         // WCAG 2 contrast ratio.
         private static double Contrast (Color a, Color b)
