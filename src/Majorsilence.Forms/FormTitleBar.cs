@@ -370,6 +370,7 @@ namespace Majorsilence.Forms
             public TitleBarButton (TitleBarButtonGlyph glyph)
             {
                 this.glyph = glyph;
+                AccessibleName = glyph.ToString ();
                 Width = 46;
                 Dock = DockStyle.Right;
 
