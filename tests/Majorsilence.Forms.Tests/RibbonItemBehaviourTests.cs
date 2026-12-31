@@ -365,6 +365,31 @@ namespace Majorsilence.Forms.Tests
             }
         }
 
+        // A backend that takes a popup down itself raises its Deactivated before reporting the close.
+        [Fact]
+        public void A_popup_its_backend_is_taking_down_is_not_handed_the_active_popup ()
+        {
+            using var form = new Form { Width = 300, Height = 200 };
+            form.Show ();
+            var outer = new PopupWindow (form) { Size = new Size (50, 50) };
+            var inner = new PopupWindow (outer) { Size = new Size (50, 50) };
+            outer.Show (0, 0);
+            inner.Show (10, 10);
+            PopupWindow? active_after_inner_closed = inner;
+            outer.Deactivated += (sender, e) => {
+                inner.Close ();
+                active_after_inner_closed = Application.ActivePopupWindow;
+            };
+
+            outer.BeginBackendClosing ();
+            outer.DeactivateHidden ();
+            outer.OnBackendClosed ();
+
+            Assert.Null (active_after_inner_closed);
+            Assert.Null (Application.ActivePopupWindow);
+            Assert.False (outer.IsBackendClosing);
+        }
+
         [Fact]
         public void A_popup_closed_with_the_one_opened_from_it_is_not_left_as_the_active_popup ()
         {
