@@ -17,7 +17,7 @@
 Majorsilence.Forms is a **ready-to-use, open-source (MIT) cross-platform WinForms framework for .NET**.
 You write the `System.Windows.Forms` programming model you already know — `Form`s, controls, event
 handlers, even `*.Designer.cs` files — and it runs natively on **Windows, macOS and Linux** from one
-build, with **Android, iOS and WebAssembly** support growing release by release. It works for new
+build. **Android and WebAssembly** work too, and **iOS** is at an early stage. It works for new
 cross-platform apps and for moving existing WinForms apps off the Windows-only desktop.
 
 > **Status: beta, and shipping.** Releases are frequent and versioned, the desktop backends are what
@@ -32,7 +32,7 @@ cross-platform apps and for moving existing WinForms apps off the Windows-only d
 | **macOS** | ✅ Supported | Native `NSWindow` on Apple Silicon and Intel, Retina, trackpad gestures, `WKWebView`, Keychain |
 | **Windows** | ✅ Supported | Avalonia or Uno; also WinForms/WPF backends to adopt it one control at a time, incl. .NET Framework 4.8 |
 | **WebAssembly** | 🟢 Working | Whole control gallery runs in the browser; async dialogs, ARIA mirror for screen readers |
-| **Android** | 🟡 Growing | Boots, taps, scaling, touch scrolling and soft keyboard confirmed on device; rotation and full control coverage still being exercised |
+| **Android** | 🟢 Working | Boots, taps, scaling, touch scrolling and soft keyboard confirmed on device; rotation and full control coverage still being exercised |
 | **iOS** | 🟠 Early | Compiles and launches in a CI simulator smoke check; not yet run interactively on a device |
 | **Terminal** | 🟡 Experimental | Kitty graphics / Sixel / Unicode blocks; verified in xterm and WezTerm on Linux |
 
