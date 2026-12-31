@@ -362,6 +362,7 @@ namespace Majorsilence.Forms
                 set {
                     if (glyph != value) {
                         glyph = value;
+                        AccessibleName = value.ToString ();
                         Invalidate ();
                     }
                 }

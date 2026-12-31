@@ -120,6 +120,132 @@ namespace Majorsilence.Forms.Theming.Avalonia.Tests
         });
 
         [Fact]
+        public Task A_password_is_never_a_name () => Headless.Run (() => {
+            using var sample = new Sample ();
+            sample.Form.Controls.Add (new MF.TextBox { Name = "pin", UseSystemPasswordChar = true, Text = "hunter2" });
+            sample.Secret.AccessibleName = null;
+            sample.Secret.Name = "secret";
+
+            var names = sample.Peer.GetChildren ().Select (p => p.GetName ()).ToList ();
+
+            Assert.Contains ("secret", names);
+            Assert.Contains ("pin", names);
+            Assert.DoesNotContain ("abc", names);
+            Assert.DoesNotContain ("hunter2", names);
+        });
+
+        [Fact]
+        public Task A_three_state_box_and_a_list_report_what_is_chosen () => Headless.RunAsync (async () => {
+            using var sample = new Sample ();
+            var list = new MF.ListBox { AccessibleName = "Fruit", Left = 100, Top = 10, Width = 150, Height = 70 };
+            list.Items.AddRange (new object[] { "Apple", "Pear" });
+            sample.Form.Controls.Add (list);
+            sample.Wrap.ThreeState = true;
+            sample.Wrap.CheckState = MF.CheckState.Checked;
+            await Settle ();
+            var box = sample.Named ("Wrap");
+            var states = new List<object?> ();
+            box.PropertyChanged += (_, e) => states.Add (e.NewValue);
+
+            sample.Wrap.CheckState = MF.CheckState.Indeterminate;
+            await Settle ();
+
+            Assert.Equal (ToggleState.Indeterminate, box.GetProvider<IToggleProvider> ()!.ToggleState);
+            Assert.Contains (ToggleState.Indeterminate, states);
+
+            var pear = sample.Named ("Fruit").GetChildren ().Single (p => p.GetName () == "Pear");
+            var item = pear.GetProvider<ISelectionItemProvider> ()!;
+            Assert.False (item.IsSelected);
+
+            item.Select ();
+            await Settle ();
+
+            Assert.Equal (1, list.SelectedIndex);
+            Assert.True (item.IsSelected);
+        });
+
+        [Fact]
+        public Task A_disabled_or_read_only_control_refuses () => Headless.Run (() => {
+            using var sample = new Sample ();
+            sample.Save.Enabled = false;
+            sample.Title.ReadOnly = true;
+
+            Assert.ThrowsAny<Exception> (() => sample.Named ("Save").GetProvider<IInvokeProvider> ()!.Invoke ());
+            Assert.Throws<InvalidOperationException> (() => sample.Named ("Title").GetProvider<IValueProvider> ()!.SetValue ("x"));
+        });
+
+        [Fact]
+        public Task A_presenter_placed_inside_a_window_reports_where_its_controls_are_and_presses_them () => Headless.RunAsync (async () => {
+            var presenter = new MF.MajorsilenceFormsPresenter ();
+            var window = new Window {
+                Width = 300, Height = 200,
+                Content = new Border { Padding = new global::Avalonia.Thickness (40, 30, 0, 0), Child = presenter },
+            };
+
+            try {
+                window.Show ();
+                var box = new MF.CheckBox { Text = "Go", Left = 5, Top = 6, Width = 60, Height = 30 };
+                var panel = new MF.Panel { Dock = MF.DockStyle.Fill };
+                panel.Controls.Add (box);
+                presenter.Content = panel;
+                window.UpdateLayout ();
+                await Settle ();
+
+                var go = ControlAutomationPeer.CreatePeerForElement (presenter).GetChildren ().First ()
+                    .GetChildren ().Single (p => p.GetName () == "Go");
+
+                Assert.Equal (45, go.GetBoundingRectangle ().X);
+                Assert.Equal (36, go.GetBoundingRectangle ().Y);
+
+                go.GetProvider<IToggleProvider> ()!.Toggle ();
+                Assert.True (box.Checked);
+            } finally {
+                window.Close ();
+                presenter.Dispose ();
+            }
+        });
+
+        [Fact]
+        public Task Another_presenters_focus_is_left_alone () => Headless.RunAsync (async () => {
+            var (first, second) = (new MF.MajorsilenceFormsPresenter { Height = 80 }, new MF.MajorsilenceFormsPresenter { Height = 80 });
+            var stack = new StackPanel ();
+            stack.Children.Add (first);
+            stack.Children.Add (second);
+            var window = new Window { Width = 200, Height = 200, Content = stack };
+
+            try {
+                window.Show ();
+                var (a, b) = (new MF.TextBox { Width = 100 }, new MF.TextBox { Width = 100 });
+                first.Content = a;
+                second.Content = b;
+                window.UpdateLayout ();
+                ControlAutomationPeer.CreatePeerForElement (first).GetChildren ();
+                ControlAutomationPeer.CreatePeerForElement (second).GetChildren ();
+
+                await Settle ();
+                Click (window, 10, 10);
+                await Settle ();
+                Click (window, 10, 90);
+                await Settle ();
+                a.Text = "repaint the first";
+                await Settle ();
+
+                window.KeyTextInput ("x");
+                Assert.Equal ("x", b.Text);
+            } finally {
+                window.Close ();
+                first.Dispose ();
+                second.Dispose ();
+            }
+        });
+
+        private static void Click (Window window, int x, int y)
+        {
+            window.MouseDown (new global::Avalonia.Point (x, y), MouseButton.Left);
+            window.MouseUp (new global::Avalonia.Point (x, y), MouseButton.Left);
+        }
+
+        [Fact]
         public Task A_live_label_is_announced () => Headless.Run (() => {
             using var sample = new Sample ();
             var announcer = sample.Peer.GetChildren ().Single (p => p.GetAutomationId () == "announcements");

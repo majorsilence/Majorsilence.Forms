@@ -201,7 +201,7 @@ namespace Majorsilence.Forms.Automation
                     // does this item say?" with something other than the item's text. Which item is selected
                     // is reported by the list itself, below.
                     value: null,
-                    state: EmptyState,
+                    state: new Dictionary<string, string> { ["selected"] = list.SelectedIndices.Contains (index) ? "true" : "false" },
                     enabled: list.Enabled,
                     visible: true,
                     focused: false,
@@ -411,7 +411,12 @@ namespace Majorsilence.Forms.Automation
             // A ListBox's Text is its selected item's text (as upstream's is), which the native list's
             // window text -- what its accessible name comes from -- is not. Naming the list by its
             // selection would rename it on every click and collide with the item's own name.
-            var text = c is ListBox list ? list.WindowText : c.Text;
+            // What is typed into a password box is not its name.
+            var text = c switch {
+                ListBox list => list.WindowText,
+                TextBox box when box.PasswordChar != '\0' || box.UseSystemPasswordChar => null,
+                _ => c.Text,
+            };
 
             if (!string.IsNullOrEmpty (text))
                 return Mnemonics.Strip (text);

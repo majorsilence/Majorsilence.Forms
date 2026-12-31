@@ -95,14 +95,18 @@ namespace Majorsilence.Forms
         // Avalonia tells a screen reader that the focus moved, and where to, only by way of its own focused control. The
         // painted control with the focus is therefore given an invisible control of its own to hold Avalonia's: keys and
         // composed text bubble up from it to the window as before. A real hosted control's focus is left alone.
-        private void MoveFocus ()
+        private void MoveFocus (bool asked = false)
         {
             if (Focused is null || Avalonia.Controls.TopLevel.GetTopLevel (owner)?.FocusManager is not { } manager)
                 return;
 
             var now = manager.GetFocusedElement ();
 
-            if (now is not null && !ReferenceEquals (now, owner) && now is not FocusStandIn && now is not Avalonia.Controls.TopLevel)
+            // Another presenter's stand-in is that presenter's focus, not this one's to take.
+            var mine = now is null || ReferenceEquals (now, owner) || now is Avalonia.Controls.TopLevel
+                || (now is FocusStandIn other && ReferenceEquals (other.Parent, panel));
+
+            if (!asked && !mine)
                 return;
 
             var standIn = Focused.StandIn ??= new FocusStandIn (Focused);
@@ -114,6 +118,28 @@ namespace Majorsilence.Forms
                 panel.Children.Add (standIn);
 
             standIn.Focus ();
+        }
+
+        /// <summary>A screen reader asked for the focus: it is moved even from a hosted control.</summary>
+        internal void TakeFocus ()
+        {
+            Sync ();
+            MoveFocus (asked: true);
+        }
+
+        /// <summary>The window, or the presenter's surface, whose controls these are.</summary>
+        internal WindowBase Window => window;
+
+        // The scene's coordinates are not Avalonia's where the interface is scaled, nor the window's where a presenter
+        // is placed inside it.
+        internal AvRect InTopLevel (System.Drawing.Rectangle bounds)
+        {
+            var scale = Application.UiScale;
+            var scaled = new AvRect (bounds.X * scale, bounds.Y * scale, bounds.Width * scale, bounds.Height * scale);
+            var top = Avalonia.Controls.TopLevel.GetTopLevel (owner);
+            var origin = top is null ? null : Avalonia.VisualExtensions.TranslatePoint (owner, default, top);
+
+            return origin is { } at ? scaled.Translate (new Avalonia.Vector (at.X, at.Y)) : scaled;
         }
 
         /// <summary>Takes away the stand-ins of peers that are gone.</summary>
@@ -370,8 +396,7 @@ namespace Majorsilence.Forms
 
         protected override string? GetHelpTextCore () => Element.HelpText;
 
-        protected override AvRect GetBoundingRectangleCore ()
-            => new (Element.Bounds.X, Element.Bounds.Y, Element.Bounds.Width, Element.Bounds.Height);
+        protected override AvRect GetBoundingRectangleCore () => Tree.InTopLevel (Element.Bounds);
 
         protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore () => Kids;
 
@@ -397,8 +422,8 @@ namespace Majorsilence.Forms
 
         protected override void SetFocusCore ()
         {
-            if (Element.Source is Control control)
-                control.Focus ();
+            if (Element.Source is Control control && control.Focus ())
+                Tree.TakeFocus ();
         }
 
         protected override void BringIntoViewCore () { }
@@ -407,11 +432,10 @@ namespace Majorsilence.Forms
 
         protected override bool TrySetParent (AutomationPeer? newParent) => false;
 
-        // What a click on it does.
+        // What a click on it does. Items a control paints (rows, list entries, headers) have only the click.
         protected void Activate ()
         {
-            if (!Element.Enabled)
-                return;
+            EnsureEnabled ();
 
             switch (Element.Source) {
                 case Button button:
@@ -420,8 +444,8 @@ namespace Majorsilence.Forms
                 case ToolStripItem item:
                     item.PerformClick ();
                     break;
-                case Control control when control.FindForm () is { } form:
-                    new AutomationSession (form).Click (Element);
+                default:
+                    new AutomationSession (Tree.Window).Click (Element);
                     break;
             }
         }
@@ -436,16 +460,25 @@ namespace Majorsilence.Forms
     internal sealed class FormsTogglePeer (FormsAccessibilityTree tree, AutomationPeer parent, AutomationElement element)
         : FormsElementPeer (tree, parent, element), IToggleProvider
     {
+        // The tree's value is true or false only; a three-state box has to be asked.
+        private ToggleState last = StateOf (element);
+
         public ToggleState ToggleState => StateOf (Element);
 
         public void Toggle () => Activate ();
 
-        private static ToggleState StateOf (AutomationElement e) => e.Value == "true" ? ToggleState.On : ToggleState.Off;
+        private static ToggleState StateOf (AutomationElement e) => e.Source switch {
+            CheckBox { CheckState: CheckState.Indeterminate } => ToggleState.Indeterminate,
+            _ => e.Value == "true" ? ToggleState.On : ToggleState.Off,
+        };
 
         protected override void Changed (AutomationElement was)
         {
-            if (was.Value != Element.Value)
-                RaisePropertyChangedEvent (TogglePatternIdentifiers.ToggleStateProperty, StateOf (was), ToggleState);
+            var (before, now) = (last, ToggleState);
+            last = now;
+
+            if (before != now)
+                RaisePropertyChangedEvent (TogglePatternIdentifiers.ToggleStateProperty, before, now);
         }
     }
 
@@ -459,8 +492,10 @@ namespace Majorsilence.Forms
 
         public void SetValue (string? value)
         {
-            if (!Element.Enabled || IsReadOnly)
-                return;
+            EnsureEnabled ();
+
+            if (IsReadOnly)
+                throw new InvalidOperationException ("The value cannot be changed.");
 
             if (Element.Source is TextBox box)
                 box.Text = value ?? string.Empty;
@@ -482,9 +517,14 @@ namespace Majorsilence.Forms
 
         public ISelectionProvider? SelectionContainer => null;
 
-        public void Select () => Activate ();
+        public void Select () => AddToSelection ();
 
-        public void AddToSelection () => Activate ();
+        // A second click unselects in some lists, so what is selected is left alone.
+        public void AddToSelection ()
+        {
+            if (!IsSelected)
+                Activate ();
+        }
 
         public void RemoveFromSelection () { }
 
