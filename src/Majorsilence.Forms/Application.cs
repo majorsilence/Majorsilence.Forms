@@ -139,6 +139,39 @@ namespace Majorsilence.Forms
             }
         }
 
+        // Closes what is open from the popup that this one is about to open from: a submenu, when a combo box hosted
+        // in the same drop-down opens its list. Only one chain of popups is tracked, so the submenu was left on
+        // screen with nothing to close it. The popups of an active menu are the menu's to close, and it does.
+        internal static void ClosePopupsBeside (PopupWindow opening)
+        {
+            if (ActiveMenu is not null || opening.ParentWindow is not PopupWindow parent)
+                return;
+
+            var popup = ActivePopupWindow;
+
+            for (var hops = 0; popup is not null && hops < 64; hops++) {
+                if (ReferenceEquals (popup, opening))
+                    return;
+
+                if (ReferenceEquals (popup, parent)) {
+                    // Through its item, which otherwise still says its submenu is open and is drawn so.
+                    foreach (var control in parent.Controls)
+                        if (control is MenuDropDown drop_down) {
+                            foreach (var item in drop_down.Items)
+                                if (item.IsDropDownOpened)
+                                    item.HideDropDown ();
+
+                            drop_down.Invalidate ();
+                        }
+
+                    CloseActivePopupChain (parent);
+                    return;
+                }
+
+                popup = popup.ParentWindow as PopupWindow;
+            }
+        }
+
         // What takes over as the active popup when this one goes: the nearest popup it was opened from that stays
         // on screen. Without it, a submenu that closed by itself left its drop-down with nothing to close it.
         internal static void ForgetActivePopup (WindowBase window)

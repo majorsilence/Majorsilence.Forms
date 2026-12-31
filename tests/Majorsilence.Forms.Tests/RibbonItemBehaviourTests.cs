@@ -319,6 +319,52 @@ namespace Majorsilence.Forms.Tests
             }
         }
 
+        // The press leaves the submenu open, and what the control opens takes over as the active popup: the
+        // submenu was then left on screen with nothing to close it.
+        [Theory]
+        [InlineData (true)]
+        [InlineData (false)]
+        public void A_control_hosted_in_the_drop_down_closes_the_submenu_when_it_opens_its_own_popup (bool combo_box)
+        {
+            var more = DropDownWithSubmenu ();
+            var combo = new ComboBox { Size = new Size (80, 24) };
+            combo.Items.Add ("One");
+            var picker = new DateTimePicker { Size = new Size (80, 24) };
+            Control hosted = combo_box ? combo : picker;
+            more.DropDownItems.Add (new ToolStripControlHost (hosted));
+            var ribbon = Build (out var form, more);
+            var elsewhere = new Panel { Top = 200, Width = 100, Height = 50 };
+            form.Controls.Add (elsewhere);
+
+            try {
+                var first = OpenSubmenu (ribbon, more);
+                PaintSurface.Render (more.OpenDropDown!).Dispose ();
+                var drop_down = more.OpenDropDown!.FindWindow ()!;
+                var submenu = first.OpenDropDown!.FindWindow ()!;
+
+                hosted.RaiseMouseDown (Press (new Point (5, 5)));
+                if (combo_box)
+                    combo.DroppedDown = true;
+                else
+                    picker.DroppedDown = true;
+
+                var opened = Application.ActivePopupWindow!;
+                Assert.NotSame (drop_down, opened);
+                Assert.NotSame (submenu, opened);
+                Assert.True (opened.Visible);
+                Assert.False (submenu.Visible);
+                Assert.False (first.IsDropDownOpened);
+                Assert.True (more.IsDropDownOpened);
+
+                elsewhere.RaiseMouseDown (Press (new Point (10, 10)));
+
+                Assert.All (new[] { drop_down, submenu, opened }, popup => Assert.False (popup.Visible));
+                Assert.Null (Application.ActivePopupWindow);
+            } finally {
+                form.Close ();
+            }
+        }
+
         [Fact]
         public void A_popup_closed_with_the_one_opened_from_it_is_not_left_as_the_active_popup ()
         {
