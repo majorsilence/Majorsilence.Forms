@@ -184,6 +184,31 @@ namespace Majorsilence.Forms.Drawing.Text
 
         public static bool IsEmpty => familyCount == 0;
 
+        // Changes with every font added or removed. What is remembered about a character no font had, or about one a
+        // removed font had, is keyed by it.
+        private static volatile int version;
+
+        public static int Version => version;
+
+        // The version before the layouts: one made in between is made again rather than kept.
+        private static void Changed ()
+        {
+            System.Threading.Interlocked.Increment (ref version);
+            Rendering.TextLayoutEngine.ClearTextBlockCache ();
+        }
+
+        /// <summary>A registered face with a glyph for <paramref name="codepoint"/>, the nearest to the style first, or null.</summary>
+        public static SKTypeface? Covering (int codepoint, SKFontStyle style)
+        {
+            if (familyCount == 0)
+                return null;
+
+            lock (gate) {
+                return byFamily.Values.SelectMany (faces => faces).Where (face => face.ContainsGlyph (codepoint))
+                    .OrderBy (face => (face.FontSlant != style.Slant ? 1000 : 0) + Math.Abs (face.FontWeight - style.Weight)).FirstOrDefault ();
+            }
+        }
+
         /// <summary>Registers the face behind a typeface handle (#686 stage 4).</summary>
         public static void Add (Rendering.RenderTypeface typeface) => Add (typeface.SkiaTypeface);
 
@@ -202,6 +227,7 @@ namespace Majorsilence.Forms.Drawing.Text
                 list.Add (typeface);
                 familyCount = byFamily.Count;
             }
+            Changed ();
         }
 
         public static void Remove (SKTypeface typeface)
@@ -214,6 +240,7 @@ namespace Majorsilence.Forms.Drawing.Text
                     byFamily.Remove (typeface.FamilyName);
                 familyCount = byFamily.Count;
             }
+            Changed ();
         }
 
         /// <summary>

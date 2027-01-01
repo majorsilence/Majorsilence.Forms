@@ -235,7 +235,10 @@ namespace Majorsilence.Forms.Drawing
             "Noto Sans Symbols", "Noto Sans Hebrew", "Noto Sans Arabic",
         ];
 
-        /// <summary>A bundled face with a glyph for <paramref name="codepoint"/>, or null when none has one.</summary>
+        /// <summary>
+        /// A bundled face with a glyph for <paramref name="codepoint"/>, else one an app loaded with
+        /// <see cref="Text.PrivateFontCollection"/>, or null when none has one.
+        /// </summary>
         internal static SKTypeface? EmbeddedCovering (int codepoint, SKFontStyle style)
         {
             var families = BundledFallbackFamilies.Concat (_embedded.Keys.Select (k => k.Item1).Distinct ());
@@ -246,13 +249,13 @@ namespace Majorsilence.Forms.Drawing
                     return face;
             }
 
-            return null;
+            return Text.PrivateFontRegistry.Covering (codepoint, style);
         }
 
-        // Resolved fallback faces, keyed by codepoint. Font matching is a real lookup through the
-        // platform's font manager, and text is laid out on every paint -- doing it per character per
-        // frame is far too slow to leave uncached.
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, SKTypeface?> fallbackByCodepoint = new ();
+        // Resolved fallback faces, keyed by codepoint and the fonts there were (PrivateFontRegistry.Version).
+        // Font matching is a real lookup through the platform's font manager, and text is laid out on every
+        // paint -- doing it per character per frame is far too slow to leave uncached.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Codepoint, int Fonts), SKTypeface?> fallbackByCodepoint = new ();
 
         // Same, but for VARIATION SELECTOR-16 (below): a character asking specifically for its emoji
         // presentation needs a face found through the "give me the emoji one" hint, kept apart from the
@@ -428,8 +431,10 @@ namespace Majorsilence.Forms.Drawing
             }
 
             // None of the known names are installed (a Linux box with a different emoji font, say): fall
-            // back to the hinted search, which is at least correct wherever the hint is honoured.
-            return SKFontManager.Default.MatchCharacter (null, ["und-Zsye"], codepoint);
+            // back to the hinted search, which is at least correct wherever the hint is honoured. Where there
+            // are no fonts (browser-wasm) it answers with a face that cannot draw the character: no answer.
+            var hinted = SKFontManager.Default.MatchCharacter (null, ["und-Zsye"], codepoint);
+            return hinted?.ContainsGlyph (codepoint) == true ? hinted : null;
         }
 
         private static SKTypeface Covering (int codepoint, SKTypeface primary)
@@ -437,7 +442,8 @@ namespace Majorsilence.Forms.Drawing
             if (primary.ContainsGlyph (codepoint))
                 return primary;
 
-            var fallback = fallbackByCodepoint.GetOrAdd (codepoint, cp => {
+            var fallback = fallbackByCodepoint.GetOrAdd ((codepoint, Text.PrivateFontRegistry.Version), key => {
+                var cp = key.Codepoint;
                 var system = SKFontManager.Default.MatchCharacter (cp);
 
                 // A platform without fonts (browser-wasm) has one face to offer, so ask the bundled ones.
