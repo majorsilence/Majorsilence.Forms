@@ -99,16 +99,19 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawCloseGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent);
-            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom, Theme.ForegroundColorOnAccent, GlyphStroke (e));
+            e.Render.DrawLine (rectangle.X, rectangle.Bottom, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent, GlyphStroke (e));
         }
+
+        // One logical unit. The glyphs are laid out in device pixels, and a line one of those wide all but vanishes on a phone.
+        private static int GlyphStroke (PaintEventArgs e) => Math.Max (1, e.LogicalToDeviceUnits (1));
 
         /// <summary>
         /// Draws a maximize glyph, as seen on FormTitleBar.
         /// </summary>
         public static void DrawMaximizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Render.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent);
+            e.Render.DrawRectangle (rectangle, Theme.ForegroundColorOnAccent, GlyphStroke (e));
         }
 
         /// <summary>
@@ -132,7 +135,7 @@ namespace Majorsilence.Forms
                 rectangle.Height - offset);
 
             // Draw "front" "window"
-            e.Render.DrawRectangle (front, color);
+            e.Render.DrawRectangle (front, color, GlyphStroke (e));
 
             // Draw "back" "window"
             using var path = new RenderPath ();
@@ -143,7 +146,7 @@ namespace Majorsilence.Forms
             path.LineTo (back.Right, back.Bottom);
             path.LineTo (front.Right, back.Bottom);
 
-            e.Render.DrawPath (path, color);
+            e.Render.DrawPath (path, color, GlyphStroke (e));
         }
 
         /// <summary>
@@ -151,7 +154,7 @@ namespace Majorsilence.Forms
         /// </summary>
         public static void DrawMinimizeGlyph (PaintEventArgs e, Rectangle rectangle)
         {
-            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent);
+            e.Render.DrawLine (rectangle.X, rectangle.Y, rectangle.Right, rectangle.Y, Theme.ForegroundColorOnAccent, GlyphStroke (e));
         }
 
         /// <summary>

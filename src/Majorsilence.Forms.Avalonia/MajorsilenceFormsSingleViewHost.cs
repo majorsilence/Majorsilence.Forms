@@ -307,8 +307,10 @@ namespace Majorsilence.Forms
                 PushSafeArea (_insets.SafeAreaPadding);
 
             // The keyboard's "closed" event can be missed (see InputPaneResync): its real state is asked for on every layout.
-            if (_isRoot && _inputPane is not null && _inputPaneResync.ShouldClear (_inputPane.State == InputPaneState.Closed))
+            if (_isRoot && _inputPane is not null && _inputPaneResync.ShouldClear (_inputPane.State == InputPaneState.Closed)) {
                 _owner.HandleInputPaneChanged (System.Drawing.Rectangle.Empty);
+                SetKeyboardHeight (0);
+            }
         }
 
         private readonly InputPaneResync _inputPaneResync = new ();
@@ -351,6 +353,37 @@ namespace Majorsilence.Forms
             _owner.HandleInputPaneChanged (occludedHeight > 0
                 ? new System.Drawing.Rectangle (0, (int) System.Math.Round (Bounds.Height) - occludedHeight, (int) System.Math.Round (Bounds.Width), occludedHeight)
                 : System.Drawing.Rectangle.Empty);
+            SetKeyboardHeight (occludedHeight);
+        }
+
+        // ── Dialogs and the keyboard ──
+        // The root lays its content out above the keyboard, but a dialog lies on top of the root at its own place and size, and
+        // the keyboard covered it, the field being typed in included. So a dialog is drawn higher while the keyboard is up. Its
+        // Location stays as the application set it, and is where it goes back to.
+        private int _keyboardHeight;   // root only; 0 when closed
+
+        private void SetKeyboardHeight (int height)
+        {
+            _keyboardHeight = height;
+            foreach (var child in Children)
+                (child as MajorsilenceFormsSingleViewHost)?.PlaceOverlay ();
+        }
+
+        private void PlaceOverlay ()
+        {
+            // Not under a finger: pressing OK closes the keyboard, and the button must not move before the release.
+            if (_isRoot || _touchContact)
+                return;
+
+            var place = ScreenToRootCanvas (_location);
+            var lift = 0;
+            if (_owner is Form && MainHost is { _keyboardHeight: > 0 } root) {
+                var caret = _owner.TryGetCaretRectangleLogical ();
+                lift = KeyboardLift.For ((int) Math.Round (place.Y), _size.Height, caret?.Top, caret?.Bottom,
+                    Math.Max (0, root._lastSafeArea.Top), (int) Math.Round (root.Bounds.Height) - root._keyboardHeight);
+            }
+            Canvas.SetLeft (this, place.X);
+            Canvas.SetTop (this, place.Y - lift);
         }
 
         // A popup or dialog not yet in the visual tree has no TopLevel of its own; it will be shown in the root's,
@@ -686,6 +719,7 @@ namespace Majorsilence.Forms
             base.OnPointerReleased (e);
             if (wasTap)
                 ReraiseKeyboardIfDismissed ();
+            PlaceOverlay ();
         }
 
         protected override void OnPointerCaptureLost (PointerCaptureLostEventArgs e)
@@ -704,6 +738,7 @@ namespace Majorsilence.Forms
             _touchAnchor = null;
             _touchScrolling = false;
             _touchContact = false;
+            PlaceOverlay ();
             base.OnPointerCaptureLost (e);
         }
 
@@ -1030,11 +1065,7 @@ namespace Majorsilence.Forms
             get => _location;
             set {
                 _location = value;
-                if (!_isRoot) {
-                    var place = ScreenToRootCanvas (value);
-                    Canvas.SetLeft (this, place.X);
-                    Canvas.SetTop (this, place.Y);
-                }
+                PlaceOverlay ();
             }
         }
 
@@ -1057,6 +1088,8 @@ namespace Majorsilence.Forms
                 if (!_isRoot) {
                     Width = value.Width;
                     Height = value.Height;
+                    if (MainHost is { _keyboardHeight: > 0 })
+                        PlaceOverlay ();
                 }
             }
         }
@@ -1223,6 +1256,9 @@ namespace Majorsilence.Forms
             // Ask Avalonia's text-input manager to re-query TextInputMethodClientRequested so it picks up
             // (active) or drops (inactive) our client -- which is what raises/dismisses the keyboard.
             RaiseClientRequery ();
+
+            // The keyboard may already be up for another field, which was lifted clear and this one not.
+            PlaceOverlay ();
         }
 
         void IWindowBackend.SetIcon (byte[]? iconPng) { /* no window icon in the browser */ }

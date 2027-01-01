@@ -35,11 +35,17 @@ namespace Majorsilence.Forms
 
             _active = active;
             try {
-                _window.Backend.SetTextInputActive (active, !active ? TextInputKind.Normal : editable is null ? TextInputKind.Multiline : KindOf (editable));
+                _window.Backend.SetTextInputActive (active, !active ? TextInputKind.Normal : KindOf (control));
             } catch (Exception) {
                 // A backend that can't drive its IME is not a framework error; never let it break focus.
             }
         }
+
+        private static TextInputKind KindOf (Control? control) => control switch {
+            TextBoxBase box => KindOf (box),
+            NumericUpDown number => number.KeyboardKind,
+            _ => TextInputKind.Multiline,   // a custom editor
+        };
 
         // Multiline outranks everything (the return key is a newline). A masked box is Password, or Pin when it also asked for a number pad.
         // Otherwise the control's own request is what is asked for.

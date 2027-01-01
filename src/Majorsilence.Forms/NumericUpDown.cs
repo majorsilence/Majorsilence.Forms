@@ -11,7 +11,7 @@ namespace Majorsilence.Forms
     /// <see cref="Control"/>, so <c>(UpDownBase)nud</c> threw, <c>if (c is UpDownBase)</c> sweeps missed
     /// every spin box, and the members <c>UpDownBase</c> already declared had to be re-declared here.
     /// </remarks>
-    public partial class NumericUpDown : UpDownBase, System.ComponentModel.ISupportInitialize
+    public partial class NumericUpDown : UpDownBase, System.ComponentModel.ISupportInitialize, ITextInputControl
     {
         private decimal current_value;
         private decimal minimum;
@@ -32,6 +32,15 @@ namespace Majorsilence.Forms
         }
 
         private readonly UpDownButtons up_down_buttons;
+
+        // Upstream hosts a text box, which is what brings up the keyboard. This draws its own number, so it has to ask.
+        bool ITextInputControl.AcceptsTextInput => Enabled && !ReadOnly;
+
+        Rectangle ITextInputControl.CaretBounds => new Rectangle (ButtonsOnLeft ? ButtonWidth : 0, 0, 1, Height);
+
+        // Hex needs letters. A minus is on Android's number pad, but not on the one iOS and its browser show.
+        internal Backends.TextInputKind KeyboardKind
+            => Hexadecimal || (Minimum < 0 && !OperatingSystemCompat.IsAndroid ()) ? Backends.TextInputKind.Normal : Backends.TextInputKind.Number;
 
         /// <summary>Keeps the buttons child over the strip the renderer draws the buttons in.</summary>
         /// <remarks>Its bounds are derived, not stored: the strip is a function of the control's size, so
