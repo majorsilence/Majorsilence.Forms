@@ -401,7 +401,7 @@ namespace Majorsilence.Forms
                     Advance ();
 
                     if (!TryReadName (out var baseName)) {
-                        Error (Current, "'extends' must be followed by the base theme's name: a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, SoftLight, SoftDark) or a registered theme, e.g. @theme \"Ocean\" extends Dark;");
+                        Error (Current, "'extends' must be followed by the base theme's name: a built-in theme (Light, Dark, Classic, Aero, PointOfSale, HotDog, SoftLight, SoftDark, NeutralLight, NeutralDark) or a registered theme, e.g. @theme \"Ocean\" extends Dark;");
                         SkipAtRuleBody ();
                         return;
                     }
@@ -1405,6 +1405,17 @@ namespace Majorsilence.Forms
                         // A transition animates a change of state style; a control that never changes state would never run it.
                         Func<string, bool>? accepts = part is null ? null : part.Accepts;
 
+                        // Only an input field has text to inset, and its layout follows its resting style.
+                        if (part is null && (raw.Pseudo is not null || !ThemeCssReference.InsetSelectors.Contains (selector.Name))) {
+                            foreach (var item in compiled.Items)
+                                if (item.Model.Property == "padding-inline")
+                                    Error (item.Model.Line, item.Model.Column, raw.Pseudo is not null
+                                        ? $"'padding-inline' does not apply to ':{raw.Pseudo}': text that moved with the control's state would jump. Set it in the rule without the pseudo-class."
+                                        : $"'padding-inline' does not apply to {(raw.TypeName is null ? "a selector without a type" : selector.Name)}; it is available on: {string.Join (", ", ThemeCssReference.InsetSelectors)}.");
+                            var insetless = accepts;
+                            accepts = property => property != "padding-inline" && (insetless is null || insetless (property));
+                        }
+
                         // A window is not composited by a parent, so it has no opacity of its own to fade and nothing draws an outline
                         // around it.
                         if (part is null && selector.ControlType is { } windowType && typeof (WindowBase).IsAssignableFrom (windowType)) {
@@ -1554,7 +1565,7 @@ namespace Majorsilence.Forms
                     if (!ThemeCssReference.PropertyNames.Contains (name)) {
                         Error (declaration.Line, declaration.Column,
                             $"Unknown property '{declaration.Name}'.{ThemeCssValues.Suggest (name, ThemeCssReference.PropertyNames)} "
-                            + $"Supported properties: {string.Join (", ", ThemeCssReference.PropertyNames)}. Layout properties (margin, padding, width, height, display) have no meaning in a theme.");
+                            + $"Supported properties: {string.Join (", ", ThemeCssReference.PropertyNames)}. Layout properties (margin, padding, width, height, display) have no meaning in a theme; 'padding-inline' insets the text of an input field.");
                         continue;
                     }
 
@@ -1723,6 +1734,13 @@ namespace Majorsilence.Forms
                         case "outline-offset":
                             if (ThemeCssValues.TryParseLength (value, out var outlineOffset, out error, allowNegative: true))
                                 Add (() => ThemeCssValue.Length (outlineOffset ()), s => s.OutlineOffset = outlineOffset ());
+                            else
+                                Error (declaration.Line, declaration.Column, $"'{name}': {error}");
+                            break;
+
+                        case "padding-inline":
+                            if (ThemeCssValues.TryParseLength (value, out var paddingInline, out error))
+                                Add (() => ThemeCssValue.Length (paddingInline ()), s => s.PaddingInline = paddingInline ());
                             else
                                 Error (declaration.Line, declaration.Column, $"'{name}': {error}");
                             break;

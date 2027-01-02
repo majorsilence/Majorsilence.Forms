@@ -28,9 +28,11 @@ namespace Majorsilence.Forms.Renderers
             // The text sits on whichever side the buttons are not (SMP-33): UpDownAlign was stored and
             // the button strip was always at the right-hand edge.
             var buttons_left = control.ButtonsOnLeft;
-            var text_area = buttons_left
-                ? new Rectangle (inc_area.Right + 3, client.Y, client.Width - inc_area.Width - 3, client.Height)
-                : new Rectangle (client.X + 3, client.Y, client.Width - inc_area.Width - 3, client.Height);
+            var inset = control.ThemedInset is { } themed ? control.LogicalToDeviceUnits (themed) : 3;
+
+            // The theme's inset is on both sides of the number; without one, only the outer side has a gap.
+            var width = Math.Max (0, client.Width - inc_area.Width - (control.ThemedInset is null ? inset : 2 * inset));
+            var text_area = new Rectangle (buttons_left ? inc_area.Right + inset : client.X + inset, client.Y, width, client.Height);
 
             // And in whichever alignment TextAlign asks for -- right-aligned numeric columns were all
             // drawn left-aligned.

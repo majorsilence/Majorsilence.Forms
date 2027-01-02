@@ -170,6 +170,26 @@ namespace Majorsilence.Forms
         // A browser matches :focus-visible on a focused text field however it was focused, since typing into it is the point.
         internal override bool FocusIsAlwaysVisible => true;
 
+        internal override bool UsesThemedInset => true;
+
+        // Multiline sets a wider left padding of its own, which is still nobody's choice.
+        internal override bool HasDefaultPadding => base.HasDefaultPadding || Multiline && Padding == new Padding (4, 0, 0, 0);
+
+        /// <inheritdoc/>
+        public override Rectangle PaddedClientRectangle {
+            get {
+                var area = base.PaddedClientRectangle;
+
+                if (ThemedInset is { } inset) {
+                    var left = LogicalToDeviceUnits (inset) - LogicalToDeviceUnits (Padding.Left);
+                    var right = LogicalToDeviceUnits (inset) - LogicalToDeviceUnits (Padding.Right);
+                    area = new Rectangle (area.X + left, area.Y, Math.Max (0, area.Width - left - right), area.Height);
+                }
+
+                return area;
+            }
+        }
+
         // Scrolls the TextBox by the specified amounts.
         private void DoScroll (int x, int y)
         {
@@ -598,6 +618,10 @@ namespace Majorsilence.Forms
         protected override void OnPaint (PaintEventArgs e)
         {
             base.OnPaint (e);
+
+            // The theme's padding-inline sets the width the text has, and can change with no resize.
+            if (UsesThemedInset)
+                document.Width = WrapWidth;
 
             RenderManager.Render (this, e);
         }

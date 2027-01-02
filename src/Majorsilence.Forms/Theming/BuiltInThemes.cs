@@ -7,10 +7,10 @@ namespace Majorsilence.Forms
     // Theme.CurrentStyleSheets. That matters beyond tidiness -- a sheet listed there is applied again over the
     // host's light or dark variant (MajorsilenceFormsTheme), which would stop Dark giving way to Light.
     //
-    // SoftLight and SoftDark are whole stylesheets, because rounded corners and tinted selections need control
+    // The Soft and Neutral themes are whole stylesheets, because rounded corners and tinted selections need control
     // rules. They are applied through the same path as an application's own CSS theme, so the WinForms and
-    // Avalonia theme appliers follow them. Both share one set of rules, which name tokens only, so switching
-    // between them changes no shape or spacing, and setting a token (Theme.AccentColor) afterwards still reaches
+    // Avalonia theme appliers follow them. A light and dark pair shares one set of rules, which name tokens, so switching
+    // between the two changes no shape or spacing, and setting a token (Theme.AccentColor) afterwards still reaches
     // every control. None of these sets a font: they use the platform's.
     internal static class BuiltInThemes
     {
@@ -21,6 +21,8 @@ namespace Majorsilence.Forms
         private static readonly Lazy<ThemeStyleSheet> hot_dog = new (() => Parse (HotDogPalette));
         private static readonly Lazy<ThemeStyleSheet> soft_light = new (() => Parse (SoftLightTokens + SoftRules));
         private static readonly Lazy<ThemeStyleSheet> soft_dark = new (() => Parse (SoftDarkTokens + SoftRules));
+        private static readonly Lazy<ThemeStyleSheet> neutral_light = new (() => Parse (NeutralLightTokens + NeutralRules));
+        private static readonly Lazy<ThemeStyleSheet> neutral_dark = new (() => Parse (NeutralDarkTokens + NeutralRules));
 
         /// <summary>The CSS palette of a built-in theme that sets tokens only, else null.</summary>
         internal static ThemeStyleSheet? Palette (BuiltInTheme theme) => theme switch {
@@ -36,6 +38,8 @@ namespace Majorsilence.Forms
         internal static ThemeStyleSheet? For (BuiltInTheme theme) => theme switch {
             BuiltInTheme.SoftLight => soft_light.Value,
             BuiltInTheme.SoftDark => soft_dark.Value,
+            BuiltInTheme.NeutralLight => neutral_light.Value,
+            BuiltInTheme.NeutralDark => neutral_dark.Value,
             _ => null
         };
 
@@ -270,6 +274,10 @@ ListBox::selection, ListView::selection, TreeView::selection, DataGridView::sele
   color: var(--foreground-color);
 }
 
+DataGridView::background {
+  background-color: var(--control-low-color);
+}
+
 DataGridView::header {
   background-color: var(--control-mid-color);
   color: var(--foreground-color);
@@ -318,6 +326,228 @@ ScrollBar::thumb {
   background-color: var(--control-high-color);
   border-color: transparent;
   border-radius: 4px;
+}
+";
+
+        // The Neutral pair: greys only (Tailwind's zinc scale), with the near-black or near-white accent kept for
+        // what is checked, primary or focused. Red is the one colour, for the destructive button and the close button.
+        private const string NeutralLightTokens = @"
+@theme ""NeutralLight"" extends Light;
+
+:root {
+  --accent-color: #18181b;
+  --accent-color-2: #3f3f46;
+  --background-color: #ffffff;
+  --control-low-color: #ffffff;
+  --control-mid-color: #f4f4f5;
+  --control-mid-high-color: #e4e4e7;
+  --control-high-color: #a1a1aa;
+  --control-very-high-color: #52525b;
+  --control-highlight-low-color: #f4f4f5;
+  --control-highlight-mid-color: #e4e4e7;
+  --control-highlight-high-color: #18181b;
+  --border-low-color: #e4e4e7;
+  --border-mid-color: #d4d4d8;
+  --border-high-color: #71717a;
+  --foreground-color: #09090b;
+  --foreground-color-on-accent: #fafafa;
+  --foreground-disabled-color: #a1a1aa;
+  --text-selection-background-color: rgba(24, 24, 27, 0.2);
+  --warning-highlight-color: #dc2626;
+}
+";
+
+        private const string NeutralDarkTokens = @"
+@theme ""NeutralDark"" extends Dark;
+
+:root {
+  --accent-color: #fafafa;
+  --accent-color-2: #d4d4d8;
+  --background-color: #09090b;
+  --control-low-color: #18181b;
+  --control-mid-color: #27272a;
+  --control-mid-high-color: #3f3f46;
+  --control-high-color: #71717a;
+  --control-very-high-color: #d4d4d8;
+  --control-highlight-low-color: #27272a;
+  --control-highlight-mid-color: #3f3f46;
+  --control-highlight-high-color: #fafafa;
+  --border-low-color: #303036;
+  --border-mid-color: #52525b;
+  --border-high-color: #a1a1aa;
+  --foreground-color: #fafafa;
+  --foreground-color-on-accent: #18181b;
+  --foreground-disabled-color: #71717a;
+  --text-selection-background-color: rgba(250, 250, 250, 0.25);
+  --warning-highlight-color: #dc2626;
+}
+";
+
+        // The button classes come after Button:hover and Button:active, which they tie with on specificity.
+        private const string NeutralRules = @"
+Form {
+  border-color: var(--border-mid-color);
+}
+
+FormTitleBar {
+  background-color: var(--background-color);
+  color: var(--foreground-color);
+}
+
+Button {
+  background-color: var(--control-low-color);
+  border: 1px solid var(--border-mid-color);
+  border-radius: 6px;
+}
+
+Button:hover {
+  background-color: var(--control-mid-color);
+  border-color: var(--border-mid-color);
+  color: var(--foreground-color);
+}
+
+Button:active {
+  background-color: var(--control-mid-high-color);
+  border-color: var(--border-mid-color);
+  color: var(--foreground-color);
+}
+
+Button:focus-visible, TextBox:focus, ComboBox:focus-visible, NumericUpDown:focus, DateTimePicker:focus {
+  outline: 2px solid var(--border-high-color);
+  outline-offset: 1px;
+}
+
+Button.primary {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: var(--foreground-color-on-accent);
+}
+
+Button.primary:hover, Button.primary:active {
+  background-color: var(--accent-color-2);
+  border-color: var(--accent-color-2);
+  color: var(--foreground-color-on-accent);
+}
+
+Button.secondary {
+  background-color: var(--control-mid-color);
+  border-color: var(--control-mid-color);
+}
+
+Button.secondary:hover, Button.secondary:active {
+  background-color: var(--control-mid-high-color);
+  border-color: var(--control-mid-high-color);
+}
+
+Button.ghost {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+Button.ghost:hover, Button.ghost:active {
+  background-color: var(--control-mid-color);
+  border-color: var(--control-mid-color);
+}
+
+Button.destructive {
+  background-color: var(--warning-highlight-color);
+  border-color: var(--warning-highlight-color);
+  color: white;
+}
+
+Button.destructive:hover, Button.destructive:active {
+  background-color: color-mix(in srgb, var(--warning-highlight-color) 85%, black);
+  border-color: color-mix(in srgb, var(--warning-highlight-color) 85%, black);
+  color: white;
+}
+
+Button:disabled, Button.primary:disabled, Button.secondary:disabled, Button.destructive:disabled {
+  background-color: var(--control-mid-color);
+  border-color: var(--control-mid-color);
+}
+
+Button.ghost:disabled {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+TextBox, ComboBox, NumericUpDown, DateTimePicker {
+  background-color: var(--control-low-color);
+  border: 1px solid var(--border-mid-color);
+  border-radius: 4px;
+  padding-inline: 8px;
+}
+
+ListBox, ListView, TreeView, DataGridView, PropertyGrid {
+  background-color: var(--control-low-color);
+  border-color: var(--border-low-color);
+}
+
+ListBox::selection, ListView::selection, TreeView::selection, DataGridView::selection {
+  background-color: var(--control-highlight-mid-color);
+  color: var(--foreground-color);
+}
+
+DataGridView::background {
+  background-color: var(--control-low-color);
+}
+
+DataGridView::header {
+  background-color: var(--control-mid-color);
+  color: var(--foreground-color);
+  border-color: var(--border-low-color);
+}
+
+GroupBox {
+  border-color: var(--border-low-color);
+}
+
+CheckBox::indicator {
+  background-color: var(--accent-color);
+  color: var(--foreground-color-on-accent);
+  border-color: var(--border-high-color);
+  border-radius: 4px;
+}
+
+RadioButton::indicator {
+  background-color: var(--accent-color);
+  color: var(--foreground-color-on-accent);
+  border-color: var(--border-high-color);
+}
+
+ProgressBar {
+  background-color: var(--control-mid-high-color);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+ProgressBar::fill {
+  background-color: var(--accent-color);
+  border-radius: 4px;
+}
+
+LinkLabel {
+  color: var(--accent-color);
+}
+
+TabStrip::selected {
+  color: var(--foreground-color);
+  border-bottom-color: var(--accent-color);
+  border-bottom-width: 2px;
+}
+
+ScrollBar {
+  background-color: var(--control-mid-color);
+}
+
+ScrollBar::thumb {
+  background-color: var(--control-high-color);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+ScrollBar::arrow {
+  color: var(--border-high-color);
 }
 ";
     }

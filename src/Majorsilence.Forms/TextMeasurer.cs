@@ -244,7 +244,7 @@ namespace Majorsilence.Forms
         /// Measures the specified text using font characteristics from the provided control.
         /// </summary>
         internal static SizeF MeasureText (string text, Control control, Size maxSize)
-            => MeasureText (text, control.CurrentStyle.GetFont (), control.LogicalToDeviceUnits (control.CurrentStyle.GetFontSize ()), maxSize);
+            => MeasureText (text, control.GetMeasuringFont (), control.LogicalToDeviceUnits (control.GetMeasuringFontSize ()), maxSize);
 
         /// <summary>
         /// Measures the specified text using the provided font characteristics.

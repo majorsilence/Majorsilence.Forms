@@ -18,7 +18,7 @@ namespace ControlGallery.Panels
             Controls.Add (new RadioButton { Text = "AutoCheck Off", Left = 10, Top = 115, Width = 150, AutoCheck = false });
             Controls.Add (new RadioButton { Text = "Text that is too long to fit", Left = 10, Top = 150, Width = 150, AutoEllipsis = true });
 
-            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 310 });
+            var panel = Controls.Add (new Panel { Left = 10, Top = 185, Width = 200, Height = 370 });
             panel.Style.Border.Width = 1;
 
             var light = panel.Controls.Add (new RadioButton { Text = "Light", Left = 10, Top = 10, Checked = true });
@@ -29,6 +29,8 @@ namespace ControlGallery.Panels
             var hotdog = panel.Controls.Add (new RadioButton { Text = "Hot Dog", Left = 10, Top = 185 });
             var soft_light = panel.Controls.Add (new RadioButton { Text = "Soft Light", Left = 10, Top = 220 });
             var soft_dark = panel.Controls.Add (new RadioButton { Text = "Soft Dark", Left = 10, Top = 255 });
+            var neutral_light = panel.Controls.Add (new RadioButton { Text = "Neutral Light", Left = 10, Top = 290 });
+            var neutral_dark = panel.Controls.Add (new RadioButton { Text = "Neutral Dark", Left = 10, Top = 325 });
 
             light.CheckedChanged += (s, e) => {
                 if (light.Checked)
@@ -68,6 +70,16 @@ namespace ControlGallery.Panels
             soft_dark.CheckedChanged += (s, e) => {
                 if (soft_dark.Checked)
                     Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
+            };
+
+            neutral_light.CheckedChanged += (s, e) => {
+                if (neutral_light.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.NeutralLight);
+            };
+
+            neutral_dark.CheckedChanged += (s, e) => {
+                if (neutral_dark.Checked)
+                    Theme.SetBuiltInTheme (BuiltInTheme.NeutralDark);
             };
 
             AddConfigurableRadioButton ();

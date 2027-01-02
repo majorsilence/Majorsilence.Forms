@@ -19,6 +19,8 @@ namespace Majorsilence.Forms
     // one definition, which is what the finding asks for.
     public abstract partial class ButtonBase
     {
+        internal override bool KeepsOwnBorderOnFocus => false;
+
         // Upstream draws the default button's frame a second pixel thick; see Button.IsDefault.
         private const int FlatBorderFallback = 1;
 

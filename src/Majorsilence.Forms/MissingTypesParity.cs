@@ -312,6 +312,7 @@ namespace Majorsilence.Forms
 
         // Focused the whole time it exists, so a TextBox:focus rule would only outline the cell. See LabelEditBox.
         internal override bool UsesFocusStyle => false;
+        internal override bool UsesThemedInset => false;
 
         // The alignment the cell draws its text with, whose vertical half a text box has no property for.
         private DataGridViewContentAlignment cell_alignment = DataGridViewContentAlignment.NotSet;
@@ -389,6 +390,10 @@ namespace Majorsilence.Forms
     /// <summary>The combo box a <see cref="DataGridView"/> hosts while a combo cell is edited.</summary>
     public partial class DataGridViewComboBoxEditingControl : ComboBox
     {
+        // The cell is the field, as for DataGridViewTextBoxEditingControl.
+        internal override bool UsesFocusStyle => false;
+        internal override bool UsesThemedInset => false;
+
         /// <summary>Gets or sets the grid this control is editing in.</summary>
         public DataGridView? EditingControlDataGridView { get; set; }
 

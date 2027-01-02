@@ -131,6 +131,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
             ("outline-style", "Only a :focus / :focus-visible outline maps (Avalonia's FocusAdorner); an outline at rest needs an adorner layer."),
             ("outline-color", "Only a :focus / :focus-visible outline maps (Avalonia's FocusAdorner); an outline at rest needs an adorner layer."),
             ("outline-offset", "Only a :focus / :focus-visible outline maps (Avalonia's FocusAdorner); an outline at rest needs an adorner layer."),
+            ("padding-inline", "Fluent's input templates have their own text padding, and setting one side pair would replace the vertical one too."),
         };
 
         private static readonly string[] transition_properties = { "transition-property", "transition-duration", "transition-timing-function", "transition-delay",
@@ -453,6 +454,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
             Fill ("DataGridView", "selection", false, "The focus outline has a fixed width.");
             Target ("DataGridView", "alternating-row", false, "background-color", AvaloniaThemeSupportLevel.Native, "Every second row (DataGridRow:nth-child(2n)).",
                 new StyleTarget (S.DataGridRowAlternate, P.Background));
+            Fill ("DataGridView", "background", false, "Avalonia's rows are transparent over the grid's one background, so the empty area has no colour of its own; set DataGridView { background-color }.");
 
             // ---- Menus -------------------------------------------------------------------------------
             Map ("Menu", "Menu (and its top-level MenuItems)", "The bar is style setters; ::item targets the top-level MenuItems, :hover their pointer-over template parts.");
@@ -700,6 +702,7 @@ namespace Majorsilence.Forms.Theming.Avalonia
             Outline ("Button", S.Button, S.ToggleButton);
             Outline ("LinkLabel", S.Hyperlink);
             Outline ("TextBox", S.TextBox, S.DatePicker);
+            Outline ("ComboBox", S.ComboBox);
             Outline ("TrackBar", S.Slider);
 
             // transition-* and animation-*: Avalonia's Transitions and Animations, put on the template parts the colours change on (see

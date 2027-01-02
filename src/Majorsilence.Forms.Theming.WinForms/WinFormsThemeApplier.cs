@@ -873,7 +873,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             var selectionBg = Resolve (ctx, "DataGridView", "background-color", ctx.Tokens.Accent, part: "selection");
             var selectionFg = Resolve (ctx, "DataGridView", "color", ctx.Tokens.ForegroundOnAccent, part: "selection");
 
-            grid.BackgroundColor = bg;
+            grid.BackgroundColor = Resolve (ctx, "DataGridView", "background-color", bg, part: "background");
             grid.GridColor = Resolve (ctx, "DataGridView", "border-color", ctx.Tokens.BorderLow);
             grid.EnableHeadersVisualStyles = false;
 

@@ -56,5 +56,19 @@ public enum BuiltInTheme
     /// Uses the "Soft Dark" built-in theme: the dark counterpart of <see cref="SoftLight"/>, with the
     /// same shapes and spacing.
     /// </summary>
-    SoftDark
+    SoftDark,
+
+    /// <summary>
+    /// Uses the "Neutral Light" built-in theme: white surfaces, thin grey borders, a near-black accent and
+    /// focus rings, in the style of shadcn/ui. Like <see cref="SoftLight"/> it is a stylesheet. It also styles
+    /// buttons that have one of the classes <c>primary</c>, <c>secondary</c>, <c>ghost</c> or
+    /// <c>destructive</c> in <see cref="Control.StyleClasses"/>.
+    /// </summary>
+    NeutralLight,
+
+    /// <summary>
+    /// Uses the "Neutral Dark" built-in theme: the dark counterpart of <see cref="NeutralLight"/>, with the
+    /// same shapes, spacing and button classes.
+    /// </summary>
+    NeutralDark
 }
