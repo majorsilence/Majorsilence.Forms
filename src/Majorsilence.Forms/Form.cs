@@ -379,21 +379,30 @@ namespace Majorsilence.Forms
                         break;
 
                     case Keys.Escape:
-                        if (CancelButton is { } cancel) {
-                            cancel.PerformClick ();
+                        if (CancelDialog ())
                             return true;
-                        }
-
-                        // No cancel button, but a modal dialog still closes on Escape.
-                        if (dialog_task is not null) {
-                            DialogResult = DialogResult.Cancel;
-                            return true;
-                        }
                         break;
                 }
             }
 
             return base.ProcessDialogKey (keyData);
+        }
+
+        // Escape, and a phone's Back.
+        internal bool CancelDialog ()
+        {
+            if (CancelButton is { } cancel) {
+                cancel.PerformClick ();
+                return true;
+            }
+
+            // No cancel button, but a modal dialog still closes.
+            if (dialog_task is not null) {
+                DialogResult = DialogResult.Cancel;
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>Begins dragging the window to move it.</summary>
@@ -1209,6 +1218,32 @@ namespace Majorsilence.Forms
                 CenterToScreen (owner);
             else if (StartPosition == FormStartPosition.CenterParent)
                 CenterToParent (owner);
+
+            startup_location = Location;
+        }
+
+        private System.Drawing.Point? startup_location;
+
+        // Called for a form lying on top of the only window (a phone, a browser) when that window changes size. A form still where it
+        // was first centred is centred again; one that has been moved is only brought back if it is off the edge.
+        internal void ReturnToScreen ()
+        {
+            if (!Visible || IsFrameHosted || WindowState != FormWindowState.Normal)
+                return;
+
+            if (StartPosition is FormStartPosition.CenterScreen or FormStartPosition.CenterParent && Location == startup_location) {
+                SetWindowStartupLocation (Owner?.PresentationWindow);
+                return;
+            }
+
+            if (Screen.FromControl (this) is not { } screen)
+                return;
+
+            var area = screen.WorkingArea;
+            var size = ScreenBounds.Size;
+            Location = new System.Drawing.Point (
+                Math.Max (area.X, Math.Min (Location.X, area.Right - size.Width)),
+                Math.Max (area.Y, Math.Min (Location.Y, area.Bottom - size.Height)));
         }
 
         /// <summary>Displays the window modally with the given owner and blocks until closed.

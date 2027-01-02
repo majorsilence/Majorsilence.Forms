@@ -526,7 +526,7 @@ namespace Majorsilence.Forms.Automation
             case "spinbutton" when e.Source is NumericUpDown number:
                 attributes["aria-valuemin"] = number.Minimum.ToString (System.Globalization.CultureInfo.InvariantCulture);
                 attributes["aria-valuemax"] = number.Maximum.ToString (System.Globalization.CultureInfo.InvariantCulture);
-                attributes["aria-valuenow"] = number.Value.ToString (System.Globalization.CultureInfo.InvariantCulture);
+                attributes["aria-valuenow"] = number.CommittedValue.ToString (System.Globalization.CultureInfo.InvariantCulture);
                 // What the box shows (thousands separators, hex) is what a reader should say.
                 if (!string.IsNullOrEmpty (number.Text))
                     attributes["aria-valuetext"] = number.Text;

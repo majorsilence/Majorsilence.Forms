@@ -41,7 +41,7 @@ namespace Majorsilence.Forms
         }
 
         /// <summary>The text the control displays: what the user is typing, or the formatted value.</summary>
-        internal string DisplayText => edit_text ?? FormatValue (Value);
+        internal string DisplayText => edit_text ?? FormatValue (current_value);
 
         /// <summary>Where the caret sits in <see cref="DisplayText"/>, or -1 when the control has no focus.</summary>
         internal int CaretPosition => Focused && edit_text is not null ? Math.Min (caret, edit_text.Length) : -1;
@@ -194,7 +194,7 @@ namespace Majorsilence.Forms
 
             // The first keystroke starts from the displayed value, with the caret at its end -- typing
             // into a spin box appends rather than replacing, as upstream's hosted text box does.
-            edit_text = FormatValue (Value);
+            edit_text = FormatValue (current_value);
             caret = edit_text.Length;
         }
 

@@ -33,8 +33,14 @@ namespace Majorsilence.Forms
             => (-(int)(deltaX * scale), -(int)(deltaY * scale));
 
         internal static void Attach (Avalonia.Controls.Control host, WindowBase owner, System.Func<double> scale,
-            System.Action? onRecognizerScroll = null)
+            System.Action? onRecognizerScroll = null, System.Func<Avalonia.Interactivity.RoutedEventArgs, bool>? accepts = null)
         {
+            // A dialog on a single view is a child of the root's canvas, so its gestures bubble up to the root, whose own recognizers
+            // see its pointers too: a swipe in a dialog scrolled the form behind it. Both where the touch began and where the
+            // gesture comes from have to be the host's own.
+            var pressed_here = true;
+            bool Accepts (Avalonia.Interactivity.RoutedEventArgs e) => pressed_here && (accepts?.Invoke (e) ?? true);
+
             // Neither ScrollGestureEventArgs nor SwipeGestureEventArgs carry a position (only Pinch's
             // ScaleOrigin does), but the neutral pipeline needs one -- RaiseScrollGesture hit-tests by
             // location to find which control (and its nearest ScrollableControl ancestor) the drag is
@@ -43,6 +49,7 @@ namespace Majorsilence.Forms
             var lastPosition = default (Avalonia.Point);
             var drag = new TouchDragGate ();
             host.PointerPressed += (_, e) => {
+                pressed_here = accepts?.Invoke (e) ?? true;
                 lastPosition = e.GetPosition (host);
                 drag.Pressed (e.Pointer.IsPrimary, e.Pointer.Type != PointerType.Mouse
                     && owner.CapturesTouchDragAt ((int)(lastPosition.X * scale ()), (int)(lastPosition.Y * scale ())));
@@ -60,13 +67,14 @@ namespace Majorsilence.Forms
                 IsScrollInertiaEnabled = true
             });
 
-            host.Pinch += (_, e) => owner.HandlePinch (
-                (int)(e.ScaleOrigin.X * scale ()), (int)(e.ScaleOrigin.Y * scale ()),
-                e.Scale, e.Angle, e.AngleDelta);
+            host.Pinch += (_, e) => {
+                if (Accepts (e))
+                    owner.HandlePinch ((int)(e.ScaleOrigin.X * scale ()), (int)(e.ScaleOrigin.Y * scale ()), e.Scale, e.Angle, e.AngleDelta);
+            };
 
             // Avalonia's inertia is the scroll delta's velocity, so the finger moves the other way: negate it for a direction of travel.
             host.ScrollGestureInertiaStarting += (_, e) => {
-                if (!drag.AllowsDragGestures)
+                if (!drag.AllowsDragGestures || !Accepts (e))
                     return;
 
                 var vx = -e.Inertia.X * scale ();
@@ -76,7 +84,7 @@ namespace Majorsilence.Forms
             };
 
             host.ScrollGesture += (_, e) => {
-                if (!drag.AllowsDragGestures)
+                if (!drag.AllowsDragGestures || !Accepts (e))
                     return;
 
                 onRecognizerScroll?.Invoke ();
@@ -85,7 +93,7 @@ namespace Majorsilence.Forms
             };
 
             host.Holding += (_, e) => {
-                if (e.HoldingState == HoldingState.Completed)
+                if (e.HoldingState == HoldingState.Completed && Accepts (e))
                     owner.HandleLongPress ((int)(e.Position.X * scale ()), (int)(e.Position.Y * scale ()));
             };
         }

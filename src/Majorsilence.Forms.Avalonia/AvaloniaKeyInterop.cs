@@ -115,6 +115,11 @@ internal static class AvaloniaKeyInterop
         return map;
     }
 
+    /// <summary>Whether a key event is Android's Back, which Avalonia reports as Escape before it asks for Back itself.</summary>
+    /// <remarks>Acted on as Escape as well, one press closed the dialog and then left the app. Only the physical key tells them apart.</remarks>
+    internal static bool IsAndroidBack (Key key, PhysicalKey physicalKey, bool android)
+        => android && key == Key.Escape && physicalKey != PhysicalKey.Escape;
+
     /// <summary>
     /// Converts an Avalonia <see cref="Key"/> to a Majorsilence.Forms <see cref="Keys"/> value.
     /// </summary>

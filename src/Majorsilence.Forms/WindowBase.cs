@@ -1166,6 +1166,19 @@ namespace Majorsilence.Forms
                 ContentRoot.PerformLayout ();
             OnClientLayoutChanged ();
             OnResize (EventArgs.Empty);
+            KeepOverlaysOnScreen ();
+        }
+
+        // On a phone or in a browser a dialog lies on top of the one window there is. When that turns or is resized nothing else
+        // moves the dialog, and its buttons could be left off the screen.
+        private void KeepOverlaysOnScreen ()
+        {
+            if (!Backend.IsSingleView || Backend is Backends.IOverlayWindowBackend { IsOverlay: true })
+                return;
+
+            foreach (var form in Application.OpenForms.ToArray ())
+                if (form != this && form.Backend is Backends.IOverlayWindowBackend { IsOverlay: true })
+                    form.ReturnToScreen ();
         }
 
         // Whether this window's content is drawn inside another window rather than into a surface of its
@@ -1204,9 +1217,21 @@ namespace Majorsilence.Forms
         /// Called by a backend when the platform back button/gesture fires. Returns whether a handler
         /// asked to stay (cancelled it). Public, like <see cref="Application.RaiseSuspended"/> -- the only
         /// caller (<c>AvaloniaPlatformBackend.RaiseBackRequested</c>) lives in a separate backend assembly,
-        /// not this one.
+        /// not this one. With a modal dialog open the press is the dialog's, not that of the form it has disabled:
+        /// unless a handler of the dialog's own keeps it open, Back cancels it as Escape does.
         /// </summary>
         public bool RaiseBackRequested ()
+        {
+            if (this is Form && Application.ActiveModalForm is { IsModalDialog: true } modal) {
+                if (!modal.RaiseOwnBackRequested ())
+                    modal.CancelDialog ();
+                return true;
+            }
+
+            return RaiseOwnBackRequested ();
+        }
+
+        private bool RaiseOwnBackRequested ()
         {
             var args = new System.ComponentModel.CancelEventArgs ();
             BackRequested?.Invoke (this, args);
