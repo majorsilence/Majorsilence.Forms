@@ -274,6 +274,10 @@ ListBox::selection, ListView::selection, TreeView::selection, DataGridView::sele
   color: var(--foreground-color);
 }
 
+DataGridView::background {
+  background-color: var(--control-low-color);
+}
+
 DataGridView::header {
   background-color: var(--control-mid-color);
   color: var(--foreground-color);
@@ -408,7 +412,7 @@ Button:active {
   color: var(--foreground-color);
 }
 
-Button:focus-visible, TextBox:focus {
+Button:focus-visible, TextBox:focus, ComboBox:focus-visible, NumericUpDown:focus, DateTimePicker:focus {
   outline: 2px solid var(--border-high-color);
   outline-offset: 1px;
 }
@@ -471,6 +475,7 @@ TextBox, ComboBox, NumericUpDown, DateTimePicker {
   background-color: var(--control-low-color);
   border: 1px solid var(--border-mid-color);
   border-radius: 4px;
+  padding-inline: 8px;
 }
 
 ListBox, ListView, TreeView, DataGridView, PropertyGrid {
@@ -481,6 +486,10 @@ ListBox, ListView, TreeView, DataGridView, PropertyGrid {
 ListBox::selection, ListView::selection, TreeView::selection, DataGridView::selection {
   background-color: var(--control-highlight-mid-color);
   color: var(--foreground-color);
+}
+
+DataGridView::background {
+  background-color: var(--control-low-color);
 }
 
 DataGridView::header {

@@ -90,6 +90,7 @@ namespace Majorsilence.Forms
             outline_style = copyOriginal ? original.outline_style : null;
             outline_color = copyOriginal ? original.outline_color : null;
             outline_offset = copyOriginal ? original.outline_offset : null;
+            padding_inline = copyOriginal ? original.padding_inline : null;
             border.CopyValuesFrom (copyOriginal ? original.border : null);
 
             original._setDefaults?.Invoke (this);
@@ -135,6 +136,8 @@ namespace Majorsilence.Forms
                 target.outline_color = outline_color;
             if (outline_offset is not null)
                 target.outline_offset = outline_offset;
+            if (padding_inline is not null)
+                target.padding_inline = padding_inline;
 
             border.CopyOwnValuesTo (target.border);
         }
@@ -184,6 +187,7 @@ namespace Majorsilence.Forms
             outline_style = null;
             outline_color = null;
             outline_offset = null;
+            padding_inline = null;
             border.ClearValues ();
 
             ApplyDefaults ();
@@ -348,6 +352,18 @@ namespace Majorsilence.Forms
 
         /// <summary>Gets the outline offset this chain resolves to: 0 when none sets it.</summary>
         public int GetOutlineOffset () => OutlineOffset ?? _parent?.GetOutlineOffset () ?? 0;
+
+        /// <summary>
+        /// Gets or sets the space between an input field's left and right edges and its text, in logical pixels, or null to inherit --
+        /// the CSS <c>padding-inline</c>. It moves the text only: the control keeps its size. Read by text boxes, combo boxes, spin boxes
+        /// and date pickers that have no <see cref="Control.Padding"/> of their own.
+        /// </summary>
+        public int? PaddingInline { get => (ScopedTwin ?? this).padding_inline; set { if (padding_inline != value) { padding_inline = value; edit_version++; } } }
+
+        private int? padding_inline;
+
+        /// <summary>Gets the text inset this chain resolves to, or null when none sets it and the control's own spacing applies.</summary>
+        public int? GetPaddingInline () => PaddingInline ?? _parent?.GetPaddingInline ();
 
         /// <summary>
         /// Gets or sets gradient layers painted over the background colour, inside the control's rounded face -- the CSS

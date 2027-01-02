@@ -21,7 +21,8 @@ namespace Majorsilence.Forms.Renderers
             var text_area = GetTextArea (control, e);
             var unit_3 = e.LogicalToDeviceUnits (3);
 
-            if (control.Selected && control.ShowFocusCues) {
+            // A theme's focus ring takes the place of the dotted rectangle.
+            if (control.Selected && control.ShowFocusCues && control.CurrentStyle.GetOutlineStyle () == ControlOutlineStyle.None) {
                 var focus_bounds = new Rectangle (text_area.Left - unit_3, text_area.Top, text_area.Width + unit_3, text_area.Height);
                 e.Render.DrawFocusRectangle (focus_bounds, unit_3);
             }

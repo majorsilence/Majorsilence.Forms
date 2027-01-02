@@ -57,7 +57,7 @@ namespace Majorsilence.Forms
         /// <summary>Where the date text is drawn: right of the check box, left of the button strip.</summary>
         internal Rectangle TextBounds {
             get {
-                var left = ShowCheckBox ? CheckBoxBounds.Right + LogicalToDeviceUnits (3) : LogicalToDeviceUnits (2);
+                var left = ShowCheckBox ? CheckBoxBounds.Right + LogicalToDeviceUnits (3) : LogicalToDeviceUnits (ThemedInset ?? 2);
 
                 return new Rectangle (left, 0, Math.Max (0, ScaledSize.Width - ButtonWidth - left), ScaledSize.Height);
             }

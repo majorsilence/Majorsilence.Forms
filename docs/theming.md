@@ -216,14 +216,15 @@ TextBox, ComboBox { border: 1px solid #808080; }
   up; explicit per-control values still win, as in WinForms.
 - Each pseudo-class is available only on the controls whose **:hover** / **:active** / **:disabled** /
   **:focus** / **:focus-visible** column in the reference says `yes` -- currently `Button`, `LinkLabel`
-  and `TrackBar` take all five, `TextBox` takes `:focus` and `:focus-visible`; everything else takes
+  and `TrackBar` take all five, `TextBox`, `ComboBox`, `NumericUpDown` and `DateTimePicker` take `:focus` and
+  `:focus-visible`; everything else takes
   none. A pseudo-class's style is layered on the normal rule, so e.g. a `Button:active` rule only needs
   the properties that change, and exactly one state wins when more than one applies at once (disabled,
   then hover, then active/pressed, then focus -- see `Control.CurrentStyle`).
 - `:focus-visible` is focus the user reached with the keyboard: the control is focused **and** its
   window shows focus cues, which WinForms turns on once Tab is pressed -- the same idea as a browser's
   heuristic. It layers on `:focus`, so `Button:focus-visible { outline: ... }` adds a focus ring to the
-  focus style only for keyboard users. A focused `TextBox` always counts, as a text field does in a
+  focus style only for keyboard users. A focused `TextBox`, `NumericUpDown`, `DateTimePicker` or editable `ComboBox` always counts, as a text field does in a
   browser.
 - Later declarations replace earlier ones, within a rule and across rules. Rules on control types have
   no specificity between them (a derived type's rule sits above its base type's); class and id rules
@@ -418,6 +419,10 @@ Button:disabled {
 }
 ```
 
+- **`padding-inline`** is the space between an input field's left and right edges and its text: `TextBox { padding-inline: 8px; }`.
+  It is for `TextBox`, `ComboBox`, `NumericUpDown` and `DateTimePicker`, and moves the text only. The control keeps its size,
+  so a form laid out in a designer stays as it is. A `Padding` set on the control wins, and on a narrow control the inset is at
+  most a tenth of the width. There is no vertical padding: that would change heights and lay the form out again.
 - **`opacity`** (0 to 1, or a percentage) fades the whole control, children included, as its parent
   composites it. It does not change hit-testing. A window's opacity is `Form.Opacity`, so windows reject
   it.
@@ -612,7 +617,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `Form { opacity: .9; }` | Nothing composites a window onto another surface. | `Form.Opacity` in code. |
 | `@keyframes grow { to { font-size: 20px; } }` | Keyframes animate what a transition can: paint-only values, not layout or fonts. | Animate `opacity`, colours, `box-shadow`, the outline or the radii. |
 | `Panel { animation: spin 1s; }` | No `@keyframes spin` in the sheet. | Declare the keyframes in the same sheet. |
-| `Button { margin: 4px; }` | Layout is not themable; only colours, borders and fonts are. | Set `Padding`/`Margin` in code. |
+| `Button { margin: 4px; }` | Layout is not themable; only colours, borders, fonts and the text inset of input fields are. | Set `Padding`/`Margin` in code, or `padding-inline` on an input field. |
 | `Button { border: 1px dotted red; }` | Borders are solid or dashed. | `border: 1px dashed red;` |
 | `Button { transition: border-width 1s; }` | A border's width moves the client area, and with it the children, every frame. | Transition `border-color`, or a `box-shadow`. |
 | `Button { transition: color 1s allow-discrete; }` | `transition-behavior` only matters for properties that change in one step, and no themable property does. | Leave it out. |
@@ -661,9 +666,9 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 |---|---|---|---|---|---|---|---|
 | `Button` | yes | yes | yes | yes | yes | `RadButton`, `RadDropDownButton` | Push buttons. Hovering applies the :hover rule on top of the normal one. Supports :active, :disabled, :focus and :focus-visible. |
 | `CheckBox` | no | no | no | no | no | `RadCheckBox`, `RadToggleSwitch` | Check boxes: the text and the box glyph's surround. The box itself is the ::indicator part. |
-| `ComboBox` | no | no | no | no | no | `CompatComboBox`, `DataGridViewComboBoxEditingControl`, `RadCheckedDropDownList`, `RadDropDownList` | Drop-down selectors (the closed box; the open list is a ListBox). |
+| `ComboBox` | no | no | no | yes | yes | `CompatComboBox`, `DataGridViewComboBoxEditingControl`, `RadCheckedDropDownList`, `RadDropDownList` | Drop-down selectors (the closed box; the open list is a ListBox). Supports :focus and :focus-visible, for a focus ring; an editable one always counts as :focus-visible when focused. |
 | `DataGridView` | no | no | no | no | no | `RadGridView` | Data grids: the control background and border. Cells follow the tokens (--control-low-color, --border-low-color); headers, selection and alternating rows are parts. |
-| `DateTimePicker` | no | no | no | no | no | `RadDateTimePicker` | Date pickers: background-color is behind the date text; the drop button and the check box follow the tokens. |
+| `DateTimePicker` | no | no | no | yes | yes | `RadDateTimePicker` | Date pickers: background-color is behind the date text; the drop button and the check box follow the tokens. Supports :focus and :focus-visible, for a focus ring (a focused one always counts as :focus-visible). |
 | `Form` | no | no | no | no | no | `AutoHidePopup`, `ColorDialog`, `FloatingWindow`, `FontDialog`, `MessageBoxForm`, `PageSetupDialog`, `PrintDialog`, `PrintPreviewDialog`, `RadDesktopAlertPopup`, `RadForm`, `RadRibbonForm`, `RadTabbedForm`, `SchedulerPrintSettingsDialog`, `ThreadExceptionDialog` | The window. background-color is the window background; border sets the window frame on platforms that draw their own; font-family / font-size / color here become the ambient defaults every child control inherits when it sets none of its own. |
 | `FormTitleBar` | no | no | no | no | no |  | The title bar a window draws for itself (every platform but macOS, which uses the system's). background-color is the bar, color the caption text. On macOS's merged title bar it blends with the window background instead. |
 | `GroupBox` | no | no | no | no | no | `RadGroupBox` | Titled group frames: the border colour is the frame, color is the caption. |
@@ -677,7 +682,7 @@ offending declaration (or rule) is dropped and the rest of the sheet still appli
 | `MenuDropDown` | no | no | no | no | no | `ContextMenu`, `ContextMenuStrip`, `ToolStripDropDown`, `ToolStripDropDownMenu`, `ToolStripOverflow` | Drop-down and context menus. Items are the ::item part. |
 | `MonthCalendar` | no | no | no | no | no | `RadCalendar` | The calendar grid; the selected day uses --accent-color. |
 | `NavigationPane` | no | no | no | no | no |  | The Outlook-style side navigation bar. |
-| `NumericUpDown` | no | no | no | no | no |  | Numeric spinners. |
+| `NumericUpDown` | no | no | no | yes | yes |  | Numeric spinners. Supports :focus and :focus-visible, for a focus ring (a focused one always counts as :focus-visible). |
 | `Panel` | no | no | no | no | no | `AutoHideTabStrip`, `Card`, `ContainerControl`, `DataGrid`, `DocumentContainer`, `DocumentTabStrip`, `DomainUpDown`, `FlowLayoutPanel`, `LayoutControlGroup`, `LayoutControlItem`, `NavigationHost`, `RadCollapsiblePanel`, `RadDock`, `RadLayoutControl`, `RadPageViewPage`, `RadPanel`, `RadScrollablePanel`, `RadScrollablePanelContainer`, `RadSplitContainer`, `SplitPanel`, `SplitterPanel`, `StackPanel`, `TabPage`, `TableLayoutPanel`, `ToolStripContainer`, `ToolStripContentPanel`, `ToolStripPanel`, `ToolTabStrip`, `UserControl` | Plain containers, including layout panels and tab pages. |
 | `PictureBox` | no | no | no | no | no |  | Image boxes. |
 | `PopupWindow` | no | no | no | no | no |  | Floating popup windows -- a combo box's list, a tool tip, a menu host: background-color is the popup behind its content. |
@@ -811,6 +816,7 @@ A rule for the selector these follow styles their background and border; the con
 | `DataGridView::row-header` | no | `background-color`, `color`, `border-color` | Row headers: background, the current-row indicator (color) and the separator (border-color). |
 | `DataGridView::selection` | no | `background-color`, `color`, `border-color`, `border-width` | The selected row's background and text colour, and the outline of the selected cell in cell-select mode (border-color, border-width). |
 | `DataGridView::alternating-row` | no | `background-color` | The background of every second row. Unset by default (a shade derived from the grid background). |
+| `DataGridView::background` | no | `background-color` | The empty area below the last row and right of the last column (default SystemColors.ControlDark, as in WinForms; the grid's own BackgroundColor wins). |
 | `ListBox::selection` | no | `background-color`, `color` | The selected item's background and, when set, its text colour. |
 | `ListView::selection` | no | `background-color`, `color` | The selected item's background and, when set, its text colour. |
 | `Menu::item` | yes | `background-color`, `color` | A menu bar item: text colour and optional background; :hover is the hovered or open item. |
@@ -872,6 +878,7 @@ A rule for the selector these follow styles their background and border; the con
 | `background-image` | none \| &lt;gradient># | Gradient layers over the background colour, inside the control's rounded face, the first on top: linear-gradient(), radial-gradient(), conic-gradient() and their repeating- forms, e.g. 'linear-gradient(to bottom, #ffffff, #e6e6e6)'. Stops take lengths, percentages (angles for conic) and two positions for a hard band; url() images and transition hints are not supported. 'background' (the shorthand) stays an error. |
 | `outline` | [width] [solid \| dashed \| auto \| none] [color] | A ring drawn around the control, outside it, by its parent: it takes no room and moves nothing -- the usual focus ring, e.g. 'Button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }'. Shorthand for outline-width (thin 1px, medium 3px, thick 5px), outline-style and outline-color (the text colour when omitted). It follows the corner radii. Not on windows or parts. |
 | `outline-offset` | length | How far outside the control's edge the outline sits; negative draws it inside. |
+| `padding-inline` | length | The space between an input field's left and right edges and its text. It moves the text only: the control keeps its size, so no form is laid out again. On TextBox, ComboBox, NumericUpDown, DateTimePicker, at rest (not in a state rule). A control's own Padding wins, and on a narrow control it is at most a tenth of the width. |
 | `opacity` | &lt;number> \| &lt;percentage> | How opaque the control is, 0 to 1 (or 0% to 100%), children included: its parent composites it translucent, e.g. 'Button:disabled { opacity: .65; }'. Hit-testing is unchanged. Not on windows (Form, PopupWindow, HostedSurface): a window's own opacity is Form.Opacity. |
 | `transition` | [&lt;property> \|\| &lt;duration> \|\| &lt;timing-function> \|\| &lt;delay>]# \| none | Animates the change into this rule's state: shorthand for the four transition-* longhands, one comma-separated entry per property, e.g. 'transition: background-color 150ms ease-out, box-shadow 200ms;'. In an entry the first time is the duration and the second the delay; a missing property is 'all', a missing duration 0s, a missing timing function 'ease'. Runs on controls with pseudo-classes, and not at all when the user prefers reduced motion. |
 | `transition-property` | none \| all \| &lt;property># | Which properties animate. Animatable: background-color, color, border-color, border-top-color, border-right-color, border-bottom-color, border-left-color, border-radius, border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius, box-shadow, opacity, outline-color, outline-width, outline-offset. Border widths are rejected (they move the client area, and with it the children); fonts and border-style have no in-between values. |

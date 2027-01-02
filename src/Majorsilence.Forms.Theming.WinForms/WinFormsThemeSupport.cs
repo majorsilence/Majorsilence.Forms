@@ -136,6 +136,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             ("outline-style", "System.Windows.Forms has no outline; the focus rectangle is drawn by each control."),
             ("outline-color", "System.Windows.Forms has no outline; the focus rectangle is drawn by each control."),
             ("outline-offset", "System.Windows.Forms has no outline; the focus rectangle is drawn by each control."),
+            ("padding-inline", "The text margin of a native input field is its own; System.Windows.Forms has no property for it."),
         };
 
         private static readonly string[] transition_properties = { "transition-property", "transition-duration", "transition-timing-function", "transition-delay",
@@ -391,6 +392,7 @@ namespace Majorsilence.Forms.Theming.WinForms
             Add ("DataGridView", "selection", false, P ("background-color", "color"), WinFormsThemeSupportLevel.Native, "DefaultCellStyle.SelectionBackColor / SelectionForeColor (headers included).");
             Fill ("DataGridView", "selection", false, WinFormsThemeSupportLevel.Unsupported, "WinForms draws no outline around the current cell beyond the focus rectangle.");
             Add ("DataGridView", "alternating-row", false, P ("background-color"), WinFormsThemeSupportLevel.Native, "AlternatingRowsDefaultCellStyle.BackColor.");
+            Add ("DataGridView", "background", false, P ("background-color"), WinFormsThemeSupportLevel.Native, "DataGridView.BackgroundColor; the DataGridView rule's background-color without one.");
 
             // ---- Strips (menu, toolbar, statusbar, context menus) --------------------------------
             const string stripRenderer = "A ToolStripProfessionalRenderer built from the theme's tokens is installed on ToolStripManager.Renderer.";
@@ -647,6 +649,9 @@ namespace Majorsilence.Forms.Theming.WinForms
             // flipping its rows, in the same change as the applier (phase 2 of docs/theming-parity-plan.md).
             const string NoStateSeam = "System.Windows.Forms has no seam for this state on this control.";
 
+            // The controls WinFormsThemeApplier.States.cs follows the state of; on any other, no state rule is applied at all.
+            var tracked = new HashSet<string> { "Button", "LinkLabel", "TextBox", "TrackBar" };
+
             foreach (var mapping in mappings.ToArray ()) {
                 if (mapping.WinFormsTypes is null || ThemeCssReference.FindSelector (mapping.Selector) is not { } selector)
                     continue;
@@ -661,7 +666,8 @@ namespace Majorsilence.Forms.Theming.WinForms
                         foreach (var property in properties)
                             if (!answered.Contains (property)) {
                                 var isEffect = property == "box-shadow" || property == "background-image" || property.StartsWith ("outline-", StringComparison.Ordinal);
-                                var row = isEffect ? EffectRow (mapping.Selector, property, true)
+                                var row = !tracked.Contains (mapping.Selector) ? (Level: WinFormsThemeSupportLevel.Unsupported, Note: NoStateSeam, Gate: WinFormsThemeGate.None)
+                                    : isEffect ? EffectRow (mapping.Selector, property, true)
                                     : transition_properties.Contains (property) ? MotionRow (mapping.Selector)
                                     : (Level: WinFormsThemeSupportLevel.Unsupported, Note: note, Gate: WinFormsThemeGate.None);
                                 entries.Add (new WinFormsThemeSupportEntry (mapping.Selector, null, state, property, row.Level, row.Note, row.Gate));

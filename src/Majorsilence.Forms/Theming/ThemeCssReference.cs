@@ -361,7 +361,8 @@ namespace Majorsilence.Forms
                 .WithParts (
                     new ThemeCssPart ("indicator", "The box, here and wherever a check box is drawn (checked lists, grids, trees, menus): background-color is its fill when checked (default --accent-color), color the tick (default --foreground-color-on-accent), border-color the outline when clear (default --border-low-color). Any of these replaces the default square mark with a filled box and a tick.",
                         () => CheckBox.DefaultIndicatorStyle, null, "background-color", "color", "border-color", "border-radius")),
-            new ThemeCssSelector ("ComboBox", "Drop-down selectors (the closed box; the open list is a ListBox).", () => ComboBox.DefaultStyle),
+            new ThemeCssSelector ("ComboBox", "Drop-down selectors (the closed box; the open list is a ListBox). Supports :focus and :focus-visible, for a focus ring; an editable one always counts as :focus-visible when focused.", () => ComboBox.DefaultStyle,
+                getFocusStyle: () => ComboBox.DefaultStyleFocus, getFocusVisibleStyle: () => ComboBox.DefaultStyleFocusVisible),
             new ThemeCssSelector ("DataGridView", "Data grids: the control background and border. Cells follow the tokens (--control-low-color, --border-low-color); headers, selection and alternating rows are parts.", () => DataGridView.DefaultStyle)
                 .WithParts (
                     new ThemeCssPart ("header", "Column headers: background, text colour, font; border-color is the separator between headers, border-bottom-color the line under the header row.",
@@ -375,8 +376,12 @@ namespace Majorsilence.Forms
                         "background-color", "color", "border-color", "border-width"),
                     new ThemeCssPart ("alternating-row", "The background of every second row. Unset by default (a shade derived from the grid background).",
                         () => DataGridView.DefaultAlternatingRowStyle, null,
+                        "background-color"),
+                    new ThemeCssPart ("background", "The empty area below the last row and right of the last column (default SystemColors.ControlDark, as in WinForms; the grid's own BackgroundColor wins).",
+                        () => DataGridView.DefaultBackgroundStyle, null,
                         "background-color")),
-            new ThemeCssSelector ("DateTimePicker", "Date pickers: background-color is behind the date text; the drop button and the check box follow the tokens.", () => DateTimePicker.DefaultStyle),
+            new ThemeCssSelector ("DateTimePicker", "Date pickers: background-color is behind the date text; the drop button and the check box follow the tokens. Supports :focus and :focus-visible, for a focus ring (a focused one always counts as :focus-visible).", () => DateTimePicker.DefaultStyle,
+                getFocusStyle: () => DateTimePicker.DefaultStyleFocus, getFocusVisibleStyle: () => DateTimePicker.DefaultStyleFocusVisible),
             new ThemeCssSelector ("Form", "The window. background-color is the window background; border sets the window frame on platforms that draw their own; font-family / font-size / color here become the ambient defaults every child control inherits when it sets none of its own.", () => Form.DefaultStyle),
             new ThemeCssSelector ("FormTitleBar", "The title bar a window draws for itself (every platform but macOS, which uses the system's). background-color is the bar, color the caption text. On macOS's merged title bar it blends with the window background instead.", () => FormTitleBar.DefaultStyle),
             new ThemeCssSelector ("GroupBox", "Titled group frames: the border colour is the frame, color is the caption.", () => GroupBox.DefaultStyle),
@@ -405,7 +410,8 @@ namespace Majorsilence.Forms
                         () => MenuDropDown.DefaultItemStyle, () => MenuDropDown.DefaultItemHoverStyle, "background-color", "color")),
             new ThemeCssSelector ("MonthCalendar", "The calendar grid; the selected day uses --accent-color.", () => MonthCalendar.DefaultStyle),
             new ThemeCssSelector ("NavigationPane", "The Outlook-style side navigation bar.", () => NavigationPane.DefaultStyle),
-            new ThemeCssSelector ("NumericUpDown", "Numeric spinners.", () => NumericUpDown.DefaultStyle),
+            new ThemeCssSelector ("NumericUpDown", "Numeric spinners. Supports :focus and :focus-visible, for a focus ring (a focused one always counts as :focus-visible).", () => NumericUpDown.DefaultStyle,
+                getFocusStyle: () => NumericUpDown.DefaultStyleFocus, getFocusVisibleStyle: () => NumericUpDown.DefaultStyleFocusVisible),
             new ThemeCssSelector ("Panel", "Plain containers, including layout panels and tab pages.",
                 () => Panel.DefaultStyle),
             new ThemeCssSelector ("PictureBox", "Image boxes.", () => PictureBox.DefaultStyle),
@@ -520,6 +526,9 @@ namespace Majorsilence.Forms
                 .ToArray ();
         }
 
+        /// <summary>The selectors whose controls draw their text inside <c>padding-inline</c>.</summary>
+        internal static IReadOnlyList<string> InsetSelectors { get; } = new[] { "TextBox", "ComboBox", "NumericUpDown", "DateTimePicker" };
+
         /// <summary>The properties accepted inside a control rule.</summary>
         public static IReadOnlyList<ThemeCssProperty> Properties { get; } = new[] {
             new ThemeCssProperty ("background-color", "color", "The control's background."),
@@ -548,6 +557,9 @@ namespace Majorsilence.Forms
                 "A ring drawn around the control, outside it, by its parent: it takes no room and moves nothing -- the usual focus ring, e.g. 'Button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }'. "
                 + "Shorthand for outline-width (thin 1px, medium 3px, thick 5px), outline-style and outline-color (the text colour when omitted). It follows the corner radii. Not on windows or parts."),
             new ThemeCssProperty ("outline-offset", "length", "How far outside the control's edge the outline sits; negative draws it inside."),
+            new ThemeCssProperty ("padding-inline", "length",
+                "The space between an input field's left and right edges and its text. It moves the text only: the control keeps its size, so no form is laid out again. "
+                + "On " + string.Join (", ", InsetSelectors) + ", at rest (not in a state rule). A control's own Padding wins, and on a narrow control it is at most a tenth of the width."),
             new ThemeCssProperty ("opacity", "<number> | <percentage>",
                 "How opaque the control is, 0 to 1 (or 0% to 100%), children included: its parent composites it translucent, e.g. 'Button:disabled { opacity: .65; }'. "
                 + "Hit-testing is unchanged. Not on windows (Form, PopupWindow, HostedSurface): a window's own opacity is Form.Opacity."),
@@ -587,7 +599,7 @@ namespace Majorsilence.Forms
             "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
             "font-family", "font-size", "font-weight", "font-style",
             "box-shadow", "opacity", "background-image",
-            "outline", "outline-width", "outline-style", "outline-color", "outline-offset",
+            "outline", "outline-width", "outline-style", "outline-color", "outline-offset", "padding-inline",
             "transition", "transition-property", "transition-duration", "transition-timing-function", "transition-delay",
             "animation", "animation-name", "animation-duration", "animation-timing-function", "animation-delay",
             "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state",

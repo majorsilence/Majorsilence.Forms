@@ -226,7 +226,7 @@ namespace Majorsilence.Forms.Tests
 
         [Fact]
         public void Focus_visible_is_only_on_controls_with_focus ()
-            => Assert.Contains ("':focus-visible' is available on: Button, LinkLabel, TextBox, TrackBar", ErrorsOf ("Label:focus-visible { color: red; }"));
+            => Assert.Contains ("':focus-visible' is available on: Button, ComboBox, DateTimePicker, LinkLabel, NumericUpDown, TextBox, TrackBar", ErrorsOf ("Label:focus-visible { color: red; }"));
 
         // ---- background-image ---------------------------------------------------------------------
 

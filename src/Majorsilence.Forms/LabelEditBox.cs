@@ -23,6 +23,9 @@ namespace Majorsilence.Forms
         // upstream look's two-pixel accent underline off it (FieldUpstreamLook.cs, TextBox.PaintUpstreamField).
         internal override bool UsesFocusStyle => false;
 
+        // The label being edited stays where it is drawn.
+        internal override bool UsesThemedInset => false;
+
         protected override void OnPreviewKeyDown (PreviewKeyDownEventArgs e)
         {
             base.OnPreviewKeyDown (e);

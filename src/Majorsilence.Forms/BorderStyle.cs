@@ -73,6 +73,11 @@ namespace Majorsilence.Forms
             }
         }
 
+        // The border of the control's own Style, on its focus styles only. A focus style chains to the type's default, not to the
+        // control's Style, so a border set on the control itself (BorderStyle.None, a red validation frame) was lost while it had
+        // the focus. Read after this border's own values and before the type's.
+        internal ControlBorderStyle? InstanceBorder { get; set; }
+
         // For ControlStyle.EditVersion: how many times a value was assigned on this border or one of its sides.
         private int edit_version;
 
@@ -120,27 +125,27 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of all sides of the border.
         /// </summary>
-        public System.Drawing.Color GetColor () => Color ?? _parent?.GetColor () ?? System.Drawing.Color.FromArgb (0);
+        public System.Drawing.Color GetColor () => Color ?? InstanceBorder?.Color ?? _parent?.GetColor () ?? System.Drawing.Color.FromArgb (0);
 
         /// <summary>
         /// Gets the computed radius for all border corners.
         /// </summary>
-        public int GetRadius () => Radius ?? _parent?.GetRadius () ?? 0;
+        public int GetRadius () => Radius ?? InstanceBorder?.Radius ?? _parent?.GetRadius () ?? 0;
 
         /// <summary>
         /// Gets the computed radius of the top-left corner: its own value, else <see cref="Radius"/>,
         /// else the parent border's (#286).
         /// </summary>
-        public int GetTopLeftRadius () => TopLeftRadius ?? Radius ?? _parent?.GetTopLeftRadius () ?? 0;
+        public int GetTopLeftRadius () => TopLeftRadius ?? Radius ?? InstanceBorder?.TopLeftRadius ?? InstanceBorder?.Radius ?? _parent?.GetTopLeftRadius () ?? 0;
 
         /// <summary>Gets the computed radius of the top-right corner (see <see cref="GetTopLeftRadius"/>).</summary>
-        public int GetTopRightRadius () => TopRightRadius ?? Radius ?? _parent?.GetTopRightRadius () ?? 0;
+        public int GetTopRightRadius () => TopRightRadius ?? Radius ?? InstanceBorder?.TopRightRadius ?? InstanceBorder?.Radius ?? _parent?.GetTopRightRadius () ?? 0;
 
         /// <summary>Gets the computed radius of the bottom-right corner (see <see cref="GetTopLeftRadius"/>).</summary>
-        public int GetBottomRightRadius () => BottomRightRadius ?? Radius ?? _parent?.GetBottomRightRadius () ?? 0;
+        public int GetBottomRightRadius () => BottomRightRadius ?? Radius ?? InstanceBorder?.BottomRightRadius ?? InstanceBorder?.Radius ?? _parent?.GetBottomRightRadius () ?? 0;
 
         /// <summary>Gets the computed radius of the bottom-left corner (see <see cref="GetTopLeftRadius"/>).</summary>
-        public int GetBottomLeftRadius () => BottomLeftRadius ?? Radius ?? _parent?.GetBottomLeftRadius () ?? 0;
+        public int GetBottomLeftRadius () => BottomLeftRadius ?? Radius ?? InstanceBorder?.BottomLeftRadius ?? InstanceBorder?.Radius ?? _parent?.GetBottomLeftRadius () ?? 0;
 
         /// <summary>Gets whether any corner resolves to a radius greater than zero.</summary>
         public bool HasRadius => GetTopLeftRadius () > 0 || GetTopRightRadius () > 0 || GetBottomRightRadius () > 0 || GetBottomLeftRadius () > 0;
@@ -148,12 +153,12 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed line style of the border (#286): solid unless a style set it, or a parent did.
         /// </summary>
-        public ControlBorderLineStyle GetLineStyle () => LineStyle ?? _parent?.GetLineStyle () ?? ControlBorderLineStyle.Solid;
+        public ControlBorderLineStyle GetLineStyle () => LineStyle ?? InstanceBorder?.LineStyle ?? _parent?.GetLineStyle () ?? ControlBorderLineStyle.Solid;
 
         /// <summary>
         /// Gets the computed width for all border.
         /// </summary>
-        public int GetWidth () => Width ?? _parent?.GetWidth () ?? 0;
+        public int GetWidth () => Width ?? InstanceBorder?.Width ?? _parent?.GetWidth () ?? 0;
 
         /// <summary>
         /// Gets the styles for the left border.
@@ -274,7 +279,7 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed color of this side of the border.
         /// </summary>
-        public System.Drawing.Color GetColor () => Color ?? _parent?.GetColor () ?? Theme.BorderLowColor;
+        public System.Drawing.Color GetColor () => Color ?? OwnerBorder?.InstanceBorder?.SideAt (Side).Color ?? _parent?.GetColor () ?? Theme.BorderLowColor;
 
         /// <summary>
         /// Gets or sets the width of this side of the border.
@@ -284,6 +289,6 @@ namespace Majorsilence.Forms
         /// <summary>
         /// Gets the computed width of this side of the border.
         /// </summary>
-        public int GetWidth () => Width ?? _parent?.GetWidth () ?? 0;
+        public int GetWidth () => Width ?? OwnerBorder?.InstanceBorder?.SideAt (Side).Width ?? _parent?.GetWidth () ?? 0;
     }
 }

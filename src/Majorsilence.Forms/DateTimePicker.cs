@@ -43,6 +43,31 @@ namespace Majorsilence.Forms
         /// <inheritdoc/>
         public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);
 
+        /// <summary>
+        /// The default focus (<c>:focus</c>) ControlStyle for all instances of DateTimePicker. It paints exactly like <see cref="DefaultStyle"/>
+        /// until a CSS rule sets a look, so a theme can draw a focus ring.
+        /// </summary>
+        public new static readonly ControlStyle DefaultStyleFocus = new ControlStyle (DefaultStyle);
+
+        /// <summary>
+        /// Gets the default style for all controls of this type while focused with focus cues showing -- the CSS
+        /// <c>:focus-visible</c> pseudo-class. It inherits from <see cref="DefaultStyleFocus"/>.
+        /// </summary>
+        public new static readonly ControlStyle DefaultStyleFocusVisible = new ControlStyle (DefaultStyleFocus);
+
+        /// <inheritdoc/>
+        public override ControlStyle StyleFocus { get; } = new ControlStyle (DefaultStyleFocus);
+
+        /// <inheritdoc/>
+        public override ControlStyle StyleFocusVisible { get; } = new ControlStyle (DefaultStyleFocusVisible);
+
+        internal override bool UsesFocusStyle => true;
+
+        internal override bool UsesThemedInset => true;
+
+        // Typing into it is the point, so its focus always shows, as a text field's does in a browser.
+        internal override bool FocusIsAlwaysVisible => true;
+
         /// <summary>The minimum date value supported by the DateTimePicker (January 1, 1753).</summary>
         public static readonly DateTime MinDateTime = new DateTime (1753, 1, 1);
 

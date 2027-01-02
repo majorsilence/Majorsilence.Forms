@@ -875,6 +875,13 @@ namespace Majorsilence.Forms
             });
 
         /// <summary>
+        /// The default style of the empty area below the last row and right of the last column: its background, which is
+        /// <see cref="BackgroundColor"/> until the application sets one. Unset by default, which leaves upstream's ControlDark. CSS:
+        /// <c>DataGridView::background</c>.
+        /// </summary>
+        public static readonly ControlStyle DefaultBackgroundStyle = new ControlStyle (null, static _ => { });
+
+        /// <summary>
         /// The default background of alternating rows. Unset by default, in which case the renderer
         /// derives a slightly darker shade of the grid background. CSS: <c>DataGridView::alternating-row</c>.
         /// </summary>
@@ -1072,21 +1079,24 @@ namespace Majorsilence.Forms
         private bool multi_select = true;
 
         /// <summary>Gets or sets the colour of the grid's background, below the last row:
-        /// <see cref="SystemColors.ControlDark"/> by default, upstream's s_defaultBackgroundColor. It was
-        /// AppWorkspace, a few shades lighter than upstream's grids.</summary>
+        /// <see cref="SystemColors.ControlDark"/> by default, upstream's s_defaultBackgroundColor, or what the
+        /// theme's <c>DataGridView::background</c> rule sets.</summary>
         public System.Drawing.Color BackgroundColor {
-            get => background_color;
+            get => background_color ?? DefaultBackgroundStyle.BackgroundColor ?? SystemColors.ControlDark;
             set {
-                if (EqualityComparer<System.Drawing.Color>.Default.Equals (background_color, value))
+                var before = BackgroundColor;
+                background_color = value;
+
+                if (before == value)
                     return;
 
-                background_color = value;
                 OnBackgroundColorChanged (EventArgs.Empty);
                 Invalidate ();
             }
         }
 
-        private System.Drawing.Color background_color = SystemColors.ControlDark;
+        // null until set, so the theme's colour is read when used and follows a later theme or a ThemeScope
+        private System.Drawing.Color? background_color;
 
         /// <summary>Gets or sets the color of the grid lines.</summary>
         /// <remarks><see cref="SystemColors.WindowFrame"/> by default, upstream's DefaultGridColor. It was Empty, which

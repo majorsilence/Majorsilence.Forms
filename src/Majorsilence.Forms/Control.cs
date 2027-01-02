@@ -556,8 +556,11 @@ namespace Majorsilence.Forms
             // the type's own look or of a theme rule for it, so a focused TextBox, ListBox or CheckBox lost its border and fill (#366).
             // :focus-visible is focus the window shows cues for -- WinForms' keyboard-cues state, which turns on once the keyboard is
             // used, as a browser's heuristic does.
-            if (Focused && UsesFocusStyle)
-                return ShowFocusCues || FocusIsAlwaysVisible ? StyleFocusVisible : StyleFocus;
+            if (UsesFocusStyle && HasFocusForStyle) {
+                var focused = ShowFocusCues || FocusIsAlwaysVisible ? StyleFocusVisible : StyleFocus;
+                focused.Border.InstanceBorder = KeepsOwnBorderOnFocus ? Style.Border : null;
+                return focused;
+            }
 
             return Style;
         }
@@ -592,6 +595,25 @@ namespace Majorsilence.Forms
         /// the same focused as not.
         /// </summary>
         internal virtual bool UsesFocusStyle => false;
+
+        // Whether the keyboard is on this control, for its :focus style: a combo box's focus can be in its edit region.
+        internal virtual bool HasFocusForStyle => Focused;
+
+        // Whether a border set on the control's own Style outranks its :focus style, as BackColor and ForeColor do. Not on a
+        // button, whose Style.Border is written by FlatStyle on every paint rather than by the application.
+        internal virtual bool KeepsOwnBorderOnFocus => true;
+
+        // The theme's padding-inline for this control in logical pixels, or null where the theme sets none or the control has a
+        // Padding of its own. Kept to a tenth of the width, so a field a designer sized for three digits still shows three.
+        internal int? ThemedInset
+            => UsesThemedInset && HasDefaultPadding && CurrentStyle.GetPaddingInline () is { } inset
+                ? Math.Max (DefaultPadding.Left, Math.Min (inset, Width / 10))
+                : null;
+
+        // Whether this control type draws its text inside the theme's padding-inline.
+        internal virtual bool UsesThemedInset => false;
+
+        internal virtual bool HasDefaultPadding => Padding == DefaultPadding;
 
         // Whether this control's focus always counts as :focus-visible, whatever focused it (a text input).
         internal virtual bool FocusIsAlwaysVisible => false;
@@ -2255,6 +2277,13 @@ namespace Majorsilence.Forms
                 ?? Parent?.TryGetEffectiveFontSize ()
                 ?? (FindWindow () as Form)?.AmbientFontHost?.TryGetEffectiveFontSize ()
                 ?? FindWindow ()?.CurrentStyle.TryGetFontSize ();
+
+        // The font TextMeasurer measures this control with: its own in every state, as drawing resolves it, else the style
+        // chain's. A focus style chains to the type's default, so a focused control with a Font of its own was measured in the
+        // theme's, and its preferred height changed as it got the focus.
+        internal RenderTypeface GetMeasuringFont () => StateStyle?.Font ?? Style.Font ?? CurrentStyle.GetFont ();
+
+        internal int GetMeasuringFontSize () => StateStyle?.FontSize ?? Style.FontSize ?? CurrentStyle.GetFontSize ();
 
         // The instance's own state style (hover, pressed, disabled, focus) when the control is in one, else null.
         //

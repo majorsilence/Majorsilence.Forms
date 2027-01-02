@@ -55,6 +55,12 @@ namespace Majorsilence.Forms
             edit = Controls.AddImplicitControl (new ComboBoxEdit (this));
             edit.Visible = IsEditable;
             edit.TextChanged += EditTextChanged;
+
+            // The combo looks focused while its edit region or its list has the focus.
+            edit.GotFocus += (_, _) => Invalidate ();
+            edit.LostFocus += (_, _) => Invalidate ();
+            popup_listbox.GotFocus += (_, _) => Invalidate ();
+            popup_listbox.LostFocus += (_, _) => Invalidate ();
         }
 
         // The combo's edit region. A TextBox subclass rather than a plain one because two things have
@@ -76,6 +82,10 @@ namespace Majorsilence.Forms
             }
 
             internal override bool IsEmbeddedEdit => true;
+
+            // The combo is the field: a TextBox:focus ring or a TextBox padding here would be a second one inside it.
+            internal override bool UsesFocusStyle => false;
+            internal override bool UsesThemedInset => false;
 
             // The keyboard is on the combo, not on this region, so the region's own focus would never show
             // the selection upstream's focused combo shows in its edit.
@@ -289,6 +299,49 @@ namespace Majorsilence.Forms
                 style.Border.Width = 1;
                 style.BackgroundColor = Theme.ControlMidColor;
             });
+
+        /// <summary>
+        /// The default focus (<c>:focus</c>) ControlStyle for all instances of ComboBox. It paints exactly like <see cref="DefaultStyle"/>
+        /// until a CSS rule sets a look, so a theme can draw a focus ring.
+        /// </summary>
+        public new static readonly ControlStyle DefaultStyleFocus = new ControlStyle (DefaultStyle);
+
+        /// <summary>
+        /// Gets the default style for all controls of this type while focused with focus cues showing -- the CSS
+        /// <c>:focus-visible</c> pseudo-class. It inherits from <see cref="DefaultStyleFocus"/>.
+        /// </summary>
+        public new static readonly ControlStyle DefaultStyleFocusVisible = new ControlStyle (DefaultStyleFocus);
+
+        /// <inheritdoc/>
+        public override ControlStyle StyleFocus { get; } = new ControlStyle (DefaultStyleFocus);
+
+        /// <inheritdoc/>
+        public override ControlStyle StyleFocusVisible { get; } = new ControlStyle (DefaultStyleFocusVisible);
+
+        internal override bool UsesFocusStyle => true;
+
+        internal override bool UsesThemedInset => true;
+
+        // The focus is in the edit region of an editable combo, or in the list, while it is the combo that looks focused.
+        internal override bool HasFocusForStyle => HasKeyboardFocus;
+
+        // As a browser does: a field that takes typing always shows its focus, a plain list only for the keyboard.
+        internal override bool FocusIsAlwaysVisible => IsEditable;
+
+        /// <inheritdoc/>
+        public override Rectangle PaddedClientRectangle {
+            get {
+                var area = base.PaddedClientRectangle;
+
+                // The left side only: the right one is the gap to the drop-down glyph.
+                if (ThemedInset is { } inset) {
+                    var extra = LogicalToDeviceUnits (inset) - LogicalToDeviceUnits (Padding.Left);
+                    area = new Rectangle (area.X + extra, area.Y, Math.Max (0, area.Width - extra), area.Height);
+                }
+
+                return area;
+            }
+        }
 
         /// <inheritdoc/>
         protected override void Dispose (bool disposing)
@@ -533,6 +586,13 @@ namespace Majorsilence.Forms
         internal Rectangle EditAreaLogicalBounds {
             get {
                 var area = EditAreaDeviceBounds;
+
+                // A rounded border is stroked one border width in from the bottom edge (SkiaExtensions.DrawBorder), which is the
+                // row the edit region ends on: it covered the line between the two corners.
+                var border = CurrentStyle.Border;
+                if (!IsSimple && Math.Max (Math.Max (border.GetTopLeftRadius (), border.GetTopRightRadius ()), Math.Max (border.GetBottomLeftRadius (), border.GetBottomRightRadius ())) > 0)
+                    area.Height = Math.Max (0, area.Height - border.GetWidth ());
+
                 var scale = DeviceDpi / (double) DpiHelper.LogicalDpi;
 
                 // Rounded inwards: the border is one device pixel, so on a scaled display the area starts
@@ -1087,6 +1147,11 @@ namespace Majorsilence.Forms
         protected override void OnPaint (PaintEventArgs e)
         {
             base.OnPaint (e);
+
+            // The edit region sits inside the theme's border and padding-inline, which a theme, a class or a ThemeScope can change
+            // with no layout to follow.
+            if (edit.Bounds != EditAreaLogicalBounds)
+                edit.Bounds = EditAreaLogicalBounds;
 
             RenderManager.Render (this, e);
         }
