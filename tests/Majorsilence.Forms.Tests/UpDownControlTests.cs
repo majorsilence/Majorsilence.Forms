@@ -110,7 +110,8 @@ namespace Majorsilence.Forms.Tests
                 spinner.Value = 7;
                 spinner.Type ("42");
 
-                Assert.Equal (7m, spinner.Value);
+                // Not Value: reading that takes up the number, here as upstream.
+                Assert.Equal (7m, spinner.CommittedValue);
 
                 spinner.LoseFocus ();
 

@@ -31,10 +31,13 @@ internal static class TextImageLayoutEngine
     private static void CalculateInitialField (Control control, TextImageLayoutData layout)
     {
         // The initial field is Control's ClientRectangle minus the border and padding.
-        var left_padding = control.Padding.Left;
-        var top_padding = control.Padding.Top;
-        var right_padding = control.Padding.Right;
-        var bottom_padding = control.Padding.Bottom;
+        // In device pixels, as the face is: the padding is logical, and unscaled it shrank to a third on a phone while the
+        // control was still measured with all of it.
+        var padding = control.LogicalToDeviceUnits (control.Padding);
+        var left_padding = padding.Left;
+        var top_padding = padding.Top;
+        var right_padding = padding.Right;
+        var bottom_padding = padding.Bottom;
 
         var field = new Rectangle (
             layout.Face.X + left_padding,

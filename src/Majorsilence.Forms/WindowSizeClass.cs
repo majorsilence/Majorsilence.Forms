@@ -1,9 +1,9 @@
 namespace Majorsilence.Forms
 {
     /// <summary>
-    /// A coarse bucket for a window's width, so a layout can switch between a phone-style single column
+    /// A coarse bucket for a window's width (<see cref="Form.SizeClass"/>) or height (<see cref="Form.HeightSizeClass"/>), so a layout can switch between a phone-style single column
     /// and a wider multi-pane arrangement without hard-coding pixel breakpoints. The cut-offs follow the
-    /// Material window-size classes and are in logical pixels.
+    /// Material window-size classes and are in logical pixels; those below are for the width, and for the height they are 480 and 900.
     /// </summary>
     public enum WindowSizeClass
     {

@@ -193,16 +193,16 @@ namespace Majorsilence.Forms.Backends
         /// tried first, matching <see cref="Application.ScheduleClosePopupsOnDeactivate"/>'s own check for
         /// "which window is really active right now": a sheet/dialog open over the main screen gets the
         /// back-press before the main screen does, so it can close itself instead of the whole app
-        /// leaving foreground.
+        /// leaving foreground. One that does not take it passes it on, so a list open in a dialog does not stop
+        /// Back from cancelling the dialog.
         /// </remarks>
         public static bool RaiseBackRequested ()
         {
 #if SINGLEVIEW
-            WindowBase? target = Majorsilence.Forms.Application.ActivePopupWindow?.IsActive == true
-                ? Majorsilence.Forms.Application.ActivePopupWindow
-                : MajorsilenceFormsSingleViewHost.MainHost?.Owner;
+            if (Majorsilence.Forms.Application.ActivePopupWindow is { IsActive: true } popup && popup.RaiseBackRequested ())
+                return true;
 
-            return target?.RaiseBackRequested () ?? false;
+            return MajorsilenceFormsSingleViewHost.MainHost?.Owner.RaiseBackRequested () ?? false;
 #else
             return false;
 #endif

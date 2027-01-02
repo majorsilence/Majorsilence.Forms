@@ -74,6 +74,12 @@ namespace Majorsilence.Forms
             // Re-place whenever the panel itself is resized. The form's own resize is too early: the
             // docked panel has not been given its final width by then.
             button_panel.SizeChanged += (_, _) => PlaceButtons ();
+
+            // How much of the width a scroll bar leaves is known only once the label is laid out, and its height follows from that.
+            label.SizeChanged += (_, _) => {
+                if (scroller is not null && label.Width > label.Padding.Horizontal)
+                    label.Height = label.GetPreferredSize (new Size (label.Width - label.Padding.Horizontal, 0)).Height;
+            };
         }
 
         /// <summary>
@@ -171,6 +177,12 @@ namespace Majorsilence.Forms
         private int max_text_width = MaxTextWidth;
         private const int MaxClientHeight = 700;
 
+        // MaxClientHeight, or less on a screen shorter than that.
+        private int max_client_height = MaxClientHeight;
+
+        // Holds the label when the message is taller than the dialog may be, so the rest can be scrolled to.
+        private Panel? scroller;
+
         // Upstream's metrics, measured from the system message box at 96 DPI: the 32px glyph sits 21px
         // in and 23px down, the text starts 9px past it and is centred on it, and the 42px band holds
         // 75x23 buttons 15px in from the right edge.
@@ -187,7 +199,8 @@ namespace Majorsilence.Forms
 
         /// <summary>
         /// Wraps the message narrower when the owner's screen cannot hold the usual width -- a phone, about 400
-        /// units across, against the 560 the text otherwise runs to -- so the dialog and its buttons stay on it.
+        /// units across, against the 560 the text otherwise runs to -- so the dialog and its buttons stay on it. A message
+        /// too tall for the screen scrolls.
         /// </summary>
         internal void FitWithin (Form? owner)
         {
@@ -200,15 +213,26 @@ namespace Majorsilence.Forms
             // The working area is in device pixels; the dialog lays out in logical units.
             var room = reference.DeviceToLogicalUnits (screen.WorkingArea.Width) - 2 * ScreenMargin - (icon_box.Visible ? icon_box.Width : 0);
             var fitted = Math.Max (MinTextWidth, Math.Min (MaxTextWidth, room));   // no Math.Clamp on netstandard2.0
-            if (fitted == max_text_width)
+            var tall = reference.DeviceToLogicalUnits (screen.WorkingArea.Height) - 2 * ScreenMargin - (Height - ClientSize.Height);
+            var fitted_height = Math.Max (MinClientHeight, Math.Min (MaxClientHeight, tall));
+            if (fitted == max_text_width && fitted_height == max_client_height)
                 return;
             max_text_width = fitted;
+            max_client_height = fitted_height;
             CalculateDialogSize ();
+        }
+
+        // Here as well as in MessageBox.Show, for a box an application makes and shows itself, and for a phone being turned.
+        internal override void SetWindowStartupLocation (WindowBase? owner = null)
+        {
+            FitWithin (owner as Form);
+            base.SetWindowStartupLocation (owner);
         }
 
         // Room kept between the dialog and the screen's edges, and the narrowest the text is wrapped to.
         private const int ScreenMargin = 12;
         private const int MinTextWidth = 160;
+        private const int MinClientHeight = 120;
 
         // Sizes the dialog to its message, as upstream's message box does: the text's own width up to a
         // wrapping limit, its wrapped height, and never narrower than the button row. A fixed 400x200
@@ -227,9 +251,45 @@ namespace Majorsilence.Forms
             var width = Math.Max (icon_width + text.Width, buttons_width);
             var body = Math.Max (text.Height, icon_box.Visible ? 32 + 2 * MessageMargin : 0);
 
-            ClientSize = new Size (Math.Max (width, 180), Math.Min (body + button_panel.Height, MaxClientHeight));
+            var room = max_client_height - button_panel.Height;
+            var scrolls = body > room;
+            if (scrolls) {
+                // The scroll bar takes its width from the text, which then wraps to more lines.
+                var bar = SystemInformation.VerticalScrollBarWidth;
+                text = label.GetPreferredSize (new Size (max_text_width - bar - label.Padding.Horizontal, 0));
+                width = Math.Max (icon_width + text.Width + bar, buttons_width);
+                body = room;
+            }
+            ScrollMessage (scrolls ? text.Height : null);
+
+            ClientSize = new Size (Math.Max (width, 180), body + button_panel.Height);
 
             PlaceButtons ();
+        }
+
+        // Puts the label in the scroller at its full height, or back in the dialog when null.
+        private void ScrollMessage (int? height)
+        {
+            if (height is { } tall) {
+                if (scroller is null) {
+                    scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+                    scroller.Style.BackgroundColor = Theme.ControlLowColor;
+                    Controls.Remove (label);
+                    label.Dock = DockStyle.Top;
+                    scroller.Controls.Add (label);
+                    Controls.Add (scroller);
+                    Controls.SetChildIndex (scroller, 0);   // docked last, so it fills what the others leave
+                }
+                label.Height = tall;
+            } else if (scroller is not null) {
+                scroller.Controls.Remove (label);
+                Controls.Remove (scroller);
+                scroller.Dispose ();
+                scroller = null;
+                label.Dock = DockStyle.Fill;
+                Controls.Add (label);
+                Controls.SetChildIndex (label, 0);
+            }
         }
 
         // Lines the buttons up at the right of their band, as upstream's message box does.

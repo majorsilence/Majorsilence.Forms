@@ -429,6 +429,9 @@ Activity's Looper, the OS run loop) drives the UI from then on, and `RunCore` mu
   control stays clear of the status bar, notch and home indicator with no app change. When the
   keyboard opens, `WindowBase.HandleInputPaneChanged` scrolls the focused field above it.
   A dialog is drawn higher while the keyboard is up, so the focused field shows; its `Location` does not change.
+- **Rotation.** A form lying on the root (a dialog, a message box) is centred again when the root changes size, or
+  only brought back on screen if it was moved or placed by hand. `Form.HeightSizeClass` tells a phone on its side from
+  a desktop window, which `Form.SizeClass` (the width) does not.
 
 Maturity differs sharply across the three. All three compile in CI — the browser row on every build,
 Android and iOS by dedicated `-p:EnableAndroidTarget=true` / `-p:EnableIOSTarget=true` jobs — but the
@@ -1152,6 +1155,9 @@ requires. `dotnet new majorsilenceforms --IncludeAndroid` generates a `MainActiv
 `AndroidTemplateThemeTests`), and `samples/Gallery.Android/MainActivity.cs` shows it alongside the other activity hooks. `RaiseBackRequested` prefers
 `Application.ActivePopupWindow` (matching `Application.ScheduleClosePopupsOnDeactivate`'s own check for
 "which window is really active right now") so an open sheet gets the back-press before the main screen.
+With a modal dialog open, Back goes to the dialog: its own `BackRequested` handler can keep it open, and otherwise
+it is cancelled, as Escape does. Android also sends Back as an Escape key press; the host ignores that one, so a single
+press does a single thing.
 
 A second, unrelated finding hit while adding this: the new `WindowBase` method that raises `BackRequested`
 had to be named `RaiseBackRequested`, not `OnBackendBackRequested` (which is otherwise the established

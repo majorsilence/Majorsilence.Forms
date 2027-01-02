@@ -122,9 +122,15 @@ namespace Majorsilence.Forms
         /// Throws rather than clamps, as upstream's setter does (Controls/UpDown/NumericUpDown.cs):
         /// a stale out-of-range value from a load routine must not be saved back as a different number
         /// (SMP-34). The user's paths -- the buttons, the keys, a typed value -- constrain first.
+        /// <para>Reading it takes up a number still being typed, as upstream's getter does: Enter presses the form's
+        /// default button without moving the focus, and its handler read the number from before.</para>
         /// </remarks>
         public decimal Value {
-            get => current_value;
+            get {
+                if (UserEdit)
+                    CommitEditText ();
+                return current_value;
+            }
             set {
                 if (current_value != value) {
                     if (!initializing && (value < minimum || value > maximum))
@@ -142,6 +148,9 @@ namespace Majorsilence.Forms
                 }
             }
         }
+
+        /// <summary>The value without taking up what is being typed, for code that only looks, such as a screen reader's mirror.</summary>
+        internal decimal CommittedValue => current_value;
 
         /// <summary>Gets or sets whether the thousands separator is shown.</summary>
         public bool ThousandsSeparator { get; set; }

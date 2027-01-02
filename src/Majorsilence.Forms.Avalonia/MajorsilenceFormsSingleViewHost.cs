@@ -220,7 +220,7 @@ namespace Majorsilence.Forms
                     // A swipe the recognizer took is no more a tap than a synthesised one.
                     _recognizerPanned = true;
                     _keyboardGate.Drag ();
-                });
+                }, accepts: AcceptsInput);
 
             // Background, not Render: Avalonia's Render priority sits ABOVE Input, so a fling/paint tick
             // posted there preempts the touch-event queue -- Android then sees input going un-ACKed and
@@ -1010,7 +1010,7 @@ namespace Majorsilence.Forms
 
         protected override void OnKeyDown (AvKeyEventArgs e)
         {
-            if (!AcceptsInput (e)) {
+            if (!AcceptsInput (e) || AvaloniaKeyInterop.IsAndroidBack (e.Key, e.PhysicalKey, OperatingSystem.IsAndroid ())) {
                 base.OnKeyDown (e);
                 return;
             }
@@ -1022,7 +1022,7 @@ namespace Majorsilence.Forms
 
         protected override void OnKeyUp (AvKeyEventArgs e)
         {
-            if (!AcceptsInput (e)) {
+            if (!AcceptsInput (e) || AvaloniaKeyInterop.IsAndroidBack (e.Key, e.PhysicalKey, OperatingSystem.IsAndroid ())) {
                 base.OnKeyUp (e);
                 return;
             }
