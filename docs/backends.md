@@ -415,6 +415,7 @@ Activity's Looper, the OS run loop) drives the UI from then on, and `RunCore` mu
   `TextBoxBase.InputKind` (`Number`, `Email`, `Url`, `Phone`; read at focus, so set it first): a masked
   box that asks for `Number` or `Phone` gets the `Pin` keypad (numbers, no suggestions), any other masked
   box a password keyboard, and a multiline box always the multiline one. Desktop backends ignore it.
+  A `NumericUpDown` asks for the number keyboard, or the letter one when it takes hexadecimal or its number pad would lack a minus.
   In the browser, Avalonia takes text from key presses and finished compositions only, so text inserted
   any other way (an emoji picker, dictation, a keyboard that reports "Unidentified" for a digit or
   punctuation key) is forwarded by `BrowserTextInput`, which raises `TextInput` for it. It forwards the
@@ -427,6 +428,7 @@ Activity's Looper, the OS run loop) drives the UI from then on, and `RunCore` mu
   `Form` deflates its client layout by it — `Form.SafeAreaPadding` — so every docked and anchored
   control stays clear of the status bar, notch and home indicator with no app change. When the
   keyboard opens, `WindowBase.HandleInputPaneChanged` scrolls the focused field above it.
+  A dialog is drawn higher while the keyboard is up, so the focused field shows; its `Location` does not change.
 
 Maturity differs sharply across the three. All three compile in CI — the browser row on every build,
 Android and iOS by dedicated `-p:EnableAndroidTarget=true` / `-p:EnableIOSTarget=true` jobs — but the

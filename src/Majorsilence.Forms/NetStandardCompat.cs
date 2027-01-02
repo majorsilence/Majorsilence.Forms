@@ -324,12 +324,14 @@ namespace Majorsilence.Forms
         // conservative false keeps behavior identical there.
         public static bool IsMobileOrBrowser () => false;
         public static bool IsBrowser () => false;
+        public static bool IsAndroid () => false;
 #else
         public static bool IsWindows () => OperatingSystem.IsWindows ();
         public static bool IsLinux () => OperatingSystem.IsLinux ();
         public static bool IsMacOS () => OperatingSystem.IsMacOS ();
         public static bool IsMobileOrBrowser () => OperatingSystem.IsAndroid () || OperatingSystem.IsIOS () || OperatingSystem.IsBrowser ();
         public static bool IsBrowser () => OperatingSystem.IsBrowser ();
+        public static bool IsAndroid () => OperatingSystem.IsAndroid ();
 #endif
     }
 }

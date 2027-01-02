@@ -156,6 +156,36 @@ public class SoftKeyboardAndSafeAreaTests
         Assert.Equal (0, Host (form).TextInputActivationCount);
     }
 
+    // A NumericUpDown draws its own number rather than hosting a text box, so nothing asked for the keyboard and on a phone no
+    // number could be typed.
+    [Theory]
+    [InlineData (0, false, TextInputKind.Number)]
+    [InlineData (-10, false, TextInputKind.Normal)]   // the tests do not run on Android, whose number pad has a minus
+    [InlineData (0, true, TextInputKind.Normal)]
+    public void A_NumericUpDown_asks_for_a_keyboard_that_can_type_its_numbers (int minimum, bool hexadecimal, TextInputKind kind)
+    {
+        using var form = ShowForm ();
+        var number = new NumericUpDown { Minimum = minimum, Hexadecimal = hexadecimal, Size = new Size (90, 24), Location = new Point (10, 10) };
+        form.Controls.Add (number);
+
+        number.Select ();
+
+        Assert.True (Host (form).TextInputActive);
+        Assert.Equal (kind, Host (form).LastTextInputKind);
+    }
+
+    [Fact]
+    public void A_read_only_NumericUpDown_does_not_raise_the_keyboard ()
+    {
+        using var form = ShowForm ();
+        var number = new NumericUpDown { ReadOnly = true, Size = new Size (90, 24), Location = new Point (10, 10) };
+        form.Controls.Add (number);
+
+        number.Select ();
+
+        Assert.False (Host (form).TextInputActive);
+    }
+
     // ── Safe area ────────────────────────────────────────────────────────────────────────────────
 
     [Fact]
