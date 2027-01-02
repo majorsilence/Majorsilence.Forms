@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Majorsilence.Forms.Tests
 {
-    // The built-in themes: token-only palettes, and SoftLight / SoftDark, which carry control rules as well.
+    // The built-in themes: token-only palettes, and the Soft and Neutral pairs, which carry control rules as well.
     [Collection ("Headless")]
     public class BuiltInThemeTests : IDisposable
     {
@@ -21,6 +21,8 @@ namespace Majorsilence.Forms.Tests
         [Theory]
         [InlineData (BuiltInTheme.SoftLight)]
         [InlineData (BuiltInTheme.SoftDark)]
+        [InlineData (BuiltInTheme.NeutralLight)]
+        [InlineData (BuiltInTheme.NeutralDark)]
         public void Sets_control_rules_and_the_next_built_in_clears_them (BuiltInTheme theme)
         {
             var plain = Button.DefaultStyle.Border.GetRadius ();
@@ -65,15 +67,17 @@ namespace Majorsilence.Forms.Tests
             Assert.Empty (Theme.CurrentStyleSheets);
         }
 
-        [Fact]
-        public void The_two_share_every_rule_and_differ_in_colour ()
+        [Theory]
+        [InlineData (BuiltInTheme.SoftLight, BuiltInTheme.SoftDark)]
+        [InlineData (BuiltInTheme.NeutralLight, BuiltInTheme.NeutralDark)]
+        public void A_pair_shares_every_rule_and_differs_in_colour (BuiltInTheme lightTheme, BuiltInTheme darkTheme)
         {
-            Theme.SetBuiltInTheme (BuiltInTheme.SoftLight);
+            Theme.SetBuiltInTheme (lightTheme);
             var light = Theme.CurrentStyleSheets[0].Rules.Select (r => r.Selector.ToString ()).ToArray ();
             var lightBackground = Theme.BackgroundColor;
             var lightText = Theme.ForegroundColor;
 
-            Theme.SetBuiltInTheme (BuiltInTheme.SoftDark);
+            Theme.SetBuiltInTheme (darkTheme);
             Assert.Equal (light, Theme.CurrentStyleSheets[0].Rules.Select (r => r.Selector.ToString ()));
             Assert.True (Luminance (lightBackground) > Luminance (lightText));
             Assert.True (Luminance (Theme.BackgroundColor) < Luminance (Theme.ForegroundColor));
@@ -82,6 +86,8 @@ namespace Majorsilence.Forms.Tests
         [Theory]
         [InlineData (BuiltInTheme.SoftLight)]
         [InlineData (BuiltInTheme.SoftDark)]
+        [InlineData (BuiltInTheme.NeutralLight)]
+        [InlineData (BuiltInTheme.NeutralDark)]
         public void Text_meets_WCAG_AA_contrast (BuiltInTheme theme)
         {
             Theme.SetBuiltInTheme (theme);
@@ -91,6 +97,87 @@ namespace Majorsilence.Forms.Tests
 
             Assert.True (Contrast (Theme.ForegroundColorOnAccent, Theme.AccentColor) >= 4.5, "text on the accent");
             Assert.True (Contrast (Theme.AccentColor, Theme.BackgroundColor) >= 4.5, "a link on the window");
+        }
+
+        [Theory]
+        [InlineData (BuiltInTheme.NeutralLight)]
+        [InlineData (BuiltInTheme.NeutralDark)]
+        public void The_neutral_themes_style_buttons_by_class (BuiltInTheme theme)
+        {
+            HeadlessRenderer.Use ();
+            Theme.SetBuiltInTheme (theme);
+
+            using var form = new Form { Size = new Size (300, 200) };
+            Button Add (params string[] classes)
+            {
+                var button = new Button ();
+                foreach (var name in classes)
+                    button.StyleClasses.Add (name);
+                form.Controls.Add (button);
+                return button;
+            }
+
+            static int Fill (Button button) => button.CurrentStyle.GetBackgroundColor ().ToArgb ();
+            static Color Text (Button button) => button.CurrentStyle.GetForegroundColor ();
+
+            var (plain, primary, secondary, ghost, destructive) = (Add (), Add ("primary"), Add ("secondary"), Add ("ghost"), Add ("destructive"));
+            form.Show ();
+
+            Assert.Equal (Theme.ControlLowColor.ToArgb (), Fill (plain));
+            Assert.Equal (Theme.AccentColor.ToArgb (), Fill (primary));
+            Assert.Equal (Theme.ControlMidColor.ToArgb (), Fill (secondary));
+            Assert.Equal (0, ghost.CurrentStyle.GetBackgroundColor ().A);
+            Assert.Equal (Theme.WarningHighlightColor.ToArgb (), Fill (destructive));
+
+            foreach (var button in new[] { primary, destructive })
+                Assert.True (Contrast (Text (button), button.CurrentStyle.GetBackgroundColor ()) >= 4.5, $"text on {button.CssClass}");
+
+            // The class rules tie with Button:disabled on specificity, so the order in the sheet decides.
+            foreach (var button in new[] { plain, primary, secondary, ghost, destructive })
+                button.Enabled = false;
+
+            Assert.Equal (Theme.ControlMidColor.ToArgb (), Fill (primary));
+            Assert.Equal (Theme.ControlMidColor.ToArgb (), Fill (destructive));
+            Assert.Equal (0, ghost.CurrentStyle.GetBackgroundColor ().A);
+        }
+
+        [Theory]
+        [InlineData (BuiltInTheme.NeutralLight)]
+        [InlineData (BuiltInTheme.NeutralDark)]
+        public void The_neutral_themes_draw_a_ring_around_the_focused_control (BuiltInTheme theme)
+        {
+            HeadlessRenderer.Use ();
+            Theme.SetBuiltInTheme (theme);
+
+            using var form = new Form { Size = new Size (300, 200) };
+            var button = new Button ();
+            var text = new TextBox ();
+            form.Controls.AddRange (button, text);
+            form.Show ();
+
+            form.ShowFocusCues = false;
+            button.Focus ();
+            Assert.Equal (ControlOutlineStyle.None, button.CurrentStyle.GetOutlineStyle ());   // clicked, not tabbed to
+            form.ShowFocusCues = true;
+            Assert.Equal (ControlOutlineStyle.Solid, button.CurrentStyle.GetOutlineStyle ());
+            Assert.Equal (ControlOutlineStyle.None, text.CurrentStyle.GetOutlineStyle ());
+
+            text.Focus ();
+            Assert.Equal (ControlOutlineStyle.Solid, text.CurrentStyle.GetOutlineStyle ());
+            Assert.True (Contrast (text.CurrentStyle.GetOutlineColor (), Theme.BackgroundColor) >= 3, "the ring on the window");
+        }
+
+        [Fact]
+        public void The_neutral_themes_are_grey_but_for_the_warning_colour ()
+        {
+            foreach (var theme in new[] { BuiltInTheme.NeutralLight, BuiltInTheme.NeutralDark }) {
+                Theme.SetBuiltInTheme (theme);
+
+                foreach (var token in ThemeCssReference.Tokens.Where (t => t.Kind == ThemeCssValueKind.Color && t.PropertyName != nameof (Theme.WarningHighlightColor))) {
+                    var color = (Color) typeof (Theme).GetProperty (token.PropertyName)!.GetValue (null)!;
+                    Assert.True (Math.Max (color.R, Math.Max (color.G, color.B)) - Math.Min (color.R, Math.Min (color.G, color.B)) <= 12, $"{theme} {token.Name} is {color}");
+                }
+            }
         }
 
         [Fact]
@@ -156,6 +243,8 @@ namespace Majorsilence.Forms.Tests
         [InlineData (BuiltInTheme.Classic, true)]       // the heading is white, as text on the accent is
         [InlineData (BuiltInTheme.SoftLight, true)]
         [InlineData (BuiltInTheme.SoftDark, true)]
+        [InlineData (BuiltInTheme.NeutralLight, true)]
+        [InlineData (BuiltInTheme.NeutralDark, true)]
         [InlineData (BuiltInTheme.PointOfSale, false)]  // amber: text on the accent (black) is the readable one
         public void The_month_calendar_heading_takes_the_readable_text_colour (BuiltInTheme theme, bool usesForeground)
         {

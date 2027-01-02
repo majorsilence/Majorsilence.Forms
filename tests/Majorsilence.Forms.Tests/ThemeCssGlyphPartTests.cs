@@ -239,7 +239,9 @@ namespace Majorsilence.Forms.Tests
         [InlineData (BuiltInTheme.Classic, false)]
         [InlineData (BuiltInTheme.SoftLight, true)]
         [InlineData (BuiltInTheme.SoftDark, true)]
-        public void Only_the_soft_themes_change_the_shapes (BuiltInTheme theme, bool changes)
+        [InlineData (BuiltInTheme.NeutralLight, true)]
+        [InlineData (BuiltInTheme.NeutralDark, true)]
+        public void Only_the_soft_and_neutral_themes_change_the_shapes (BuiltInTheme theme, bool changes)
         {
             Theme.SetBuiltInTheme (theme);
             Assert.Equal (changes, CheckBox.DefaultIndicatorStyle.BackgroundColor is not null);
@@ -250,7 +252,9 @@ namespace Majorsilence.Forms.Tests
         [Theory]
         [InlineData (BuiltInTheme.SoftLight)]
         [InlineData (BuiltInTheme.SoftDark)]
-        public void Hovering_a_soft_button_does_not_use_the_accent (BuiltInTheme theme)
+        [InlineData (BuiltInTheme.NeutralLight)]
+        [InlineData (BuiltInTheme.NeutralDark)]
+        public void Hovering_a_soft_or_neutral_button_does_not_use_the_accent (BuiltInTheme theme)
         {
             Theme.SetBuiltInTheme (theme);
             var hover = Button.DefaultStyleHover;
