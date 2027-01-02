@@ -1,5 +1,6 @@
 using Majorsilence.Forms.Drawing;
 using Majorsilence.Forms.Drawing.Rendering;
+using Majorsilence.Forms.Drawing.Text;
 using SkiaSharp;
 using Topten.RichTextKit;
 using Xunit;
@@ -42,6 +43,36 @@ namespace Majorsilence.Forms.Tests
         {
             Assert.Null (FontSubstitution.EmbeddedCovering ('中', SKFontStyle.Normal));
             Assert.Null (Match (platformHasFonts: false, '中'));
+        }
+
+        // An app in a browser downloads a font for a script when it meets text in it: after that text was drawn as boxes.
+        [Fact]
+        public void A_font_loaded_later_is_asked_too_until_it_is_unloaded ()
+        {
+            var matcher = new CachingCharacterMatcher (new NothingMatches (), platformHasFonts: false);
+            string? Family () => matcher.MatchCharacter ("Noto Sans", 400, 5, SKFontStyleSlant.Upright, null, '中')?.FamilyName;
+            Assert.Null (Family ());
+
+            using (var fonts = new PrivateFontCollection ()) {
+                fonts.AddMemoryFont (PrivateTestFont.Covering (PrivateTestFont.Family, '中'));
+                Assert.Equal (PrivateTestFont.Family, Family ());
+                Assert.NotEqual (PrivateTestFont.Family, matcher.MatchCharacter ("Noto Sans", 400, 5, SKFontStyleSlant.Upright, null, '→')?.FamilyName);
+            }
+
+            Assert.Null (Family ());
+        }
+
+        [Fact]
+        public void Text_laid_out_before_a_font_is_loaded_is_laid_out_again ()
+        {
+            using var font = new Font ("Noto Sans", 14f);
+            TextRenderer.MeasureText ("laid out before", font);
+            Assert.True (TextLayoutEngine.CachedBlockCount > 0);
+
+            using var fonts = new PrivateFontCollection ();
+            fonts.AddMemoryFont (PrivateTestFont.Covering (PrivateTestFont.Family, '中'));
+
+            Assert.Equal (0, TextLayoutEngine.CachedBlockCount);
         }
     }
 }

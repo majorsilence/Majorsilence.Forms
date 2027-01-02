@@ -8,10 +8,11 @@ namespace Majorsilence.Forms.Drawing.Rendering
     // glyph for, every time a block is laid out, and keeps no answer. A line end is such a code point in most fonts,
     // so laying out a document asked fontconfig once per line: four fifths of laying out a long TextBox's text (#683),
     // and a native call for every LF in every multi-line label. The answer for a family, style and code point does not
-    // change while the process runs, so it is kept here, the same way CachingFontMapper keeps the family lookup.
+    // change until a font is loaded or unloaded, so it is kept here, the same way CachingFontMapper keeps the family
+    // lookup.
     internal sealed class CachingCharacterMatcher : ICharacterMatcher
     {
-        private readonly record struct Key (string Family, int Weight, int Width, SKFontStyleSlant Slant, int Character);
+        private readonly record struct Key (string Family, int Weight, int Width, SKFontStyleSlant Slant, int Character, int Fonts);
 
         // Text in a script the UI font lacks asks about each of its characters; past this many entries the cache is
         // dropped and refilled rather than growing without bound.
@@ -31,8 +32,8 @@ namespace Majorsilence.Forms.Drawing.Rendering
         }
 
         // The font manager's answer; or, where it has no real fonts and its answer cannot draw the
-        // character, a bundled face that can. Without this a browser draws a box for every character the
-        // UI font lacks, the black circle of a password box among them.
+        // character, a bundled face that can, or one the app loaded. Without this a browser draws a box for every
+        // character the UI font lacks, the black circle of a password box among them.
         private SKTypeface? Match (string familyName, int weight, int width, SKFontStyleSlant slant, string[]? bcp47, int character)
         {
             var typeface = inner.MatchCharacter (familyName, weight, width, slant, bcp47!, character);
@@ -52,7 +53,7 @@ namespace Majorsilence.Forms.Drawing.Rendering
             if (bcp47 is { Length: > 0 })
                 return Match (familyName, weight, width, slant, bcp47, character);
 
-            var key = new Key (familyName ?? string.Empty, weight, width, slant, character);
+            var key = new Key (familyName ?? string.Empty, weight, width, slant, character, Majorsilence.Forms.Drawing.Text.PrivateFontRegistry.Version);
 
             if (cache.TryGetValue (key, out var typeface))
                 return typeface;
